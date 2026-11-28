@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { APP_LOCALE } from '@/common/format/app-locale'
+const EUROPEAN_NUMBER_LOCALE = 'de-DE'
 
 const props = defineProps<{ count: number }>()
-const compact = new Intl.NumberFormat(APP_LOCALE, { maximumFractionDigits: 2 })
-const exact = new Intl.NumberFormat(APP_LOCALE)
+const compact = new Intl.NumberFormat(EUROPEAN_NUMBER_LOCALE, { maximumFractionDigits: 2 })
+const exact = new Intl.NumberFormat(EUROPEAN_NUMBER_LOCALE)
 
 function format(count: number): string {
   if (count >= 1_000_000) return `${compact.format(count / 1_000_000)}M`

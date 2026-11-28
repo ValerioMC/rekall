@@ -69,7 +69,8 @@ The screen is built from the sessions the timer recorded. A session counts on th
 Open **Time → Provider report** for Claude Code and Codex figures across all companies and
 projects. **Overall** shows all time or a selected week, month or year. Tokens consumed adds
 input, cache write, cache read and output. A task's token chip shows output only, so its figure
-can be smaller.
+can be smaller. The report writes token figures with a dot between thousands and a comma before
+decimals, as in `8.378,68M`.
 
 **By period** has its own Week, Month and Year control. Weeks run Monday through Sunday. Tokens
 and closures use UTC dates. Choose a row to see tasks that consumed tokens or closed in the
