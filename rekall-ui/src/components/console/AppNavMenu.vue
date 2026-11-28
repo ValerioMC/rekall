@@ -3,12 +3,8 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import NavAlertCount from '@/components/console/NavAlertCount.vue'
 import { useNavAlerts } from '@/composables/useNavAlerts'
-import { NAV_GROUPS, activeScreenIn, alertLabel, alertTone, isScreenActive, screensOf, type NavAlertTone } from '@/model/nav-tab'
+import { NAV_SCREENS, activeScreenFor, alertLabel, alertTone, type NavAlertTone } from '@/model/nav-tab'
 
-/**
- * The header's one navigation: a key that names the screen on display, sums the alerts and opens
- * every screen under its section.
- */
 const route = useRoute()
 const alerts = useNavAlerts()
 const host = ref<HTMLElement | null>(null)
@@ -17,10 +13,10 @@ const menu = ref<HTMLElement | null>(null)
 const open = ref(false)
 
 const routeName = computed(() => (typeof route.name === 'string' ? route.name : null))
-const current = computed(() => activeScreenIn(NAV_GROUPS, routeName.value))
-const pending = computed(() => screensOf(NAV_GROUPS).reduce((total, screen) => total + alerts(screen.alert), 0))
+const current = computed(() => activeScreenFor(routeName.value))
+const pending = computed(() => NAV_SCREENS.reduce((total, screen) => total + alerts(screen.alert), 0))
 const pendingTone = computed<NavAlertTone>(() =>
-  screensOf(NAV_GROUPS).some((screen) => alerts(screen.alert) > 0 && alertTone(screen.alert) === 'danger') ? 'danger' : 'accent'
+  NAV_SCREENS.some((screen) => alerts(screen.alert) > 0 && alertTone(screen.alert) === 'danger') ? 'danger' : 'accent'
 )
 const keyLabel = computed(() => {
   const screen = current.value ? `Screens: ${current.value.label}` : 'Screens'
@@ -116,36 +112,31 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onPointerDown, t
       <div
         v-if="open"
         ref="menu"
-        class="absolute left-0 top-full z-(--z-overlay) mt-1.5 flex max-h-[calc(100vh-64px)] w-[248px] origin-top-left flex-col gap-0.5 overflow-y-auto rounded-card border border-border-strong bg-surface p-1 shadow-(--shadow-lift)"
+        class="absolute left-0 top-full z-(--z-overlay) mt-1.5 flex max-h-[calc(100vh-64px)] w-[248px] origin-top-left flex-col overflow-y-auto rounded-card border border-border-strong bg-surface p-1 shadow-(--shadow-lift)"
         role="menu"
         aria-label="Screens"
         data-testid="nav-menu-list"
         @keydown="onMenuKeydown"
       >
-        <template v-for="group in NAV_GROUPS" :key="group.label">
-          <div class="px-3.5 pb-0.5 pt-2 text-caption font-medium text-text-subtle" role="presentation">
-            {{ group.label }}
-          </div>
-          <RouterLink
-            v-for="screen in group.screens"
-            :key="screen.to"
-            :to="screen.to"
-            role="menuitem"
-            :title="screen.hint"
-            class="focus-ring flex cursor-pointer items-center gap-3 rounded-control py-2 pl-3.5 pr-3 outline-offset-[-2px] transition-colors"
-            :class="isScreenActive(screen, routeName) ? 'selected-row' : 'hover:bg-surface-hover'"
-            :aria-current="isScreenActive(screen, routeName) ? 'page' : undefined"
-            data-testid="nav-menu-item"
-          >
-            <span class="min-w-0 flex-1 truncate text-small font-medium text-text">{{ screen.label }}</span>
-            <NavAlertCount
-              v-if="alerts(screen.alert) > 0"
-              :count="alerts(screen.alert)"
-              :label="alertLabel(screen.alert, alerts(screen.alert))"
-              :tone="alertTone(screen.alert)"
-            />
-          </RouterLink>
-        </template>
+        <RouterLink
+          v-for="screen in NAV_SCREENS"
+          :key="screen.to"
+          :to="screen.to"
+          role="menuitem"
+          :title="screen.hint"
+          class="focus-ring flex min-h-row shrink-0 cursor-pointer items-center gap-3 rounded-control pl-3.5 pr-3 outline-offset-[-2px] transition-colors"
+          :class="screen === current ? 'selected-row' : 'hover:bg-surface-hover'"
+          :aria-current="screen === current ? 'page' : undefined"
+          data-testid="nav-menu-item"
+        >
+          <span class="min-w-0 flex-1 truncate text-small font-medium text-text">{{ screen.label }}</span>
+          <NavAlertCount
+            v-if="alerts(screen.alert) > 0"
+            :count="alerts(screen.alert)"
+            :label="alertLabel(screen.alert, alerts(screen.alert))"
+            :tone="alertTone(screen.alert)"
+          />
+        </RouterLink>
       </div>
     </Transition>
   </div>

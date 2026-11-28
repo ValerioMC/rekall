@@ -1,7 +1,7 @@
 import type { Project, Task } from '@/features/catalog/model/catalog'
 import { TASK_STATUS_LABEL } from '@/features/catalog/model/task-status'
 import type { RekallDocument } from '@/features/notes/model/document'
-import { NAV_GROUPS, screensOf } from '@/model/nav-tab'
+import { NAV_DESTINATIONS } from '@/model/nav-tab'
 import { PALETTE_GROUPS } from '@/features/search/model/palette'
 import type {
   PaletteEntry,
@@ -82,7 +82,7 @@ function taskStatus(task: Task, needs: number): PaletteStatus {
 }
 
 function screenEntries(terms: readonly string[]): PaletteEntry[] {
-  return screensOf(NAV_GROUPS)
+  return NAV_DESTINATIONS
     .filter((screen) => matches(`${screen.label} ${screen.hint}`, terms))
     .map((screen) => ({
       key: `screen:${screen.to}`,

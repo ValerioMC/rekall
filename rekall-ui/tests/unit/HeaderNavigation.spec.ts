@@ -4,14 +4,14 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { defineComponent } from 'vue'
 import HeaderNavigation from '@/components/shell/HeaderNavigation.vue'
-import { NAV_GROUPS, screensOf } from '@/model/nav-tab'
+import { NAV_SCREENS } from '@/model/nav-tab'
 
 vi.mock('@/features/vulnerability/api/vulnerabilities.api')
 
 const Blank = defineComponent({ template: '<div />' })
 
 async function mountNavigation() {
-  const routes = screensOf(NAV_GROUPS).flatMap((screen) =>
+  const routes = NAV_SCREENS.flatMap((screen) =>
     screen.routes.map((name) => ({ name, path: name === 'console' ? '/' : `/${name}`, component: Blank }))
   )
   const router = createRouter({ history: createMemoryHistory(), routes })
@@ -27,7 +27,7 @@ describe('the header navigation', () => {
     setActivePinia(createPinia())
   })
 
-  it('orders history, sections and project in the DOM', async () => {
+  it('orders history, screen menu and project in the DOM', async () => {
     const { wrapper } = await mountNavigation()
     const order = ['history-back', 'history-forward', 'nav-menu-trigger', 'header-project-switch']
     const selector = order.map((id) => `[data-testid="${id}"]`).join(', ')
@@ -37,7 +37,7 @@ describe('the header navigation', () => {
     expect(wrapper.find('[data-testid="header-session-provider"]').exists()).toBe(false)
   })
 
-  it('opens the Projects list from the section menu', async () => {
+  it('opens the Projects list from the screen menu', async () => {
     const { router, wrapper } = await mountNavigation()
     await wrapper.get('[data-testid="nav-menu-trigger"]').trigger('click')
     await wrapper.get('[data-testid="nav-menu-list"] a[href="/projects"]').trigger('click')
