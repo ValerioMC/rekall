@@ -234,6 +234,15 @@
         ],
         "createdAt": "2026-11-28T08:41:53.491Z",
         "reason": "DESIGN.md Status Pill: running is indigo with a pulsing orb; it marks only the task a session is working on (model triage, not user confirmed)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/provider-report/index.html"
+        ],
+        "createdAt": "2026-11-28T12:32:30.144Z",
+        "reason": "Visual review at 1920, 1280 and 1024: the search label and selected segment have at least 8px of vertical clearance. The ledger wrapper meets its table by design, while the combined total now retains 12px of right clearance."
       }
     ]
   }
