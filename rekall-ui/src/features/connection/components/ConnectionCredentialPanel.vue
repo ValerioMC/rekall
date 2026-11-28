@@ -30,8 +30,7 @@ defineExpose({ focusPrimary })
 </script>
 
 <template>
-  <section ref="root" aria-labelledby="connection-credential-heading" class="flex flex-col gap-3" data-testid="credential-panel">
-    <h3 id="connection-credential-heading" class="text-body font-semibold text-text">Credential</h3>
+  <div ref="root" class="flex flex-col gap-3" data-testid="credential-panel">
     <ConnectionCredentialField :connection="connection" />
     <p v-if="!connection.credentialSetAt" class="text-small text-text-muted" data-testid="credential-none-note">
       No {{ noun }} stored. Sessions cannot reach {{ connection.title }} until one is added.
@@ -40,7 +39,6 @@ defineExpose({ focusPrimary })
       <AppButton
         size="sm"
         variant="secondary"
-        class="max-sm:min-h-11"
         :loading="checking"
         data-testid="check-connection"
         @click="runCheck"
@@ -59,5 +57,5 @@ defineExpose({ focusPrimary })
       </p>
       <p v-else class="text-caption text-text-subtle">Asks the server whether the stored credential still works.</p>
     </div>
-  </section>
+  </div>
 </template>

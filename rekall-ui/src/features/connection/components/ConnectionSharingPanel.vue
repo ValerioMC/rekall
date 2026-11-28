@@ -17,7 +17,6 @@ import type { CompanyId } from '@/model/branded'
  * cannot stop sharing while one still binds it, which the companies dialog says.
  */
 const props = defineProps<{ detail: ConnectionDetail | null }>()
-const emit = defineEmits<{ editCompanies: [] }>()
 
 const store = useConnectionsStore()
 const consoleStore = useConsoleStore()
@@ -40,17 +39,7 @@ async function unbind(binding: ConnectionProject): Promise<void> {
 </script>
 
 <template>
-  <section aria-labelledby="connection-sharing-heading" class="flex flex-col gap-3" data-testid="sharing-panel">
-    <header class="flex items-start gap-2">
-      <div class="flex-1">
-        <h3 id="connection-sharing-heading" class="text-body font-semibold text-text">Shared with</h3>
-        <p class="mt-0.5 text-small text-text-subtle">Share it with a company, then choose the projects of that company that use it.</p>
-      </div>
-      <AppButton size="sm" variant="secondary" class="max-sm:min-h-11" :disabled="!detail" data-testid="edit-companies" @click="emit('editCompanies')"
-        >Edit companies</AppButton
-      >
-    </header>
-
+  <div class="flex flex-col gap-3" data-testid="sharing-panel">
     <div v-if="!detail" class="skeleton h-16 rounded-control" aria-hidden="true" />
     <p v-else-if="!groups.length" class="text-small text-text-subtle" data-testid="sharing-none">
       Not shared with any company. No project can bind it until a company is added.
@@ -116,5 +105,5 @@ async function unbind(binding: ConnectionProject): Promise<void> {
         />
       </li>
     </ul>
-  </section>
+  </div>
 </template>

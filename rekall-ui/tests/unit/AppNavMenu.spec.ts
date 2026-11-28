@@ -43,8 +43,8 @@ describe('the screen menu', () => {
   it('names the screen on display on its key and opens every screen under its section', async () => {
     const { wrapper } = await mountMenu('/calendar')
     const trigger = wrapper.get('[data-testid="nav-menu-trigger"]')
-    expect(trigger.get('[data-testid="nav-menu-label"]').text()).toBe('Calendar')
-    expect(trigger.attributes('aria-label')).toBe('Screens: Calendar')
+    expect(trigger.get('[data-testid="nav-menu-label"]').text()).toBe('Time')
+    expect(trigger.attributes('aria-label')).toBe('Screens: Time')
 
     await wrapper.get('[data-testid="nav-menu-trigger"]').trigger('click')
     await flushPromises()
@@ -53,8 +53,8 @@ describe('the screen menu', () => {
     expect(items.map((item) => item.find('span').text())).toEqual(screensOf(NAV_GROUPS).map((screen) => screen.label))
     const list = wrapper.get('[data-testid="nav-menu-list"]').text()
     NAV_GROUPS.forEach((group) => expect(list).toContain(group.label))
-    expect(items.find((item) => item.attributes('aria-current') === 'page')?.text()).toContain('Calendar')
-    expect(document.activeElement?.textContent).toContain('Calendar')
+    expect(items.find((item) => item.attributes('aria-current') === 'page')?.text()).toContain('Time')
+    expect(document.activeElement?.textContent).toContain('Time')
   })
 
   it('lists Exports under the Library and names it when its screen is on display', async () => {
@@ -64,10 +64,10 @@ describe('the screen menu', () => {
     expect(NAV_GROUPS.find((group) => group.label === 'Library')?.screens.map((screen) => screen.to)).toEqual(['/diagrams', '/exports', '/claude'])
   })
 
-  it('lists the Provider report beside Report under Time and resolves its route', async () => {
+  it('lists the Provider report beside Time under its section and resolves its route', async () => {
     const { wrapper } = await mountMenu('/provider-report')
     expect(wrapper.get('[data-testid="nav-menu-label"]').text()).toBe('Provider report')
-    expect(NAV_GROUPS.find((group) => group.label === 'Time')?.screens.map((screen) => screen.to)).toEqual(['/report', '/provider-report', '/calendar'])
+    expect(NAV_GROUPS.find((group) => group.label === 'Time')?.screens.map((screen) => screen.to)).toEqual(['/report', '/provider-report'])
     expect(consoleRouter.resolve('/provider-report').name).toBe('provider-report')
   })
 

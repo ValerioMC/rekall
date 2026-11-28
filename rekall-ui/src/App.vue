@@ -8,13 +8,9 @@ import ReviewPage from '@/features/review/components/ReviewPage.vue'
 import TaskPage from '@/features/task/components/TaskPage.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
-import { useDeviationsStore } from '@/features/deviations/store/deviations.store'
 import { useRunQueueStore } from '@/features/queue/store/runQueue.store'
-import { useQueueSessionSync } from '@/features/queue/composables/useQueueSessionSync'
 import { useModalGate } from '@/composables/useModalGate'
-import { useContextFillStream } from '@/features/context-fill/composables/useContextFillStream'
-import { useStepStream } from '@/features/steps/composables/useStepStream'
-import { useClaimNotifications } from '@/composables/useClaimNotifications'
+import { useConsoleLiveUpdates } from '@/composables/useConsoleLiveUpdates'
 import { useConsoleLocation } from '@/composables/useConsoleLocation'
 import { useTaskEditor } from '@/features/catalog/composables/useTaskEditor'
 
@@ -28,29 +24,11 @@ const route = useRoute()
 const taskEditor = useTaskEditor()
 const onTask = computed(() => route.name === 'task')
 const onReview = computed(() => route.name === 'review')
-const { selectedTaskId, selectedTask, paneFocus, chatInPane, projectChatId, reviewQueue, isLoading } =
-  storeToRefs(store)
+const { selectedTaskId, selectedTask, paneFocus, chatInPane, projectChatId } = storeToRefs(store)
 const terminals = useTerminalStore()
 const runQueue = useRunQueueStore()
-const deviations = useDeviationsStore()
 const { isModalOpen } = useModalGate()
-useStepStream(
-  (taskId, steps) => store.applyStepEvent(taskId, steps),
-  (review) => store.applyTaskReview(review),
-  (event) => store.applyWrapupEvent(event),
-  (reference) => store.applyCommitReference(reference),
-  (queue) => runQueue.apply(queue),
-  () => void store.applyNoteWritten(),
-  () => void store.applyTaskCreated(),
-  (taskId) => void deviations.load(taskId).catch(() => undefined),
-  (taskId) => void store.loadFeedback(taskId).catch(() => undefined),
-  (taskId) => void store.loadDecisions(taskId).catch(() => undefined)
-)
-
-useContextFillStream((event) => store.applyContextFillEvent(event))
-
-useQueueSessionSync()
-useClaimNotifications(reviewQueue, isLoading)
+useConsoleLiveUpdates()
 useConsoleLocation()
 
 const router = useRouter()

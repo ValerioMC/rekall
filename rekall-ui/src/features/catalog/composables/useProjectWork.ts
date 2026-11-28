@@ -1,20 +1,26 @@
 import { computed } from 'vue'
+import { useNow } from '@/composables/useNow'
 import { taskRows } from '@/features/task/lib/task-rows'
+import { projectComposition, reviewWaiting } from '@/features/catalog/lib/project-composition'
+import { trackedSecondsByProject } from '@/features/catalog/lib/project-figures'
+import { periodRange } from '@/features/time/lib/period'
 import { useConsoleStore } from '@/stores/console.store'
 import { useTokenUsageStore } from '@/features/tokens/store/tokenUsage.store'
+import type { Project } from '@/features/catalog/model/catalog'
+import type { ProjectFigures } from '@/features/catalog/model/project-figures'
 import type { TaskRow } from '@/features/task/model/task-row'
-import type { TokenTotals } from '@/features/tokens/model/token-usage'
 import type { ProjectId } from '@/model/branded'
 
 export interface ProjectWork {
   rowsOf(projectId: ProjectId): readonly TaskRow[]
-  tokensOf(projectId: ProjectId): TokenTotals
+  figuresOf(projects: readonly Project[]): ProjectFigures[]
 }
 
-/** What each project's tasks look like and what they cost, for the lists that show projects as a ledger. */
+/** What each project's tasks look like, what was tracked on it this week and what it cost, for the screens that list projects. */
 export function useProjectWork(): ProjectWork {
   const store = useConsoleStore()
   const tokenUsage = useTokenUsageStore()
+  const now = useNow(60_000)
 
   const rowsByProject = computed(() => {
     const byProject = new Map<ProjectId, TaskRow[]>()
@@ -23,9 +29,25 @@ export function useProjectWork(): ProjectWork {
     }
     return byProject
   })
+  const weekSeconds = computed(() =>
+    trackedSecondsByProject(store.timeEntries, store.tasks, periodRange('week', new Date(now.value)), now.value)
+  )
 
-  return {
-    rowsOf: (projectId) => rowsByProject.value.get(projectId) ?? [],
-    tokensOf: (projectId) => tokenUsage.ofProject(projectId, store.tasks)
+  function rowsOf(projectId: ProjectId): readonly TaskRow[] {
+    return rowsByProject.value.get(projectId) ?? []
   }
+
+  function figuresFor(project: Project): ProjectFigures {
+    const rows = rowsOf(project.id)
+    return {
+      project,
+      composition: projectComposition(rows),
+      reviewing: reviewWaiting(rows),
+      sessionAtWork: rows.some((row) => row.running),
+      weekSeconds: weekSeconds.value.get(project.id) ?? 0,
+      tokens: tokenUsage.ofProject(project.id, store.tasks).generated
+    }
+  }
+
+  return { rowsOf, figuresOf: (projects) => projects.map(figuresFor) }
 }

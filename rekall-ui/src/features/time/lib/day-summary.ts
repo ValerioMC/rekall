@@ -9,6 +9,8 @@ export interface DaySummaryRow {
   readonly anchor: string
   readonly projectId: ProjectId | null
   readonly projectLabel: string
+  readonly projectTitle: string
+  readonly companyName: string | null
   readonly totalSeconds: number
   readonly isRunning: boolean
 }
@@ -18,7 +20,7 @@ export function summarizeByDay(
   tasks: readonly Task[],
   nowMs: number
 ): Map<string, DaySummaryRow[]> {
-  const projectIdByTask = new Map(tasks.map((t) => [t.id, t.projectId]))
+  const taskById = new Map(tasks.map((task) => [task.id, task]))
   const byDay = new Map<string, Map<TaskId, DaySummaryRow>>()
 
   for (const entry of entries) {
@@ -34,12 +36,15 @@ export function summarizeByDay(
     }
 
     const existing = dayTasks.get(entry.taskId)
+    const task = taskById.get(entry.taskId)
     dayTasks.set(entry.taskId, {
       taskId: entry.taskId,
       taskTitle: entry.taskTitle,
       anchor: entry.anchor,
-      projectId: projectIdByTask.get(entry.taskId) ?? null,
+      projectId: task?.projectId ?? null,
       projectLabel: entry.projectLabel,
+      projectTitle: task?.projectTitle ?? entry.projectLabel,
+      companyName: task?.companyName ?? null,
       totalSeconds: (existing?.totalSeconds ?? 0) + seconds,
       isRunning: (existing?.isRunning ?? false) || isRunning
     })

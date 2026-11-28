@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import FormPanel from '@/components/ui/FormPanel.vue'
+
 interface Shortcut {
   readonly keys: string
   readonly does: string
@@ -16,16 +18,14 @@ const SHORTCUTS: readonly Shortcut[] = [
 </script>
 
 <template>
-  <section class="flex flex-col gap-4" aria-label="Keyboard" data-testid="keyboard-section">
-    <h2 class="text-heading font-medium text-text">Keyboard</h2>
-    <p class="text-small text-text-muted">Shortcuts are bare keys, and ignored while a field has focus.</p>
-    <dl class="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
-      <div v-for="shortcut in SHORTCUTS" :key="shortcut.keys" class="flex items-center gap-4 px-4 py-2.5">
+  <FormPanel title="Keyboard" description="Shortcuts are bare keys, and ignored while a field has focus." aria-label="Keyboard" data-testid="keyboard-section">
+    <dl class="divide-y divide-border">
+      <div v-for="shortcut in SHORTCUTS" :key="shortcut.keys" class="flex items-center justify-between gap-4 px-5 py-2.5">
+        <dd class="order-first text-body text-text">{{ shortcut.does }}</dd>
         <dt>
-          <kbd class="rounded-key border border-b-2 border-border-strong bg-surface-raised px-1.5 font-mono text-caption text-text-muted">{{ shortcut.keys }}</kbd>
+          <kbd class="whitespace-nowrap rounded-key border border-b-2 border-border-strong bg-surface-raised px-1.5 font-mono text-micro text-text-muted">{{ shortcut.keys }}</kbd>
         </dt>
-        <dd class="text-body text-text">{{ shortcut.does }}</dd>
       </div>
     </dl>
-  </section>
+  </FormPanel>
 </template>

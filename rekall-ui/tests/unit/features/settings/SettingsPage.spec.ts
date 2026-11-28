@@ -9,6 +9,8 @@ import { usePreferencesStore } from '@/features/settings/store/preferences.store
 import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
 import { mountWithHeaderChrome } from '../../support/mountWithHeaderChrome'
 
+vi.mock('@/composables/useConsoleLiveUpdates', () => ({ useConsoleLiveUpdates: () => undefined }))
+vi.mock('@/components/console/ConsoleHeader.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/features/settings/components/DatabaseSection.vue', () => ({ default: { template: '<div data-testid="database-section" />' } }))
 vi.mock('@/features/settings/components/VersionSection.vue', () => ({ default: { template: '<div data-testid="version-section" />' } }))
 vi.mock('@/features/settings/components/ClaudeCodeSection.vue', () => ({ default: { template: '<div data-testid="claude-section" />' } }))
@@ -32,17 +34,17 @@ describe('the Settings screen', () => {
     setActivePinia(createPinia())
   })
 
-  it('opens on General and lists every section in the rail, grouped', async () => {
+  it('opens on General and lists every section in the tree, grouped', async () => {
     const page = await mountAt('/settings')
 
     expect(page.find('[data-testid="database-section"]').exists()).toBe(true)
-    expect(page.findAll('[data-testid="settings-rail"] > div > p').map((group) => group.text())).toEqual(['Workspace', 'Work', 'Console', 'Reference'])
-    expect(page.findAll('[data-testid="settings-rail"] > div > div > a').map((link) => link.text())).toEqual([
+    expect(page.findAll('[data-testid="settings-group"] > h2').map((group) => group.text())).toEqual(['Workspace', 'Work', 'Console', 'Reference'])
+    expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual([
       'General', 'Connections', 'Data and backup', 'Sessions and run queue', 'Review', 'Time and usage', 'Notifications', 'Appearance', 'Keyboard', 'Help', 'About'
     ])
   })
 
-  it('opens Help on the topic the address names, with the topics listed under Help in the rail', async () => {
+  it('opens Help on the topic the address names, with the topics listed under Help in the tree', async () => {
     const page = await mountAt('/settings/help/steps')
 
     expect(page.get('[data-testid="help-panel"]').attributes('aria-label')).toBe('Steps')
@@ -56,17 +58,27 @@ describe('the Settings screen', () => {
     expect(page.find('[data-testid="settings-help-topics"]').exists()).toBe(false)
   })
 
+  it('narrows the tree to the sections a search finds by name or by what they hold', async () => {
+    const page = await mountAt('/settings')
+
+    await page.get('[data-testid="tree-find"]').setValue('langfuse')
+
+    expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual(['Data and backup'])
+    await page.get('[data-testid="tree-find"]').setValue('zzz')
+    expect(page.text()).toContain('No setting matches “zzz”.')
+  })
+
   it('opens the section the address names', async () => {
     const page = await mountAt('/settings/about')
 
     expect(page.find('[data-testid="version-section"]').exists()).toBe(true)
-    expect(page.get('[data-testid="settings-rail-about"]').attributes('aria-current')).toBe('page')
+    expect(page.get('[data-testid="settings-node-about"]').attributes('aria-current')).toBe('page')
   })
 
   it('opens Data and backup with the unused images above the backups and Langfuse', async () => {
     const page = await mountAt('/settings/data')
 
-    expect(page.findAll('main [data-testid]').map((part) => part.attributes('data-testid'))).toEqual([
+    expect(page.findAll('[data-testid="settings-page"] [data-testid]:not([data-testid="pane-title"])').map((part) => part.attributes('data-testid'))).toEqual([
       'picture-cleanup', 'form-panel', 'backups-section', 'form-panel', 'langfuse-section'
     ])
     expect(page.findAll('main h2').map((title) => title.text())).toEqual(['Backups', 'Langfuse'])
@@ -107,9 +119,9 @@ describe('the Settings screen', () => {
   it('sets the review choices and the time goals in the preferences store', async () => {
     const preferences = usePreferencesStore()
     let page = await mountAt('/settings/review')
-    const boxes = page.findAll('input[type="checkbox"]')
-    await boxes[0]!.setValue(false)
-    await boxes[1]!.setValue(true)
+    const switches = page.findAll('main [role="switch"]')
+    await switches[0]!.trigger('click')
+    await switches[1]!.trigger('click')
     expect(preferences.reviewAutoAdvance).toBe(false)
     expect(preferences.reviewConfirmSendBack).toBe(true)
 

@@ -40,6 +40,37 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   { label: 'Reference', sections: ['help', 'about'] }
 ]
 
+/** Words a section answers to in the tree's search, beyond its own name. */
+export const SETTINGS_SECTION_KEYWORDS: Readonly<Record<SettingsSection, string>> = {
+  general: 'database folder',
+  connections: 'accounts servers credentials',
+  data: 'backups restore unused images langfuse traces',
+  sessions: 'provider model effort permissions mcp protections claude codex queue terminal',
+  review: 'send back next item',
+  time: 'workday goal account usage warning',
+  notifications: 'background claimed',
+  appearance: 'density motion text scale page width',
+  keyboard: 'shortcuts',
+  help: 'commands tools rk',
+  about: 'version updates'
+}
+
+function answersTo(section: SettingsSection, needle: string): boolean {
+  return (
+    SETTINGS_SECTION_LABEL[section].toLowerCase().includes(needle) ||
+    SETTINGS_SECTION_KEYWORDS[section].includes(needle)
+  )
+}
+
+/** The groups holding a section the needle finds, each with those sections only. */
+export function matchingSettingsGroups(needle: string): SettingsGroup[] {
+  const sought = needle.trim().toLowerCase()
+  return SETTINGS_GROUPS.map((group) => ({
+    label: group.label,
+    sections: group.sections.filter((section) => answersTo(section, sought))
+  })).filter((group) => group.sections.length > 0)
+}
+
 /** The section a path segment names; a missing or unknown one is General. */
 export function settingsSectionOf(segment: string | undefined): SettingsSection {
   return SETTINGS_SECTIONS.find((section) => section === segment) ?? 'general'

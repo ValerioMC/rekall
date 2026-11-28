@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import AnchorChip from '@/components/ui/AnchorChip.vue'
+import ProjectMark from '@/components/ui/ProjectMark.vue'
+import StatusPill from '@/components/ui/StatusPill.vue'
+import ProjectCompositionBar from '@/features/catalog/components/ProjectCompositionBar.vue'
+import { formatDuration } from '@/common/format/duration'
+import { relativeTime } from '@/common/format/relative-time'
+import { formatTokens } from '@/common/format/token-count'
+import { ALL_PROJECTS_COLUMNS, COMPANY_PROJECTS_COLUMNS } from '@/features/catalog/lib/project-table-columns'
+import { PROJECT_STATUS_LABEL, PROJECT_STATUS_TONE } from '@/features/catalog/model/project-status'
+import type { ProjectFigures } from '@/features/catalog/model/project-figures'
+
+/** One project of a table. The row opens its summary; the anchor and the delete key sit above that. */
+const props = defineProps<{
+  figures: ProjectFigures
+  /** Under one company the row shows the anchor where the company would be, and no delete key. */
+  ofOneCompany: boolean
+  showStatus: boolean
+}>()
+
+defineEmits<{ delete: [] }>()
+
+const project = computed(() => props.figures.project)
+const columns = computed(() => (props.ofOneCompany ? COMPANY_PROJECTS_COLUMNS : ALL_PROJECTS_COLUMNS))
+</script>
+
+<template>
+  <div
+    class="group/row relative min-h-(--spacing-row) border-b border-border py-1 transition-colors duration-(--motion-quick) last:border-b-0 focus-within:bg-surface-raised hover:bg-surface-raised"
+    :class="columns"
+    data-testid="project-row"
+  >
+    <RouterLink
+      :to="{ name: 'project-summary', params: { id: project.id } }"
+      class="focus-ring absolute inset-0"
+      :aria-label="`Open ${project.title}`"
+      data-testid="project-link"
+    />
+    <span class="pointer-events-none flex min-w-0 items-center gap-2">
+      <ProjectMark :project-id="project.id" :icon="project.icon" :image-version="project.iconImageVersion" :size="20" />
+      <span class="truncate font-medium text-text">{{ project.title }}</span>
+      <StatusPill v-if="showStatus && project.status !== 'ACTIVE'" :tone="PROJECT_STATUS_TONE[project.status]">
+        {{ PROJECT_STATUS_LABEL[project.status] }}
+      </StatusPill>
+    </span>
+    <span v-if="ofOneCompany" class="pointer-events-none flex min-w-0 @max-[820px]:hidden">
+      <AnchorChip class="pointer-events-auto relative" :anchor="project.anchor" />
+    </span>
+    <span v-else class="pointer-events-none truncate text-text-muted @max-[820px]:hidden">{{ project.companyName }}</span>
+    <span
+      class="pointer-events-none justify-self-end tabular-nums"
+      :class="figures.reviewing ? 'font-semibold text-accent-strong' : 'text-text-subtle'"
+      data-testid="project-reviewing"
+    >
+      {{ figures.reviewing || '–' }}
+    </span>
+    <span class="pointer-events-none justify-self-end tabular-nums" :class="figures.composition.active ? 'text-session-strong' : 'text-text-subtle'">
+      {{ figures.composition.active || '–' }}
+    </span>
+    <span class="pointer-events-none justify-self-end tabular-nums @max-[820px]:hidden" :class="figures.composition.todo ? 'text-text' : 'text-text-subtle'">
+      {{ figures.composition.todo || '–' }}
+    </span>
+    <span class="pointer-events-none justify-self-end tabular-nums @max-[1060px]:hidden" :class="figures.composition.filed ? 'text-text' : 'text-text-subtle'">
+      {{ figures.composition.filed || '–' }}
+    </span>
+    <ProjectCompositionBar class="pointer-events-none" :composition="figures.composition" />
+    <span class="pointer-events-none justify-self-end whitespace-nowrap tabular-nums @max-[820px]:hidden" :class="figures.weekSeconds ? 'text-text' : 'text-text-subtle'">
+      {{ formatDuration(figures.weekSeconds) }}
+    </span>
+    <span class="pointer-events-none justify-self-end tabular-nums text-text-subtle @max-[1060px]:hidden">{{ formatTokens(figures.tokens) }}</span>
+    <span class="pointer-events-none min-w-0 justify-self-end truncate text-text-subtle">{{ relativeTime(project.updatedAt) }}</span>
+    <button
+      v-if="!ofOneCompany"
+      type="button"
+      class="focus-ring relative grid size-7 place-items-center rounded-key text-text-subtle opacity-0 transition hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/row:opacity-100"
+      :aria-label="`Delete ${project.title}`"
+      data-testid="delete-project"
+      @click="$emit('delete')"
+    >
+      <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5 5 13h6l.5-8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+  </div>
+</template>

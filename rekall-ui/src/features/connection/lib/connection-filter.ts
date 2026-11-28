@@ -1,12 +1,13 @@
 import { KIND_ORDER } from '@/features/connection/lib/connection-order'
-import type { Connection, ConnectionKind } from '@/features/connection/model/connection'
+import { CONNECTION_KIND_LABEL, type Connection, type ConnectionKind } from '@/features/connection/model/connection'
 import type { CompanyId } from '@/model/branded'
 
-export type ConnectionStatus = 'needs-credential' | 'unshared'
+export type ConnectionStatus = 'credential-stored' | 'needs-credential' | 'unshared'
 
-export const CONNECTION_STATUSES: readonly ConnectionStatus[] = ['needs-credential', 'unshared']
+export const CONNECTION_STATUSES: readonly ConnectionStatus[] = ['credential-stored', 'needs-credential', 'unshared']
 
 export const CONNECTION_STATUS_LABEL: Readonly<Record<ConnectionStatus, string>> = {
+  'credential-stored': 'Credential stored',
   'needs-credential': 'Needs credential',
   unshared: 'Not shared with any company'
 }
@@ -27,6 +28,7 @@ export interface KindSection {
 }
 
 function matchesStatus(connection: Connection, status: ConnectionStatus | null): boolean {
+  if (status === 'credential-stored') return connection.credentialSetAt !== null
   if (status === 'needs-credential') return connection.credentialSetAt === null
   if (status === 'unshared') return connection.companyIds.length === 0
   return true
@@ -43,6 +45,14 @@ export function filterConnections(connections: readonly Connection[], filter: Co
 
 export function activeFilterCount(filter: ConnectionFilter): number {
   return [filter.companyId, filter.kind, filter.status].filter((value) => value !== null).length
+}
+
+/** The connections a search finds by their title, their short name or their kind. */
+export function connectionsMatching(connections: readonly Connection[], needle: string): Connection[] {
+  const sought = needle.trim().toLowerCase()
+  return connections.filter((connection) =>
+    [connection.title, connection.label, CONNECTION_KIND_LABEL[connection.kind]].some((text) => text.toLowerCase().includes(sought))
+  )
 }
 
 /** The kinds that have a match, in `KIND_ORDER`, each by label: kinds never interleave. */

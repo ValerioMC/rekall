@@ -13,7 +13,7 @@ Scope: the Projects list, Companies, Connections, Report, Calendar and Settings 
 
 Approved mockup: `.impeccable/mocks/company-tree/index.html`, including sortable project columns, a settings search, tree status dots and previous and next day keys.
 
-Unresolved: the route of the project summary, since `/projects/:id` is the project page.
+The project summary is at `/summary/:id`, since `/projects/:id` is the project page.
 
 ## Direction contract
 
