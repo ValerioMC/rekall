@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-13T18:32:42+00:00",
+  "generatedAt": "2026-11-28T12:33:46+00:00",
   "title": "Design System: Rekall",
   "extensions": {
     "colorMeta": {
@@ -383,27 +383,27 @@
     "shadows": [
       {
         "name": "raised",
-        "value": "inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 12px -8px rgb(0 0 0 / 0.45)",
+        "value": "0 1px 0 rgb(255 255 255 / 0.05), 0 6px 18px -6px rgb(0 0 0 / 0.6)",
         "purpose": "A card or panel standing on the canvas."
       },
       {
         "name": "key",
-        "value": "inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 1px rgb(0 0 0 / 0.35)",
+        "value": "0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.5)",
         "purpose": "A pressable key."
       },
       {
         "name": "well",
         "value": "inset 0 2px 4px rgb(0 0 0 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.04), 0 1px 0 rgb(255 255 255 / 0.035)",
-        "purpose": "A field or a tube trough."
+        "purpose": "The trough behind the plan tube."
       },
       {
         "name": "lift",
-        "value": "inset 0 1px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.55), 0 10px 22px -8px rgb(0 0 0 / 0.65)",
+        "value": "0 1px 2px rgb(0 0 0 / 0.55), 0 10px 22px -8px rgb(0 0 0 / 0.65)",
         "purpose": "A popover or the dock."
       },
       {
         "name": "modal",
-        "value": "inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 6px rgb(0 0 0 / 0.6), 0 40px 80px -24px rgb(0 0 0 / 0.9)",
+        "value": "0 2px 6px rgb(0 0 0 / 0.6), 0 40px 80px -24px rgb(0 0 0 / 0.9)",
         "purpose": "Dialogs and sheets."
       },
       {
@@ -452,7 +452,7 @@
       "refersTo": "button-primary",
       "description": "The one gold key of a screen.",
       "html": "<button class=\"ds-btn-primary\">Accept</button>",
-      "css": ".ds-btn-primary{height:36px;padding:0 14px;border:1px solid #a8651a;border-radius:5px;background:linear-gradient(180deg,#ffd88e,#eaa43c 50%,#c27a22);color:#2b1804;font:600 13.5px \"Fira Sans\",sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgb(255 255 255 / 0.4),0 1px 2px rgb(0 0 0 / 0.5)}.ds-btn-primary:hover{filter:brightness(1.06)}.ds-btn-primary:focus-visible{outline:2px solid #eaa43c;outline-offset:2px}"
+      "css": ".ds-btn-primary{height:32px;padding:0 14px;border:0;border-radius:5px;background:var(--color-accent,#eaa43c);color:var(--color-accent-ink,#2b1804);font:600 13.5px \"Fira Sans\",sans-serif;cursor:pointer;box-shadow:inset 0 0 0 1px var(--color-accent-shade,#c27a22),0 1px 2px rgb(0 0 0 / 0.5)}.ds-btn-primary:hover{filter:brightness(1.06)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-accent,#eaa43c);outline-offset:2px}.ds-btn-primary:active{transform:translateY(1px);filter:brightness(0.96);box-shadow:inset 0 0 0 1px var(--color-accent-shade,#c27a22)}"
     },
     {
       "name": "Secondary Button",
@@ -460,7 +460,7 @@
       "refersTo": "button-secondary",
       "description": "The default key.",
       "html": "<button class=\"ds-btn-secondary\">Send back</button>",
-      "css": ".ds-btn-secondary{height:36px;padding:0 14px;border:1px solid #3b4558;border-radius:5px;background:linear-gradient(180deg,#252c3b,#1d2330);color:#f2f5f9;font:400 13.5px \"Fira Sans\",sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgb(255 255 255 / 0.07),0 1px 1px rgb(0 0 0 / 0.35)}.ds-btn-secondary:hover{background:#262d3c}.ds-btn-secondary:focus-visible{outline:2px solid #eaa43c;outline-offset:2px}"
+      "css": ".ds-btn-secondary{height:32px;padding:0 14px;border:0;border-radius:5px;background:var(--color-surface-raised,#1d2330);color:var(--color-text,#f2f5f9);font:400 13.5px \"Fira Sans\",sans-serif;cursor:pointer;box-shadow:inset 0 0 0 1px var(--color-border-strong,#3b4558),0 1px 0 rgb(255 255 255 / 0.05),0 1px 2px rgb(0 0 0 / 0.5)}.ds-btn-secondary:hover{background:var(--color-surface-hover,#262d3c)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-accent,#eaa43c);outline-offset:2px}.ds-btn-secondary:active{transform:translateY(1px);box-shadow:inset 0 0 0 1px var(--color-border-strong,#3b4558),inset 0 1px 2px rgb(0 0 0 / 0.35)}"
     },
     {
       "name": "Status Pill",
@@ -468,7 +468,7 @@
       "refersTo": "status-pill-review",
       "description": "One word, the state of a record. Review is solid gold.",
       "html": "<span class=\"ds-pill ds-pill-review\">To review</span> <span class=\"ds-pill ds-pill-done\">Done</span>",
-      "css": ".ds-pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border:1px solid;border-radius:9999px;font:500 11.5px \"Fira Sans\",sans-serif;white-space:nowrap}.ds-pill-review{background:#eaa43c;border-color:#eaa43c;color:#2b1804}.ds-pill-done{background:#3ddc971a;border-color:#3ddc974d;color:#3ddc97}"
+      "css": ".ds-pill{display:inline-flex;align-items:center;height:22px;padding:0 10px;border:1px solid;border-radius:9999px;font:500 11.5px \"Fira Sans\",sans-serif;white-space:nowrap}.ds-pill-review{background:#eaa43c;border-color:#eaa43c;color:#2b1804}.ds-pill-done{background:#3ddc971a;border-color:#3ddc974d;color:#3ddc97}"
     },
     {
       "name": "Anchor Chip",
@@ -476,23 +476,23 @@
       "refersTo": "anchor-chip",
       "description": "An anchor in cyan Fira Code.",
       "html": "<span class=\"ds-anchor\">project:vega</span>",
-      "css": ".ds-anchor{display:inline-block;padding:1px 6px;border:1px solid #55c9ea45;border-radius:3px;background:#55c9ea1c;color:#55c9ea;font:400 11.5px \"Fira Code\",ui-monospace,monospace}"
+      "css": ".ds-anchor{display:inline-block;padding:1px 6px;border:1px solid #55c9ea45;border-radius:3px;background:#55c9ea1c;color:#55c9ea;font:400 11.5px \"Fira Code Variable\",ui-monospace,monospace}"
     },
     {
       "name": "Sub-navigation",
       "kind": "nav",
       "refersTo": "sub-nav",
       "description": "Tabs with counts and a gold rule under the current one.",
-      "html": "<div class=\"ds-subnav\"><a class=\"on\">Needs me <b class=\"hot\">3</b></a><a>Open <b>12</b></a><a>Filed <b>409</b></a></div>",
-      "css": ".ds-subnav{display:flex;gap:2px;border-bottom:1px solid #2a3243;font:400 12.5px \"Fira Sans\",sans-serif}.ds-subnav a{position:relative;padding:8px 12px 10px;color:#a3acba;cursor:pointer}.ds-subnav a.on{color:#f2f5f9}.ds-subnav a.on::after{content:\"\";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:9999px;background:#eaa43c}.ds-subnav b{margin-left:6px;font:400 11.5px \"Fira Code\",monospace;color:#8c96a6}.ds-subnav b.hot{padding:0 6px;border-radius:9999px;background:#eaa43c;color:#2b1804;font-weight:500}"
+      "html": "<div class=\"ds-subnav\"><a href=\"#\" class=\"on\">Needs me <b class=\"hot\">3</b></a><a href=\"#\">Open <b>12</b></a><a href=\"#\">Filed <b>409</b></a></div>",
+      "css": ".ds-subnav{display:flex;gap:2px;border-bottom:1px solid #2a3243;font:400 13.5px \"Fira Sans\",sans-serif}.ds-subnav a{position:relative;padding:8px 12px 10px;color:#a3acba;cursor:pointer}.ds-subnav a.on{color:#f2f5f9}.ds-subnav a.on::after{content:\"\";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:9999px;background:#eaa43c}.ds-subnav b{margin-left:6px;font:400 11.5px \"Fira Sans\",sans-serif;font-variant-numeric:tabular-nums;color:#8c96a6}.ds-subnav b.hot{padding:0 6px;border-radius:9999px;background:#eaa43c;color:#2b1804;font-weight:500}.ds-subnav a:hover{color:#f2f5f9}.ds-subnav a:focus-visible{outline:2px solid #eaa43c;outline-offset:2px}"
     },
     {
       "name": "Field",
       "kind": "input",
       "refersTo": "field",
-      "description": "A recessed text field.",
-      "html": "<input class=\"ds-field\" placeholder=\"Filter by title or anchor\">",
-      "css": ".ds-field{height:36px;width:260px;padding:0 12px;border:1px solid #5e6a82;border-radius:5px;background:linear-gradient(180deg,#0a0d13,#0d1017);color:#f2f5f9;font:400 13.5px \"Fira Sans\",sans-serif;box-shadow:inset 0 2px 4px rgb(0 0 0 / 0.5),0 1px 0 rgb(255 255 255 / 0.035)}.ds-field:focus{outline:none;border-color:#a8651a;box-shadow:0 0 0 3px #eaa43c24}"
+      "description": "A flat text field with a hairline edge and an amber focus ring.",
+      "html": "<input class=\"ds-field\" placeholder=\"Search title, code or step\">",
+      "css": ".ds-field{height:32px;width:260px;padding:0 12px;border:1px solid var(--color-border-field,#5e6a82);border-radius:5px;background:var(--color-canvas,#0d1017);color:var(--color-text,#f2f5f9);font:400 13.5px \"Fira Sans\",sans-serif;outline:none}.ds-field::placeholder{color:var(--color-text-subtle,#8c96a6)}.ds-field:hover{border-color:var(--color-border-strong,#3b4558)}.ds-field:focus{border-color:var(--color-accent,#eaa43c);box-shadow:0 0 0 1px color-mix(in srgb,var(--color-accent,#eaa43c) 45%,transparent)}"
     },
     {
       "name": "Plan Tube",
@@ -500,7 +500,7 @@
       "refersTo": "plan-tube",
       "description": "The gold progress tube, done over total.",
       "html": "<span class=\"ds-tube\"><i style=\"width:60%\"></i></span>",
-      "css": ".ds-tube{display:block;width:140px;height:8px;padding:1px;border-radius:9999px;background:#0a0d13;box-shadow:inset 0 2px 4px rgb(0 0 0 / 0.5)}.ds-tube i{display:block;height:100%;border-radius:9999px;background:linear-gradient(180deg,rgb(255 255 255 / 0.5),rgb(0 0 0 / 0) 50%,rgb(0 0 0 / 0.28)),linear-gradient(180deg,#f4c47a,#eaa43c 50%,#a8651a);box-shadow:0 0 8px -1px #eaa43c8c}"
+      "css": ".ds-tube{display:block;width:140px;height:8px;overflow:hidden;border-radius:9999px;background:linear-gradient(180deg,#080b10,#0f131b);box-shadow:inset 0 1px 3px rgb(0 0 0 / 0.75),0 1px 0 rgb(255 255 255 / 0.05)}.ds-tube i{display:block;height:100%;background:linear-gradient(180deg,rgb(255 255 255 / 0.55) 0%,rgb(255 255 255 / 0.08) 42%,transparent 50%,rgb(0 0 0 / 0.28) 100%),linear-gradient(180deg,color-mix(in srgb,var(--color-accent,#eaa43c) 70%,white),var(--color-accent,#eaa43c) 50%,color-mix(in srgb,var(--color-accent,#eaa43c) 70%,black));box-shadow:0 0 8px -1px color-mix(in srgb,var(--color-accent,#eaa43c) 55%,transparent),0 1px 1px rgb(0 0 0 / 0.5)}"
     },
     {
       "name": "Header Capsule",
@@ -508,14 +508,14 @@
       "refersTo": "header-capsule",
       "description": "Usage, queue and review in one capsule; review is the only amber segment.",
       "html": "<div class=\"ds-capsule\"><span>3%</span><span>2 queued</span><span class=\"rev\">3 to review</span></div>",
-      "css": ".ds-capsule{display:inline-flex;align-items:center;gap:2px;height:36px;padding:0 4px;border:1px solid #2a3243;border-radius:8px;background:#151922;font:400 12.5px \"Fira Sans\",sans-serif;color:#a3acba}.ds-capsule span{padding:0 10px;height:28px;display:flex;align-items:center;border-radius:5px}.ds-capsule .rev{color:#eaa43c}"
+      "css": ".ds-capsule{display:inline-flex;align-items:center;gap:2px;height:36px;padding:0 4px;border:1px solid #2a3243;border-radius:8px;background:#151922;font:400 12.5px \"Fira Sans\",sans-serif;color:#a3acba}.ds-capsule span{padding:0 10px;height:28px;display:flex;align-items:center;border-radius:5px}.ds-capsule .rev{color:#eaa43c}.ds-capsule span+span{border-left:1px solid #2a3243}"
     }
   ],
   "narrative": {
     "northStar": "The Night Ledger",
-    "overview": "Rekall is a ledger kept at night beside a terminal. Everything is a row in a table that answers one question, what waits for me, and the screen is dark so it does not compete with the session next to it. Colour is rationed: brushed gold marks where you are and what you do next, a single cool cyan marks the strings you copy, and green, yellow and red mean the state of a record and nothing else.",
+    "overview": "Rekall is a ledger kept at night beside a terminal. Everything is a row in a table that answers one question, what waits for me, and the screen is dark so it does not compete with the session next to it. Colour is rationed: brushed gold marks where you are and what you do next, a single cool cyan marks the strings you copy, and green, yellow and red mean the state of a record and nothing else. A screen is calm until something needs a person, and then exactly one thing is amber.\n\nThe density is that of a working tool: 13.5px body text on a 1.4 leading, 36px rows and 32px controls on a 4px rhythm, a header of 48px. Surfaces are flat: they climb out of a deep blue-slate canvas in small steps of tone and are separated by hairlines, with no gradient, inner shade or halo behind them. The product has a small amount of physical character (the gold tube that fills while a session works, the step seal that closes on acceptance, the pulse of the session orb) and all of it is state made visible, never decoration.",
     "keyCharacteristics": [
-      "Dark only; the world is a blue-slate well with brushed-gold and cyan light.",
+      "Dark only; flat blue-slate surfaces, with brushed gold and cyan as the only colour that is not a state.",
       "Three roles carry all colour: amber (here, next), cyan (anchors), status (record state).",
       "Tables and tabs over cards and panels; the status pill, the plan tube and the copy-anchor chip are the vocabulary every screen shares.",
       "Motion shows a state change or a session at work, and Reduced motion keeps every change."
@@ -538,7 +538,7 @@
       },
       {
         "name": "The Eight Steps Rule",
-        "body": "The type scale has eight sizes and none between them; a bracketed pixel size is a bug and design-tokens.spec.ts fails on it.",
+        "body": "The scale has eight sizes and none between them; a bracketed pixel size is a bug and design-tokens.spec.ts fails on it.",
         "section": "typography"
       },
       {
@@ -547,8 +547,8 @@
         "section": "typography"
       },
       {
-        "name": "The One Light Rule",
-        "body": "One light source, top left, on every surface. A shadow that falls the other way is wrong.",
+        "name": "The Flat Rule",
+        "body": "A surface is a tone and a hairline: never a gradient, an inner shade or a halo. The plan tube, the running-step plate and the session orb are the only objects that carry light, because each shows a state.",
         "section": "elevation"
       }
     ],
@@ -556,15 +556,15 @@
       "Do keep exactly one amber thing asking for action on a screen, and let the review count be the only amber segment of the header.",
       "Do show an anchor as a cyan Fira Code chip with a copy key, wherever a task, project or note is named.",
       "Do show a project's company beside its name wherever the name could be ambiguous.",
-      "Do read sizes, radii, durations and colours from the tokens in main.css.",
-      "Do make a state change visible without motion."
+      "Do read sizes, radii, durations and colours from the tokens in main.css; the 11px floor and the three corners are the whole scale.",
+      "Do make a state change visible without motion: the seal, the pill and the tube must still end in their new state under Reduced motion."
     ],
     "donts": [
-      "Don't introduce a palette, a typeface or a new token family.",
+      "Don't introduce a palette, a typeface or a new token family; a redesign changes structure and hierarchy, never the world.",
       "Don't use amber, cyan or the status colours for decoration, series colours or selection that is not \"here\".",
       "Don't add a light theme or a mobile layout; both are out of scope.",
-      "Don't put a bracketed font size, a bracketed radius or a numeric duration-* in a component.",
-      "Don't let Claude's work read as accepted: only the console marks a step done."
+      "Don't put a bracketed font size, a bracketed radius or a numeric duration-* in a component; the tokens spec fails on them.",
+      "Don't let Claude's work read as accepted: only the console marks a step done, and the UI must make the claimed state legible as waiting."
     ]
   }
 }
