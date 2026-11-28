@@ -1,0 +1,25 @@
+---
+version: 1
+slug: "es-catalog-components-projectlistpage-vue-75f40c39"
+primary_target: "rekall-ui/src/features/catalog/components/ProjectListPage.vue"
+related_targets: ["rekall-ui/src/features/catalog/components/CompanyListPage.vue","rekall-ui/src/features/connection/components/ConnectionsPage.vue","rekall-ui/src/features/time/components/ReportPage.vue","rekall-ui/src/features/time/components/CalendarPage.vue","rekall-ui/src/features/settings/components/SettingsPage.vue"]
+---
+
+# Projects, Companies, Connections, Time and Settings
+
+Mode: Operate. One person finds a company, project or connection, reads where time went and changes a setting. Visual world is DESIGN.md's Night Ledger, unchanged.
+
+Scope: the Projects list, Companies, Connections, Report, Calendar and Settings screens. The single project page and Provider report are outside it.
+
+Approved mockup: `.impeccable/mocks/company-tree/index.html`, including sortable project columns, a settings search, tree status dots and previous and next day keys.
+
+Unresolved: the route of the project summary, since `/projects/:id` is the project page.
+
+## Direction contract
+
+THESIS: The six screens are one shell, a tree that says what you can look at and a pane that shows it. Refuses per-screen headers, sub-tabs and a different layout on each screen.
+OWN-WORLD: Night Ledger as shipped: flat slate, hairlines, 36px rows, one amber key, cyan anchors, state colour only on records.
+STORY: The reader picks a node, reads its figures, and acts on it without leaving the shell.
+FIRST VIEWPORT: Full console header; 296px tree on the left (All projects, companies with projects and review counts, Connections branch); pane with node heading and primary action, figure strip, projects table, shared connections table.
+FORM: Company tree over one pane; Time uses a month picker and company filter as its tree, Settings its section list. seed: seed:7b438a62fbe95b1c
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
