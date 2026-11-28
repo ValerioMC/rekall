@@ -4,6 +4,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import * as api from '@/features/connection/api/connections.api'
 import ConnectionsPage from '@/features/connection/components/ConnectionsPage.vue'
+import { useConnectionSheetStore } from '@/features/connection/store/connectionSheet.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { mountWithHeaderChrome } from '../../support/mountWithHeaderChrome'
 import { ACME, GLOBEX, aBinding, aDetail, aKindedConnection } from '../../support/connectionFixture'
@@ -41,7 +42,7 @@ async function render(path = '/connections'): Promise<VueWrapper> {
 }
 
 function rowTitles(page: VueWrapper): string[] {
-  return page.findAll('[data-testid="connection-row"]').map((row) => row.get('span span').text())
+  return page.findAll('[data-testid="connection-row"]').map((row) => row.get('[data-testid="connection-name"]').text())
 }
 
 beforeEach(() => {
@@ -61,12 +62,12 @@ afterEach(() => {
   wrapper = null
 })
 
-describe('the Connections hub', () => {
-  it('lists every connection grouped by kind, Kubernetes first, with nothing selected', async () => {
+describe('the Connections pane', () => {
+  it('lists every connection in one table, ordered by kind with Kubernetes first, with nothing selected', async () => {
     const page = await render()
 
-    expect(page.findAll('[data-testid="connection-group-name"]').map((heading) => heading.text())).toEqual(['Kubernetes', 'GitLab', 'Jira'])
     expect(rowTitles(page)).toEqual(['The prod', 'The platform', 'The jira'])
+    expect(page.get('[data-testid="connections-count"]').text()).toBe('3 of 3')
     expect(page.find('[data-testid="connection-detail"]').exists()).toBe(false)
   })
 
@@ -91,13 +92,12 @@ describe('the Connections hub', () => {
   it('shows the selected connection with who it is shared with, every company, and where it is bound', async () => {
     const page = await render('/connections/platform')
 
-    expect(page.get('[data-testid="detail-title"]').text()).toBe('The platform')
+    expect(page.get('[data-testid="pane-title"]').text()).toBe('The platform')
     expect(page.get('[data-testid="connection-root-path-value"]').text()).toBe('platform')
     const companies = page.findAll('[data-testid="sharing-company"]')
     expect(companies.map((company) => company.get('p').text())).toEqual(['Acme', 'Globex'])
     expect(companies[0]?.get('[data-testid="sharing-binding"]').text()).toContain('platform/billing')
     expect(companies[1]?.text()).toContain('This company has no active project to use it.')
-    expect(page.get('[data-connection-id="platform"]').attributes('aria-current')).toBe('true')
   })
 
   it('offers a new connection for the company that has none, instead of a dead end', async () => {
@@ -155,7 +155,7 @@ describe('the Connections hub', () => {
     ])
     await page.get('[data-testid="start-GITHUB"]').trigger('click')
 
-    expect((page.get('input[data-testid="kind-GITHUB"]').element as HTMLInputElement).checked).toBe(true)
+    expect(useConnectionSheetStore().request).toEqual({ connection: null, kind: 'GITHUB', companyIds: [] })
   })
 
   it('says the list could not be read and tries again', async () => {
@@ -228,7 +228,7 @@ describe('the Connections hub', () => {
     expect(page.get('[data-testid="bind-project"]').attributes('disabled')).toBeDefined()
   })
 
-  it('deletes after stating what goes with it, then selects the next row', async () => {
+  it('deletes after stating what goes with it, then selects the next connection', async () => {
     vi.mocked(api.deleteConnection).mockResolvedValue({ unboundProjects: 1 })
     const page = await render('/connections/platform')
 
@@ -240,7 +240,7 @@ describe('the Connections hub', () => {
 
     expect(api.deleteConnection).toHaveBeenCalledWith('platform')
     expect(router.currentRoute.value.params.id).toBe('jira')
-    expect(rowTitles(page)).toEqual(['The prod', 'The jira'])
+    expect(page.get('[data-testid="pane-title"]').text()).toBe('The jira')
   })
 
   it('keeps the way back to the project that sent the reader here', async () => {
@@ -254,5 +254,19 @@ describe('the Connections hub', () => {
     const page = await render('/connections?returnTo=https://evil.example.com')
 
     expect(page.find('[data-testid="back-link"]').exists()).toBe(false)
+  })
+
+  it('starts a new connection shared with the company the table is narrowed to', async () => {
+    const page = await render(`/connections?company=${GLOBEX}`)
+
+    await page.get('[data-testid="new-connection"]').trigger('click')
+
+    expect(useConnectionSheetStore().request?.companyIds).toEqual([GLOBEX])
+  })
+
+  it('narrows the table to the connections with a stored credential', async () => {
+    const page = await render('/connections?status=credential-stored')
+
+    expect(rowTitles(page)).toEqual(['The platform', 'The jira'])
   })
 })

@@ -237,19 +237,11 @@ describe('buildTimeReport', () => {
     expect(row.doneElsewhereCount).toBe(1)
   })
 
-  it('keeps only the companies picked, and reads no pick as all of them', () => {
+  it('leaves out the companies excluded', () => {
     const entries = [session(builder, monday, 2), session(signal, monday, 3)]
 
     const everything = buildTimeReport(entries, tasks, [], companies, range, now)
-    const onlyGlobex = buildTimeReport(
-      entries,
-      tasks,
-      [],
-      companies,
-      range,
-      now,
-      new Set([globex])
-    )
+    const onlyGlobex = buildTimeReport(entries, tasks, [], companies, range, now, new Set([acme]))
 
     expect(everything.companies).toHaveLength(2)
     expect(onlyGlobex.companies.map((company) => company.name)).toEqual(['globex'])

@@ -487,6 +487,22 @@
       "css": ".ds-subnav{display:flex;gap:2px;border-bottom:1px solid #2a3243;font:400 13.5px \"Fira Sans\",sans-serif}.ds-subnav a{position:relative;padding:8px 12px 10px;color:#a3acba;cursor:pointer}.ds-subnav a.on{color:#f2f5f9}.ds-subnav a.on::after{content:\"\";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:9999px;background:#eaa43c}.ds-subnav b{margin-left:6px;font:400 11.5px \"Fira Sans\",sans-serif;font-variant-numeric:tabular-nums;color:#8c96a6}.ds-subnav b.hot{padding:0 6px;border-radius:9999px;background:#eaa43c;color:#2b1804;font-weight:500}.ds-subnav a:hover{color:#f2f5f9}.ds-subnav a:focus-visible{outline:2px solid #eaa43c;outline-offset:2px}"
     },
     {
+      "name": "Tree",
+      "kind": "nav",
+      "refersTo": "tree",
+      "description": "Addresses in a column, raised slate on the one in view.",
+      "html": "<nav class=\"ds-tree\"><a href=\"#\" class=\"on\">All projects <b>13</b></a><a href=\"#\">Globex Analytics <b class=\"hot\">4</b></a><a href=\"#\" class=\"leaf\">Warehouse</a></nav>",
+      "css": ".ds-tree{display:flex;flex-direction:column;width:248px;font:400 13.5px \"Fira Sans\",sans-serif}.ds-tree a{display:flex;justify-content:space-between;align-items:center;height:32px;padding:0 10px;border-radius:5px;color:#f2f5f9}.ds-tree a.leaf{height:30px;padding-left:56px;color:#a3acba}.ds-tree a.on,.ds-tree a:hover{background:#1d2330;color:#f2f5f9}.ds-tree b{font:400 11.5px \"Fira Sans\",sans-serif;color:#8c96a6}.ds-tree b.hot{font-weight:600;color:#ffd88e}.ds-tree a:focus-visible{outline:2px solid #eaa43c;outline-offset:2px}"
+    },
+    {
+      "name": "Figure Strip",
+      "kind": "custom",
+      "refersTo": "figure-strip",
+      "description": "A pane's numbers side by side in one hairline card.",
+      "html": "<dl class=\"ds-figures\"><div><dt>To review</dt><dd class=\"review\">16</dd></div><div><dt>In progress</dt><dd class=\"running\">20</dd></div><div><dt>Done</dt><dd>14</dd></div></dl>",
+      "css": ".ds-figures{display:flex;flex-wrap:wrap;gap:14px 48px;margin:0;padding:14px 16px;border:1px solid #2a3243;border-radius:8px;background:#151922;font-family:\"Fira Sans\",sans-serif}.ds-figures dt{font:500 11.5px \"Fira Sans\",sans-serif;color:#8c96a6}.ds-figures dd{margin:0;font:500 26px/1.25 \"Fira Sans\",sans-serif;font-variant-numeric:tabular-nums;color:#f2f5f9}.ds-figures dd.review{color:#ffd88e}.ds-figures dd.running{color:#b4b9ff}"
+    },
+    {
       "name": "Field",
       "kind": "input",
       "refersTo": "field",

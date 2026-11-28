@@ -20,10 +20,7 @@ const matches = computed(() => (query.value.trim() ? findInHelp(query.value) : n
 
 <template>
   <section class="flex flex-col gap-6" aria-label="Help" data-testid="help-section">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-heading font-medium text-text">Help</h2>
-      <p class="text-small text-text-muted">What a session can do in Rekall. What you type in Project and Task goes into every command and request, copied ready to paste.</p>
-    </div>
+    <p class="text-small text-text-muted">What a session can do in Rekall. What you type in Project and Task goes into every command and request, copied ready to paste.</p>
 
     <div class="grid gap-3 min-[640px]:grid-cols-[1fr_1fr_1.6fr]">
       <label class="flex flex-col gap-1.5 text-small font-medium text-text-muted">

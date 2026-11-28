@@ -12,12 +12,12 @@ const summary = computed(
 </script>
 
 <template>
-  <div class="trough flex h-[6px] w-full gap-[2px] overflow-hidden p-[1px]" role="img" :aria-label="summary" data-testid="project-composition">
+  <span class="flex h-1 w-full gap-0.5 overflow-hidden rounded-full bg-surface-raised" role="img" :aria-label="summary" :title="summary" data-testid="project-composition">
     <span
       v-for="segment in shown"
       :key="segment.key"
-      class="tube-gold h-full min-w-[3px] rounded-full"
-      :style="{ flexGrow: composition[segment.key], flexBasis: '0%', '--tube': segment.tube }"
+      class="h-full min-w-[3px]"
+      :style="{ flexGrow: composition[segment.key], flexBasis: '0%', background: segment.color }"
     />
-  </div>
+  </span>
 </template>

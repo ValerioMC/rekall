@@ -1,42 +1,48 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
-import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import ProjectListPage from '@/features/catalog/components/ProjectListPage.vue'
 import { useConsoleStore } from '@/stores/console.store'
-import { mountWithHeaderChrome } from '../../support/mountWithHeaderChrome'
-import type { Company, Project } from '@/features/catalog/model/catalog'
+import { project, task } from '../project/project-task-fixtures'
+import type { Company } from '@/features/catalog/model/catalog'
 import type { CompanyId, ProjectId } from '@/model/branded'
 
 const COMPANY = 'c-1' as CompanyId
 
-const project = {
-  id: 'p-1' as ProjectId,
-  companyId: COMPANY,
-  companyName: 'Acme',
-  title: 'Vega',
-  label: 'vega',
-  anchor: 'project:vega',
-  status: 'ACTIVE',
-  icon: 'folder',
-  iconImageVersion: null,
-  taskCount: 0,
-  updatedAt: '2026-10-05T10:00:00Z'
-} as unknown as Project
-
 let pinia: Pinia
+let router: Router
 let wrapper: VueWrapper | null = null
 
-async function render(logoImageVersion: string | null): Promise<VueWrapper> {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }] })
-  const store = useConsoleStore()
-  store.isLoading = false
-  store.projects = [project]
-  store.companies = [{ id: COMPANY, name: 'Acme', logoImageVersion } as unknown as Company]
-  store.tasks = []
-  wrapper = mountWithHeaderChrome(ProjectListPage, { global: { plugins: [pinia, router] } }) as unknown as VueWrapper
+async function render(): Promise<VueWrapper> {
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/summary/:id', name: 'project-summary', component: { template: '<div />' } },
+      { path: '/:p(.*)*', component: { template: '<div />' } }
+    ]
+  })
+  wrapper = mount(ProjectListPage, { global: { plugins: [pinia, router] }, attachTo: document.body })
   await flushPromises()
   return wrapper
+}
+
+function seed(): void {
+  const store = useConsoleStore()
+  store.isLoading = false
+  store.companies = [{ id: COMPANY, name: 'Acme' } as unknown as Company]
+  store.projects = [
+    project('vega', 'Vega', { companyId: COMPANY, companyName: 'Acme' }),
+    project('orion', 'Orion', { companyId: COMPANY, companyName: 'Acme' }),
+    project('old', 'Old', { companyId: COMPANY, companyName: 'Acme', status: 'ARCHIVED' })
+  ]
+  store.tasks = [task('t-1', { projectId: 'orion' as ProjectId, reviewActive: true, reviewState: 'CLAIMED' })]
+  store.steps = []
+  store.timeEntries = []
+}
+
+function titles(page: VueWrapper): string[] {
+  return page.findAll('[data-testid="project-link"]').map((link) => link.attributes('aria-label')!.replace('Open ', ''))
 }
 
 beforeEach(() => {
@@ -47,24 +53,63 @@ beforeEach(() => {
 afterEach(() => {
   wrapper?.unmount()
   wrapper = null
+  document.body.innerHTML = ''
 })
 
-describe('the project list', () => {
-  it('shows the logo set on a company beside its name', async () => {
-    const page = await render('v1')
+describe('the All projects pane', () => {
+  it('counts the unarchived projects and lists them, the one waiting for review first', async () => {
+    seed()
+    const page = await render()
 
-    expect(page.find('[data-testid="company-mark-image"] img').attributes('src')).toContain(`/api/companies/${COMPANY}/logo-image`)
+    expect(page.text()).toContain('2 projects in 1 company')
+    expect(page.get('[data-testid="figure-strip"]').text()).toContain('To review1')
+    expect(titles(page)).toEqual(['Orion', 'Vega'])
   })
 
-  it('shows the company initial when it has no logo', async () => {
-    const page = await render(null)
+  it('lists archived projects only under their own status', async () => {
+    seed()
+    const page = await render()
 
-    expect(page.find('[data-testid="company-mark-initial"]').text()).toBe('A')
+    await page.get('[data-testid="segment-ARCHIVED"]').trigger('click')
+
+    expect(titles(page)).toEqual(['Old'])
   })
 
-  it('scrolls on its own when the projects do not fit the screen', async () => {
-    const page = await render(null)
+  it('reorders the table by the column pressed, and turns it round when pressed again', async () => {
+    seed()
+    const page = await render()
 
-    expect(page.find('.bg-canvas.page-scroll').exists()).toBe(true)
+    await page.get('[data-testid="sort-title"]').trigger('click')
+    expect(titles(page)).toEqual(['Orion', 'Vega'])
+    await page.get('[data-testid="sort-title"]').trigger('click')
+    expect(titles(page)).toEqual(['Vega', 'Orion'])
+  })
+
+  it('opens a project\'s summary from its row', async () => {
+    seed()
+    const page = await render()
+
+    await page.get('[data-testid="project-link"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/summary/orion')
+  })
+
+  it('asks before deleting a project', async () => {
+    seed()
+    const page = await render()
+
+    await page.get('[data-testid="delete-project"]').trigger('click')
+
+    expect(document.body.textContent).toContain('Delete Orion?')
+  })
+
+  it('offers a company first where there is none to hold a project', async () => {
+    const store = useConsoleStore()
+    store.isLoading = false
+    const page = await render()
+
+    expect(page.text()).toContain('Nothing here yet')
+    expect(page.get('[data-testid="new-project"]').attributes('disabled')).toBeDefined()
   })
 })

@@ -10,9 +10,30 @@ export const router = createRouter({
     { path: '/review/:key?', name: 'review', component: () => import('@/App.vue') },
     { path: '/console', name: 'console', component: () => import('@/App.vue') },
     {
-      path: '/projects',
-      name: 'projects',
-      component: () => import('@/features/catalog/components/ProjectListPage.vue')
+      path: '/',
+      component: () => import('@/features/catalog/components/CatalogShell.vue'),
+      children: [
+        {
+          path: 'projects',
+          name: 'projects',
+          component: () => import('@/features/catalog/components/ProjectListPage.vue')
+        },
+        {
+          path: 'summary/:id',
+          name: 'project-summary',
+          component: () => import('@/features/catalog/components/ProjectSummaryPage.vue')
+        },
+        {
+          path: 'companies/:id?',
+          name: 'companies',
+          component: () => import('@/features/catalog/components/CompanyPage.vue')
+        },
+        {
+          path: 'connections/:id?',
+          name: 'connections',
+          component: () => import('@/features/connection/components/ConnectionsPage.vue')
+        }
+      ]
     },
     {
       path: '/projects/:id/:tab?',
@@ -21,23 +42,13 @@ export const router = createRouter({
       props: true
     },
     {
-      path: '/companies/:id?',
-      name: 'companies',
-      component: () => import('@/features/catalog/components/CompanyListPage.vue')
-    },
-    {
       path: '/companies/:id/connections',
-      redirect: (to) => ({ name: 'connections', query: { company: String(to.params.id) } })
-    },
-    {
-      path: '/connections/:id?',
-      name: 'connections',
-      component: () => import('@/features/connection/components/ConnectionsPage.vue')
+      redirect: (to) => ({ name: 'connections', params: {}, query: { company: String(to.params.id) } })
     },
     {
       path: '/report',
       name: 'report',
-      component: () => import('@/features/time/components/ReportPage.vue')
+      component: () => import('@/features/time/components/TimePage.vue')
     },
     {
       path: '/provider-report',
@@ -72,7 +83,7 @@ export const router = createRouter({
     {
       path: '/calendar',
       name: 'calendar',
-      component: () => import('@/features/time/components/CalendarPage.vue')
+      component: () => import('@/features/time/components/TimePage.vue')
     }
   ]
 })

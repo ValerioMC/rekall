@@ -1,0 +1,176 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import FigureStrip, { type Figure } from '@/components/ui/FigureStrip.vue'
+import PaneBlock from '@/components/ui/PaneBlock.vue'
+import PaneHeadline from '@/components/ui/PaneHeadline.vue'
+import SegmentedControl, { type SegmentOption } from '@/components/ui/SegmentedControl.vue'
+import TreeShell from '@/components/shell/TreeShell.vue'
+import DayPane from '@/features/time/components/DayPane.vue'
+import MonthCalendar from '@/features/time/components/MonthCalendar.vue'
+import ReportLedger from '@/features/time/components/ReportLedger.vue'
+import ReportRidge from '@/features/time/components/ReportRidge.vue'
+import CompanyFilterList from '@/features/time/components/tree/CompanyFilterList.vue'
+import MonthPicker from '@/features/time/components/tree/MonthPicker.vue'
+import { useTimeSelection } from '@/features/time/composables/useTimeSelection'
+import { useNow } from '@/composables/useNow'
+import { identityHue } from '@/common/identity'
+import { formatDuration } from '@/common/format/duration'
+import { summarizeByDay, type DaySummaryRow } from '@/features/time/lib/day-summary'
+import { dateKey } from '@/features/time/lib/month-grid'
+import { shiftAnchor } from '@/features/time/lib/period'
+import { buildTimeReport, reportAsMarkdown } from '@/features/time/lib/time-report'
+import type { TimeView } from '@/features/time/lib/time-selection'
+import { useConsoleStore } from '@/stores/console.store'
+import { useToastStore } from '@/stores/toast.store'
+import type { CompanyId } from '@/model/branded'
+
+/** Report and calendar as one screen: a month and the companies to count in the tree, the stretch picked there in the pane. */
+const store = useConsoleStore()
+const toast = useToastStore()
+const now = useNow(30_000)
+const { selection, range, showView, showWeekOf, showMonth, showDay, shiftMonth } = useTimeSelection()
+
+const VIEW_OPTIONS: readonly SegmentOption<TimeView>[] = [
+  { value: 'report', label: 'Report' },
+  { value: 'calendar', label: 'Calendar' }
+]
+
+const excluded = ref<ReadonlySet<CompanyId>>(new Set())
+const showSteps = ref(true)
+
+const today = computed(() => new Date(now.value))
+const report = computed(() =>
+  buildTimeReport(store.timeEntries, store.tasks, store.steps, store.companies, range.value, now.value, excluded.value)
+)
+const secondsByCompany = computed(() => {
+  const whole = buildTimeReport(store.timeEntries, store.tasks, store.steps, store.companies, range.value, now.value)
+  return new Map(whole.companies.map((company) => [company.companyId, company.totalSeconds]))
+})
+const companyIdByName = computed(() => new Map(store.companies.map((company) => [company.name, company.id])))
+const countedTasks = computed(() =>
+  store.tasks.filter((task) => {
+    const company = companyIdByName.value.get(task.companyName)
+    return !company || !excluded.value.has(company)
+  })
+)
+const summaries = computed(() => {
+  const counted = new Set(countedTasks.value.map((task) => task.id))
+  return summarizeByDay(store.timeEntries.filter((entry) => counted.has(entry.taskId)), store.tasks, now.value)
+})
+const dayRows = computed(() => summaries.value.get(dateKey(selection.value.date)) ?? [])
+
+const daysWorked = computed(() => report.value.days.filter((day) => day.totalSeconds > 0).length)
+const figures = computed<Figure[]>(() => [
+  { label: 'Tracked', value: formatDuration(report.value.totalSeconds) },
+  { label: 'Tasks', value: String(report.value.taskCount) },
+  { label: 'Companies', value: String(report.value.companies.length) },
+  { label: 'Days worked', value: String(daysWorked.value) },
+  { label: 'Busiest day', value: formatDuration(report.value.busiestDay?.totalSeconds ?? 0) }
+])
+const nothingCounted = computed(() => report.value.companies.length === 0)
+
+function hueOf(row: DaySummaryRow): string {
+  const company = row.companyName ? companyIdByName.value.get(row.companyName) : undefined
+  return identityHue(company ?? row.taskId).base
+}
+
+function toggleCompany(id: CompanyId): void {
+  const next = new Set(excluded.value)
+  if (!next.delete(id)) next.add(id)
+  excluded.value = next
+}
+
+function shiftDay(delta: number): void {
+  showDay(shiftAnchor('day', selection.value.date, delta))
+}
+
+async function copyReport(): Promise<void> {
+  await navigator.clipboard?.writeText(reportAsMarkdown(report.value, range.value))
+  toast.notify('Report copied as markdown.')
+}
+</script>
+
+<template>
+  <TreeShell tree-label="Period and companies">
+    <template #tree>
+      <div class="pt-3">
+        <MonthPicker
+          :date="selection.date"
+          :range="range"
+          :today="today"
+          :summaries="summaries"
+          @shift="shiftMonth"
+          @month="showMonth"
+          @week="showWeekOf"
+          @day="showDay"
+          @today="showWeekOf(today)"
+        />
+        <CompanyFilterList :companies="store.companies" :excluded="excluded" :seconds="secondsByCompany" @toggle="toggleCompany" />
+      </div>
+    </template>
+
+    <div class="pane-page" data-testid="time-pane">
+      <DayPane
+        v-if="selection.span === 'day'"
+        :title="range.label"
+        :rows="dayRows"
+        :hue-of="hueOf"
+        @previous="shiftDay(-1)"
+        @next="shiftDay(1)"
+        @week="showWeekOf(selection.date)"
+      />
+
+      <template v-else>
+        <PaneHeadline :title="range.label">
+          {{ selection.view === 'calendar' ? 'Pick a day to see its tasks' : 'Pick a week, a day or the month on the left' }}
+          <template #actions>
+            <SegmentedControl :model-value="selection.view" :options="VIEW_OPTIONS" label="View" @update:model-value="showView" />
+            <template v-if="selection.view === 'report'">
+              <AppButton
+                :variant="showSteps ? 'secondary' : 'ghost'"
+                :aria-pressed="showSteps"
+                data-testid="report-steps-toggle"
+                @click="showSteps = !showSteps"
+              >
+                Steps
+              </AppButton>
+              <AppButton data-testid="report-copy" @click="copyReport">Copy as markdown</AppButton>
+            </template>
+          </template>
+        </PaneHeadline>
+
+        <FigureStrip :figures="figures" />
+
+        <PaneBlock v-if="store.isLoading">
+          <div class="flex flex-col gap-2 p-3" aria-hidden="true" data-testid="time-loading">
+            <div v-for="row in 8" :key="row" class="skeleton h-9 rounded-control" />
+          </div>
+        </PaneBlock>
+
+        <MonthCalendar
+          v-else-if="selection.view === 'calendar'"
+          :date="selection.date"
+          :today="today"
+          :summaries="summaries"
+          :hue-of="hueOf"
+          @open="showDay"
+        />
+
+        <PaneBlock v-else-if="nothingCounted">
+          <div class="flex flex-col items-center gap-2.5 px-5 py-9 text-center text-text-subtle" data-testid="time-empty">
+            <h2 class="text-title font-semibold text-text">Nothing tracked in this period</h2>
+            <p>Start a timer on a task and the hours land here, or tick a company in the list.</p>
+          </div>
+        </PaneBlock>
+
+        <template v-else>
+          <PaneBlock>
+            <ReportRidge :days="report.days" :period="range.period" @open="showDay" />
+          </PaneBlock>
+          <ReportLedger :companies="report.companies" :period="range.period" :steps-open="showSteps" />
+        </template>
+      </template>
+    </div>
+  </TreeShell>
+</template>

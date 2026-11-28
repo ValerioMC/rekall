@@ -40,7 +40,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: '/projects',
         label: 'Projects',
         hint: 'Every project and its folder',
-        routes: ['projects', 'project-detail', 'task', 'console']
+        routes: ['projects', 'project-summary', 'project-detail', 'task', 'console']
       },
       { to: '/companies', label: 'Companies', hint: 'Who the work is for', routes: ['companies'] },
       {
@@ -54,9 +54,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: 'Time',
     screens: [
-      { to: '/report', label: 'Report', hint: 'Time tracked, by period', routes: ['report'] },
-      { to: '/provider-report', label: 'Provider report', hint: 'Tokens and closures by provider', routes: ['provider-report'] },
-      { to: '/calendar', label: 'Calendar', hint: 'Your work, day by day', routes: ['calendar'] }
+      { to: '/report', label: 'Time', hint: 'Time tracked: report and calendar', routes: ['report', 'calendar'] },
+      { to: '/provider-report', label: 'Provider report', hint: 'Tokens and closures by provider', routes: ['provider-report'] }
     ]
   },
   {

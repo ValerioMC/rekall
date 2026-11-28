@@ -37,6 +37,20 @@ describe('periodRange', () => {
   })
 })
 
+describe('a day as a period', () => {
+  it('holds that day alone and is named after it', () => {
+    const range = periodRange('day', new Date(2026, 8, 3, 15, 30))
+
+    expect(range.days).toEqual([new Date(2026, 8, 3)])
+    expect(range.end).toEqual(new Date(2026, 8, 4))
+    expect(range.label).toBe('Thursday 3 September')
+  })
+
+  it('steps one day at a time across a month boundary', () => {
+    expect(shiftAnchor('day', new Date(2026, 7, 31), 1)).toEqual(new Date(2026, 8, 1))
+  })
+})
+
 describe('shiftAnchor', () => {
   it('steps a week at a time, across a month boundary', () => {
     expect(shiftAnchor('week', new Date(2026, 8, 3), -1)).toEqual(new Date(2026, 7, 27))

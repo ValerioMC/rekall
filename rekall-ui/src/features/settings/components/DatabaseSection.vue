@@ -2,6 +2,7 @@
 import { nextTick, onMounted, ref } from 'vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import FormPanel from '@/components/ui/FormPanel.vue'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import DatabaseFolderField from '@/features/settings/components/DatabaseFolderField.vue'
 import RestartingOverlay from '@/features/settings/components/RestartingOverlay.vue'
@@ -90,8 +91,8 @@ onMounted(load)
 </script>
 
 <template>
-  <section aria-label="Databases" data-testid="database-section">
-    <h2 class="mb-3 text-heading font-medium text-text">Database</h2>
+  <FormPanel title="Database" aria-label="Databases" data-testid="database-section">
+    <div class="p-5">
 
       <RestartingOverlay v-if="phase === 'restarting'" />
 
@@ -218,5 +219,6 @@ onMounted(load)
           @confirm="confirmForget"
         />
       </Transition>
-  </section>
+    </div>
+  </FormPanel>
 </template>

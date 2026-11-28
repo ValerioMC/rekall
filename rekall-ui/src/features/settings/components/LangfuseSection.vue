@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppField from '@/components/ui/AppField.vue'
 import AppInput from '@/components/ui/AppInput.vue'
+import AppSwitch from '@/components/ui/AppSwitch.vue'
 import { storeToRefs } from 'pinia'
 import { useTelemetrySettingsStore } from '@/features/settings/store/telemetrySettings.store'
 import { useToastStore } from '@/stores/toast.store'
@@ -88,21 +89,7 @@ onMounted(() => void load())
             contacts Langfuse itself, so having it down changes nothing.
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          :aria-checked="enabled"
-          aria-label="Send Claude Code traces to Langfuse"
-          class="focus-ring mt-0.5 h-5 w-9 shrink-0 rounded-full border transition-colors"
-          :class="enabled ? 'border-accent bg-accent-soft' : 'border-border bg-surface-raised'"
-          data-testid="langfuse-enabled"
-          @click="enabled = !enabled"
-        >
-          <span
-            class="block size-3.5 rounded-full transition-transform"
-            :class="enabled ? 'translate-x-[18px] bg-accent' : 'translate-x-[2px] bg-text-subtle'"
-          />
-        </button>
+        <AppSwitch v-model="enabled" label="Send Claude Code traces to Langfuse" data-testid="langfuse-enabled" />
       </div>
 
       <div class="mt-3 border-t border-border pt-3">

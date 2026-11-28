@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capitalised, dateKey, isSameDay, isSameMonth, monthGridDays, weekdayLabels } from '@/features/time/lib/month-grid'
+import { capitalised, dateKey, isSameDay, isSameMonth, monthGridDays, weekNumber, weekdayLabels } from '@/features/time/lib/month-grid'
 
 describe('monthGridDays', () => {
   it('always returns six full weeks', () => {
@@ -72,5 +72,17 @@ describe('capitalised', () => {
     expect(capitalised('mer 23')).toBe('Mer 23')
     expect(capitalised('Wed')).toBe('Wed')
     expect(capitalised('')).toBe('')
+  })
+})
+
+describe('weekNumber', () => {
+  it('counts ISO weeks, Monday first', () => {
+    expect(weekNumber(new Date(2026, 10, 23))).toBe(48)
+    expect(weekNumber(new Date(2026, 10, 29))).toBe(48)
+  })
+
+  it('gives the last days of December to week 1 of the next year when its Thursday falls there', () => {
+    expect(weekNumber(new Date(2024, 11, 30))).toBe(1)
+    expect(weekNumber(new Date(2027, 0, 1))).toBe(53)
   })
 })

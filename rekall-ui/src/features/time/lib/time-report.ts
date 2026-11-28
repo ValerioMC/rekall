@@ -64,7 +64,7 @@ export function buildTimeReport(
   companies: readonly Company[],
   range: PeriodRange,
   nowMs: number,
-  selected: ReadonlySet<CompanyId> = new Set()
+  excluded: ReadonlySet<CompanyId> = new Set()
 ): TimeReport {
   const taskById = new Map(tasks.map((task) => [task.id, task]))
   const companyByName = new Map(companies.map((company) => [company.name, company]))
@@ -81,7 +81,7 @@ export function buildTimeReport(
     const task = taskById.get(entry.taskId)
     const company = task ? companyByName.get(task.companyName) : undefined
     if (!task || !company) continue
-    if (selected.size > 0 && !selected.has(company.id)) continue
+    if (excluded.has(company.id)) continue
 
     const seconds = elapsedSeconds(entry, nowMs)
     if (seconds <= 0) continue

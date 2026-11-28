@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import FormPanel from '@/components/ui/FormPanel.vue'
 import { useUpdateStore } from '@/features/settings/store/update.store'
 
 const update = useUpdateStore()
@@ -22,8 +23,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <section aria-labelledby="version-heading">
-    <h3 id="version-heading" class="eyebrow mb-2">Version</h3>
+  <FormPanel title="Version" aria-label="Version">
+    <div class="p-5">
     <div class="flex items-center gap-3">
       <span class="font-mono text-small text-text" data-testid="version-current">
         Rekall {{ update.status ? `v${update.status.current}` : '…' }}
@@ -81,5 +82,6 @@ onMounted(() => {
     <p v-else-if="!update.installFailure" class="mt-2.5 text-caption leading-relaxed text-text-subtle">
       Rekall checks when it starts and offers a newer version in a dialog.
     </p>
-  </section>
+    </div>
+  </FormPanel>
 </template>

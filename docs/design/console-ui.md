@@ -59,7 +59,7 @@ in the build by the terminal, session, run queue and usage stores. A number the 
 
 ### Page frame
 
-Every screen is a page header, optional tabs and a body, and the body is always as wide as the window: no screen is held to a centred column. A body is a ledger (a table whose title column takes what the others leave), a workbench (an index beside the main area, with an optional inspector), a grid of cards that adds columns as the window grows, or a form grid (`form-grid`: `FormPanel` cards side by side, each setting a `FormRow` with its name and hint on the left and its control on the right). Only prose is centred, and only inside a document pane that itself fills: the page-width menu (Narrow, Standard, Wide or Full, one choice for every document) sets the width of the text, and the editor's read view takes it from there. Form fields are never stretched across a wide window.
+Every screen is a page header, optional tabs and a body, and the body is always as wide as the window: no screen is held to a centred column. A body is a ledger (a table whose title column takes what the others leave), a workbench (an index beside the main area, with an optional inspector), a grid of cards that adds columns as the window grows, or a form grid (`form-grid`: `FormPanel` cards side by side, each setting a `FormRow` with its name and hint on the left and its control on the right). Only prose is centred, and only inside a document pane that itself fills: the page-width menu (Narrow, Standard, Wide or Full, one choice for every document) sets the width of the text, and the editor's read view takes it from there. Form fields are never stretched across a wide window. Projects, Companies, Connections, Time and Settings have no page header or tabs: they are a tree beside a pane ([the tree screens](#the-other-sections)), and the Settings pane stops at 1040px.
 
 ### Screen map
 
@@ -68,12 +68,13 @@ Every screen is a page header, optional tabs and a body, and the body is always 
 | none | `/`, `/work`, `/work/board` | Redirect to the project list, so an old link does not 404 |
 | `#/task/:id/:tab` | `/task/:id/:tab` | Task page, tab `description`, `decisions`, `plan`, `wrapup`, `notes`, `time` or `deviations` |
 | `#/review/:key` | `/review/:key?` | Review queue |
-| `#/projects`, `#/projects/:id/:tab` | `/projects`, `/projects/:id/:tab` | Project list, project page |
-| `#/companies` | `/companies` | Companies |
+| `#/projects`, `#/projects/:id/:tab` | `/projects`, `/projects/:id/:tab` | All projects, project page |
+| `.impeccable/mocks/company-tree/index.html` | `/summary/:id` | Project summary beside the tree |
+| `#/companies` | `/companies/:id?` | Company |
 | `#/connections/:id` | `/connections/:id?` | Connections |
-| `#/time/report` | `/report` | Time report |
+| `#/time/report` | `/report` | Time, as the report or one day |
 | `.impeccable/mocks/provider-report/index.html` | `/provider-report` | Provider report |
-| `#/time/calendar` | `/calendar` | Calendar |
+| `#/time/calendar` | `/calendar` | Time, as the calendar |
 | `#/library/diagrams` | `/diagrams` | Diagram gallery and viewer |
 | `#/library/claude` | `/claude` | Claude files |
 | `#/security` | `/security` | Security |
@@ -94,7 +95,7 @@ Back and Forward precede the section menu and project switcher. The Rekall mark 
 
 The menu key in the header is three lines, the name of the screen on display, the alert total and a chevron
 (`AppNavMenu`, `nav-menu-label`); it opens every screen under its section:
-Review (Review), Projects (Projects, Companies, Connections), Time (Report, Provider report, Calendar), Library
+Review (Review), Projects (Projects, Companies, Connections), Time (Time, Provider report), Library
 (Diagrams, Claude files), Security and Settings. The review count rides on the Review entry, and the key's
 accessible label names the screen on display and sums every alert. ⌘K opens the search:
 a row of group tabs (All, Projects, Tasks, Notes, Go to, In the text), each with how many it found, over the
@@ -112,7 +113,7 @@ its Notes tab, a step hit its Plan with the step open. It is how a person change
 A two-level bar under the header, mounted once in `Bootstrap.vue`, for moving between the tasks a
 person keeps open, across projects, and between a project's task list and its tasks
 (`features/workingset`, `WorkingSetBar`). It shows on a task page, on a project page and on a
-full-size session while at least one task is open, and nowhere else (Settings, the Calendar,
+full-size session while at least one task is open, and nowhere else (Settings, Time,
 Companies and the rest leave it and the set alone). A full-size session is `/console` with a task's
 terminal in the pane (`useTerminalPaneShown`) or a chat in it (`useChatPaneShown`): the bar marks
 that task and its project, the session fills the area under it, and a task that is not open has no
@@ -440,12 +441,26 @@ open, and are listed in Settings under Keyboard.
 
 ## The other sections
 
-**Projects.** Projects, Companies and Connections share one sub-navigation with counts
-(`ProjectsSubNav`). The list is one ledger: a band per company and a row per project (`ProjectRow`) with the identity mark, anchor,
-a composition bar (filed, to review, in progress, to do: `lib/project-composition.ts`), what waits for review, tokens,
-the status pill and when it last moved, under a column head and a toolbar of status segments (`ProjectListToolbar`).
-A row folds below 52rem of its container. `ProjectsSubNav` also holds the page column all three screens sit in, and
-the screen's own search at its right end. The project page opens with a scope bar and a header that is the same on every working
+**The tree screens.** Projects, a project's summary, Companies, Connections, Time and Settings are one shell
+(`TreeShell`): the console header (`ConsoleHeader`) over a tree and a pane, kept current by `useConsoleLiveUpdates`.
+The approved composition is `.impeccable/mocks/company-tree/index.html`. The four catalog addresses are children of
+one route (`CatalogShell`), so the tree, its search and its folds stay while the pane changes, and the `/rk` field
+reads the anchor of the company or project in view. `CatalogTree` lists **All projects**, each company with the
+claims waiting in it (or how many projects it holds) over its unarchived projects, a dot on a project a session
+is working, and a **Connections** branch grouped by kind, folded until a connection is in view, with a yellow dot
+where a credential is missing; its search narrows all three, and its foot starts a company or a connection.
+
+All projects and a company show a figure strip (to review, in progress, open, done, tracked this week, tokens:
+`lib/project-figures.ts`) over `ProjectsTable`: status segments (archived projects only under their own), columns
+that sort when pressed, the most claims first until one is (`lib/project-sort.ts`), a composition bar, and a delete
+key on All projects. A company adds Edit, Delete, New project and **Shared connections** (`CompanyConnections`:
+kind, name, address, credential, who uses it, and **Share a connection**). A project node opens its summary
+(`ProjectSummaryPage`): the tasks waiting for a decision, the ones in progress, folder, task key and bindings, with
+**Open project** to the page. `/connections` is a table under three filters (company, kind, status);
+`/connections/:id` shows the credential, who it is shared with and the access log. The sheet and the companies
+dialog are opened through `useConnectionSheetStore` and drawn once by `ConnectionSheetHost`.
+
+**The project page** opens with a scope bar and a header that is the same on every working
 screen, the `/rk` search and the status capsule (`ConsoleHeader`). The title is the project switcher
 (`ScopeSwitcher`): a search field, the **pinned** projects (`pinnedProjects.store`, three at most, a star on every
 row), the projects opened last that are not pinned (`recentProjects.store`, five kept in `localStorage`, three
@@ -458,20 +473,29 @@ On a project page a choice goes to that project on the tab already open. What ea
 is the page's; the switcher only hands back a `ScopeTarget`. The project page is a route per tab (`/projects/:id/:tab`): Tasks (the ledger
 narrowed to the project through `projectTasks.focusProject`), Blueprint, Pages, Components, Diagrams,
 Deployment, Connections and Settings; Blueprint and Deployment keep what the old page held beyond
-the mockup's six. Companies is a list (`CompanyRailItem`: size, composition bar, reviews waiting) with a detail pane (`/companies/:id`, `CompanyDetail`: composition with its legend, connections, the company's projects as `ProjectRow`s); Connections are grouped
-by kind with Check and the credential reveal. The company is named beside a project on the ledger's
-company band, the project page, a company's detail and the ⌘K palette.
+the mockup's six.
+The company is named beside a project in the
+projects table, on the project page, the project summary and the ⌘K palette.
 
-**Time** has the Report and the Calendar behind one sub-navigation; the grouping stays
-`common/report/time-report.ts`. **Library** has Diagrams (a gallery grouped by project, and the
+**Time** is one screen for `/report` and `/calendar` (`TimePage`). Its tree is a month (`MonthPicker`: a week
+number, a day or the month's name picks the stretch, a bar under a day says time was tracked, **Today** returns to
+the week in progress) over a tick per company; the stretch and the view live in the address
+(`lib/time-selection.ts`). The report is five figures, a bar per day against the workday goal (`ReportRidge`; a bar
+opens its day) and one table of company, project, task and closed steps (`ReportLedger`), with **Steps** and
+**Copy as markdown**; the grouping is `lib/time-report.ts`. The calendar is a month grid (`MonthCalendar`) with each
+day's longest tasks in their company's colour and a total per week. A day opens in the pane (`DayPane`) with its
+projects and tasks and the keys to the days around it and to its week.
+
+**Library** has Diagrams (a gallery grouped by project, and the
 viewer with the Walkthrough) and Claude files (a tree of Memories, Skills, Commands and Agents with
 an editor). **Security** is the overview with its alert banner, the Needs attention list and the
-project rail. **Settings** is a screen at `/settings/:section?/:topic?` with a sticky rail of sections in four groups and the key `Settings` in the
+project rail. **Settings** is a screen at `/settings/:section?/:topic?` whose tree lists the sections in four groups and narrows
+them by a search of their names and what they hold (`matchingSettingsGroups`), under the key `Settings` in the
 menu. Workspace: General (the databases), Connections (a link to the screen), Data and backup. Work: Sessions and run queue
 (below), Review (open the next item after a decision, confirm before sending work back), Time and usage
 (the workday goal the report's dashed line reads, the percentage the usage meter warns from), Notifications. Console: Appearance
 (density, which is the project task ledger's, motion, text scale), Keyboard. Reference: Help and About. Help lists its topics (Load, Tasks,
-Steps, Wrapup, Notes and pages, Revisions, Diagrams, Security, Outside Rekall) under its own rail entry, each a `:topic` address:
+Steps, Wrapup, Notes and pages, Revisions, Diagrams, Security, Outside Rekall) under its own tree entry, each a `:topic` address:
 the `/rk` commands of the topic with the MCP tool each calls, the tools a session can be asked for directly, and for a session
 outside Rekall requests to paste. Project label and Task code fill every command and request, and a search finds across topics;
 the catalog is `settings/model/help-context.ts`. The browser-side choices live in `usePreferencesStore`, saved in
@@ -580,11 +604,11 @@ The header is one 48px row (`--spacing-header`), a three-cell grid. The left cel
 Forward, the section menu and the project switcher in that order. The menu key opens every screen
 grouped under its section (`AppNavMenu`); its accessible label names the screen on display and sums
 the alerts, and each alert shows beside its entry. The centre cell, at most 620px, is the
-`/rk` field: at rest it shows the open task's or project's anchors as chips, and `⌘K` or a click opens
+`/rk` field: at rest it shows the open task's, project's or company's anchors as chips, and `⌘K` or a click opens
 the switcher. The right cell opens with the icon-only provider selector and the status capsule,
 centred together in the room between the `/rk` field and the header actions. The selector is a 36px
 `provider-keycap` tinted by `--provider-tint` for the provider it holds; an unavailable provider
-repaints its edge in the warn tone (`--provider-edge`). On task screens `HeaderStatus` (teleported
+repaints its edge in the warn tone (`--provider-edge`). On task, project and tree screens `HeaderStatus` (teleported
 into `#app-header-status`, itself a `header-capsule`) fills the capsule with the account usage, the
 run queue and the review count (segments drawn with `status-segment`, parted by hairlines), where
 review is the only amber segment because it is the only one asking for action. Other screens leave
@@ -608,10 +632,6 @@ one proportional arc above 12 steps. `QueueBead`'s open and not-needed rings use
 state only, with `QueueBead`'s marks; a not-needed step is a dashed ring with its title muted, and
 claimed and accepted steps share a mark but are named apart for a screen reader. The disclosure
 that opens it carries `aria-expanded`/`aria-controls` and a 44px hit area.
-
-The calendar (`CalendarPage`, `CalendarDayCell`) heads each day with its total and a load bar:
-its length is the day against an eight-hour day, its segments the projects largest first
-(`common/calendar/day-shares.ts`). An eighth column totals each week; today wears an amber ring.
 
 ## The full-size chat
 

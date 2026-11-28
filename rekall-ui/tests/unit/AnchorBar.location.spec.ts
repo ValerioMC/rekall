@@ -4,8 +4,8 @@ import AnchorBar from '@/components/console/AnchorBar.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import { usePaletteStore } from '@/features/search/store/palette.store'
 import { mountWithHeaderChrome } from './support/mountWithHeaderChrome'
-import type { Task } from '@/features/catalog/model/catalog'
-import type { ProjectId, TaskId } from '@/model/branded'
+import type { Company, Task } from '@/features/catalog/model/catalog'
+import type { CompanyId, ProjectId, TaskId } from '@/model/branded'
 
 const task = {
   id: 't1' as TaskId,
@@ -66,6 +66,18 @@ describe('the anchor bar, at rest', () => {
     await wrapper.get('[data-testid="anchor-trigger"]').trigger('click')
 
     expect(usePaletteStore().isOpen).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('keeps a company whose name has spaces in one chip', () => {
+    const store = useConsoleStore()
+    store.companies = [{ id: 'c1' as CompanyId, name: 'Acme Robotics' } as Company]
+    store.setScope('c1' as CompanyId, null)
+
+    const wrapper = render()
+    const chips = wrapper.findAll('[data-testid="anchor-location"] .anchor-chip')
+
+    expect(chips.map((chip) => chip.text())).toEqual(['company:Acme Robotics'])
     wrapper.unmount()
   })
 

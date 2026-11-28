@@ -1,6 +1,6 @@
 import { APP_LOCALE, formatDate } from '@/common/format/app-locale'
-export type ReportPeriod = 'week' | 'month'
-export type CalendarPeriod = ReportPeriod | 'year'
+export type ReportPeriod = 'week' | 'month' | 'day'
+export type CalendarPeriod = 'week' | 'month' | 'year'
 type Calendar = 'local' | 'utc'
 
 export interface PeriodRange {
@@ -11,17 +11,17 @@ export interface PeriodRange {
   readonly label: string
 }
 
-function calendarDate(period: CalendarPeriod, anchor: Date, offset: number, calendar: Calendar): Date {
+function calendarDate(period: CalendarPeriod | ReportPeriod, anchor: Date, offset: number, calendar: Calendar): Date {
   const utc = calendar === 'utc'
   const year = utc ? anchor.getUTCFullYear() : anchor.getFullYear()
   const month = utc ? anchor.getUTCMonth() : anchor.getMonth()
   const day = utc ? anchor.getUTCDate() : anchor.getDate()
   const monthOffset = period === 'year' ? 12 * offset - month : period === 'month' ? offset : 0
-  const dayOfMonth = period === 'week' ? day + offset : 1
+  const dayOfMonth = period === 'week' || period === 'day' ? day + offset : 1
   return utc ? new Date(Date.UTC(year, month + monthOffset, dayOfMonth)) : new Date(year, month + monthOffset, dayOfMonth)
 }
 
-function startOfPeriod(period: CalendarPeriod, anchor: Date, calendar: Calendar): Date {
+function startOfPeriod(period: CalendarPeriod | ReportPeriod, anchor: Date, calendar: Calendar): Date {
   const weekday = calendar === 'utc' ? anchor.getUTCDay() : anchor.getDay()
   const mondayOffset = (weekday + 6) % 7
   return calendarDate(period, anchor, period === 'week' ? -mondayOffset : 0, calendar)
@@ -50,6 +50,9 @@ export function periodRange(period: ReportPeriod, anchor: Date): PeriodRange {
 function label(period: ReportPeriod, start: Date, last: Date): string {
   if (period === 'month') {
     return start.toLocaleDateString(APP_LOCALE, { month: 'long', year: 'numeric' })
+  }
+  if (period === 'day') {
+    return start.toLocaleDateString(APP_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
   }
   return `${formatDate(start)} – ${formatDate(last)}`
 }

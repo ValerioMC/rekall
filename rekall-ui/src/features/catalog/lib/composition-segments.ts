@@ -3,12 +3,12 @@ import type { ProjectComposition } from '@/features/catalog/lib/project-composit
 export interface CompositionSegment {
   readonly key: keyof ProjectComposition
   readonly label: string
-  readonly tube: string
+  readonly color: string
 }
 
 export const COMPOSITION_SEGMENTS: readonly CompositionSegment[] = [
-  { key: 'filed', label: 'filed', tube: 'var(--color-safe)' },
-  { key: 'review', label: 'to review', tube: 'var(--color-accent)' },
-  { key: 'active', label: 'in progress', tube: 'var(--color-session)' },
-  { key: 'todo', label: 'to do', tube: 'var(--color-border-strong)' }
+  { key: 'filed', label: 'filed', color: 'var(--color-safe)' },
+  { key: 'review', label: 'to review', color: 'var(--color-accent)' },
+  { key: 'active', label: 'in progress', color: 'var(--color-session)' },
+  { key: 'todo', label: 'to do', color: 'var(--color-border-field)' }
 ]

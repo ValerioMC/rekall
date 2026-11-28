@@ -51,6 +51,16 @@ describe('filtering the connections', () => {
   })
 })
 
+describe('the stored-credential filter', () => {
+  it('keeps the connections that hold a credential', () => {
+    const connections = [aConnection('stored'), aConnection('bare', { credentialSetAt: null })]
+
+    const kept = filterConnections(connections, { ...NO_FILTER, status: 'credential-stored' })
+
+    expect(kept.map((connection) => connection.label)).toEqual(['stored'])
+  })
+})
+
 describe('the hub in the URL', () => {
   it('reads the filters and drops values it does not know', () => {
     expect(filterFromQuery({ company: ACME, kind: 'GITLAB', status: 'unshared' })).toEqual({
