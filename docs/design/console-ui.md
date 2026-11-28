@@ -89,15 +89,15 @@ it there (the sessions list and **Watch session** float a terminal above the doc
 neither goes on to the task page of the task in view, or to the project list. The notes list, the steps, wrapup, description and deviation panes of the old
 console are gone; their tabs are on the task page.
 
-### The grouped menu
+### The screen menu
 
-Back and Forward precede the section menu and project switcher. The Rekall mark opens the project list and clears the scope left on (`HomeLink`). The provider selector sits after centered search, before status.
+Back and Forward precede the screen menu and project switcher. The provider selector sits after centered search, before status.
 
 The menu key in the header is three lines, the name of the screen on display, the alert total and a chevron
-(`AppNavMenu`, `nav-menu-label`); it opens every screen under its section:
-Review (Review), Projects (Projects, Companies, Connections), Time (Time, Provider report), Library
-(Diagrams, Claude files), Security and Settings. The review count rides on the Review entry, and the key's
-accessible label names the screen on display and sums every alert. ⌘K opens the search:
+(`AppNavMenu`, `nav-menu-label`). The flat list shows Review, Projects, Time, Provider report, Diagrams,
+Exports, Claude files, Security and Settings. Projects opens All projects and stays selected on company
+and connection views. Both are reachable from the Projects tree and the search palette. The review count
+rides on the Review entry, and the key's accessible label names the screen on display and sums every alert. ⌘K opens the search:
 a row of group tabs (All, Projects, Tasks, Notes, Go to, In the text), each with how many it found, over the
 results. Nothing typed on All opens on **Your projects** (pinned, then recent) and **Waiting on you** (tasks
 with claims to review); a query shows a few rows per group with **Show all N**, and a tab shows its group in
@@ -601,8 +601,8 @@ toolbar keys stop being hand-built from the keycap utilities. A control drawn sm
 takes `hit-target`, which grows the pointer target, not the glyph.
 
 The header is one 48px row (`--spacing-header`), a three-cell grid. The left cell holds Back and
-Forward, the section menu and the project switcher in that order. The menu key opens every screen
-grouped under its section (`AppNavMenu`); its accessible label names the screen on display and sums
+Forward, the screen menu and the project switcher in that order. The menu key opens a flat list of
+destinations (`AppNavMenu`). Its accessible label names the screen on display and sums
 the alerts, and each alert shows beside its entry. The centre cell, at most 620px, is the
 `/rk` field: at rest it shows the open task's, project's or company's anchors as chips, and `⌘K` or a click opens
 the switcher. The right cell opens with the icon-only provider selector and the status capsule,
@@ -615,7 +615,7 @@ review is the only amber segment because it is the only one asking for action. O
 the capsule empty, which hides it, and show the selector alone. At the right edge are the save
 dot, Tags and Settings (`header-key`). The save state is a dot whose word is for screen readers and the tooltip. Each side
 keeps at least 30rem (38rem from 1536px) before the `/rk` field grows past 240px. As its cells
-narrow, the bar keeps the last anchor, shows the section menu as an icon and truncates the project
+narrow, the bar keeps the last anchor, shows the screen menu as an icon and truncates the project
 name to fit. Status controls shorten their readings as space runs out: the queue strand gives way
 first, the usage rings leave a right cell between 24rem and 30rem when both providers show, and
 under 24rem the visible percentages give way to the usage detail. The `⌘K` hint disappears under

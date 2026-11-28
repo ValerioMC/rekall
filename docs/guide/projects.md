@@ -2,6 +2,8 @@
 
 ## Projects and Companies
 
+Pick **Projects** from the header menu to open **All projects**. Pick a company or the **Connections** branch in the tree to see its pane.
+
 Projects, companies and connections are one screen: a tree on the left and a pane on the right. The tree lists **All projects**, then each company with the number of claims waiting in it (or how many projects it holds) over its projects, then a **Connections** branch grouped by kind. A dot marks a project a session is working and a connection with no credential. **Find a company or project** narrows all of it, a chevron folds a branch, and **+ Company** and **+ Connection** sit at the foot. Archived projects are not in the tree.
 
 **All projects** (`/projects`) adds up the numbers (to review, in progress, open, done, tracked this week, tokens) over one table of every project: its company, those counts, a composition bar, the week's time, its tokens and when it last moved. The projects with the most claims come first; press a column head to order by it, and again to turn the order round. The status segments (All, Active, Paused, Done, Archived, each with its count) list archived projects only under their own segment. A row opens the project's summary; its delete key, shown on hover or focus, asks first.
