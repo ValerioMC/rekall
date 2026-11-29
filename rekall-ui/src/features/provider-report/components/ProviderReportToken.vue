@@ -1,17 +1,9 @@
 <script setup lang="ts">
-const EUROPEAN_NUMBER_LOCALE = 'de-DE'
+import { exactTokenCount, formatTokenCount } from '@/features/provider-report/lib/provider-report'
 
-const props = defineProps<{ count: number }>()
-const compact = new Intl.NumberFormat(EUROPEAN_NUMBER_LOCALE, { maximumFractionDigits: 2 })
-const exact = new Intl.NumberFormat(EUROPEAN_NUMBER_LOCALE)
-
-function format(count: number): string {
-  if (count >= 1_000_000) return `${compact.format(count / 1_000_000)}M`
-  if (count >= 1_000) return `${compact.format(count / 1_000)}k`
-  return exact.format(count)
-}
+defineProps<{ count: number }>()
 </script>
 
 <template>
-  <span class="whitespace-nowrap" :class="{ 'text-text-subtle': props.count === 0 }" :title="`${exact.format(props.count)} tokens`" :data-token-count="props.count">{{ format(props.count) }}</span>
+  <span class="whitespace-nowrap" :class="{ 'text-text-subtle': count === 0 }" :title="exactTokenCount(count)" :data-token-count="count">{{ formatTokenCount(count) }}</span>
 </template>

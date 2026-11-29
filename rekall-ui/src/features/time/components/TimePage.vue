@@ -12,6 +12,7 @@ import ReportLedger from '@/features/time/components/ReportLedger.vue'
 import ReportRidge from '@/features/time/components/ReportRidge.vue'
 import CompanyFilterList from '@/features/time/components/tree/CompanyFilterList.vue'
 import MonthPicker from '@/features/time/components/tree/MonthPicker.vue'
+import TimeSwitch from '@/features/time/components/tree/TimeSwitch.vue'
 import { useTimeSelection } from '@/features/time/composables/useTimeSelection'
 import { useNow } from '@/composables/useNow'
 import { identityHue } from '@/common/identity'
@@ -92,22 +93,23 @@ async function copyReport(): Promise<void> {
 </script>
 
 <template>
-  <TreeShell tree-label="Period and companies">
+  <TreeShell tree-label="Time">
+    <template #tree-top>
+      <TimeSwitch />
+    </template>
     <template #tree>
-      <div class="pt-3">
-        <MonthPicker
-          :date="selection.date"
-          :range="range"
-          :today="today"
-          :summaries="summaries"
-          @shift="shiftMonth"
-          @month="showMonth"
-          @week="showWeekOf"
-          @day="showDay"
-          @today="showWeekOf(today)"
-        />
-        <CompanyFilterList :companies="store.companies" :excluded="excluded" :seconds="secondsByCompany" @toggle="toggleCompany" />
-      </div>
+      <MonthPicker
+        :date="selection.date"
+        :range="range"
+        :today="today"
+        :summaries="summaries"
+        @shift="shiftMonth"
+        @month="showMonth"
+        @week="showWeekOf"
+        @day="showDay"
+        @today="showWeekOf(today)"
+      />
+      <CompanyFilterList :companies="store.companies" :excluded="excluded" :seconds="secondsByCompany" @toggle="toggleCompany" />
     </template>
 
     <div class="pane-page" data-testid="time-pane">

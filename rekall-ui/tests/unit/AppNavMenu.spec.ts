@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { defineComponent } from 'vue'
 import AppNavMenu from '@/components/console/AppNavMenu.vue'
-import { NAV_GROUPS, activeScreenIn, alertLabel, alertTone, screensOf } from '@/model/nav-tab'
+import { NAV_PAGES, activePageIn, alertLabel, alertTone, viewsOf } from '@/model/nav-tab'
 import { useVulnerabilityStore } from '@/features/vulnerability/store/vulnerability.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { router as consoleRouter } from '@/router'
@@ -18,7 +18,7 @@ vi.mock('@/features/vulnerability/api/vulnerabilities.api')
 const Blank = defineComponent({ template: '<div />' })
 
 function routerAt(): Router {
-  const names = screensOf(NAV_GROUPS).flatMap((screen) => screen.routes.map((name) => ({ name, path: name === 'console' ? '/' : `/${name}` })))
+  const names = NAV_PAGES.flatMap((page) => page.routes.map((name) => ({ name, path: name === 'console' ? '/' : `/${name}` })))
   return createRouter({ history: createMemoryHistory(), routes: names.map((route) => ({ ...route, component: Blank })) })
 }
 
@@ -40,35 +40,35 @@ describe('the screen menu', () => {
     setActivePinia(createPinia())
   })
 
-  it('names the screen on display on its key and opens every screen under its section', async () => {
+  it('names the page on display on its key and opens one row per page, saying what each holds', async () => {
     const { wrapper } = await mountMenu('/calendar')
     const trigger = wrapper.get('[data-testid="nav-menu-trigger"]')
     expect(trigger.get('[data-testid="nav-menu-label"]').text()).toBe('Time')
     expect(trigger.attributes('aria-label')).toBe('Screens: Time')
 
-    await wrapper.get('[data-testid="nav-menu-trigger"]').trigger('click')
+    await trigger.trigger('click')
     await flushPromises()
 
     const items = wrapper.findAll('[data-testid="nav-menu-item"]')
-    expect(items.map((item) => item.find('span').text())).toEqual(screensOf(NAV_GROUPS).map((screen) => screen.label))
-    const list = wrapper.get('[data-testid="nav-menu-list"]').text()
-    NAV_GROUPS.forEach((group) => expect(list).toContain(group.label))
-    expect(items.find((item) => item.attributes('aria-current') === 'page')?.text()).toContain('Time')
-    expect(document.activeElement?.textContent).toContain('Time')
+    expect(items.map((item) => item.get('[data-testid="nav-menu-item-name"]').text())).toEqual([
+      'Review', 'Projects', 'Time', 'Library', 'Security', 'Settings'
+    ])
+    expect(items[2]!.text()).toContain('Hours, calendar and provider tokens')
+    expect(items[2]!.attributes('aria-current')).toBe('page')
+    expect(document.activeElement).toBe(items[2]!.element)
+    expect(wrapper.findAll('[role="separator"]')).toHaveLength(1)
   })
 
-  it('lists Exports under the Library and names it when its screen is on display', async () => {
-    const { wrapper } = await mountMenu('/exports')
+  it.each([
+    ['/companies', 'Projects'],
+    ['/connections', 'Projects'],
+    ['/provider-report', 'Time'],
+    ['/exports', 'Library'],
+    ['/claude', 'Library']
+  ])('names the page that holds %s', async (path, page) => {
+    const { wrapper } = await mountMenu(path)
 
-    expect(wrapper.get('[data-testid="nav-menu-label"]').text()).toBe('Exports')
-    expect(NAV_GROUPS.find((group) => group.label === 'Library')?.screens.map((screen) => screen.to)).toEqual(['/diagrams', '/exports', '/claude'])
-  })
-
-  it('lists the Provider report beside Time under its section and resolves its route', async () => {
-    const { wrapper } = await mountMenu('/provider-report')
-    expect(wrapper.get('[data-testid="nav-menu-label"]').text()).toBe('Provider report')
-    expect(NAV_GROUPS.find((group) => group.label === 'Time')?.screens.map((screen) => screen.to)).toEqual(['/report', '/provider-report'])
-    expect(consoleRouter.resolve('/provider-report').name).toBe('provider-report')
+    expect(wrapper.get('[data-testid="nav-menu-label"]').text()).toBe(page)
   })
 
   it('closes on Escape and gives the focus back to its key', async () => {
@@ -104,12 +104,22 @@ describe('the screen menu', () => {
 })
 
 describe('the menu model', () => {
-  it('finds the screen on display', () => {
-    expect(activeScreenIn(NAV_GROUPS, 'project-detail')?.label).toBe('Projects')
-    expect(activeScreenIn(NAV_GROUPS, 'console')?.label).toBe('Projects')
-    expect(activeScreenIn(NAV_GROUPS, 'task')?.label).toBe('Projects')
-    expect(activeScreenIn(NAV_GROUPS, 'review')?.label).toBe('Review')
-    expect(activeScreenIn(NAV_GROUPS, null)).toBeNull()
+  it('finds the page on display', () => {
+    expect(activePageIn(NAV_PAGES, 'project-detail')?.label).toBe('Projects')
+    expect(activePageIn(NAV_PAGES, 'console')?.label).toBe('Projects')
+    expect(activePageIn(NAV_PAGES, 'task')?.label).toBe('Projects')
+    expect(activePageIn(NAV_PAGES, 'review')?.label).toBe('Review')
+    expect(activePageIn(NAV_PAGES, null)).toBeNull()
+  })
+
+  it('keeps every view findable by name, each at an address its page owns', () => {
+    expect(viewsOf(NAV_PAGES).map((view) => view.label)).toEqual([
+      'Review', 'Projects', 'Companies', 'Connections', 'Time', 'Provider tokens',
+      'Diagrams', 'Exports', 'Claude files', 'Security', 'Settings'
+    ])
+    NAV_PAGES.forEach((page) =>
+      page.views.forEach((view) => expect(page.routes).toContain(consoleRouter.resolve(view.to).name))
+    )
   })
 
   it('words an alert by what it counts', () => {

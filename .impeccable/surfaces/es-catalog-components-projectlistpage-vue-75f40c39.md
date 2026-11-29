@@ -9,7 +9,7 @@ related_targets: ["rekall-ui/src/features/catalog/components/CompanyListPage.vue
 
 Mode: Operate. One person finds a company, project or connection, reads where time went and changes a setting. Visual world is DESIGN.md's Night Ledger, unchanged.
 
-Scope: the Projects list, Companies, Connections, Report, Calendar and Settings screens. The single project page and Provider report are outside it.
+Scope: the Projects list, Companies, Connections, Report, Calendar and Settings screens. The single project page is outside it. Provider tokens belong to Time and have their design in the header menu's brief.
 
 Approved mockup: `.impeccable/mocks/company-tree/index.html`, including sortable project columns, a settings search, tree status dots and previous and next day keys.
 

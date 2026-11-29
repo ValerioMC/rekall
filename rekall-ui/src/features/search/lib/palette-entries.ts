@@ -1,7 +1,7 @@
 import type { Project, Task } from '@/features/catalog/model/catalog'
 import { TASK_STATUS_LABEL } from '@/features/catalog/model/task-status'
 import type { RekallDocument } from '@/features/notes/model/document'
-import { NAV_GROUPS, screensOf } from '@/model/nav-tab'
+import { NAV_PAGES, viewsOf } from '@/model/nav-tab'
 import { PALETTE_GROUPS } from '@/features/search/model/palette'
 import type {
   PaletteEntry,
@@ -82,19 +82,19 @@ function taskStatus(task: Task, needs: number): PaletteStatus {
 }
 
 function screenEntries(terms: readonly string[]): PaletteEntry[] {
-  return screensOf(NAV_GROUPS)
-    .filter((screen) => matches(`${screen.label} ${screen.hint}`, terms))
-    .map((screen) => ({
-      key: `screen:${screen.to}`,
+  return viewsOf(NAV_PAGES)
+    .filter((view) => matches(`${view.label} ${view.hint}`, terms))
+    .map((view) => ({
+      key: `screen:${view.to}`,
       group: 'Go to',
-      title: screen.label,
-      subtitle: screen.hint,
+      title: view.label,
+      subtitle: view.hint,
       anchor: null,
       status: null,
       excerpt: null,
       owner: null,
       mark: { kind: 'screen' },
-      target: { kind: 'path', to: screen.to }
+      target: { kind: 'path', to: view.to }
     }))
 }
 

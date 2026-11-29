@@ -1,100 +1,104 @@
-/** Something a screen counts that needs the reader, shown beside it in the menu and summed on the key. */
+/** Something a page counts that needs the reader, shown beside it in the menu and summed on the key. */
 export type NavAlert = 'open-vulnerabilities' | 'review-queue'
 
 export type NavAlertTone = 'danger' | 'accent'
 
-/**
- * One screen the header menu can take the reader to. `routes` are every route name it owns;
- * `alert` names the count it wears while it is above zero.
- */
-export type NavScreen = Readonly<{
+export type NavIcon = 'review' | 'projects' | 'time' | 'library' | 'security' | 'settings'
+
+/** One thing a page can show, which the search palette finds by name. */
+export type NavView = Readonly<{
   to: string
   label: string
   hint: string
-  routes: readonly string[]
-  alert?: NavAlert
 }>
 
-export type NavGroup = Readonly<{
+/**
+ * One row of the header menu. `holds` says what is on the page, `routes` are every route name it
+ * owns, `apart` rules it off from the rows above and `alert` names the count it wears.
+ */
+export type NavPage = Readonly<{
+  to: string
   label: string
-  screens: readonly NavScreen[]
+  holds: string
+  icon: NavIcon
+  routes: readonly string[]
+  views: readonly NavView[]
+  alert?: NavAlert
+  apart?: boolean
 }>
 
-export const NAV_GROUPS: readonly NavGroup[] = [
+export const NAV_PAGES: readonly NavPage[] = [
   {
+    to: '/review',
     label: 'Review',
-    screens: [
-      {
-        to: '/review',
-        label: 'Review',
-        hint: 'Claims waiting for your decision',
-        routes: ['review'],
-        alert: 'review-queue'
-      }
-    ]
+    holds: 'Claims waiting for your decision',
+    icon: 'review',
+    routes: ['review'],
+    views: [{ to: '/review', label: 'Review', hint: 'Claims waiting for your decision' }],
+    alert: 'review-queue'
   },
   {
+    to: '/projects',
     label: 'Projects',
-    screens: [
-      {
-        to: '/projects',
-        label: 'Projects',
-        hint: 'Every project and its folder',
-        routes: ['projects', 'project-summary', 'project-detail', 'task', 'console']
-      },
-      { to: '/companies', label: 'Companies', hint: 'Who the work is for', routes: ['companies'] },
-      {
-        to: '/connections',
-        label: 'Connections',
-        hint: 'Accounts and servers shared across projects',
-        routes: ['connections']
-      }
+    holds: 'Projects, companies and connections',
+    icon: 'projects',
+    routes: ['projects', 'project-summary', 'project-detail', 'task', 'console', 'companies', 'connections'],
+    views: [
+      { to: '/projects', label: 'Projects', hint: 'Every project and its folder' },
+      { to: '/companies', label: 'Companies', hint: 'Who the work is for' },
+      { to: '/connections', label: 'Connections', hint: 'Accounts and servers shared across projects' }
     ]
   },
   {
+    to: '/report',
     label: 'Time',
-    screens: [
-      { to: '/report', label: 'Time', hint: 'Time tracked: report and calendar', routes: ['report', 'calendar'] },
-      { to: '/provider-report', label: 'Provider report', hint: 'Tokens and closures by provider', routes: ['provider-report'] }
+    holds: 'Hours, calendar and provider tokens',
+    icon: 'time',
+    routes: ['report', 'calendar', 'provider-report'],
+    views: [
+      { to: '/report', label: 'Time', hint: 'Time tracked: report and calendar' },
+      { to: '/provider-report', label: 'Provider tokens', hint: 'Report of tokens and closures by provider' }
     ]
   },
   {
+    to: '/diagrams',
     label: 'Library',
-    screens: [
-      { to: '/diagrams', label: 'Diagrams', hint: 'Generated diagrams', routes: ['diagrams'] },
-      { to: '/exports', label: 'Exports', hint: 'PDF and Word files you exported', routes: ['exports'] },
-      { to: '/claude', label: 'Claude files', hint: 'Instructions, memories and skills', routes: ['claude'] }
+    holds: 'Diagrams, exports and Claude files',
+    icon: 'library',
+    routes: ['diagrams', 'exports', 'claude'],
+    views: [
+      { to: '/diagrams', label: 'Diagrams', hint: 'Generated diagrams' },
+      { to: '/exports', label: 'Exports', hint: 'PDF and Word files you exported' },
+      { to: '/claude', label: 'Claude files', hint: 'Instructions, memories and skills' }
     ]
   },
   {
+    to: '/security',
     label: 'Security',
-    screens: [
-      {
-        to: '/security',
-        label: 'Security',
-        hint: 'Critical advisories and the projects they reach',
-        routes: ['security'],
-        alert: 'open-vulnerabilities'
-      }
-    ]
+    holds: 'Critical advisories in your projects',
+    icon: 'security',
+    routes: ['security'],
+    views: [{ to: '/security', label: 'Security', hint: 'Critical advisories and the projects they reach' }],
+    alert: 'open-vulnerabilities'
   },
   {
+    to: '/settings',
     label: 'Settings',
-    screens: [{ to: '/settings', label: 'Settings', hint: 'Databases, appearance, review, sessions and backups', routes: ['settings'] }]
+    holds: 'Databases, sessions and appearance',
+    icon: 'settings',
+    routes: ['settings'],
+    views: [{ to: '/settings', label: 'Settings', hint: 'Databases, appearance, review, sessions and backups' }],
+    apart: true
   }
 ]
 
-export function isScreenActive(target: NavScreen, routeName: string | null): boolean {
-  return routeName !== null && target.routes.includes(routeName)
+export function viewsOf(pages: readonly NavPage[]): readonly NavView[] {
+  return pages.flatMap((page) => page.views)
 }
 
-export function screensOf(groups: readonly NavGroup[]): readonly NavScreen[] {
-  return groups.flatMap((group) => group.screens)
-}
-
-/** The screen on display, so the menu key can wear its name; `null` when the reader is elsewhere. */
-export function activeScreenIn(groups: readonly NavGroup[], routeName: string | null): NavScreen | null {
-  return screensOf(groups).find((screen) => isScreenActive(screen, routeName)) ?? null
+/** The page on display, so the menu key can wear its name; `null` when the reader is elsewhere. */
+export function activePageIn(pages: readonly NavPage[], routeName: string | null): NavPage | null {
+  return pages.find((page) => routeName !== null && page.routes.includes(routeName)) ?? null
 }
 
 /** What an alert count says, read out and shown on hover. */
