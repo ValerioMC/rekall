@@ -255,9 +255,12 @@ A task is a page at `/task/:id/:tab`, opened on its Description when no tab is n
 is as wide as the window. The page-width choice (Narrow, Standard, Wide or Full, from the key at
 the right of the tab strip; Wide at first) sets only how wide the description editor is, centred
 in the page; the choice is kept in the browser and holds for every task. The header is two lines: the breadcrumb (company
-and project) with the task's actions at its right (Log commit, Open in terminal and
+and project) with the task's actions at its right (Log commit, Add to knowledge, Open in terminal and
 Run here, each offered once), and the title alone beneath. That **Run here** is the page's only run
-key, whatever step is selected: a session is opened on the task, never on a step.
+key, whatever step is selected: work is opened on the task, never on a step.
+**Add to knowledge** (`AddToKnowledgeKey`) is on the header and on a step's panel: it opens an `ENRICH`
+session, the panel's one with the step's checklist number. It is offered on done tasks and steps too; without
+a project folder it is disabled, the header saying why in a line under the actions.
 The tab strip is Description, Plan,
 Changes, Wrapup, Notes, Time and Deviations, with counts where a count means something (steps,
 logged commits, notes, deviations) and an amber one on Plan while a step waits for review; at its
@@ -506,7 +509,8 @@ of a page, a component or an entry are asked in place (`KnowledgeConfirmBar`). T
 measure set by the page width (`lib/reading-measure.ts`). Pages and components keep their stores in
 `features/project/`; entries, coverage and versions have theirs in `features/knowledge/store/`, read again on the
 `project-section`, `project-component` and `knowledge` frames of the event stream. The Blueprint tab opens the
-same history view for the blueprint.
+same history view for the blueprint. The project's **Settings** rail ends on a **Knowledge** pane
+(`KnowledgeSettings`) with the switch **Propose knowledge when a session finishes**, saved as it is switched.
 
 **Waiting changes** (`/projects/:id/knowledge/changes/:changeId?`, `KnowledgeChanges`) lists a project's proposed
 changes as cards, one open: the one the address names, else the first. A card says what it does and to what, why,

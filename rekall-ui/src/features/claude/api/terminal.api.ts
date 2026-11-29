@@ -18,6 +18,8 @@ export interface OpenTerminalInput {
   kinds?: readonly DiagramKind[]
   /** The GHSA id an `ASSESS` terminal asks the session to judge. */
   advisory?: string
+  /** The checklist number of the one step an `ENRICH` terminal asks about; without it, the whole task. */
+  step?: number
 }
 
 function terminalsPath(target: TerminalTarget): string {
@@ -43,7 +45,8 @@ export async function openTerminal(target: TerminalTarget, input: OpenTerminalIn
           kind: input.kind ?? 'TERMINAL',
           request: input.request ?? null,
           kinds: input.kinds ?? null,
-          advisory: input.advisory ?? null
+          advisory: input.advisory ?? null,
+          step: input.step ?? null
         }
       })
     )

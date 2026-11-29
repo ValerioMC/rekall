@@ -20,7 +20,7 @@ export function project(id: ProjectId, label: string, repoFolder: string | null 
     description: null,
     blueprintMarkdown: null,
     repoFolder,
-    autoCommit: false, mainBranch: null, pullRequestFlow: false,
+    autoCommit: false, mainBranch: null, pullRequestFlow: false, knowledgeProposals: true,
     companyId: 'c-acme' as CompanyId,
     companyName: 'acme',
     taskCount: 1,

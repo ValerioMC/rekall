@@ -118,6 +118,7 @@ const project: Project = {
   autoCommit: false,
   mainBranch: null,
   pullRequestFlow: false,
+  knowledgeProposals: true,
   companyId: company.id,
   companyName: company.name,
   taskCount: 1,
