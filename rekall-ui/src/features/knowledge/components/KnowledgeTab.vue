@@ -5,9 +5,11 @@ import AppConfirm from '@/components/ui/AppConfirm.vue'
 import type { SelectOption } from '@/components/ui/AppSelect.vue'
 import EntryColumn from '@/features/knowledge/components/EntryColumn.vue'
 import EntryLedger from '@/features/knowledge/components/EntryLedger.vue'
+import KnowledgeChanges from '@/features/knowledge/components/KnowledgeChanges.vue'
 import KnowledgeFirstRun from '@/features/knowledge/components/KnowledgeFirstRun.vue'
 import KnowledgeHistory from '@/features/knowledge/components/KnowledgeHistory.vue'
 import KnowledgeRail from '@/features/knowledge/components/KnowledgeRail.vue'
+import PageChangeNotice from '@/features/knowledge/components/PageChangeNotice.vue'
 import ProjectComponentComposer from '@/features/project/components/ProjectComponentComposer.vue'
 import ProjectComponentPane from '@/features/project/components/ProjectComponentPane.vue'
 import ProjectSectionPane from '@/features/project/components/ProjectSectionPane.vue'
@@ -15,8 +17,10 @@ import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
 import { useKnowledgeSessions } from '@/features/knowledge/composables/useKnowledgeSessions'
 import { useKnowledgeStream } from '@/features/knowledge/composables/useKnowledgeStream'
+import { pageChangeOf } from '@/features/knowledge/lib/change-words'
 import { versionEntryOf } from '@/features/knowledge/lib/comparison'
 import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
+import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useKnowledgeCoverageStore } from '@/features/knowledge/store/coverage.store'
 import { useKnowledgeEntriesStore } from '@/features/knowledge/store/entries.store'
 import { useKnowledgeVersionsStore } from '@/features/knowledge/store/versions.store'
@@ -27,14 +31,20 @@ import { useProjectSectionActions } from '@/features/project/composables/useProj
 import { useProjectSectionStream } from '@/features/project/composables/useProjectSectionStream'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
+import { useConsoleStore } from '@/stores/console.store'
 import type { Project } from '@/features/catalog/model/catalog'
+import type { CurrentKnowledge } from '@/features/knowledge/lib/change-detail'
 import type { KnowledgeAddress } from '@/features/knowledge/model/knowledge-address'
 import type { PageState, RecordState } from '@/features/knowledge/model/version'
 import type { ProjectComponentInput } from '@/features/project/model/project-component'
 import type { ProjectSection } from '@/features/project/model/project-section'
+import type { ProjectSectionId } from '@/model/branded'
 
-/** The project's knowledge base: its index beside the one thing the address names, a page, a component, the entries or a history. */
+/** The project's knowledge base: its index beside the one thing the address names, a page, a component, the entries, the waiting changes or a history. */
 const props = defineProps<{ project: Project; address: KnowledgeAddress }>()
+
+/** `amber` says whether the tab shows a key that asks to be pressed, so the waiting count stays quiet. */
+const emit = defineEmits<{ amber: [held: boolean] }>()
 
 const router = useRouter()
 const sectionsStore = useProjectSectionsStore()
@@ -42,6 +52,8 @@ const componentsStore = useProjectComponentsStore()
 const entriesStore = useKnowledgeEntriesStore()
 const coverageStore = useKnowledgeCoverageStore()
 const versionsStore = useKnowledgeVersionsStore()
+const changesStore = useKnowledgeChangesStore()
+const consoleStore = useConsoleStore()
 const connectionsStore = useConnectionsStore()
 const terminals = useTerminalStore()
 const { run } = useAsyncAction()
@@ -67,6 +79,7 @@ const rail = ref<InstanceType<typeof KnowledgeRail> | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const replaceTarget = ref<ProjectSection | null>(null)
 const composing = ref(false)
+const entryFormOpen = ref(false)
 
 const entries = computed(() => entriesStore.entriesOf(props.project.id))
 const component = computed(() => {
@@ -75,12 +88,31 @@ const component = computed(() => {
 })
 const page = computed(() => {
   const address = props.address
-  if (address.view === 'places' || component.value) return null
+  if (address.view === 'places' || address.view === 'changes' || component.value) return null
   const named = address.view === 'page' ? sections.value.find((section) => section.id === address.pageId) : undefined
   return named ?? sections.value[0] ?? null
 })
 const record = computed(() => component.value ?? page.value)
 const historyShown = computed(() => 'history' in props.address && props.address.history)
+const pending = computed(() => changesStore.changesOf(props.project.id)?.pending ?? [])
+const changedPageIds = computed<ReadonlySet<ProjectSectionId>>(
+  () => new Set(sections.value.filter((section) => pageChangeOf(pending.value, section.title)).map((section) => section.id))
+)
+const pageChange = computed(() => (page.value ? pageChangeOf(pending.value, page.value.title) : null))
+const currentKnowledge = computed<CurrentKnowledge>(() => ({
+  sections: sections.value,
+  contexts: contexts.value,
+  entries: entries.value,
+  components: components.value,
+  blueprint: props.project.blueprintMarkdown ?? ''
+}))
+const firstRunShown = computed(
+  () =>
+    props.address.view !== 'places' && props.address.view !== 'changes' && !record.value && !sectionsStore.isLoading(props.project.id)
+)
+const holdsAmber = computed(
+  () => props.address.view === 'changes' || historyShown.value || composing.value || entryFormOpen.value || firstRunShown.value
+)
 const pageEntries = computed(() => (page.value ? entriesStore.entriesOnPage(props.project.id, page.value.id) : []))
 const pageOptions = computed<readonly SelectOption[]>(() => sections.value.map((section) => ({ value: section.id, label: section.title })))
 const connectionOptions = computed<readonly SelectOption[]>(() =>
@@ -133,12 +165,23 @@ async function reloadRecords(): Promise<void> {
   await run(() => Promise.all([sectionsStore.load(id), componentsStore.load(id), entriesStore.load(id)]))
 }
 
+/** An accepted or restored change may have rewritten any record, the blueprint included. */
+async function reloadKnowledge(): Promise<void> {
+  await reloadRecords()
+  await run(() => consoleStore.refreshProjects())
+}
+
 useProjectSectionStream((event) => {
-  void run(() => Promise.all([entriesStore.applyEvent(event.projectId), versionsStore.applyEvent(event.projectId)]))
+  const id = event.projectId
+  void run(() => Promise.all([entriesStore.applyEvent(id), versionsStore.applyEvent(id), changesStore.refresh(id)]))
 })
-useProjectComponentStream((event) => void run(() => versionsStore.applyEvent(event.projectId)))
-useKnowledgeStream((projectId) => {
-  void run(() => Promise.all([coverageStore.applyEvent(projectId), versionsStore.applyEvent(projectId), terminals.load()]))
+useProjectComponentStream((event) => {
+  void run(() => Promise.all([versionsStore.applyEvent(event.projectId), changesStore.refresh(event.projectId)]))
+})
+useKnowledgeStream((id) => {
+  void run(() =>
+    Promise.all([coverageStore.applyEvent(id), versionsStore.applyEvent(id), changesStore.refresh(id), terminals.load()])
+  )
 })
 
 watch(
@@ -147,9 +190,12 @@ watch(
     composing.value = false
     void run(() => entriesStore.load(id))
     void run(() => coverageStore.load(id))
+    void run(() => changesStore.load(id))
   },
   { immediate: true }
 )
+
+watch(holdsAmber, (held) => emit('amber', held), { immediate: true })
 
 watch(
   () => props.address,
@@ -174,6 +220,10 @@ watch(
       :places-path="knowledgePath(project.id, { view: 'places' })"
       :places-shown="address.view === 'places'"
       :entry-count="entries.length"
+      :changes-path="knowledgePath(project.id, { view: 'changes', changeId: null })"
+      :changes-shown="address.view === 'changes'"
+      :waiting-count="changesStore.pendingCountOf(project.id)"
+      :changed-page-ids="changedPageIds"
       :contexts="contexts"
       :sections="sections"
       :selected-page-id="composing ? null : (page?.id ?? null)"
@@ -221,6 +271,16 @@ watch(
         :entries="entries"
         :sections="sections"
         :connections="connectionOptions"
+        @editing="entryFormOpen = $event"
+      />
+
+      <KnowledgeChanges
+        v-else-if="address.view === 'changes'"
+        :key="`changes:${project.id}`"
+        :project-id="project.id"
+        :open-id="address.changeId"
+        :current="currentKnowledge"
+        @applied="reloadKnowledge"
       />
 
       <KnowledgeHistory
@@ -263,8 +323,22 @@ watch(
         @delete="pageActions.remove(page)"
         @replace="chooseFile(page)"
       >
+        <template #notice>
+          <PageChangeNotice
+            v-if="pageChange"
+            :change="pageChange"
+            :to="knowledgePath(project.id, { view: 'changes', changeId: pageChange.id })"
+          />
+        </template>
         <template #margin>
-          <EntryColumn :project-id="project.id" :section-id="page.id" :entries="pageEntries" :pages="pageOptions" :connections="connectionOptions" />
+          <EntryColumn
+            :project-id="project.id"
+            :section-id="page.id"
+            :entries="pageEntries"
+            :pages="pageOptions"
+            :connections="connectionOptions"
+            @editing="entryFormOpen = $event"
+          />
         </template>
       </ProjectSectionPane>
 

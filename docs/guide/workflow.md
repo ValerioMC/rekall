@@ -18,7 +18,7 @@ A wrapup written after a step finishes folds that step's work into the same desc
 
 ### Knowledge proposed with the wrapup
 
-A task's steps and wrapup stay with the task, so on a project that proposes knowledge (the default) the session that ends its work also proposes what a developer will need again: a page, a Where to find it entry such as a dashboard's address, or the removal of something obsolete. It reads what the knowledge base already says first, proposes before the wrapup and marks the task read once nothing is left for another session. Nothing changes until you accept it ([Knowledge changes](projects.md#knowledge-changes)). `/rk task:VG-12 enrich` asks for it on any task, `/rk task:VG-12 step:3 enrich` for one step; neither writes a wrapup or moves a step. A project switches proposals off with `knowledgeProposals`.
+A task's steps and wrapup stay with the task, so on a project that proposes knowledge (the default) the session that ends its work also proposes what a developer will need again: a page, a Where to find it entry such as a dashboard's address, or the removal of something obsolete. It reads what the knowledge base already says first, proposes before the wrapup and marks the task read once nothing is left for another session. Nothing changes until you accept it: the proposals wait on the project's **Waiting changes**, counted on its Knowledge tab, in the top bar and under the claims on **Review** ([Knowledge changes](projects.md#knowledge-changes)). `/rk task:VG-12 enrich` asks for it on any task, `/rk task:VG-12 step:3 enrich` for one step; neither writes a wrapup or moves a step. A project switches proposals off with `knowledgeProposals`.
 
 ### Notes written by a session
 
@@ -280,6 +280,8 @@ The tab reads newest first: what waits for the next run, then one group per pass
 ## Review queue and notifications
 
 **Review** (the checklist icon with a count, in the top bar) counts everything a session claimed and you have not reviewed, across every task: claimed steps, and tasks with no checklist whose wrapup claimed them. It lists them longest-waiting first, and a row opens the step on its steps pane, or the task on its description's review bar. It is built in the console from the same step and review frames the event stream already carries, so it moves as sessions claim and you accept, and it is not there while nothing waits.
+
+Proposed [knowledge changes](projects.md#knowledge-changes) are not part of that count. Review lists them under the claims, one row per project with how many wait, the tasks they come from and how many are out of date, and the top bar counts them beside the claims.
 
 When something joins the queue while the console is hidden or another app has the focus, Rekall posts a system notification: through the native bridge in the desktop app (`rekall-app/desktop/src/bridges/notifier.rs`, the system asks for permission the first time), through the browser's Notification API elsewhere. What was already waiting when the console loaded never notifies. The end of a search for unused images, or of their deletion, posts one under the same conditions ([data](data.md#unused-pictures)). **Settings > Notifications** turns both off; the choice is stored on the machine, and in a browser that is also where permission is asked, since a browser grants it only from a click.
 

@@ -22,17 +22,15 @@ export function proseOf(state: RecordState): string {
   return `${state.summary}\n\n${state.description}`
 }
 
-/** What a restore changes outside the prose: a title, a name or a folder, in words. */
-export function renamesOf(now: RecordState, then: RecordState): string[] {
+/** What an action, a restore or an accept, changes outside the prose: a title, a name or a folder, in words. */
+export function renamesOf(now: RecordState, then: RecordState, action: 'Restoring' | 'Accepting'): string[] {
+  const renamed = (what: string, from: string, to: string): string[] =>
+    from === to ? [] : [`${action} changes the ${what} from ${from} to ${to}.`]
   if (now.subject === 'PAGE' && then.subject === 'PAGE') return renamed('title', now.title, then.title)
   if (now.subject === 'COMPONENT' && then.subject === 'COMPONENT') {
     return [...renamed('name', now.name, then.name), ...renamed('folder', now.folder, then.folder)]
   }
   return []
-}
-
-function renamed(what: string, now: string, then: string): string[] {
-  return now === then ? [] : [`Restoring changes the ${what} from ${now} to ${then}.`]
 }
 
 export interface EntryDifference {

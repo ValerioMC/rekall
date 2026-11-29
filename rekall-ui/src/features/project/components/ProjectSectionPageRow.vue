@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import KnowledgeGlyph from '@/features/knowledge/components/KnowledgeGlyph.vue'
 import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import type { ProjectSection } from '@/features/project/model/project-section'
 
 /** One page in the rail, as a link to it. Draggable, so a person can move it within or between areas. */
-const props = defineProps<{ section: ProjectSection; selected: boolean; dragged: boolean }>()
+const props = defineProps<{ section: ProjectSection; selected: boolean; changed: boolean; dragged: boolean }>()
 
 const emit = defineEmits<{ dragStart: [event: DragEvent]; dragEnd: [] }>()
 
@@ -17,7 +18,7 @@ const path = computed(() => knowledgePath(props.section.projectId, { view: 'page
     <a
       :href="href"
       draggable="true"
-      class="focus-ring flex min-h-8 w-full items-center rounded-control border px-2.5 py-1 text-body transition-colors duration-(--motion-quick)"
+      class="focus-ring flex min-h-8 w-full items-center gap-2 rounded-control border px-2.5 py-1 text-body transition-colors duration-(--motion-quick)"
       :class="[
         selected ? 'border-border-strong bg-surface-raised text-text' : 'border-transparent text-text-muted hover:bg-surface hover:text-text',
         dragged && 'opacity-40'
@@ -29,6 +30,10 @@ const path = computed(() => knowledgePath(props.section.projectId, { view: 'page
       @dragend="emit('dragEnd')"
     >
       <span class="min-w-0 flex-1 truncate">{{ section.title }}</span>
+      <span v-if="changed" class="text-text-muted" title="A change to this page is waiting" data-testid="rail-section-changed">
+        <KnowledgeGlyph shape="CHANGES" class="size-3.5" />
+        <span class="sr-only">A change to this page is waiting</span>
+      </span>
     </a>
   </RouterLink>
 </template>

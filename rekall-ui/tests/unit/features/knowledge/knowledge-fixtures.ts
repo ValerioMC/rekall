@@ -1,9 +1,11 @@
+import type { KnowledgeChange, PendingChange, SettledChange } from '@/features/knowledge/model/change'
 import type { Entry } from '@/features/knowledge/model/entry'
 import type { KnowledgeVersion, PageState } from '@/features/knowledge/model/version'
 import type { ProjectComponent } from '@/features/project/model/project-component'
 import type { ProjectSection } from '@/features/project/model/project-section'
 import type { SectionContext } from '@/features/project/model/section-context'
 import {
+  asKnowledgeChangeId,
   asKnowledgeEntryId,
   asKnowledgeVersionId,
   asProjectComponentId,
@@ -64,4 +66,29 @@ export function pageVersion(id: string, state: Partial<PageState> = {}): Knowled
     sourceTaskCodes: ['VG-12'],
     createdAt: WHEN
   }
+}
+
+function proposedRewrite(id: string, title: string): KnowledgeChange {
+  return {
+    id: asKnowledgeChangeId(id),
+    projectId: PROJECT,
+    subject: 'PAGE',
+    action: 'REWRITE',
+    title,
+    before: { subject: 'PAGE', title, area: 'Operations', body: 'Text.' },
+    after: { subject: 'PAGE', title, area: 'Operations', body: 'New text.' },
+    reason: 'Local metrics were missing.',
+    sourceTaskCodes: ['VG-30'],
+    state: 'PENDING',
+    updatedAt: WHEN,
+    decidedAt: null
+  }
+}
+
+export function pageRewrite(id: string, title: string, over: Partial<PendingChange> = {}): PendingChange {
+  return { ...proposedRewrite(id, title), stale: false, blocker: null, ...over }
+}
+
+export function settled(id: string, over: Partial<SettledChange> = {}): SettledChange {
+  return { ...proposedRewrite(id, 'Deployment'), state: 'ACCEPTED', decidedAt: WHEN, restorableVersionId: null, ...over }
 }

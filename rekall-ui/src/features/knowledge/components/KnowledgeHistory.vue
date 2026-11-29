@@ -26,7 +26,7 @@ const pickedId = ref<KnowledgeVersionId | null>(null)
 
 const versions = computed(() => store.versionsOf(props.recordId))
 const picked = computed(() => versions.value.find((version) => version.id === pickedId.value) ?? versions.value[0] ?? null)
-const renames = computed(() => (picked.value ? renamesOf(props.current, picked.value.snapshot) : []))
+const renames = computed(() => (picked.value ? renamesOf(props.current, picked.value.snapshot, 'Restoring') : []))
 const entries = computed(() => {
   const then = picked.value?.snapshot
   if (props.current.subject !== 'PAGE' || then?.subject !== 'PAGE') return null

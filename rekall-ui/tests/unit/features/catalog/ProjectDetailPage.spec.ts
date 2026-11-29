@@ -11,6 +11,8 @@ import * as connectionsApi from '@/features/connection/api/connections.api'
 import * as entriesApi from '@/features/knowledge/api/entries.api'
 import * as coverageApi from '@/features/knowledge/api/coverage.api'
 import * as versionsApi from '@/features/knowledge/api/versions.api'
+import * as changesApi from '@/features/knowledge/api/changes.api'
+import { pageRewrite } from '../knowledge/knowledge-fixtures'
 import { useConsoleStore } from '@/stores/console.store'
 import { mountWithHeaderChrome } from '../../support/mountWithHeaderChrome'
 import { task as workTask } from '../project/project-task-fixtures'
@@ -26,6 +28,7 @@ vi.mock('@/features/connection/api/connections.api')
 vi.mock('@/features/graph/api/deployment-graphs.api')
 vi.mock('@/features/knowledge/api/entries.api')
 vi.mock('@/features/knowledge/api/coverage.api')
+vi.mock('@/features/knowledge/api/changes.api')
 vi.mock('@/features/knowledge/api/versions.api')
 vi.mock('@/features/catalog/api/catalog.api', () => ({ fetchProjectRepository: vi.fn().mockResolvedValue({ isRepository: false }) }))
 
@@ -110,6 +113,7 @@ beforeEach(() => {
   vi.mocked(entriesApi.fetchEntries).mockResolvedValue([])
   vi.mocked(coverageApi.fetchCoverage).mockResolvedValue({ executed: 0, covered: 0, due: 0 })
   vi.mocked(versionsApi.fetchVersions).mockResolvedValue([])
+  vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [], settled: [] })
   vi.mocked(catalogApi.fetchProjectRepository).mockResolvedValue({ isRepository: false } as never)
 })
 
@@ -174,6 +178,23 @@ describe('the project page', () => {
     await page.setProps({ tab: 'blueprint' })
     await flushPromises()
     expect(workspace.find('[data-testid="blueprint-pane"]').exists()).toBe(true)
+  })
+
+  it('counts the waiting knowledge changes on the tab, amber only while the tab asks nothing else', async () => {
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [pageRewrite('c-1', 'Deployment')], settled: [] })
+    const page = await render('knowledge')
+    const count = () => page.get('[data-testid="sub-nav-knowledge"] [data-testid="sub-nav-count"]')
+
+    expect(count().text()).toBe('1')
+    expect(count().classes()).toContain('bg-accent')
+
+    await page.setProps({ view: 'changes' } as never)
+    await flushPromises()
+    expect(count().classes()).not.toContain('bg-accent')
+
+    await page.setProps({ tab: 'tasks', view: undefined } as never)
+    await flushPromises()
+    expect(count().classes()).not.toContain('bg-accent')
   })
 
   it('loads what the tabs count, and marks connections that lack a credential', async () => {

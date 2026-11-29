@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { knowledgeAddressOf, knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import { router } from '@/router'
-import { asProjectComponentId, asProjectId, asProjectSectionId } from '@/model/branded'
+import { asKnowledgeChangeId, asProjectComponentId, asProjectId, asProjectSectionId } from '@/model/branded'
 
 vi.mock('@/features/catalog/components/ProjectDetailPage.vue', () => ({ default: { template: '<div />' } }))
 
@@ -18,6 +18,8 @@ describe('the addresses of the Knowledge tab', () => {
   it.each([
     [{ view: 'first' } as const, '/projects/p-1/knowledge'],
     [{ view: 'places' } as const, '/projects/p-1/knowledge/places'],
+    [{ view: 'changes', changeId: null } as const, '/projects/p-1/knowledge/changes'],
+    [{ view: 'changes', changeId: asKnowledgeChangeId('c-1') } as const, '/projects/p-1/knowledge/changes/c-1'],
     [{ view: 'page', pageId: asProjectSectionId('s-1'), history: false } as const, '/projects/p-1/knowledge/page/s-1'],
     [{ view: 'component', componentId: asProjectComponentId('k-1'), history: true } as const, '/projects/p-1/knowledge/component/k-1/history']
   ])('writes %o as a path the router reads back', async (address, path) => {
@@ -30,7 +32,7 @@ describe('the addresses of the Knowledge tab', () => {
   })
 
   it('reads an address it does not know as the tab itself', () => {
-    expect(knowledgeAddressOf({ view: 'changes' })).toEqual({ view: 'first' })
+    expect(knowledgeAddressOf({ view: 'elsewhere' })).toEqual({ view: 'first' })
     expect(knowledgeAddressOf({ view: 'page' })).toEqual({ view: 'first' })
   })
 })

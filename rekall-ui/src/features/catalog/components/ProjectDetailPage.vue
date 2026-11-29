@@ -15,6 +15,7 @@ import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import ProjectBlueprintPage from '@/features/project/components/ProjectBlueprintPage.vue'
 import KnowledgeHistory from '@/features/knowledge/components/KnowledgeHistory.vue'
 import KnowledgeTab from '@/features/knowledge/components/KnowledgeTab.vue'
+import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import ProjectSettingsPage from '@/features/project/components/ProjectSettingsPage.vue'
 import ProjectConnectionsPage from '@/features/connection/components/ProjectConnectionsPage.vue'
 import ProjectGraphsPage from '@/features/graph/components/ProjectGraphsPage.vue'
@@ -53,6 +54,7 @@ const sectionsStore = useProjectSectionsStore()
 const graphsStore = useDeploymentGraphsStore()
 const componentsStore = useProjectComponentsStore()
 const connectionsStore = useConnectionsStore()
+const knowledgeChanges = useKnowledgeChangesStore()
 const recentProjects = useRecentProjectsStore()
 const taskList = useProjectTasksStore()
 const taskEditor = useTaskEditor()
@@ -64,11 +66,13 @@ const graphs = computed(() => graphsStore.graphsOf(projectId.value))
 const bindings = computed(() => connectionsStore.projectConnectionsOf(projectId.value))
 const graphId = ref<DeploymentGraphId | null>(null)
 const settingUpGraph = ref(false)
+const knowledgeHoldsAmber = ref(false)
 
 const tabItems = computed<SubNavItem<ProjectTab>[]>(() => {
   const missing = bindings.value.filter((binding) => !binding.credentialSetAt).length
   const counts: Partial<Record<ProjectTab, number>> = {
     tasks: projectTasks.value.length,
+    knowledge: knowledgeChanges.pendingCountOf(projectId.value),
     deployment: graphs.value.length,
     connections: bindings.value.length
   }
@@ -77,7 +81,8 @@ const tabItems = computed<SubNavItem<ProjectTab>[]>(() => {
     label: PROJECT_TAB_LABEL[id],
     to: `/projects/${props.id}/${id}`,
     ...(counts[id] ? { count: counts[id] } : {}),
-    ...(id === 'connections' && missing > 0 ? { hot: true } : {})
+    ...(id === 'connections' && missing > 0 ? { hot: true } : {}),
+    ...(id === 'knowledge' && tab.value === 'knowledge' && !knowledgeHoldsAmber.value ? { hot: true } : {})
   }))
 })
 
@@ -179,7 +184,13 @@ watch([graphs, tab], () => {
               @restored="reloadProjects"
             />
             <ProjectBlueprintPage v-else-if="tab === 'blueprint'" key="blueprint" :project="project" />
-            <KnowledgeTab v-else-if="tab === 'knowledge'" key="knowledge" :project="project" :address="knowledgeAddress" />
+            <KnowledgeTab
+              v-else-if="tab === 'knowledge'"
+              key="knowledge"
+              :project="project"
+              :address="knowledgeAddress"
+              @amber="knowledgeHoldsAmber = $event"
+            />
             <ProjectDiagramsTab v-else-if="tab === 'diagrams'" key="diagrams" :project="project" />
             <ProjectGraphsPage
               v-else-if="tab === 'deployment'"

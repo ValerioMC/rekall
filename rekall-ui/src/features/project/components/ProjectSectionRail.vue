@@ -14,6 +14,7 @@ const props = defineProps<{
   contexts: readonly SectionContext[]
   sections: readonly ProjectSection[]
   selectedId: ProjectSectionId | null
+  changedIds: ReadonlySet<ProjectSectionId>
   loading: boolean
   creating: boolean
   /** Why no session can be opened on the project, or `null` when one can. */
@@ -233,6 +234,7 @@ defineExpose({ startNewPage })
         :context="context"
         :sections="sectionsIn(context)"
         :selected-id="selectedId"
+        :changed-ids="changedIds"
         :open="isOpen(context)"
         :composing="composingIn === context.id"
         :can-move-up="canMoveContext(layout, context.id, 'up')"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import type { SelectOption } from '@/components/ui/AppSelect.vue'
 import EntryForm from '@/features/knowledge/components/EntryForm.vue'
@@ -22,6 +22,8 @@ const props = defineProps<{
   sections: readonly ProjectSection[]
   connections: readonly SelectOption[]
 }>()
+
+const emit = defineEmits<{ editing: [open: boolean] }>()
 
 const NO_PAGE = 'An entry belongs to a page. Write one first.'
 
@@ -60,6 +62,9 @@ async function confirmDelete(entry: Entry): Promise<void> {
   deletingId.value = null
   await run(() => store.remove(props.projectId, entry.id), 'Entry deleted')
 }
+
+watch(editing, (open) => emit('editing', open !== null))
+onUnmounted(() => emit('editing', false))
 </script>
 
 <template>

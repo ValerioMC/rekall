@@ -51,6 +51,8 @@ flowchart LR
   Menu --> Security
   Menu --> Settings
   Review -->|task link| Task[Task page]
+  Review -->|Review N changes| Changes[Waiting knowledge changes]
+  Changes -->|Accept, Reject| Projects
   Projects -->|project page, Tasks tab: row or ⌘K| Task
   Task -->|Accept, Send back| Review
 ```
@@ -74,7 +76,7 @@ Every screen is a page header, optional tabs and a body, and the body is always 
 | `#/review/:key` | `/review/:key?` | Review queue |
 | `#/projects`, `#/projects/:id/:tab` | `/projects`, `/projects/:id/:tab` | All projects, project page |
 | `.impeccable/mocks/company-tree/index.html` | `/summary/:id` | Project summary beside the tree |
-| `.impeccable/mocks/knowledge/index.html` | `/projects/:id/knowledge/:view?/:record?/:sub?`, `/projects/:id/blueprint/history` | Knowledge tab and version history; `/projects/:id/pages` and `/components` redirect to it |
+| `.impeccable/mocks/knowledge/index.html` | `/projects/:id/knowledge/:view?/:record?/:sub?`, `/projects/:id/blueprint/history` | Knowledge tab, waiting changes and version history; `/projects/:id/pages` and `/components` redirect to it |
 | `#/companies` | `/companies/:id?` | Company |
 | `#/connections/:id` | `/connections/:id?` | Connections |
 | `#/time/report` | `/report` | Time, as the report or one day |
@@ -443,6 +445,11 @@ this screen. After a decision the item leaves the queue and the next one in its 
 one before it at the end; with auto-advance off nothing is open until a title is pressed. With nothing
 waiting the screen says "Nothing waits for you." over the large done seal.
 
+**Knowledge changes** follow the claims (`KnowledgeReviewGroup`): one row per project with changes waiting, how
+many, from which tasks, how many are out of date, and the key to that project's waiting changes, amber only when no
+claim waits. With changes and no claim the screen says "No claim waits for you." above them. The Review counts are
+claims only.
+
 The bare keys J and K move the open claim, A accepts it and S sends it back (through the same
 confirmation Settings asks for). They are ignored while a field has focus or the send-back question is
 open, and are listed in Settings under Keyboard.
@@ -490,7 +497,8 @@ one pane. `KnowledgeTab` picks what the pane shows from a `KnowledgeAddress` rea
 (`lib/knowledge-address.ts`): a page (`ProjectSectionPane`), a component (`ProjectComponentPane`), the
 project-wide Where to find it list (`EntryLedger`), a record's versions (`KnowledgeHistory`) or, with no page,
 `KnowledgeFirstRun`. The rail (`KnowledgeRail`, 264px, 232px under 1280px) stacks the Where to find it row,
-`ProjectSectionRail`, `ProjectComponentRail` and `KnowledgeUpkeep`, whose tube is muted at rest, gold while a
+the Waiting changes row, `ProjectSectionRail` (a mark on each page a waiting change rewrites or removes),
+`ProjectComponentRail` and `KnowledgeUpkeep`, whose tube is muted at rest, gold while a
 scan session is live and green once every worked task is read. A page is prose beside a 372px margin column
 holding its entries (`EntryColumn`) and its outline; under a 920px pane the column moves above the text without
 the outline, the ledger drops its Page and From columns and a version comparison becomes one marked column. Deletes
@@ -498,7 +506,24 @@ of a page, a component or an entry are asked in place (`KnowledgeConfirmBar`). T
 measure set by the page width (`lib/reading-measure.ts`). Pages and components keep their stores in
 `features/project/`; entries, coverage and versions have theirs in `features/knowledge/store/`, read again on the
 `project-section`, `project-component` and `knowledge` frames of the event stream. The Blueprint tab opens the
-same history view for the blueprint. The mockup's Waiting changes row, page notice and tab count are not built.
+same history view for the blueprint.
+
+**Waiting changes** (`/projects/:id/knowledge/changes/:changeId?`, `KnowledgeChanges`) lists a project's proposed
+changes as cards, one open: the one the address names, else the first. A card says what it does and to what, why,
+and from which tasks; open, it shows what accepting would do (`lib/change-detail.ts`): a text coming or going with
+the entries a removal takes, the fields of a new record, or the two sides of a rewrite (`VersionComparison`, one
+marked column in a detail narrower than 760px). An out of date change is compared with the record as it is now and
+cannot be accepted; an entry waiting for its page leads to that change. The head holds **Reject all** (asked in
+place) and **Accept all**; a refused decision stays on screen with the server's reason and **Show it**. Settled
+changes fold away underneath, an accepted removal with **Restore**. `changes.store` holds each opened project's
+list and the counts of all of them, and reads the list again after every decision, refused ones included, and on
+the same three frames.
+
+The count of waiting changes shows in four places: the rail row, the Knowledge tab, a header segment
+(`KnowledgeCountSegment`: the sum over every project, leading to the project in view, else the only one with
+changes, else Review) and Review. A page with a waiting change says so under its header (`PageChangeNotice`).
+Only one thing is amber: the open card's **Accept** on the changes view; the tab count only while the tab shows no
+amber key of its own (`KnowledgeTab` reports that through its `amber` event); the header segment never.
 
 **Time** is `/report`, `/calendar` and `/provider-report`, with a tree headed by **Hours** and **Provider
 tokens** (`TimeSwitch`; the second is [its own section](#provider-tokens)). Hours is one screen for
@@ -635,8 +660,8 @@ centred together in the room between the `/rk` field and the header actions. The
 `provider-keycap` tinted by `--provider-tint` for the provider it holds; an unavailable provider
 repaints its edge in the warn tone (`--provider-edge`). On task, project and tree screens `HeaderStatus` (teleported
 into `#app-header-status`, itself a `header-capsule`) fills the capsule with the account usage, the
-run queue and the review count (segments drawn with `status-segment`, parted by hairlines), where
-review is the only amber segment because it is the only one asking for action. Other screens leave
+run queue, the review count and the waiting knowledge changes (segments drawn with `status-segment`, parted by
+hairlines), where review is the only amber segment because it is the only one asking for action. Other screens leave
 the capsule empty, which hides it, and show the selector alone. At the right edge are the save
 dot, Tags and Settings (`header-key`). The save state is a dot whose word is for screen readers and the tooltip. Each side
 keeps at least 30rem (38rem from 1536px) before the `/rk` field grows past 240px. As its cells

@@ -22,7 +22,7 @@ function tone(kind: ComparedLine['kind'], text: string | null): string {
 
 <template>
   <div class="overflow-hidden rounded-control border border-border bg-canvas" data-testid="version-comparison">
-    <div class="hidden grid-cols-2 divide-x divide-border @[680px]:grid">
+    <div class="hidden grid-cols-2 divide-x divide-border @[760px]:grid">
       <section v-for="side in sides" :key="side.title" class="min-w-0" :aria-label="side.title">
         <h4 class="border-b border-border px-3 py-1.5 text-caption font-semibold text-text-subtle">{{ side.title }}</h4>
         <div
@@ -34,7 +34,7 @@ function tone(kind: ComparedLine['kind'], text: string | null): string {
         >{{ row.text }}</div>
       </section>
     </div>
-    <section class="@[680px]:hidden" :aria-label="`${beforeTitle} against ${afterTitle}`">
+    <section class="@[760px]:hidden" :aria-label="`${beforeTitle} against ${afterTitle}`">
       <h4 class="border-b border-border px-3 py-1.5 text-caption font-semibold text-text-subtle">Removed lines are marked −, added lines +</h4>
       <div
         v-for="(line, index) in lines"

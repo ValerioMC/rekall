@@ -6,6 +6,8 @@ import { usePreferencesStore } from '@/features/settings/store/preferences.store
 import { useSendBackGuardStore } from '@/features/review/store/sendBackGuard.store'
 import ReviewPage from '@/features/review/components/ReviewPage.vue'
 import { useConsoleStore } from '@/stores/console.store'
+import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
+import * as changesApi from '@/features/knowledge/api/changes.api'
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { CommitReference } from '@/features/commits/model/commitReference'
@@ -35,6 +37,8 @@ vi.mock('@/features/deviations/api/deviations.api', () => ({
   fetchDeviations: async (taskId: string) =>
     taskId === 'rk-1' ? [{ id: 'd1', taskId, stepNumber: 1, stepTitle: 'Step s1', bodyMarkdown: 'Counted characters, not bytes.', createdAt: '2026-10-01T09:00:00Z', updatedAt: '2026-10-01T09:00:00Z' }] : []
 }))
+
+vi.mock('@/features/knowledge/api/changes.api')
 
 const stub = { template: '<div />' }
 const markdown = { props: ['modelValue'], template: '<div data-testid="markdown">{{ modelValue }}</div>' }
@@ -193,6 +197,21 @@ describe('ReviewPage', () => {
 
     expect(page.get('[data-testid="review-brief"]').text()).toBe('Resume reads the stored session id.')
     expect(page.findAll('[data-testid="review-accept"]')[2]!.text()).toContain('Accept task')
+  })
+
+  it('shows the waiting knowledge changes even when no claim waits', async () => {
+    const store = seed()
+    store.tasks = []
+    store.steps = []
+    vi.mocked(changesApi.fetchPendingCounts).mockResolvedValue([{ projectId: 'p1' as ProjectId, count: 4 }])
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [], settled: [] })
+    await useKnowledgeChangesStore().loadCounts()
+    vi.mocked(changesApi.fetchChanges).mockImplementation(async () => new Promise(() => undefined))
+    const page = await mountAt('/review')
+
+    expect(page.get('[data-testid="review-no-claim"]').text()).toBe('No claim waits for you.')
+    expect(page.get('[data-testid="review-knowledge"]').text()).toContain('4 changes waiting')
+    expect(page.find('[data-testid="review-empty"]').exists()).toBe(false)
   })
 
   it('accepts a claim and moves on to the next', async () => {

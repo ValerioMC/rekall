@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import KnowledgeTab from '@/features/knowledge/components/KnowledgeTab.vue'
 import * as entriesApi from '@/features/knowledge/api/entries.api'
 import * as coverageApi from '@/features/knowledge/api/coverage.api'
+import * as changesApi from '@/features/knowledge/api/changes.api'
 import * as versionsApi from '@/features/knowledge/api/versions.api'
 import * as sectionsApi from '@/features/project/api/project-sections.api'
 import * as componentsApi from '@/features/project/api/project-components.api'
@@ -16,10 +17,11 @@ import { useConsoleStore } from '@/stores/console.store'
 import type { Project } from '@/features/catalog/model/catalog'
 import type { Terminal } from '@/features/claude/model/terminal'
 import type { KnowledgeAddress } from '@/features/knowledge/model/knowledge-address'
-import { component, entry, operations, page, pageVersion, PROJECT } from './knowledge-fixtures'
+import { component, entry, operations, page, pageRewrite, pageVersion, PROJECT } from './knowledge-fixtures'
 
 vi.mock('@/features/knowledge/api/entries.api')
 vi.mock('@/features/knowledge/api/coverage.api')
+vi.mock('@/features/knowledge/api/changes.api')
 vi.mock('@/features/knowledge/api/versions.api')
 vi.mock('@/features/project/api/project-sections.api')
 vi.mock('@/features/project/api/project-components.api')
@@ -75,6 +77,7 @@ beforeEach(() => {
   vi.mocked(coverageApi.fetchCoverage).mockResolvedValue({ executed: 40, covered: 20, due: 20 })
   vi.mocked(versionsApi.fetchVersions).mockResolvedValue([pageVersion('v-1')])
   vi.mocked(openTerminal).mockResolvedValue({ id: 't-1', kind: 'TERMINAL' } as unknown as Terminal)
+  vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [], settled: [] })
 })
 
 afterEach(() => {
@@ -255,5 +258,30 @@ describe('the Knowledge tab', () => {
     await flushPromises()
 
     expect(componentsApi.deleteProjectComponent).toHaveBeenCalledWith('api')
+  })
+
+  it('counts the waiting changes, marks the page one touches and says so on it', async () => {
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [pageRewrite('c-1', 'Monitoring')], settled: [] })
+    const tab = await render()
+
+    expect(tab.get('[data-testid="rail-change-count"]').text()).toBe('1')
+    expect(tab.get('[data-testid="rail-section-s-1"]').find('[data-testid="rail-section-changed"]').exists()).toBe(true)
+    expect(tab.get('[data-testid="rail-section-s-2"]').find('[data-testid="rail-section-changed"]').exists()).toBe(false)
+    expect(tab.get('[data-testid="page-change-notice"]').text()).toContain('task:VG-30 proposes to rewrite this page.')
+    expect(tab.get('[data-testid="notice-review"]').attributes('href')).toBe('/projects/p-1/knowledge/changes/c-1')
+  })
+
+  it('claims the amber only while one of its own keys asks to be pressed', async () => {
+    const tab = await render()
+    expect(tab.emitted('amber')?.at(-1)).toEqual([false])
+
+    await tab.get('[data-testid="entry-add"]').trigger('click')
+    expect(tab.emitted('amber')?.at(-1)).toEqual([true])
+
+    await tab.setProps({ address: { view: 'changes', changeId: null } })
+    await flushPromises()
+
+    expect(tab.find('[data-testid="knowledge-changes"]').exists()).toBe(true)
+    expect(tab.emitted('amber')?.at(-1)).toEqual([true])
   })
 })

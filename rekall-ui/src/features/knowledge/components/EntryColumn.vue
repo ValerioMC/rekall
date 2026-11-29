@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { onUnmounted, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import type { SelectOption } from '@/components/ui/AppSelect.vue'
 import EntryCard from '@/features/knowledge/components/EntryCard.vue'
@@ -17,9 +17,13 @@ const props = defineProps<{
   connections: readonly SelectOption[]
 }>()
 
+const emit = defineEmits<{ editing: [open: boolean] }>()
+
 const { editing, errors, saving, add, edit, cancel, save } = useEntryEditor(() => props.projectId)
 
 watch(() => props.sectionId, cancel)
+watch(editing, (open) => emit('editing', open !== null))
+onUnmounted(() => emit('editing', false))
 </script>
 
 <template>

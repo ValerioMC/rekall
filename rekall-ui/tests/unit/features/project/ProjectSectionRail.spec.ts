@@ -31,7 +31,7 @@ const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '
 
 function rail(props: Partial<InstanceType<typeof ProjectSectionRail>['$props']> = {}) {
   return mount(ProjectSectionRail, {
-    props: { contexts: [], sections: [], selectedId: null, loading: false, creating: false, sessionRefusal: null, ...props },
+    props: { contexts: [], sections: [], selectedId: null, changedIds: new Set<ProjectSectionId>(), loading: false, creating: false, sessionRefusal: null, ...props },
     global: { plugins: [router] },
     attachTo: document.body
   })

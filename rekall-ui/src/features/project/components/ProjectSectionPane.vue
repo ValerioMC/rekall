@@ -219,6 +219,7 @@ onUnmounted(() => {
         <template v-if="entryCount">Its {{ entryCount }} Where to find it {{ entryCount === 1 ? 'entry goes' : 'entries go' }} with it.</template>
         <template v-else>Its text and its history go with it.</template>
       </KnowledgeConfirmBar>
+      <slot name="notice" />
     </template>
     <template #default="{ editorHeight }">
       <div class="@container flex min-h-full flex-col">

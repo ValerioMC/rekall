@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import KnowledgeGlyph from '@/features/knowledge/components/KnowledgeGlyph.vue'
 import KnowledgeUpkeep from '@/features/knowledge/components/KnowledgeUpkeep.vue'
 import ProjectComponentRail from '@/features/project/components/ProjectComponentRail.vue'
 import ProjectSectionRail from '@/features/project/components/ProjectSectionRail.vue'
@@ -11,11 +12,16 @@ import type { ProjectSection } from '@/features/project/model/project-section'
 import type { SectionContext } from '@/features/project/model/section-context'
 import type { ProjectComponentId, ProjectSectionId, SectionContextId } from '@/model/branded'
 
-/** The index of a knowledge base: Where to find it, the pages by area, the components, and its upkeep at the foot. */
+/** The index of a knowledge base: Where to find it, the waiting changes, the pages by area, the components, and its upkeep at the foot. */
 defineProps<{
   placesPath: string
   placesShown: boolean
   entryCount: number
+  changesPath: string
+  changesShown: boolean
+  waitingCount: number
+  /** The pages a waiting change would rewrite or remove. */
+  changedPageIds: ReadonlySet<ProjectSectionId>
   contexts: readonly SectionContext[]
   sections: readonly ProjectSection[]
   selectedPageId: ProjectSectionId | null
@@ -54,27 +60,50 @@ defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
 <template>
   <nav class="flex min-h-0 flex-col pb-12" aria-label="Knowledge base" data-testid="knowledge-rail">
     <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pb-3 pr-0.5">
-      <RouterLink v-slot="{ href, navigate }" :to="placesPath" custom>
-        <a
-          :href="href"
-          class="focus-ring flex min-h-9 shrink-0 items-center gap-2.5 rounded-control border px-2.5 py-1 text-body text-text"
-          :class="placesShown ? 'border-border-strong bg-surface-raised' : 'border-transparent hover:bg-surface'"
-          :aria-current="placesShown ? 'page' : undefined"
-          data-testid="rail-places"
-          @click="navigate"
-        >
-          <svg class="size-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M8 14s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8Zm0-6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-          </svg>
-          <span class="min-w-0 flex-1">Where to find it</span>
-          <span class="text-caption tabular-nums text-text-subtle" data-testid="rail-entry-count">{{ entryCount }}</span>
-        </a>
-      </RouterLink>
+      <div class="flex shrink-0 flex-col">
+        <RouterLink v-slot="{ href, navigate }" :to="placesPath" custom>
+          <a
+            :href="href"
+            class="focus-ring flex min-h-9 items-center gap-2.5 rounded-control border px-2.5 py-1 text-body text-text"
+            :class="placesShown ? 'border-border-strong bg-surface-raised' : 'border-transparent hover:bg-surface'"
+            :aria-current="placesShown ? 'page' : undefined"
+            data-testid="rail-places"
+            @click="navigate"
+          >
+            <svg class="size-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 14s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8Zm0-6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            <span class="min-w-0 flex-1">Where to find it</span>
+            <span class="text-caption tabular-nums text-text-subtle" data-testid="rail-entry-count">{{ entryCount }}</span>
+          </a>
+        </RouterLink>
+        <RouterLink v-slot="{ href, navigate }" :to="changesPath" custom>
+          <a
+            :href="href"
+            class="focus-ring flex min-h-9 items-center gap-2.5 rounded-control border px-2.5 py-1 text-body text-text"
+            :class="changesShown ? 'border-border-strong bg-surface-raised' : 'border-transparent hover:bg-surface'"
+            :aria-current="changesShown ? 'page' : undefined"
+            data-testid="rail-changes"
+            @click="navigate"
+          >
+            <KnowledgeGlyph shape="CHANGES" class="size-3.5" />
+            <span class="min-w-0 flex-1">Waiting changes</span>
+            <span
+              class="text-caption tabular-nums"
+              :class="waitingCount ? 'min-w-5 rounded-full bg-surface-hover px-1.5 text-center text-micro font-semibold text-text-muted' : 'text-text-subtle'"
+              data-testid="rail-change-count"
+            >
+              {{ waitingCount }}
+            </span>
+          </a>
+        </RouterLink>
+      </div>
       <ProjectSectionRail
         ref="pagesRail"
         :contexts="contexts"
         :sections="sections"
         :selected-id="selectedPageId"
+        :changed-ids="changedPageIds"
         :loading="loadingPages"
         :creating="creatingPage"
         :session-refusal="sessionRefusal"
