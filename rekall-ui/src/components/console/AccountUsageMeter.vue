@@ -149,7 +149,7 @@ function dismiss(): void {
     <button
       ref="trigger"
       type="button"
-      class="status-segment focus-ring group text-text-muted hover:text-text @max-[24rem]:gap-1 @max-[24rem]:px-1"
+      class="status-segment focus-ring group whitespace-nowrap text-text-muted hover:text-text @max-[24rem]:gap-1 @max-[24rem]:px-1"
       :aria-label="triggerLabel"
       :aria-expanded="open"
       :aria-busy="reading"

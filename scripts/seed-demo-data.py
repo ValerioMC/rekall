@@ -438,7 +438,7 @@ def seed(client: Client, companies_count: int, tasks_per_company: int, force: bo
                 "title": f"{label}.md",
                 "kind": random.choice(DOCUMENT_KINDS),
                 "bodyMarkdown": make_note_body(title),
-                "taskIds": [task["id"]],
+                "taskId": task["id"],
             })
 
             leave_running = task_index == running_task_index
