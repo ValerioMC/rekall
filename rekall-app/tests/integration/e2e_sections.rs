@@ -222,51 +222,6 @@ async fn a_change_to_a_projects_sections_reaches_every_open_console_as_a_project
     assert_contains!(stream.await_line(&project_id, 5).await, &project_id);
 }
 
-#[tokio::test]
-async fn a_session_regroups_every_page_by_concept_and_the_emptied_contexts_go() {
-    let app = app().await;
-    let acme = app.a_company("Acme").await;
-    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
-    app.a_task(&project_id, "report-builder").await;
-    for title in ["Deployment", "Glossary", "Runbook"] {
-        app.post(&format!("/api/projects/{project_id}/sections"), json!({ "title": title })).await;
-    }
-    assert_eq!(context_titles(&app, &project_id).await, ["General"]);
-
-    let answer = app
-        .call_tool(
-            "rekall_reorganize_sections",
-            json!({ "anchors": "project:vega", "groups": [
-                { "context": "Operations", "pages": ["runbook", "Deployment"] },
-                { "context": "Team", "pages": ["Glossary"] }
-            ] }),
-        )
-        .await;
-
-    assert_contains!(answer, "`project:vega` reorganized: 3 pages changed context.", "One emptied context was dropped.", "- Operations: 2 pages", "- Team: 1 page");
-    assert_eq!(context_titles(&app, &project_id).await, ["Operations", "Team"]);
-    assert_eq!(titles(&app, &project_id).await, ["Runbook", "Deployment", "Glossary"], "the contexts and the pages in each come in the order sent");
-}
-
-#[tokio::test]
-async fn a_reorganization_that_leaves_a_page_out_or_names_one_the_project_lacks_moves_nothing() {
-    let app = app().await;
-    let acme = app.a_company("Acme").await;
-    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
-    for title in ["Deployment", "Glossary"] {
-        app.post(&format!("/api/projects/{project_id}/sections"), json!({ "title": title })).await;
-    }
-
-    let left_out = app.call_tool("rekall_reorganize_sections", json!({ "anchors": "project:vega", "groups": [{ "context": "Ops", "pages": ["Deployment"] }] })).await;
-    let unknown = app.call_tool("rekall_reorganize_sections", json!({ "anchors": "project:vega", "groups": [{ "context": "Ops", "pages": ["Deployment", "Glossary", "Ghost"] }] })).await;
-    let missing = app.call_tool("rekall_reorganize_sections", json!({ "anchors": "project:vega" })).await;
-
-    assert_contains!(left_out, "these were not: Glossary", "Nothing was moved");
-    assert_contains!(unknown, "no page titled 'Ghost'");
-    assert_contains!(missing, "needs its `groups`");
-    assert_eq!(context_titles(&app, &project_id).await, ["General"]);
-}
-
 const DASHBOARD: &str = "https://grafana.vega.example/d/payments";
 
 async fn a_page(app: &support::App, project_id: &str, title: &str) -> String {

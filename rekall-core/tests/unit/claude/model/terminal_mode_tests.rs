@@ -132,11 +132,11 @@ fn an_autoconfigure_terminal_works_on_the_project_and_follows_no_step() {
 }
 
 #[test]
-fn a_reorganize_terminal_works_on_the_project_and_follows_no_step() {
-    let mode = TerminalMode::Reorganize;
-    assert_eq!(mode.first_line("project:lightcraft"), "/rk project:lightcraft reorganize");
+fn a_consolidate_terminal_works_on_the_project_and_follows_no_step() {
+    let mode = TerminalMode::Consolidate;
+    assert_eq!(mode.first_line("project:lightcraft"), "/rk project:lightcraft consolidate");
     assert!(mode.works_on_a_project() && !mode.follows_steps());
-    assert_eq!(mode.to_string(), "REORGANIZE");
+    assert_eq!(mode.to_string(), "CONSOLIDATE");
 }
 
 #[test]

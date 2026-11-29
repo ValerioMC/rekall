@@ -15,7 +15,7 @@ pub const REQUEST_MAX_CHARACTERS: usize = 2000;
 /// `Inventory` has it record the project's dependencies; `Assess` has it judge whether `advisory`
 /// really reaches the project, `AssessAll` every advisory not judged yet; `Autoconfigure` has it
 /// learn from the project's repository how to contribute and store that as the project's sections;
-/// `Reorganize` has it read the project's pages and regroup them in contexts by concept;
+/// `Consolidate` has it propose how to restructure what the project already says;
 /// `Enrich` has it propose what the task, or its `step`, adds to the knowledge base; `Harvest` has it
 /// build that base from the project's executed tasks;
 /// `ScanComponents` has it read the project's folder and record each part of it as a component;
@@ -40,7 +40,7 @@ pub enum TerminalMode {
     Assess { advisory: String },
     AssessAll,
     Autoconfigure,
-    Reorganize,
+    Consolidate,
     Enrich { step: Option<i32> },
     Harvest,
     ScanComponents,
@@ -69,7 +69,7 @@ impl TerminalMode {
             TerminalMode::Assess { advisory } => format!("/rk {anchors} assess advisory:{advisory}"),
             TerminalMode::AssessAll => format!("/rk {anchors} assess"),
             TerminalMode::Autoconfigure => format!("/rk {anchors} autoconfigure"),
-            TerminalMode::Reorganize => format!("/rk {anchors} reorganize"),
+            TerminalMode::Consolidate => format!("/rk {anchors} consolidate"),
             TerminalMode::Enrich { step: None } => format!("/rk {anchors} enrich"),
             TerminalMode::Enrich { step: Some(step) } => format!("/rk {anchors} step:{step} enrich"),
             TerminalMode::Harvest => format!("/rk {anchors} harvest"),
@@ -85,7 +85,7 @@ impl TerminalMode {
     pub fn works_on_a_project(&self) -> bool {
         matches!(
             self,
-            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Reorganize | TerminalMode::Harvest | TerminalMode::ScanComponents
+            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Harvest | TerminalMode::ScanComponents
         )
     }
 
@@ -130,7 +130,7 @@ impl std::fmt::Display for TerminalMode {
             TerminalMode::Assess { .. } => "ASSESS",
             TerminalMode::AssessAll => "ASSESS_ALL",
             TerminalMode::Autoconfigure => "AUTOCONFIGURE",
-            TerminalMode::Reorganize => "REORGANIZE",
+            TerminalMode::Consolidate => "CONSOLIDATE",
             TerminalMode::Enrich { .. } => "ENRICH",
             TerminalMode::Harvest => "HARVEST",
             TerminalMode::ScanComponents => "SCAN_COMPONENTS",

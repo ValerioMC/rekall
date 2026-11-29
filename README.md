@@ -127,7 +127,7 @@ An anchor is `entity:value`, where the entity is `company`, `project` or `task` 
 | `/rk task:VG-12 enrich` / `step:3 enrich` | Propose what the task, or one step, adds to the project's knowledge base; nothing changes until you accept |
 | `/rk project:vega harvest` | Build the knowledge base from the executed tasks not read yet, a few at a time, for you to review |
 | `/rk … section "Deployment" "how we ship"` | Write a titled section on the task's project, or rewrite the one with that title |
-| `/rk project:<label> reorganize` | Read every page of the project and regroup them in contexts by concept; pages only move |
+| `/rk project:<label> consolidate` | Read the pages, blueprint and components, check them against the code and propose merges, moves and removals for you to review |
 | `/rk … plan` | Propose the task's checklist, open and ready to work, with Mermaid diagrams of the solution where they help, then stop; `plan flow` proposes a flow |
 | `/rk … replan ["what the plan missed"]` | Redesign the task's draft and open steps as new ready-to-work steps, bending them to the quoted message when there is one; running, claimed and done steps stay |
 | `/rk … refine` | Go through the task with you before it runs and record each question, answer, correction and hold with `rekall_decision`; builds nothing |
@@ -167,7 +167,6 @@ An anchor brings back the record, everything it references resolved in full with
 | `rekall_read_sections` | read | List a project's sections by context and title, or read one whole with `title` |
 | `rekall_read_knowledge` | read | Read a task's record, finished steps in full, or a project's tasks still to read, beside what the knowledge base says and the changes waiting |
 | `rekall_propose_knowledge` | write | Propose changes to a project's pages, Where to find it entries, components and blueprint; nothing changes until a person accepts them |
-| `rekall_reorganize_sections` | write | Regroup a project's pages: name every page once under the contexts wanted; pages move, none is rewritten or deleted |
 | `rekall_component` | write | Record a folder of a project as a component: a name, a folder, a summary every context carries and a structured markdown description; the component with that name or folder is rewritten |
 | `rekall_read_components` | read | List a project's components with their summaries, or read one whole with `name` |
 | `rekall_search` | read | Find a phrase in descriptions, steps, wrapups and notes, optionally in one project; returns anchors and excerpts to load with `rekall_context` |
@@ -193,7 +192,7 @@ The guides describe each area as it behaves today, with its REST routes and prop
 | Review | Accept a claim, send a step back, and keep revisions of a description in a tab beside it (each aimed at the work or the plan), run as numbered passes that a session replies to; the review queue and its notifications | [workflow](docs/guide/workflow.md#description-review) |
 | Sessions | Claude Code and Codex in Terminal or Chat. Queued tasks keep their provider across sessions and restarts. The run queue can work up to four tasks at once in separate Git worktrees. | [sessions](docs/guide/sessions.md) |
 | Token usage | Tokens used by Claude Code and Codex per task and step, read from each provider’s local session records | [sessions](docs/guide/sessions.md#token-usage) |
-| Projects | Page, sections grouped in contexts (with a Reorganize session), components, icons, autoconfigure; connections to GitLab, GitHub, Kubernetes, Jira, Confluence and Grafana shared across companies; a Confluence space that fills a project's description, blueprint and sections; a task manager (GitLab, GitHub or Jira) that receives the project's tasks and their pictures, and a main branch their work is merged into | [projects](docs/guide/projects.md) |
+| Projects | Page, sections grouped in contexts (with a Restructure session), a reviewed knowledge base, components, icons, autoconfigure; connections to GitLab, GitHub, Kubernetes, Jira, Confluence and Grafana shared across companies; a Confluence space that fills a project's description, blueprint and sections; a task manager (GitLab, GitHub or Jira) that receives the project's tasks and their pictures, and a main branch their work is merged into | [projects](docs/guide/projects.md) |
 | Export | A project's blueprint, pages and components as one PDF or Word file, with their Mermaid diagrams and pictures, kept on an Exports page until deleted | [projects](docs/guide/projects.md#exporting) |
 | Console | Search, notes, tags, skills, the markdown editor, timers | [console](docs/guide/console.md) |
 | Report | Hours per client over a week or a month | [console](docs/guide/console.md#report) |

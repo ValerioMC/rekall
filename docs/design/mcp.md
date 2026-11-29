@@ -188,13 +188,11 @@ removed, the blueprint only rewritten, and an entry goes on a page that exists o
 per record: a second is refused naming it, unless `replace`, which keeps the starting record and joins the source tasks. A call is atomic
 and publishes the `knowledge` event; the answer lists everything waiting.
 
-`rekall_reorganize_sections` is the one other write a session has on pages: the whole arrangement
-in one call (`groups`: the contexts in order, each with its page titles), refused with nothing moved
-unless every page of the project is named exactly once. `ProjectSectionService::reorganize` adds the
-contexts it names, moves the pages and drops the contexts left empty; it renames, rewrites and deletes
-nothing. It is what `/rk project:<label> reorganize` (terminal mode `REORGANIZE`) calls once it has
-read every page. A page names another as `[[page:Title]]`, a chip in the console like
-`[[task:RK-12]]`, resolved by title, so moving a page between contexts never breaks a link.
+A session restructures what a project already says through `rekall_propose_knowledge` alone: `/rk project:<label> consolidate`
+(terminal mode `CONSOLIDATE`, `.claude/rk/consolidating.md`) reads every page, component and waiting change, checks them against the
+repository and proposes merges, moves (a page rewrite naming only `area`), removals with their reason, entries for addresses buried in
+prose and a shorter blueprint. A page names another as `[[page:Title]]`, a chip in the console like `[[task:RK-12]]`, resolved by
+title, so moving a page between contexts never breaks a link and a rename or merge rewrites the links in the same proposal.
 
 A project's components are the folders of it that are parts of it, one row each in `project_component`
 (`name`, `folder`, `description`, `position`; the name is unique per project ignoring case, and starts as

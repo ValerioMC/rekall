@@ -27,6 +27,7 @@ pub const PACKAGED_COMMAND: &str = include_str!("../../../.claude/commands/rk.md
 pub const PACKAGED_MODES: [(&str, &str); 22] = [
     ("assessing.md", include_str!("../../../.claude/rk/assessing.md")),
     ("autoconfiguring.md", include_str!("../../../.claude/rk/autoconfiguring.md")),
+    ("consolidating.md", include_str!("../../../.claude/rk/consolidating.md")),
     ("discussing.md", include_str!("../../../.claude/rk/discussing.md")),
     ("enriching.md", include_str!("../../../.claude/rk/enriching.md")),
     ("explaining.md", include_str!("../../../.claude/rk/explaining.md")),
@@ -39,7 +40,6 @@ pub const PACKAGED_MODES: [(&str, &str); 22] = [
     ("planning.md", include_str!("../../../.claude/rk/planning.md")),
     ("reader.md", include_str!("../../../.claude/rk/reader.md")),
     ("refining.md", include_str!("../../../.claude/rk/refining.md")),
-    ("reorganizing.md", include_str!("../../../.claude/rk/reorganizing.md")),
     ("replanning.md", include_str!("../../../.claude/rk/replanning.md")),
     ("revising.md", include_str!("../../../.claude/rk/revising.md")),
     ("rewriting.md", include_str!("../../../.claude/rk/rewriting.md")),

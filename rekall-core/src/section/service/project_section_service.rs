@@ -1,14 +1,13 @@
 use rekall_kernel::{jstr, Id, RekallError, Result};
 use rekall_store::{project, project_section, section_context};
 use rekall_store::repository as repo;
-use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
+use sea_orm::{ActiveModelTrait, IntoActiveModel};
 
 use crate::note::OnTitleClash;
 use crate::{in_read, in_write, load, text_rule, Ctx, ProjectRef, Tx};
 
-use crate::section::rule::placement_rules::{self, Placement};
-use crate::section::rule::{context_rules, reorganization_rules, rules};
-use crate::section::{CoordinateView, PageGroup, ProjectSectionView, SectionContextView, SectionStreamEvent, SectionWritten, SectionsRead, SectionsReorganized};
+use crate::section::rule::{context_rules, rules};
+use crate::section::{CoordinateView, ProjectSectionView, SectionContextView, SectionStreamEvent, SectionWritten, SectionsRead};
 
 /// Reads a project's sections and writes a session's, starting from the task it is working on.
 #[derive(Clone)]
@@ -64,55 +63,6 @@ impl ProjectSectionService {
                 asked_for_one: wanted.is_some(),
             })
         })
-    }
-
-    /// A session regroups the project's pages: `groups` names every page once, under the contexts
-    /// it wants. Pages move, contexts it names are added and the ones left empty are dropped; no
-    /// page is renamed, rewritten or deleted.
-    pub async fn reorganize(
-        &self,
-        project_ref: Option<&ProjectRef>,
-        task_label: Option<&str>,
-        groups: &[PageGroup],
-    ) -> Result<SectionsReorganized> {
-        in_write!(&self.ctx, |tx| {
-            let project = project_named(tx.db(), project_ref, task_label).await?;
-            let sections = repo::project_section::list_of_project(tx.db(), project.id).await?;
-            let wanted = reorganization_rules::checked(groups, &sections)?;
-            let now = self.ctx.now();
-            let mut contexts = repo::section_context::list_of_project(tx.db(), project.id).await?;
-            let mut placements = Vec::with_capacity(wanted.len());
-            for group in &wanted {
-                let context = match contexts.iter().find(|known| jstr::equals_ignore_case(jstr::strip(&known.title), &group.context)) {
-                    Some(known) => known.clone(),
-                    None => {
-                        let added = context_rules::add(tx.db(), project.id, group.context.clone(), now).await?;
-                        contexts.push(added.clone());
-                        added
-                    }
-                };
-                placements.push(Placement { context_id: context.id, section_ids: group.page_ids.clone() });
-            }
-            let pages_moved = placement_rules::apply(tx.db(), &contexts, &sections, &placements, now).await?;
-            let contexts_dropped = self.drop_unnamed(&mut tx, &contexts, &placements).await?;
-            tx.publish(SectionStreamEvent { project_id: project.id });
-            Ok::<_, RekallError>(SectionsReorganized {
-                project_anchor: project.anchor(),
-                contexts: wanted.iter().map(|group| (group.context.clone(), group.page_ids.len())).collect(),
-                pages_moved,
-                contexts_dropped,
-            })
-        })
-    }
-
-    /// Every page was placed, so a context the session did not name is empty and goes.
-    async fn drop_unnamed(&self, tx: &mut Tx, contexts: &[section_context::Model], placements: &[Placement]) -> Result<usize> {
-        let unnamed: Vec<&section_context::Model> =
-            contexts.iter().filter(|context| !placements.iter().any(|placement| placement.context_id == context.id)).collect();
-        for context in &unnamed {
-            section_context::Entity::delete_by_id(context.id).exec(tx.db()).await?;
-        }
-        Ok(unnamed.len())
     }
 
     pub async fn write(

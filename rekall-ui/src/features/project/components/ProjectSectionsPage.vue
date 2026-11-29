@@ -48,7 +48,7 @@ const creating = ref(false)
 const deleting = ref<ProjectSection | null>(null)
 const deletingContext = ref<SectionContext | null>(null)
 const autoconfiguring = ref(false)
-const reorganizing = ref(false)
+const consolidating = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const importingAsNew = ref(true)
 const replacing = ref<{ section: ProjectSection; file: SectionFile } | null>(null)
@@ -99,13 +99,13 @@ async function autoconfigure(): Promise<void> {
   toast.notify(`A session is learning how ${props.project.title} takes a contribution.`)
 }
 
-async function reorganize(): Promise<void> {
-  reorganizing.value = true
-  const terminal = await run(() => store.reorganize(props.project.id))
-  reorganizing.value = false
+async function consolidate(): Promise<void> {
+  consolidating.value = true
+  const terminal = await run(() => store.consolidate(props.project.id))
+  consolidating.value = false
   if (!terminal) return
   if (terminal.kind === 'TERMINAL') terminals.select(terminal.id)
-  toast.notify(`A session is regrouping the pages of ${props.project.title} by concept.`)
+  toast.notify(`A session is working out how to restructure the knowledge of ${props.project.title}.`)
 }
 
 async function arrange(placements: ReturnType<typeof layoutOf>): Promise<void> {
@@ -174,7 +174,7 @@ async function confirmDelete(): Promise<void> {
       :loading="store.isLoading(project.id)"
       :creating="creating"
       :autoconfiguring="autoconfiguring"
-      :reorganizing="reorganizing"
+      :consolidating="consolidating"
       @select="emit('open', $event)"
       @create="create"
       @create-context="createContext"
@@ -183,7 +183,7 @@ async function confirmDelete(): Promise<void> {
       @delete-context="deletingContext = contexts.find((context) => context.id === $event) ?? null"
       @move-page="movePage"
       @autoconfigure="autoconfigure"
-      @reorganize="reorganize"
+      @consolidate="consolidate"
       @import="chooseFile(true)"
     />
     <input ref="fileInput" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" class="hidden" data-testid="section-file" @change="fileChosen" />

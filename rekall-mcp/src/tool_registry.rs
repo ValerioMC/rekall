@@ -16,7 +16,7 @@ use crate::inventory::InventoryTool;
 use crate::knowledge::{ProposeKnowledgeTool, ReadKnowledgeTool};
 use crate::note::NoteTool;
 use crate::search::SearchTool;
-use crate::section::{ProjectSectionTool, SectionReadTool, SectionReorganizeTool};
+use crate::section::{ProjectSectionTool, SectionReadTool};
 use crate::step::{StepDeletionTool, StepEditTool, StepProposalTool, StepReadTool, StepStateTool};
 use crate::task::{EpicMembershipTool, TaskCreationTool, TaskDescriptionTool};
 use crate::vulnerability::{AssessmentTool, VulnerabilityReadTool};
@@ -45,7 +45,6 @@ pub fn all(services: &Services) -> Vec<Arc<dyn McpTool>> {
         Arc::new(DiagramTool::new(services.diagrams.clone())),
         Arc::new(ProjectSectionTool::new(services.sections.clone())),
         Arc::new(SectionReadTool::new(services.sections.clone(), services.session_pictures.clone())),
-        Arc::new(SectionReorganizeTool::new(services.sections.clone())),
         Arc::new(ReadKnowledgeTool::new(services.knowledge_sources.clone(), services.session_pictures.clone())),
         Arc::new(ProposeKnowledgeTool::new(services.knowledge_proposals.clone())),
         Arc::new(ComponentTool::new(services.components.clone())),

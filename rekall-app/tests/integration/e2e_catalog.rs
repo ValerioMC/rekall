@@ -351,7 +351,6 @@ async fn the_mcp_endpoint_exposes_exactly_these_tools() {
             "rekall_read_sections",
             "rekall_read_steps",
             "rekall_record_commit",
-            "rekall_reorganize_sections",
             "rekall_replan",
             "rekall_search",
             "rekall_step",

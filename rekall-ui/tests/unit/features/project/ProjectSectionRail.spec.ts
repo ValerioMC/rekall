@@ -29,7 +29,7 @@ const CONTEXTS = [context(OPS, 'Operations', 0), context(TEAM, 'Team', 1)]
 
 function rail(props: Partial<InstanceType<typeof ProjectSectionRail>['$props']> = {}) {
   return mount(ProjectSectionRail, {
-    props: { contexts: [], sections: [], selectedId: null, loading: false, creating: false, autoconfiguring: false, reorganizing: false, ...props },
+    props: { contexts: [], sections: [], selectedId: null, loading: false, creating: false, autoconfiguring: false, consolidating: false, ...props },
     attachTo: document.body
   })
 }
@@ -76,16 +76,16 @@ describe('ProjectSectionRail', () => {
     wrapper.unmount()
   })
 
-  it('asks for a reorganization once there are two pages to group, and not again while one is starting', async () => {
+  it('asks for a restructure of even one page, and not again while one is starting', async () => {
     const wrapper = rail({ contexts: CONTEXTS, sections: [section('s1', 'Deployment')] })
-    expect(wrapper.find('[data-testid="rail-reorganize"]').attributes('disabled')).toBeDefined()
+    const button = () => wrapper.find('[data-testid="rail-consolidate"]')
+    expect(button().text()).toBe('Restructure')
 
-    await wrapper.setProps({ sections: [section('s1', 'Deployment'), section('s2', 'Glossary')] })
-    await wrapper.find('[data-testid="rail-reorganize"]').trigger('click')
-    await wrapper.setProps({ reorganizing: true })
+    await button().trigger('click')
+    await wrapper.setProps({ consolidating: true })
 
-    expect(wrapper.emitted('reorganize')).toHaveLength(1)
-    expect(wrapper.find('[data-testid="rail-reorganize"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.emitted('consolidate')).toHaveLength(1)
+    expect(button().attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
 

@@ -19,7 +19,7 @@ pub enum TerminalModeName {
     #[serde(rename = "ASSESS_ALL")]
     AssessAll,
     Autoconfigure,
-    Reorganize,
+    Consolidate,
     Enrich,
     Harvest,
     #[serde(rename = "SCAN_COMPONENTS")]

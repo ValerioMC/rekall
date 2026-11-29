@@ -16,7 +16,7 @@ const props = defineProps<{
   loading: boolean
   creating: boolean
   autoconfiguring: boolean
-  reorganizing: boolean
+  consolidating: boolean
 }>()
 
 const emit = defineEmits<{
@@ -28,7 +28,7 @@ const emit = defineEmits<{
   deleteContext: [id: SectionContextId]
   movePage: [id: ProjectSectionId, contextId: SectionContextId, beforeId: ProjectSectionId | null]
   autoconfigure: []
-  reorganize: []
+  consolidate: []
   import: []
 }>()
 
@@ -276,15 +276,15 @@ function drop(): void {
         variant="quiet"
         size="sm"
         class="w-full justify-start"
-        :disabled="reorganizing || sections.length < 2"
-        :title="sections.length < 2 ? 'Reorganize needs at least two pages' : 'A session reads every page and regroups them in contexts by concept'"
-        data-testid="rail-reorganize"
-        @click="emit('reorganize')"
+        :disabled="consolidating"
+        title="A session reads the pages, the blueprint and the components and proposes merges, moves and removals for you to review"
+        data-testid="rail-consolidate"
+        @click="emit('consolidate')"
       >
         <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M2.5 4.5h7M2.5 8h11M2.5 11.5h5M11.5 3l2 1.5-2 1.5M9.5 10l2 1.5 2-1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        Reorganize
+        Restructure
       </AppButton>
     </div>
 

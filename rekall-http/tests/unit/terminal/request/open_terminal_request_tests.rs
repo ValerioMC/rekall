@@ -100,8 +100,8 @@ fn an_autoconfigure_request_opens_an_autoconfigure_terminal() {
 }
 
 #[test]
-fn a_reorganize_request_opens_a_reorganize_terminal() {
-    assert_eq!(parsed(r#"{"mode":"REORGANIZE"}"#).mode().unwrap(), TerminalMode::Reorganize);
+fn a_consolidate_request_opens_a_consolidate_terminal() {
+    assert_eq!(parsed(r#"{"mode":"CONSOLIDATE"}"#).mode().unwrap(), TerminalMode::Consolidate);
 }
 
 #[test]

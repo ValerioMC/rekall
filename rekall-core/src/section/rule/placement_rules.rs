@@ -1,5 +1,5 @@
-//! Putting every context and page of a project where an arrangement says. The console's drag and a
-//! session's reorganization both end here, so a page lands the same way whoever moved it.
+//! Putting every context and page of a project where an arrangement says, as the console's drag
+//! asks.
 
 use rekall_kernel::{Id, Instant, Result};
 use rekall_store::repository as repo;

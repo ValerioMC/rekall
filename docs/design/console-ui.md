@@ -662,7 +662,7 @@ A chat is only ever shown full-size: it fills the area under the working-set bar
 collect, assess and watch and Diagrams' **Watch**; and through the shared opener (`useOpenSession`:
 the sessions list, the run queue's **Watch session**, a quick task, a wrapup line, a vulnerability
 fix, **Open** in "A session is already open"). Generating or explaining a diagram, rewriting a
-description, applying feedback, autoconfiguring, reorganizing and scanning components leave the
+description, applying feedback, autoconfiguring, restructuring and scanning components leave the
 person on the page, as with a terminal. The URL names a task's chat by its task and a chat on no task
 by its session (`chat=…`), so a reload and Back work for both.
 
