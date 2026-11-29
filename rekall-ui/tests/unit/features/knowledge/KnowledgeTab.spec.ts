@@ -1,0 +1,259 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import KnowledgeTab from '@/features/knowledge/components/KnowledgeTab.vue'
+import * as entriesApi from '@/features/knowledge/api/entries.api'
+import * as coverageApi from '@/features/knowledge/api/coverage.api'
+import * as versionsApi from '@/features/knowledge/api/versions.api'
+import * as sectionsApi from '@/features/project/api/project-sections.api'
+import * as componentsApi from '@/features/project/api/project-components.api'
+import { openTerminal } from '@/features/claude/api/terminal.api'
+import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
+import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
+import { useConsoleStore } from '@/stores/console.store'
+import type { Project } from '@/features/catalog/model/catalog'
+import type { Terminal } from '@/features/claude/model/terminal'
+import type { KnowledgeAddress } from '@/features/knowledge/model/knowledge-address'
+import { component, entry, operations, page, pageVersion, PROJECT } from './knowledge-fixtures'
+
+vi.mock('@/features/knowledge/api/entries.api')
+vi.mock('@/features/knowledge/api/coverage.api')
+vi.mock('@/features/knowledge/api/versions.api')
+vi.mock('@/features/project/api/project-sections.api')
+vi.mock('@/features/project/api/project-components.api')
+vi.mock('@/features/claude/api/terminal.api', () => ({
+  openTerminal: vi.fn(),
+  fetchTerminals: vi.fn(),
+  closeTerminal: vi.fn(),
+  sendTerminalInput: vi.fn()
+}))
+
+const stubs = {
+  AppMarkdownEditor: { props: ['modelValue', 'readonly'], template: '<div data-testid="markdown">{{ modelValue }}</div>' },
+  ExportDialog: { props: ['project', 'initial'], template: '<div data-testid="export-dialog" :data-initial="JSON.stringify(initial)" />' },
+  FolderPickerButton: true,
+  TaskWidthMenu: true
+}
+
+let pinia: Pinia
+let wrapper: VueWrapper | null = null
+let router: Router
+
+interface Setup {
+  readonly address?: KnowledgeAddress
+  readonly repoFolder?: string | null
+}
+
+async function render({ address = { view: 'first' }, repoFolder = '/work' }: Setup = {}): Promise<VueWrapper> {
+  const project = { id: PROJECT, title: 'Vega', anchor: 'project:vega', repoFolder } as unknown as Project
+  useConsoleStore().projects = [project]
+  await Promise.all([useProjectSectionsStore().load(PROJECT), useProjectComponentsStore().load(PROJECT)])
+  router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }] })
+  wrapper = mount(KnowledgeTab, { props: { project, address }, global: { plugins: [pinia, router], stubs }, attachTo: document.body })
+  await flushPromises()
+  return wrapper
+}
+
+async function pick(tab: VueWrapper, trigger: string, label: string): Promise<void> {
+  await tab.get(`[data-testid="${trigger}"]`).trigger('click')
+  await tab.findAll('[data-testid="popover-menu-item"]').find((item) => item.text().startsWith(label))!.trigger('click')
+  await flushPromises()
+}
+
+const openedModes = (): unknown[] => vi.mocked(openTerminal).mock.calls.map(([, input]) => input.mode)
+
+beforeEach(() => {
+  pinia = createPinia()
+  setActivePinia(pinia)
+  vi.resetAllMocks()
+  vi.mocked(sectionsApi.fetchProjectSections).mockResolvedValue([page('s-1', 'Monitoring'), page('s-2', 'Deployment', 1)])
+  vi.mocked(sectionsApi.fetchSectionContexts).mockResolvedValue([operations])
+  vi.mocked(componentsApi.fetchProjectComponents).mockResolvedValue([component('api'), component('ui', 1)])
+  vi.mocked(entriesApi.fetchEntries).mockResolvedValue([entry('dashboard'), entry('rules')])
+  vi.mocked(coverageApi.fetchCoverage).mockResolvedValue({ executed: 40, covered: 20, due: 20 })
+  vi.mocked(versionsApi.fetchVersions).mockResolvedValue([pageVersion('v-1')])
+  vi.mocked(openTerminal).mockResolvedValue({ id: 't-1', kind: 'TERMINAL' } as unknown as Terminal)
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = null
+})
+
+describe('the Knowledge tab', () => {
+  it('opens on the first page, with its entries, its version count and the project’s coverage', async () => {
+    const tab = await render()
+
+    expect(tab.get('[data-testid="section-heading"]').text()).toBe('Monitoring')
+    expect(tab.get('[data-testid="entry-column"]').text()).toContain('dashboard')
+    expect(tab.get('[data-testid="rail-entry-count"]').text()).toBe('2')
+    expect(tab.get('[data-testid="history-count"]').text()).toBe('1')
+    expect(tab.get('[data-testid="coverage-line"]').text()).toBe('20 of 40 tasks read')
+  })
+
+  it('shows what the address names: a component, the entries or a history', async () => {
+    const shown = await render({ address: { view: 'component', componentId: component('ui').id, history: false } })
+    expect(shown.get('[data-testid="component-heading"]').text()).toBe('ui')
+
+    await shown.setProps({ address: { view: 'places' } })
+    expect(shown.find('[data-testid="entry-ledger"]').exists()).toBe(true)
+
+    await shown.setProps({ address: { view: 'page', pageId: page('s-1', '').id, history: true } })
+    await flushPromises()
+    expect(shown.get('[data-testid="knowledge-history"]').text()).toContain('History of Monitoring')
+  })
+
+  it.each([
+    ['scan-tasks', 'HARVEST'],
+    ['restructure', 'CONSOLIDATE']
+  ])('opens a session on the project from %s', async (key, mode) => {
+    const tab = await render()
+
+    await tab.get(`[data-testid="${key}"]`).trigger('click')
+    await flushPromises()
+
+    expect(openTerminal).toHaveBeenCalledWith({ projectId: PROJECT }, expect.objectContaining({ mode }))
+  })
+
+  it('autoconfigures and scans the folder from the New menu', async () => {
+    const tab = await render()
+
+    await pick(tab, 'rail-new', 'Autoconfigure')
+    await pick(tab, 'rail-new', 'Scan folder')
+
+    expect(openedModes()).toEqual(['AUTOCONFIGURE', 'SCAN_COMPONENTS'])
+  })
+
+  it('offers no session without a project folder, and says why', async () => {
+    const tab = await render({ repoFolder: null })
+
+    expect(tab.get('[data-testid="scan-tasks"]').attributes('disabled')).toBeDefined()
+    expect(tab.get('[data-testid="restructure"]').attributes('disabled')).toBeDefined()
+    expect(tab.get('[data-testid="session-refusal"]').text()).toContain("Set this project's folder")
+  })
+
+  it('offers to show a scan that is running instead of starting another', async () => {
+    useTerminalStore().terminals = [{ id: 't-9', projectId: PROJECT, mode: 'HARVEST', live: true, kind: 'TERMINAL' } as unknown as Terminal]
+    const tab = await render()
+
+    expect(tab.find('[data-testid="scan-tasks"]').exists()).toBe(false)
+    expect(tab.get('[data-testid="coverage-line"]').text()).toBe('Scanning, 20 of 40 tasks read')
+    await tab.get('[data-testid="show-scan-session"]').trigger('click')
+
+    expect(useTerminalStore().floatingId).toBe('t-9')
+  })
+
+  it('will not scan once every worked task is read', async () => {
+    vi.mocked(coverageApi.fetchCoverage).mockResolvedValue({ executed: 40, covered: 40, due: 0 })
+    const tab = await render()
+
+    expect(tab.get('[data-testid="coverage-line"]').text()).toBe('All 40 worked tasks read')
+    expect(tab.get('[data-testid="scan-tasks"]').attributes('disabled')).toBeDefined()
+  })
+
+  it.each([
+    [{ executed: 1, covered: 0, due: 1 }, '0 of 1 task read'],
+    [{ executed: 1, covered: 1, due: 0 }, 'The one worked task is read']
+  ])('counts a single worked task in the singular', async (coverage, line) => {
+    vi.mocked(coverageApi.fetchCoverage).mockResolvedValue(coverage)
+    const tab = await render()
+
+    expect(tab.get('[data-testid="coverage-line"]').text()).toBe(line)
+  })
+
+  it('invites a scan when the project has no page', async () => {
+    vi.mocked(sectionsApi.fetchProjectSections).mockResolvedValue([])
+    vi.mocked(coverageApi.fetchCoverage).mockResolvedValue({ executed: 40, covered: 0, due: 40 })
+    const tab = await render()
+
+    expect(tab.get('[data-testid="knowledge-first-run"]').text()).toContain('Vega has 40 worked tasks and no knowledge yet')
+    await tab.get('[data-testid="first-run-scan"]').trigger('click')
+    await flushPromises()
+
+    expect(openedModes()).toEqual(['HARVEST'])
+  })
+
+  it('creates a page from the New menu and opens it', async () => {
+    vi.mocked(sectionsApi.createProjectSection).mockResolvedValue(page('s-3', 'Glossary', 2, ''))
+    const tab = await render()
+
+    await pick(tab, 'rail-new', 'New page')
+    await tab.get('[data-testid="rail-context-page-title-a-1"]').setValue('Glossary')
+    await tab.get('[data-testid="rail-context-page-form-a-1"]').trigger('submit')
+    await flushPromises()
+
+    expect(sectionsApi.createProjectSection).toHaveBeenCalledWith(PROJECT, { title: 'Glossary', bodyMarkdown: '', contextId: 'a-1' })
+    expect(router.currentRoute.value.path).toBe('/projects/p-1/knowledge/page/s-3')
+  })
+
+  it('imports a markdown file as a page', async () => {
+    vi.mocked(sectionsApi.createProjectSection).mockResolvedValue(page('s-3', 'Runbook', 2))
+    const tab = await render()
+    const input = tab.get('[data-testid="section-file"]')
+    const file = { name: 'runbook.md', text: async () => '# Runbook\nSteps.' }
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+
+    await pick(tab, 'rail-new', 'Import a markdown file')
+    await input.trigger('change')
+    await flushPromises()
+
+    expect(sectionsApi.createProjectSection).toHaveBeenCalledWith(PROJECT, { title: 'Runbook', bodyMarkdown: '# Runbook\nSteps.' })
+  })
+
+  it('says how many entries go with a deleted page', async () => {
+    vi.mocked(sectionsApi.deleteProjectSection).mockResolvedValue()
+    const tab = await render()
+
+    await pick(tab, 'section-menu', 'Delete page')
+    expect(tab.get('[data-testid="confirm-bar"]').text()).toContain('Its 2 Where to find it entries go with it.')
+    expect(sectionsApi.deleteProjectSection).not.toHaveBeenCalled()
+    await tab.get('[data-testid="confirm-delete"]').trigger('click')
+    await flushPromises()
+
+    expect(sectionsApi.deleteProjectSection).toHaveBeenCalledWith('s-1')
+    expect(router.currentRoute.value.path).toBe('/projects/p-1/knowledge')
+  })
+
+  it('moves a page down in its area and exports it from its menu', async () => {
+    vi.mocked(sectionsApi.arrangeProjectSections).mockResolvedValue({ contexts: [operations], sections: [] })
+    const tab = await render()
+
+    await pick(tab, 'section-menu', 'Export')
+    expect(JSON.parse(tab.get('[data-testid="export-dialog"]').attributes('data-initial') ?? '')).toEqual({ blueprint: false, sectionIds: ['s-1'], componentIds: [] })
+    await pick(tab, 'section-menu', 'Move down')
+
+    expect(sectionsApi.arrangeProjectSections).toHaveBeenCalledWith(PROJECT, [{ contextId: 'a-1', sectionIds: ['s-2', 's-1'] }])
+  })
+
+  it('adds a component by hand and opens it', async () => {
+    vi.mocked(componentsApi.createProjectComponent).mockResolvedValue(component('billing', 2))
+    const tab = await render()
+
+    await tab.get('[data-testid="rail-add-component"]').trigger('click')
+    await tab.get('[data-testid="new-component-folder"]').setValue('/work/billing/')
+    await tab.get('[data-testid="component-composer"]').trigger('submit')
+    await flushPromises()
+
+    expect(componentsApi.createProjectComponent).toHaveBeenCalledWith(PROJECT, { folder: '/work/billing/', name: 'billing', summary: '' })
+    expect(router.currentRoute.value.path).toBe('/projects/p-1/knowledge/component/billing')
+  })
+
+  it('moves and deletes a component from its menu, asking first', async () => {
+    vi.mocked(componentsApi.reorderProjectComponents).mockResolvedValue([component('ui', 0), component('api', 1)])
+    vi.mocked(componentsApi.deleteProjectComponent).mockResolvedValue()
+    const tab = await render({ address: { view: 'component', componentId: component('api').id, history: false } })
+
+    await pick(tab, 'component-menu', 'Move down')
+    expect(componentsApi.reorderProjectComponents).toHaveBeenCalledWith(PROJECT, ['ui', 'api'])
+
+    await pick(tab, 'component-menu', 'Delete component')
+    expect(tab.get('[data-testid="confirm-bar"]').text()).toContain('The folder on disk is not touched.')
+    expect(componentsApi.deleteProjectComponent).not.toHaveBeenCalled()
+    await tab.get('[data-testid="confirm-delete"]').trigger('click')
+    await flushPromises()
+
+    expect(componentsApi.deleteProjectComponent).toHaveBeenCalledWith('api')
+  })
+})

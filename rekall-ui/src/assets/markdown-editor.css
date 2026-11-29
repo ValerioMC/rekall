@@ -486,6 +486,23 @@
   border: none;
 }
 
+/* A knowledge page reads from the left edge at its own measure, leaving the margin column beside it. */
+.knowledge-prose .rekall-md--readonly .md-editor-preview {
+  max-width: var(--knowledge-measure, 68ch);
+  margin-inline: 0;
+  padding: 22px 32px 48px !important;
+  box-sizing: content-box;
+  width: auto;
+}
+
+.knowledge-prose .knowledge-summary {
+  max-width: calc(var(--knowledge-measure, 68ch) + 64px);
+}
+
+.knowledge-prose .knowledge-summary + .rekall-md--readonly .md-editor-preview {
+  padding-top: 16px !important;
+}
+
 /* Compact: the same typesetting at card scale, flush with the title above it. The section ticks
    hang into the card's own padding, so the page is indented by exactly their reach. */
 .rekall-md--compact .md-editor-preview {

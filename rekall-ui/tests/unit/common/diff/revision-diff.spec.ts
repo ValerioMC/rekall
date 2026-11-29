@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diffLines, foldUnchanged } from '@/features/feedback/lib/revision-diff'
+import { diffLines, foldUnchanged } from '@/common/diff/revision-diff'
 
 describe('diffLines', () => {
   it('keeps a text that did not change as one run of kept lines', () => {

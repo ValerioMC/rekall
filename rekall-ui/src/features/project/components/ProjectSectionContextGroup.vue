@@ -12,7 +12,7 @@ export interface DropTarget {
   readonly beforeId: ProjectSectionId | null
 }
 
-/** One context of the rail: its name and count, what a person does to it, and the pages it holds. */
+/** One area of the rail: its name, what a person does to it, and the pages it holds. */
 const props = defineProps<{
   context: SectionContext
   sections: readonly ProjectSection[]
@@ -27,7 +27,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   toggle: []
-  select: [id: ProjectSectionId]
   compose: []
   composed: [title: string]
   composeCancel: []
@@ -49,14 +48,15 @@ const renameInput = ref<HTMLInputElement | null>(null)
 
 const overThisContext = computed(() => props.dropTarget?.contextId === props.context.id)
 const optionEntries = computed<readonly PopoverMenuEntry[]>(() => [
-  { kind: 'item', id: 'rename', label: 'Rename' },
-  { kind: 'item', id: 'up', label: 'Move context up', disabled: !props.canMoveUp },
-  { kind: 'item', id: 'down', label: 'Move context down', disabled: !props.canMoveDown },
+  { kind: 'item', id: 'new', label: 'New page here' },
+  { kind: 'item', id: 'rename', label: 'Rename area' },
+  { kind: 'item', id: 'up', label: 'Move area up', disabled: !props.canMoveUp },
+  { kind: 'item', id: 'down', label: 'Move area down', disabled: !props.canMoveDown },
   { kind: 'separator' },
   {
     kind: 'item',
     id: 'delete',
-    label: 'Delete context',
+    label: 'Delete area',
     tone: 'danger',
     disabled: props.sections.length > 0,
     ...(props.sections.length > 0 ? { hint: `Move its ${props.sections.length} ${props.sections.length === 1 ? 'page' : 'pages'} out first.` } : {})
@@ -77,7 +77,8 @@ function saveRename(): void {
 }
 
 function choose(id: string): void {
-  if (id === 'rename') void startRename()
+  if (id === 'new') emit('compose')
+  else if (id === 'rename') void startRename()
   else if (id === 'up') emit('moveUp')
   else if (id === 'down') emit('moveDown')
   else emit('delete')
@@ -121,7 +122,7 @@ function overList(event: DragEvent): void {
       @drop.prevent="emit('drop')"
     >
       <form v-if="renaming" class="min-w-0 flex-1 px-1" @submit.prevent="saveRename">
-        <label class="sr-only" :for="`rename-${context.id}`">Context title</label>
+        <label class="sr-only" :for="`rename-${context.id}`">Area name</label>
         <input
           :id="`rename-${context.id}`"
           ref="renameInput"
@@ -137,40 +138,27 @@ function overList(event: DragEvent): void {
       <button
         v-else
         type="button"
-        class="focus-ring flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-control px-1.5 text-left text-small font-semibold text-text-muted transition-colors duration-(--motion-quick) hover:bg-surface-raised hover:text-text"
+        class="focus-ring flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-control px-1.5 text-left text-small text-text-subtle transition-colors duration-(--motion-quick) hover:bg-surface hover:text-text"
         :aria-expanded="open"
         :data-testid="`rail-context-toggle-${context.id}`"
         @click="emit('toggle')"
       >
-        <svg class="size-3 shrink-0 text-text-subtle transition-transform duration-(--motion-quick)" :class="open ? '' : '-rotate-90'" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <svg class="size-2.5 shrink-0 transition-transform duration-(--motion-quick)" :class="open ? '' : '-rotate-90'" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         <span class="truncate">{{ context.title }}</span>
-        <span class="font-mono text-micro font-normal text-text-subtle">{{ sections.length }}</span>
       </button>
       <span
         v-if="!renaming"
         class="flex shrink-0 opacity-0 transition-opacity duration-(--motion-quick) focus-within:opacity-100 group-hover/head:opacity-100"
         :class="optionsOpen && 'opacity-100'"
       >
-        <button
-          type="button"
-          class="key-quiet focus-ring grid size-6 place-items-center rounded-key"
-          :aria-label="`New page in ${context.title}`"
-          :title="`New page in ${context.title}`"
-          :data-testid="`rail-context-new-page-${context.id}`"
-          @click="emit('compose')"
-        >
-          <svg class="size-3.5" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M7 2.5v9M2.5 7h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-          </svg>
-        </button>
-        <PopoverMenu v-model:open="optionsOpen" :entries="optionEntries" :label="`${context.title} options`" align="right" @pick="choose">
+        <PopoverMenu v-model:open="optionsOpen" :entries="optionEntries" :label="`Area ${context.title}`" align="right" @pick="choose">
           <template #trigger="{ toggle }">
             <button
               type="button"
-              class="key-quiet focus-ring grid size-6 place-items-center rounded-key"
-              :aria-label="`${context.title} options`"
+              class="focus-ring grid size-6 cursor-pointer place-items-center rounded-key text-text-muted transition-colors duration-(--motion-quick) hover:bg-surface-raised hover:text-text"
+              :aria-label="`Area ${context.title} options`"
               aria-haspopup="menu"
               :aria-expanded="optionsOpen"
               data-popover-trigger
@@ -194,7 +182,6 @@ function overList(event: DragEvent): void {
             :section="section"
             :selected="selectedId === section.id"
             :dragged="draggedId === section.id"
-            @select="emit('select', section.id)"
             @drag-start="emit('dragStart', section.id, $event)"
             @drag-end="emit('dragEnd')"
           />
@@ -217,7 +204,7 @@ function overList(event: DragEvent): void {
         />
       </form>
       <p v-if="sections.length === 0 && !composing" class="px-2.5 py-1.5 text-caption text-text-subtle" :data-testid="`rail-context-empty-${context.id}`">
-        No pages. Drag one here, or add with +.
+        No pages. Drag one here, or add one from the area menu.
       </p>
     </div>
   </section>

@@ -77,7 +77,7 @@ describe('the working set follows the route', () => {
   it('does nothing on a project page that is not its task list', async () => {
     await useWorkingSetStore().load()
 
-    await mountedAt('/projects/vega/pages')
+    await mountedAt('/projects/vega/knowledge')
 
     expect(api.rememberPlace).not.toHaveBeenCalled()
   })

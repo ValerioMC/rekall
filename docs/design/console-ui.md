@@ -74,6 +74,7 @@ Every screen is a page header, optional tabs and a body, and the body is always 
 | `#/review/:key` | `/review/:key?` | Review queue |
 | `#/projects`, `#/projects/:id/:tab` | `/projects`, `/projects/:id/:tab` | All projects, project page |
 | `.impeccable/mocks/company-tree/index.html` | `/summary/:id` | Project summary beside the tree |
+| `.impeccable/mocks/knowledge/index.html` | `/projects/:id/knowledge/:view?/:record?/:sub?`, `/projects/:id/blueprint/history` | Knowledge tab and version history; `/projects/:id/pages` and `/components` redirect to it |
 | `#/companies` | `/companies/:id?` | Company |
 | `#/connections/:id` | `/connections/:id?` | Connections |
 | `#/time/report` | `/report` | Time, as the report or one day |
@@ -478,11 +479,26 @@ arrows): it names the project of a project page, the open task or the console's 
 a project page on its tab and otherwise opens the project's page.
 On a project page a choice goes to that project on the tab already open. What each page does with a choice
 is the page's; the switcher only hands back a `ScopeTarget`. The project page is a route per tab (`/projects/:id/:tab`): Tasks (the ledger
-narrowed to the project through `projectTasks.focusProject`), Blueprint, Pages, Components, Diagrams,
+narrowed to the project through `projectTasks.focusProject`), Blueprint, Knowledge, Diagrams,
 Deployment, Connections and Settings; Blueprint and Deployment keep what the old page held beyond
 the mockup's six.
 The company is named beside a project in the
 projects table, on the project page, the project summary and the ⌘K palette.
+
+**The Knowledge tab** (`features/knowledge/`, mockup `.impeccable/mocks/knowledge/index.html`) is a rail beside
+one pane. `KnowledgeTab` picks what the pane shows from a `KnowledgeAddress` read off the route
+(`lib/knowledge-address.ts`): a page (`ProjectSectionPane`), a component (`ProjectComponentPane`), the
+project-wide Where to find it list (`EntryLedger`), a record's versions (`KnowledgeHistory`) or, with no page,
+`KnowledgeFirstRun`. The rail (`KnowledgeRail`, 264px, 232px under 1280px) stacks the Where to find it row,
+`ProjectSectionRail`, `ProjectComponentRail` and `KnowledgeUpkeep`, whose tube is muted at rest, gold while a
+scan session is live and green once every worked task is read. A page is prose beside a 372px margin column
+holding its entries (`EntryColumn`) and its outline; under a 920px pane the column moves above the text without
+the outline, the ledger drops its Page and From columns and a version comparison becomes one marked column. Deletes
+of a page, a component or an entry are asked in place (`KnowledgeConfirmBar`). The prose is left aligned at a
+measure set by the page width (`lib/reading-measure.ts`). Pages and components keep their stores in
+`features/project/`; entries, coverage and versions have theirs in `features/knowledge/store/`, read again on the
+`project-section`, `project-component` and `knowledge` frames of the event stream. The Blueprint tab opens the
+same history view for the blueprint. The mockup's Waiting changes row, page notice and tab count are not built.
 
 **Time** is `/report`, `/calendar` and `/provider-report`, with a tree headed by **Hours** and **Provider
 tokens** (`TimeSwitch`; the second is [its own section](#provider-tokens)). Hours is one screen for

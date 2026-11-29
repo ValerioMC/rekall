@@ -10,7 +10,3 @@ export function estimatedTokens(characters: number): number {
 export function compactTokens(tokens: number): string {
   return tokens < 1000 ? String(tokens) : `${(tokens / 1000).toFixed(1)}k`
 }
-
-export function compactCharacters(characters: number): string {
-  return characters < 10_000 ? characters.toLocaleString('en-US') : `${Math.round(characters / 1000)}k`
-}
