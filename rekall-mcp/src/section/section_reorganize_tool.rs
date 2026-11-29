@@ -3,10 +3,9 @@ use rekall_core::section::{PageGroup, ProjectSectionService, SectionsReorganized
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::section_read_tool::target_of;
 use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
-use crate::tool::{told, Anchor, Arguments, QUALIFY_WITH_PROJECT};
+use crate::tool::{told, Anchor, Arguments, ProjectOrTask, QUALIFY_WITH_PROJECT};
 
 /// Lets a session regroup a project's pages by concept: every page named once under the contexts it
 /// wants. Pages only move; none is renamed, rewritten or deleted.
@@ -53,7 +52,7 @@ impl McpTool for SectionReorganizeTool {
 
     async fn execute(&self, arguments: Option<&Value>) -> Result<String, ToolError> {
         let args = Arguments::of(arguments);
-        let target = target_of(&Anchor::parse_all(Some(&args.required_string("anchors")?))?)?;
+        let target = ProjectOrTask::from(&Anchor::parse_all(Some(&args.required_string("anchors")?))?)?;
         let groups = groups_of(args.value("groups"))?;
         let hint = if target.task_code.is_some() { QUALIFY_WITH_PROJECT } else { "" };
         let done = self

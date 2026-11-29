@@ -344,6 +344,7 @@ async fn the_mcp_endpoint_exposes_exactly_these_tools() {
             "rekall_note",
             "rekall_project_section",
             "rekall_propose_flow",
+            "rekall_propose_knowledge",
             "rekall_propose_step",
             "rekall_read_components",
             "rekall_read_sections",

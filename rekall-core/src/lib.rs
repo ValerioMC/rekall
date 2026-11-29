@@ -24,6 +24,7 @@ pub mod feedback;
 pub mod flow;
 pub mod guard;
 pub mod inventory;
+pub mod knowledge;
 pub mod note;
 pub mod picture;
 pub mod queue;

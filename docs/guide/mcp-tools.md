@@ -21,6 +21,7 @@
 | `rekall_decision` | write | Record what a person settles about a task before it runs: ask a question with its options, answer it, correct the answer (the old one is kept), put it on hold or remove it; the console lists the decisions as they are written |
 | `rekall_project_section` | write | Write a titled markdown section on a task's project, in a `context` it names, or rewrite one by title with `replace` |
 | `rekall_read_sections` | read | List a project's sections by context and title, or read one whole with `title`, followed by its Where to find it entries |
+| `rekall_propose_knowledge` | write | Propose adds, rewrites and removals of pages, Where to find it entries, components and the blueprint, which wait for a person and change nothing; `covered` marks tasks read, `replace` takes a waiting change's place |
 | `rekall_reorganize_sections` | write | Regroup a project's pages: name every page once under the contexts wanted; pages move, none is rewritten or deleted |
 | `rekall_component` | write | Record a folder of a project as a component: a name, a folder, a summary every context carries and a structured markdown description; the component with that name or folder is rewritten |
 | `rekall_read_components` | read | List a project's components with their summaries, or read one whole with `name` |

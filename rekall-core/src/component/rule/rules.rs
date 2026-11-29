@@ -1,6 +1,9 @@
 //! What every writer of a component holds to, so a session and the console refuse the same things.
 
+use std::path::Path;
+
 use rekall_kernel::{jstr, RekallError, Result};
+use rekall_store::project;
 use rekall_store::project_component::{DESCRIPTION_MAX_CHARACTERS, NAME_MAX_CHARACTERS, SUMMARY_MAX_CHARACTERS};
 
 use crate::text_rule;
@@ -32,6 +35,14 @@ pub fn written_description(description: Option<&str>) -> Result<String> {
     text_rule::within(description, DESCRIPTION_MAX_CHARACTERS, |length| {
         format!("A description is capped at {DESCRIPTION_MAX_CHARACTERS} characters and this one is {length}. Shorten it.")
     })
+}
+
+/// A relative folder is taken from the project's.
+pub fn absolute_folder(project: &project::Model, folder: &str) -> String {
+    match project.repo_folder.as_deref() {
+        Some(root) if !Path::new(folder).is_absolute() => Path::new(root).join(folder).to_string_lossy().into_owned(),
+        _ => folder.to_string(),
+    }
 }
 
 pub fn is_same_name(left: &str, right: &str) -> bool {

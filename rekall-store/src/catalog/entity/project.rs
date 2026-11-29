@@ -8,6 +8,8 @@ use crate::constraints::Violations;
 use crate::enums::ProjectStatus;
 use crate::task_key::TaskKey;
 
+pub const BLUEPRINT_MAX_CHARACTERS: usize = 100_000;
+
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
 #[sea_orm(table_name = "project")]
 pub struct Model {
@@ -84,7 +86,7 @@ impl Model {
             .max_length("repoFolder", self.repo_folder.as_deref(), 1_000)
             .max_length("mainBranch", self.main_branch.as_deref(), 255)
             .max_length("description", self.description.as_deref(), 100_000)
-            .max_length("blueprintMarkdown", self.blueprint_markdown.as_deref(), 100_000)
+            .max_length("blueprintMarkdown", self.blueprint_markdown.as_deref(), BLUEPRINT_MAX_CHARACTERS)
             .finish()
     }
 }

@@ -22,7 +22,10 @@ folder. `InventoryRecordingService` replaces one project's dependency rows and d
 no longer declare; `VulnerabilityExposureService.assess` writes a verdict on an exposure a scan already
 found and refuses an advisory that does not reach the project. Neither reaches the advisory database:
 the scan, which does, is not part of `Services` and is built in `rekall-app` for the console and the
-schedule, and the fix task is created by `VulnerabilityFixService` in `rekall-console`. Every read runs in a
+schedule, and the fix task is created by `VulnerabilityFixService` in `rekall-console`.
+`KnowledgeProposalService` can write only two tables, `knowledge_change` and `knowledge_coverage`: it reads
+pages, entries, components and the blueprint to check a change and keep the record as it was, and writes none
+of them, so nothing in a project's knowledge base moves until a person accepts a change. Every read runs in a
 read-only transaction. `McpTool.writes()` is declared
 rather than inferred, and the startup log names the write surface out loud.
 

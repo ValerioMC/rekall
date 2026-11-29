@@ -6,7 +6,7 @@ Transport: HTTP on the same process as the UI.
 claude mcp add --transport http rekall http://localhost:47355/mcp
 ```
 
-Twenty-seven tools: six read and twenty-one write. `rekall_context` reads, taking one string:
+Twenty-eight tools: six read and twenty-two write. `rekall_context` reads, taking one string:
 
 ```json
 { "anchors": "task:VG-12" }
@@ -164,6 +164,16 @@ gets it if it has none (a new section with no `context` goes in the project's fi
 project with none); a `replace` leaves the section where a person put it. Renaming, moving between
 contexts and deleting are the console's, in `ProjectSectionCatalogService`, `SectionLayoutService` and
 `SectionContextService` in rekall-console.
+
+`rekall_propose_knowledge` proposes changes to a project's knowledge base, which wait for a person: the anchors (a project, or a task
+whose code joins the sources of every change), `changes` (each a `subject` of `page`, `entry`, `blueprint` or `component`, an
+`action` of `add`, `rewrite` or `remove`, a `reason`, optional `sources` and that subject's fields), `covered` (task codes of the project
+read for knowledge, with or without changes) and `replace`. `KnowledgeProposalService` in rekall-core holds each change to the rules of
+the real writers (title and body limits; the entry rules, credential refusal included), requires an add's target to be free and a
+rewrite's or removal's to exist, and keeps the record as it is now beside the record as proposed. A component is only rewritten or
+removed, the blueprint only rewritten, and an entry goes on a page that exists or that a waiting or earlier change adds. One change waits
+per record: a second is refused naming it, unless `replace`, which keeps the starting record and joins the source tasks. A call is atomic
+and publishes the `knowledge` event; the answer lists everything waiting.
 
 `rekall_reorganize_sections` is the one other write a session has on pages: the whole arrangement
 in one call (`groups`: the contexts in order, each with its page titles), refused with nothing moved

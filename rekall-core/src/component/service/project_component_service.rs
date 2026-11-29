@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::project_component;
 use rekall_store::repository as repo;
@@ -60,7 +58,7 @@ impl ProjectComponentService {
             let project = load::resolve_project(tx.db(), project_ref).await?;
             let written = Validated {
                 name: rules::name(draft.name)?,
-                folder: absolute_folder(&project, &rules::folder(draft.folder)?),
+                folder: rules::absolute_folder(&project, &rules::folder(draft.folder)?),
                 summary: rules::written_summary(draft.summary)?,
                 description: rules::written_description(draft.description)?,
             };
@@ -116,13 +114,6 @@ impl ProjectComponentService {
         component.clone().into_active_model().insert(tx.db()).await?;
         tx.publish(ComponentStreamEvent { project_id: project.id });
         Ok(ComponentWritten { name: component.name, project_anchor: project.anchor(), components_on_project: existing.len() + 1, replaced: false })
-    }
-}
-
-fn absolute_folder(project: &project::Model, folder: &str) -> String {
-    match project.repo_folder.as_deref() {
-        Some(root) if !Path::new(folder).is_absolute() => Path::new(root).join(folder).to_string_lossy().into_owned(),
-        _ => folder.to_string(),
     }
 }
 

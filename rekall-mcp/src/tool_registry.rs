@@ -13,6 +13,7 @@ use crate::diagram::DiagramTool;
 use crate::feedback::FeedbackTool;
 use crate::flow::{FlowProposalTool, ReplanTool};
 use crate::inventory::InventoryTool;
+use crate::knowledge::ProposeKnowledgeTool;
 use crate::note::NoteTool;
 use crate::search::SearchTool;
 use crate::section::{ProjectSectionTool, SectionReadTool, SectionReorganizeTool};
@@ -45,6 +46,7 @@ pub fn all(services: &Services) -> Vec<Arc<dyn McpTool>> {
         Arc::new(ProjectSectionTool::new(services.sections.clone())),
         Arc::new(SectionReadTool::new(services.sections.clone(), services.session_pictures.clone())),
         Arc::new(SectionReorganizeTool::new(services.sections.clone())),
+        Arc::new(ProposeKnowledgeTool::new(services.knowledge_proposals.clone())),
         Arc::new(ComponentTool::new(services.components.clone())),
         Arc::new(ComponentReadTool::new(services.components.clone(), services.session_pictures.clone())),
         Arc::new(SearchTool::new(services.search.clone())),

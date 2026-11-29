@@ -1,10 +1,9 @@
 use async_trait::async_trait;
 use rekall_core::context::SessionPictures;
 use rekall_core::section::{CoordinateView, ProjectSectionService, ProjectSectionView, SectionsRead};
-use rekall_core::ProjectRef;
 use serde_json::Value;
 
-use crate::tool::{told, Anchor, AnchoredProject, AnchoredTask, Arguments, QUALIFY_WITH_PROJECT};
+use crate::tool::{told, Anchor, Arguments, ProjectOrTask, QUALIFY_WITH_PROJECT};
 use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
 
@@ -19,12 +18,6 @@ impl SectionReadTool {
     pub fn new(sections: ProjectSectionService, pictures: SessionPictures) -> Self {
         Self { sections, pictures }
     }
-}
-
-/// Where to read: a project alone, or a task whose project it is.
-pub(super) struct ReadTarget {
-    pub project: Option<ProjectRef>,
-    pub task_code: Option<String>,
 }
 
 #[async_trait]
@@ -53,7 +46,7 @@ impl McpTool for SectionReadTool {
 
     async fn execute(&self, arguments: Option<&Value>) -> Result<String, ToolError> {
         let args = Arguments::of(arguments);
-        let target = target_of(&Anchor::parse_all(Some(&args.required_string("anchors")?))?)?;
+        let target = ProjectOrTask::from(&Anchor::parse_all(Some(&args.required_string("anchors")?))?)?;
         let hint = if target.task_code.is_some() { QUALIFY_WITH_PROJECT } else { "" };
         let read = self
             .sections
@@ -61,21 +54,6 @@ impl McpTool for SectionReadTool {
             .await
             .map_err(|e| told(e, hint))?;
         Ok(self.pictures.appended_to(report(&read)))
-    }
-}
-
-pub(super) fn target_of(anchors: &[Anchor]) -> Result<ReadTarget, ToolError> {
-    if anchors.iter().any(|anchor| anchor.is("task") || !anchor.is_qualified()) {
-        let task = AnchoredTask::from(anchors)?;
-        return Ok(ReadTarget { project: task.project_label.as_deref().map(ProjectRef::bare), task_code: Some(task.task_code) });
-    }
-    match AnchoredProject::alone(anchors) {
-        Some(project) => Ok(ReadTarget { project: Some(project), task_code: None }),
-        None => Err(ToolError::Failure(
-            "Sections belong to one project: pass `project:<label>` or `project:<label> task:<code>`, with \
-             `company:<name>` beside the label when two companies share it."
-                .into(),
-        )),
     }
 }
 
