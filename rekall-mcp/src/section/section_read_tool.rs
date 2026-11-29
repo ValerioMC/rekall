@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use rekall_core::context::SessionPictures;
-use rekall_core::section::{ProjectSectionService, ProjectSectionView, SectionsRead};
+use rekall_core::section::{CoordinateView, ProjectSectionService, ProjectSectionView, SectionsRead};
 use rekall_core::ProjectRef;
 use serde_json::Value;
 
@@ -9,7 +9,7 @@ use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
 
 /// Lets a session read a project's sections, which no context carries. Without a title it lists
-/// them, with one it returns that section whole; it writes nothing.
+/// them, with one it returns that section whole and its entries; it writes nothing.
 pub struct SectionReadTool {
     sections: ProjectSectionService,
     pictures: SessionPictures,
@@ -86,7 +86,13 @@ fn report(read: &SectionsRead) -> String {
             .iter()
             .map(|section| {
                 let context = context_title(read, section);
-                format!("Section \"{}\" of `{}`, in the context \"{context}\":\n\n{}", section.title, read.project_anchor, section.body_markdown)
+                format!(
+                    "Section \"{}\" of `{}`, in the context \"{context}\":\n\n{}{}",
+                    section.title,
+                    read.project_anchor,
+                    section.body_markdown,
+                    where_to_find_it(&read.coordinates)
+                )
             })
             .collect();
     }
@@ -101,7 +107,7 @@ fn report(read: &SectionsRead) -> String {
                 .sections
                 .iter()
                 .filter(|section| section.context_id == context.id)
-                .map(|section| format!("- {} ({} characters)", section.title, section.body_markdown.chars().count()))
+                .map(|section| format!("- {} ({})", section.title, size_of(read, section)))
                 .collect();
             (!lines.is_empty()).then(|| format!("{}:\n{}", context.title, lines.join("\n")))
         })
@@ -113,6 +119,33 @@ fn report(read: &SectionsRead) -> String {
         if read.sections.len() == 1 { "" } else { "s" },
         groups.join("\n\n")
     )
+}
+
+fn size_of(read: &SectionsRead, section: &ProjectSectionView) -> String {
+    let characters = section.body_markdown.chars().count();
+    match read.coordinates.iter().filter(|entry| entry.section_id == section.id).count() {
+        0 => format!("{characters} characters"),
+        1 => format!("{characters} characters, 1 Where to find it entry"),
+        entries => format!("{characters} characters, {entries} Where to find it entries"),
+    }
+}
+
+/// The block a page ends with, empty when it holds no entry.
+fn where_to_find_it(entries: &[CoordinateView]) -> String {
+    if entries.is_empty() {
+        return String::new();
+    }
+    let lines: Vec<String> = entries.iter().map(entry_line).collect();
+    format!("\n\nWhere to find it:\n{}", lines.join("\n"))
+}
+
+fn entry_line(entry: &CoordinateView) -> String {
+    let environment = if entry.environment.is_empty() { String::new() } else { format!(" ({})", entry.environment) };
+    let mut parts = vec![format!("- {}{environment}: {}", entry.name, entry.address)];
+    parts.extend((!entry.note.is_empty()).then(|| entry.note.clone()));
+    parts.extend(entry.connection_label.as_ref().map(|label| format!("connection `{label}`")));
+    parts.extend(entry.source_task_code.as_ref().map(|code| format!("from `task:{code}`")));
+    parts.join(" | ")
 }
 
 fn context_title<'a>(read: &'a SectionsRead, section: &ProjectSectionView) -> &'a str {

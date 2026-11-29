@@ -106,8 +106,10 @@ epic and never changes a kind, and publishes `task-created` so the console reads
 `rekall_description` replaces the description of one task: the anchors and the `body`, the whole new text. `TaskDescriptionService::replace` in rekall-core writes it and nothing else on the task, a blank body or one over 100000 characters is refused, and it does not go through the console's revision tracking, so a rewrite opens no revision and nothing keeps the old text. A session calls it on `/rk … rewrite` and while discussing, when it folds what was agreed into the part about the work still to do. When the text changes it publishes `TaskStreamEvent` in the same transaction (the `task-created` frame), so an open console reads its tasks again; without that it would keep the old text and its next task update, which sends the whole task, would overwrite the session's. An unchanged text publishes nothing.
 
 `rekall_read_sections` is the read side of `rekall_project_section`: a context lists a project's
-sections by title only, so this is the only way a session reads one. `ProjectSectionService::read` lists the titles by context, or returns one
-section by title ignoring case; a title the project lacks is refused with the titles it has.
+sections by title only, so this is the only way a session reads one. `ProjectSectionService::read` lists the titles by context, with how many
+Where to find it entries each page holds, or returns one section by title ignoring case followed by those entries (name, environment,
+address, note, the label of the connection that reaches it and the task that added it); a title the project lacks is refused with the
+titles it has. No tool writes an entry directly: the console does.
 
 A text that shows a picture holds an address (`/api/images/...`) that a session cannot open. `rekall_context`,
 `rekall_read_sections`, `rekall_read_components` and `rekall_read_steps` then end their answer, once, with

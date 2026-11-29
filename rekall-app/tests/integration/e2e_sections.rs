@@ -266,3 +266,103 @@ async fn a_reorganization_that_leaves_a_page_out_or_names_one_the_project_lacks_
     assert_contains!(missing, "needs its `groups`");
     assert_eq!(context_titles(&app, &project_id).await, ["General"]);
 }
+
+const DASHBOARD: &str = "https://grafana.vega.example/d/payments";
+
+async fn a_page(app: &support::App, project_id: &str, title: &str) -> String {
+    id(&app.post(&format!("/api/projects/{project_id}/sections"), json!({ "title": title, "bodyMarkdown": "Watched in Grafana." })).await)
+}
+
+async fn a_bound_connection(app: &support::App, company_id: &str, project_id: &str) -> String {
+    let connection = id(&app.post("/api/connections", json!({ "companyIds": [company_id], "kind": "GRAFANA", "title": "Grafana", "baseUrl": "https://grafana.vega.example" })).await);
+    id(&app.post(&format!("/api/projects/{project_id}/connections"), json!({ "connectionId": connection })).await)
+}
+
+async fn entry_names(app: &support::App, project_id: &str) -> Vec<String> {
+    app.get(&format!("/api/projects/{project_id}/coordinates")).await.list().iter().map(|e| e["name"].as_str().unwrap().to_string()).collect()
+}
+
+#[tokio::test]
+async fn an_entry_sits_on_its_page_and_a_session_reading_the_page_receives_it() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
+    let monitoring = a_page(&app, &project_id, "Monitoring").await;
+    let binding = a_bound_connection(&app, &acme, &project_id).await;
+
+    let created = app
+        .post(
+            &format!("/api/projects/{project_id}/coordinates"),
+            json!({ "sectionId": monitoring, "name": "Payments dashboard", "address": DASHBOARD, "environment": "production", "note": "error rate and latency", "projectConnectionId": binding }),
+        )
+        .await;
+
+    assert_eq!((created.status, created.str("connectionLabel"), created.get("position").as_i64()), (201, "grafana".into(), Some(0)), "{}", created.text);
+    let read = app.call_tool("rekall_read_sections", json!({ "anchors": "project:vega", "title": "Monitoring" })).await;
+    assert_contains!(read, "Where to find it:", "- Payments dashboard (production): https://grafana.vega.example/d/payments | error rate and latency | connection `grafana`");
+    let listed = app.call_tool("rekall_read_sections", json!({ "anchors": "project:vega" })).await;
+    assert_contains!(listed, "- Monitoring (19 characters, 1 Where to find it entry)");
+
+    assert_eq!(app.delete(&format!("/api/projects/{project_id}/connections/{binding}")).await.status, 204);
+    let unbound = app.get(&format!("/api/projects/{project_id}/coordinates")).await.list();
+    assert_eq!((unbound.len(), unbound[0]["projectConnectionId"].is_null()), (1, true), "an entry outlives its connection");
+}
+
+#[tokio::test]
+async fn an_entry_is_edited_moved_to_another_page_and_deleted_alone_or_with_its_page() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
+    let monitoring = a_page(&app, &project_id, "Monitoring").await;
+    let deployment = a_page(&app, &project_id, "Deployment").await;
+    let coordinates = format!("/api/projects/{project_id}/coordinates");
+    let cluster = id(&app.post(&coordinates, json!({ "sectionId": deployment, "name": "Cluster", "address": "https://k8s.vega.example" })).await);
+    let dashboard = id(&app.post(&coordinates, json!({ "sectionId": monitoring, "name": "Dashboard", "address": DASHBOARD, "environment": "production" })).await);
+    assert_eq!(entry_names(&app, &project_id).await, ["Dashboard", "Cluster"], "page by page, in the order of the pages");
+
+    let moved = app.put(&format!("/api/coordinates/{dashboard}"), json!({ "sectionId": deployment, "note": "latency" })).await;
+
+    assert_eq!((moved.status, moved.str("sectionId"), moved.get("position").as_i64()), (200, deployment.clone(), Some(1)), "{}", moved.text);
+    assert_eq!((moved.str("name"), moved.str("environment"), moved.str("note")), ("Dashboard".into(), "production".into(), "latency".into()), "a field left out is kept");
+    let cleared = app.put(&format!("/api/coordinates/{dashboard}"), json!({ "environment": "", "note": "" })).await;
+    assert_eq!((cleared.str("environment"), cleared.str("note")), (String::new(), String::new()));
+
+    assert_eq!(app.delete(&format!("/api/coordinates/{cluster}")).await.status, 204);
+    assert_eq!(app.delete(&format!("/api/coordinates/{cluster}")).await.status, 404);
+    app.delete(&format!("/api/project-sections/{deployment}")).await;
+    assert!(entry_names(&app, &project_id).await.is_empty(), "deleting a page deletes its entries");
+}
+
+#[tokio::test]
+async fn an_entry_holding_a_credential_or_repeating_a_name_or_pointing_elsewhere_is_refused() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
+    let other_id = app.a_project(&acme, "orion", "ACTIVE").await;
+    let monitoring = a_page(&app, &project_id, "Monitoring").await;
+    let elsewhere = a_page(&app, &other_id, "Monitoring").await;
+    let their_binding = a_bound_connection(&app, &acme, &other_id).await;
+    let coordinates = format!("/api/projects/{project_id}/coordinates");
+    let entry = |extra: serde_json::Value| {
+        let mut body = json!({ "sectionId": monitoring, "name": "Dashboard", "address": DASHBOARD, "environment": "production" });
+        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        body
+    };
+
+    let password = app.post(&coordinates, entry(json!({ "address": "https://admin:hunter2@grafana.vega.example" }))).await;
+    assert_eq!(password.status, 400, "{}", password.text);
+    assert_contains!(password.text, "keep the credential in Connections");
+    assert_eq!(app.post(&coordinates, entry(json!({ "address": "https://x.example?api_key=abc" }))).await.status, 400);
+    assert_eq!(app.post(&coordinates, entry(json!({ "name": " " }))).await.status, 400);
+    assert_eq!(app.post(&coordinates, entry(json!({ "sectionId": elsewhere }))).await.status, 400);
+    assert_eq!(app.post(&coordinates, entry(json!({ "projectConnectionId": their_binding }))).await.status, 400);
+    assert!(entry_names(&app, &project_id).await.is_empty());
+
+    assert_eq!(app.post(&coordinates, entry(json!({}))).await.status, 201);
+    assert_eq!(app.post(&coordinates, entry(json!({ "name": "dashboard", "environment": "Production" }))).await.status, 409);
+    let staging = app.post(&coordinates, entry(json!({ "environment": "staging" }))).await;
+    assert_eq!(staging.status, 201, "the same name in another environment is its own entry: {}", staging.text);
+    let renamed_into = app.put(&format!("/api/coordinates/{}", staging.str("id")), json!({ "environment": "production" })).await;
+    assert_eq!(renamed_into.status, 409, "{}", renamed_into.text);
+    assert_eq!(app.put(&format!("/api/coordinates/{}", staging.str("id")), json!({ "address": "ftp://u:p@x.example" })).await.status, 400);
+}

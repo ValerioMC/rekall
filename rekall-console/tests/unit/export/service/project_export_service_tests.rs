@@ -8,7 +8,7 @@ use image::{ImageFormat, Rgb, RgbImage};
 use rekall_core::picture::{PicturePath, PictureStore, StoredPicture};
 use rekall_core::EventBus;
 use rekall_kernel::Instant;
-use rekall_store::{company, project, project_section, section_context, ExportFailureKind, ProjectStatus};
+use rekall_store::{company, project, project_section, section_context, section_coordinate, ExportFailureKind, ProjectStatus};
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
 use super::*;
@@ -158,6 +158,27 @@ async fn the_document_holds_the_blueprint_then_the_pages_in_the_project_order_th
     let headings: Vec<&str> = plan.document.parts.iter().map(|part| part.heading.as_str()).collect();
 
     assert_eq!(headings, ["Blueprint", "Setup", "Release Plan", "Why SQLite", "ui", "api"]);
+}
+
+#[tokio::test]
+async fn an_exported_page_prints_its_entries() {
+    let world = world().await;
+    let setup = &world.pages[1];
+    let now = Instant::now();
+    section_coordinate::Model {
+        id: Id::random(), project_id: world.vega.id, section_id: setup.id, name: "Payments dashboard".into(),
+        address: "https://grafana.vega.example/d/payments".into(), environment: "production".into(), note: String::new(),
+        project_connection_id: None, source_task_id: None, position: 0, created_at: now, updated_at: now,
+    }
+    .into_active_model()
+    .insert(&world.database.conn)
+    .await
+    .unwrap();
+
+    let plan = plan_of(&world, ProjectExportCommand { section_ids: vec![setup.id], ..command(ExportFormat::Pdf) }).await.unwrap();
+
+    assert!(plan.document.parts[0].markdown.contains("## Where to find it"), "{}", plan.document.parts[0].markdown);
+    assert!(plan.document.parts[0].markdown.contains("`https://grafana.vega.example/d/payments`"));
 }
 
 #[tokio::test]

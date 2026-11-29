@@ -1,14 +1,17 @@
 use rekall_export::ExportPart;
-use rekall_store::{project_component, project_section};
+use rekall_store::{project_component, project_section, section_coordinate};
+
+use super::coordinate_table;
 
 const BLUEPRINT_HEADING: &str = "Blueprint";
 
 /// The items one export holds, already in document order: the blueprint (when it has text), the
-/// pages in the project's order and the components by position.
+/// pages in the project's order and the components by position. A page prints its entries after it.
 #[derive(Clone, Debug)]
 pub struct ExportSelection {
     pub blueprint_markdown: Option<String>,
     pub pages: Vec<project_section::Model>,
+    pub coordinates: Vec<section_coordinate::Model>,
     pub components: Vec<project_component::Model>,
 }
 
@@ -19,7 +22,7 @@ impl ExportSelection {
 
     pub fn parts(&self) -> Vec<ExportPart> {
         let blueprint = self.blueprint_markdown.iter().map(|markdown| ExportPart { heading: BLUEPRINT_HEADING.to_string(), markdown: markdown.clone() });
-        let pages = self.pages.iter().map(|page| ExportPart { heading: page.title.clone(), markdown: page.body_markdown.clone() });
+        let pages = self.pages.iter().map(|page| self.page_part(page));
         let components = self.components.iter().map(component_part);
         blueprint.chain(pages).chain(components).collect()
     }
@@ -36,6 +39,11 @@ impl ExportSelection {
 
     pub fn summary(&self) -> String {
         self.only_title().unwrap_or_else(|| self.counts())
+    }
+
+    fn page_part(&self, page: &project_section::Model) -> ExportPart {
+        let entries: Vec<&section_coordinate::Model> = self.coordinates.iter().filter(|entry| entry.section_id == page.id).collect();
+        ExportPart { heading: page.title.clone(), markdown: coordinate_table::appended_to(&page.body_markdown, &entries) }
     }
 
     fn counts(&self) -> String {

@@ -8,7 +8,7 @@ use crate::{in_read, in_write, load, text_rule, Ctx, ProjectRef, Tx};
 
 use crate::section::rule::placement_rules::{self, Placement};
 use crate::section::rule::{context_rules, reorganization_rules, rules};
-use crate::section::{PageGroup, ProjectSectionView, SectionContextView, SectionStreamEvent, SectionWritten, SectionsRead, SectionsReorganized};
+use crate::section::{CoordinateView, PageGroup, ProjectSectionView, SectionContextView, SectionStreamEvent, SectionWritten, SectionsRead, SectionsReorganized};
 
 /// Reads a project's sections and writes a session's, starting from the task it is working on.
 #[derive(Clone)]
@@ -48,23 +48,21 @@ impl ProjectSectionService {
     ) -> Result<SectionsRead> {
         in_read!(&self.ctx, |tx| {
             let project = project_named(tx.db(), project_ref, task_label).await?;
-            let rows = repo::project_section::list_of_project(tx.db(), project.id).await?;
-            let contexts: Vec<SectionContextView> =
-                repo::section_context::list_of_project(tx.db(), project.id).await?.iter().map(SectionContextView::of).collect();
-            let Some(wanted) = text_rule::present(title) else {
-                let sections = rows.iter().map(ProjectSectionView::of).collect();
-                return Ok(SectionsRead { project_anchor: project.anchor(), contexts, sections, asked_for_one: false });
-            };
-            let found = rows.iter().find(|section| jstr::equals_ignore_case(jstr::strip(&section.title), wanted));
-            match found {
-                Some(section) => Ok(SectionsRead {
-                    project_anchor: project.anchor(),
-                    contexts,
-                    sections: vec![ProjectSectionView::of(section)],
-                    asked_for_one: true,
-                }),
-                None => Err(no_such_section(&project, wanted, &rows)),
+            let mut rows = repo::project_section::list_of_project(tx.db(), project.id).await?;
+            let mut entries = repo::section_coordinate::list_of_project(tx.db(), project.id).await?;
+            let wanted = text_rule::present(title);
+            if let Some(wanted) = wanted {
+                rows = vec![titled(&project, rows, wanted)?];
+                entries.retain(|entry| entry.section_id == rows[0].id);
             }
+            let contexts = repo::section_context::list_of_project(tx.db(), project.id).await?;
+            Ok::<_, RekallError>(SectionsRead {
+                project_anchor: project.anchor(),
+                contexts: contexts.iter().map(SectionContextView::of).collect(),
+                sections: rows.iter().map(ProjectSectionView::of).collect(),
+                coordinates: CoordinateView::of_rows(tx.db(), project.id, entries).await?,
+                asked_for_one: wanted.is_some(),
+            })
         })
     }
 
@@ -199,10 +197,14 @@ impl ProjectSectionService {
     }
 }
 
-fn no_such_section(project: &project::Model, wanted: &str, rows: &[project_section::Model]) -> RekallError {
-    let titles: Vec<&str> = rows.iter().map(|section| section.title.as_str()).collect();
-    let held = if titles.is_empty() { "has no sections".to_string() } else { format!("has: {}", titles.join(", ")) };
-    RekallError::illegal(format!("`{}` has no section titled '{wanted}'. It {held}.", project.anchor()))
+/// The section titled `wanted` (ignoring case), or a refusal naming the titles the project has.
+fn titled(project: &project::Model, rows: Vec<project_section::Model>, wanted: &str) -> Result<project_section::Model> {
+    let titles: Vec<String> = rows.iter().map(|section| section.title.clone()).collect();
+    let found = rows.into_iter().find(|section| jstr::equals_ignore_case(jstr::strip(&section.title), wanted));
+    found.ok_or_else(|| {
+        let held = if titles.is_empty() { "has no sections".to_string() } else { format!("has: {}", titles.join(", ")) };
+        RekallError::illegal(format!("`{}` has no section titled '{wanted}'. It {held}.", project.anchor()))
+    })
 }
 
 async fn project_named(db: &impl sea_orm::ConnectionTrait, project_ref: Option<&ProjectRef>, task_label: Option<&str>) -> Result<project::Model> {
