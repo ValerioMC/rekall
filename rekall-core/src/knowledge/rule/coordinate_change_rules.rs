@@ -2,7 +2,7 @@
 
 use rekall_kernel::{jstr, Id, RekallError, Result};
 use rekall_store::repository as repo;
-use rekall_store::{section_coordinate, CoordinateSnapshot, KnowledgeAction, KnowledgeSnapshot, KnowledgeSubject};
+use rekall_store::{project_connection, section_coordinate, CoordinateSnapshot, KnowledgeAction, KnowledgeSnapshot, KnowledgeSubject};
 use sea_orm::ConnectionTrait;
 
 use crate::knowledge::{CoordinateEdit, DraftedChange};
@@ -81,7 +81,7 @@ async fn added(
         environment,
         address: coordinate_rules::address(edit.address.as_deref())?,
         note: coordinate_rules::note(edit.note.as_deref())?,
-        connection: connection_labelled(db, project_id, edit.connection.as_deref()).await?,
+        connection: connection_label(db, project_id, edit.connection.as_deref()).await?,
     })
 }
 
@@ -97,7 +97,7 @@ async fn rewritten(db: &impl ConnectionTrait, project_id: Id, before: &Coordinat
         after.note = coordinate_rules::note(edit.note.as_deref())?;
     }
     if edit.connection.is_some() {
-        after.connection = connection_labelled(db, project_id, edit.connection.as_deref()).await?;
+        after.connection = connection_label(db, project_id, edit.connection.as_deref()).await?;
     }
     Ok(after)
 }
@@ -119,19 +119,34 @@ async fn page_named(db: &impl ConnectionTrait, project_id: Id, wanted: &str) -> 
     }
 }
 
-/// The label of the project's binding `named`, as the project spells it; none for a blank one.
-async fn connection_labelled(db: &impl ConnectionTrait, project_id: Id, named: Option<&str>) -> Result<Option<String>> {
+/// The task an entry is said to come from: the first of a change's sources still there.
+pub async fn added_by(db: &impl ConnectionTrait, sources: &[String]) -> Result<Option<Id>> {
+    for code in sources {
+        if let Some(task) = repo::task::find_by_code(db, code).await? {
+            return Ok(Some(task.id));
+        }
+    }
+    Ok(None)
+}
+
+/// The project's binding labelled `named` (ignoring case); none for a blank one, and a refusal for
+/// a label it does not bind.
+pub async fn binding_labelled(db: &impl ConnectionTrait, project_id: Id, named: Option<&str>) -> Result<Option<project_connection::Model>> {
     let Some(wanted) = text_rule::present(named) else {
         return Ok(None);
     };
-    let labels: Vec<String> = repo::project_connection::list_of_project(db, project_id).await?.into_iter().map(|(binding, _)| binding.label).collect();
-    match labels.iter().find(|label| jstr::equals_ignore_case(label, wanted)) {
-        Some(label) => Ok(Some(label.clone())),
-        None => {
-            let bound = if labels.is_empty() { "It binds none.".to_string() } else { format!("It binds: {}.", labels.join(", ")) };
-            Err(RekallError::illegal(format!("This project binds no connection labelled '{wanted}'. {bound}")))
-        }
+    let bindings: Vec<project_connection::Model> =
+        repo::project_connection::list_of_project(db, project_id).await?.into_iter().map(|(binding, _)| binding).collect();
+    let labels: Vec<&str> = bindings.iter().map(|binding| binding.label.as_str()).collect();
+    let bound = if labels.is_empty() { "It binds none.".to_string() } else { format!("It binds: {}.", labels.join(", ")) };
+    match bindings.into_iter().find(|binding| jstr::equals_ignore_case(&binding.label, wanted)) {
+        Some(binding) => Ok(Some(binding)),
+        None => Err(RekallError::illegal(format!("This project binds no connection labelled '{wanted}'. {bound}"))),
     }
+}
+
+async fn connection_label(db: &impl ConnectionTrait, project_id: Id, named: Option<&str>) -> Result<Option<String>> {
+    Ok(binding_labelled(db, project_id, named).await?.map(|binding| binding.label))
 }
 
 fn key(entry: &CoordinateSnapshot) -> String {

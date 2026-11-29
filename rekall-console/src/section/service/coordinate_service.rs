@@ -47,7 +47,7 @@ impl CoordinateService {
             environment: coordinate_rules::environment(command.environment.as_deref())?,
             note: coordinate_rules::note(command.note.as_deref())?,
             project_connection_id: connection_of(tx.db(), project_id, command.project_connection_id.as_deref()).await?,
-            source_task_id: None,
+            source_task_id: command.source_task_id,
             position: coordinate_rules::next_position(tx.db(), page.id).await?,
             created_at: now,
             updated_at: now,
@@ -74,6 +74,14 @@ impl CoordinateService {
         }
         let saved = repo::update_if_changed(tx.db(), &before, after, self.ctx.now()).await?;
         view_of(tx.db(), saved).await
+    }
+
+    /// Takes every entry off a page, for a restore that puts an earlier set back.
+    pub async fn clear_page_in(&self, tx: &mut Tx, section_id: Id) -> Result<()> {
+        for entry in repo::section_coordinate::list_of_section(tx.db(), section_id).await? {
+            self.delete_in(tx, entry.id).await?;
+        }
+        Ok(())
     }
 
     pub async fn delete(&self, id: Id) -> Result<()> {

@@ -20,7 +20,7 @@ use rekall_core::queue::RunQueueService;
 use rekall_core::skill::SkillGroupService;
 use rekall_core::Services;
 
-use rekall_console::{adherence, backup, catalog, chat, check, claude, component, connection, decision, dependency, deviation, diagram, export, feedback, filesystem, graph, guard, note, picture, queue, quick, section, settings, skill, tag, terminal, version, vulnerability, workingset, worktree};
+use rekall_console::{adherence, backup, catalog, chat, check, claude, component, connection, decision, dependency, deviation, diagram, export, feedback, filesystem, graph, guard, knowledge, note, picture, queue, quick, section, settings, skill, tag, terminal, version, vulnerability, workingset, worktree};
 
 use crate::{ApiPorts, StepEventStream};
 
@@ -61,6 +61,9 @@ pub struct ApiState {
     pub sources: diagram::SourceExcerptService,
     pub section_catalog: section::ProjectSectionCatalogService,
     pub coordinates: section::CoordinateService,
+    pub knowledge_changes: knowledge::KnowledgeChangeService,
+    pub knowledge_decisions: knowledge::KnowledgeDecisionService,
+    pub knowledge_versions: knowledge::KnowledgeVersionService,
     pub section_contexts: section::SectionContextService,
     pub section_layout: section::SectionLayoutService,
     pub component_catalog: component::ProjectComponentCatalogService,
@@ -193,6 +196,14 @@ impl ApiState {
         let ctx = services.ctx.clone();
         let Wired { tasks, project_connections, projects, connections, component_catalog, repository_discovery, jira_issues, confluence_spaces, connection_targets, gitlab_targets, task_tracker_sync, vulnerability_fixes, graphs, graph_attach, terminals, quick_tasks } =
             Wired::of(&ctx, &services, &ports);
+        let knowledge_changes = knowledge::KnowledgeChangeService::new(ctx.clone());
+        let knowledge_writers = knowledge::KnowledgeWriters {
+            pages: section::ProjectSectionCatalogService::new(ctx.clone()),
+            contexts: section::SectionContextService::new(ctx.clone()),
+            coordinates: section::CoordinateService::new(ctx.clone()),
+            components: component_catalog.clone(),
+            projects: projects.clone(),
+        };
         let picture_cleanup = picture::PictureCleanupService::new(ctx.clone(), ports.pictures.clone());
         let pictures = picture::PictureService::new(ctx.clone(), ports.pictures);
         Self {
@@ -208,6 +219,9 @@ impl ApiState {
             sources: diagram::SourceExcerptService::new(ctx.clone()),
             section_catalog: section::ProjectSectionCatalogService::new(ctx.clone()),
             coordinates: section::CoordinateService::new(ctx.clone()),
+            knowledge_decisions: knowledge::KnowledgeDecisionService::new(ctx.clone(), knowledge_changes.clone(), knowledge_writers.clone()),
+            knowledge_versions: knowledge::KnowledgeVersionService::new(ctx.clone(), knowledge_writers),
+            knowledge_changes,
             section_contexts: section::SectionContextService::new(ctx.clone()),
             section_layout: section::SectionLayoutService::new(ctx.clone()),
             component_catalog,

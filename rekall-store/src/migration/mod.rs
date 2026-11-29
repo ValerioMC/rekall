@@ -78,6 +78,7 @@ mod m099_run_queue_claude_options;
 mod m100_merge_waits_for_clean_worktree;
 mod m101_section_coordinate;
 mod m102_knowledge_change;
+mod m103_knowledge_version;
 mod migration_support;
 mod migrator;
 

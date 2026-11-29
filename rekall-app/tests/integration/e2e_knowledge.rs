@@ -1,5 +1,6 @@
 //! The changes proposed to a project's knowledge base: a session records them through
-//! `rekall_propose_knowledge` and nothing in the knowledge base changes.
+//! `rekall_propose_knowledge` and nothing in the knowledge base changes until the console accepts
+//! them; what an accepted change replaces is kept as a version the console restores.
 
 mod support;
 
@@ -76,4 +77,78 @@ async fn a_session_proposes_changes_that_wait_and_no_page_or_entry_changes() {
     app.delete(&format!("/api/projects/{}", vega.project_id)).await;
     assert_eq!(app.count("SELECT COUNT(*) FROM knowledge_change", vec![]).await, 0);
     assert_eq!(app.count("SELECT COUNT(*) FROM knowledge_coverage", vec![]).await, 0);
+}
+
+async fn waiting(app: &support::App, vega: &Vega) -> Vec<Value> {
+    app.get(&format!("/api/projects/{}/knowledge/changes", vega.project_id)).await.get("pending").as_array().unwrap().clone()
+}
+
+fn change_id(changes: &[Value], title: &str) -> String {
+    changes.iter().find(|change| change["title"] == title).unwrap()["id"].as_str().unwrap().to_string()
+}
+
+#[tokio::test]
+async fn accepted_changes_reach_the_knowledge_base_and_rejected_ones_leave_it_as_it_was() {
+    let app = app().await;
+    let vega = vega(&app).await;
+    app.call_tool("rekall_propose_knowledge", monitoring_proposal()).await;
+    let changes = waiting(&app, &vega).await;
+    assert_eq!((changes.len(), changes[0]["stale"].as_bool(), changes[1]["blocker"]["kind"].as_str()), (3, Some(false), Some("PAGE_WAITING")));
+    let counts = app.get("/api/knowledge/pending-counts").await.list();
+    assert_eq!((counts[0]["projectId"].as_str(), counts[0]["count"].as_i64()), (Some(vega.project_id.as_str()), Some(3)));
+    let dashboard = change_id(&changes, "Payments dashboard (production)");
+    let alone = app.post_empty(&format!("/api/knowledge-changes/{dashboard}/accept")).await;
+    assert_eq!(alone.status, 409, "{}", alone.text);
+    assert_contains!(alone.text, "Accept the new page 'Monitoring' first");
+
+    let monitoring = app.post_empty(&format!("/api/knowledge-changes/{}/accept", change_id(&changes, "Monitoring"))).await;
+    let entry = app.post_empty(&format!("/api/knowledge-changes/{dashboard}/accept")).await;
+    let setup = app.post_empty(&format!("/api/knowledge-changes/{}/reject", change_id(&changes, "Setup"))).await;
+
+    assert_eq!((monitoring.status, entry.status, setup.status), (200, 200, 200), "{} {} {}", monitoring.text, entry.text, setup.text);
+    assert_eq!(setup.str("state"), "REJECTED");
+    assert_eq!(app.post_empty(&format!("/api/knowledge-changes/{dashboard}/accept")).await.status, 409);
+    assert_eq!(
+        pages(&app, &vega).await,
+        [("Setup".to_string(), "Install staging.".to_string()), ("Monitoring".to_string(), "Watched in Grafana.".to_string())]
+    );
+    let read = app.call_tool("rekall_read_sections", json!({ "anchors": "project:vega", "title": "Monitoring" })).await;
+    assert_contains!(read, "Watched in Grafana.", "- Payments dashboard (production): https://grafana.vega.example/d/payments", "from `task:VE-1`");
+    let listed = app.get(&format!("/api/projects/{}/knowledge/changes", vega.project_id)).await;
+    assert_eq!(listed.get("settled").as_array().unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn a_hand_edit_makes_a_change_out_of_date_and_a_restore_brings_back_what_an_accept_replaced() {
+    let app = app().await;
+    let vega = vega(&app).await;
+    let rewrite = |body: &str| {
+        json!({ "anchors": "task:VE-1", "replace": true, "changes": [{ "subject": "page", "action": "rewrite", "title": "Setup", "body": body, "reason": "Staging is deployed." }] })
+    };
+    app.call_tool("rekall_propose_knowledge", rewrite("Run it locally.")).await;
+    let change = change_id(&waiting(&app, &vega).await, "Setup");
+    app.put(&format!("/api/project-sections/{}", vega.setup_id), json!({ "bodyMarkdown": "Edited by hand." })).await;
+
+    let refused = app.post_empty(&format!("/api/knowledge-changes/{change}/accept")).await;
+    let batch = app.post_empty(&format!("/api/projects/{}/knowledge/changes/accept-all", vega.project_id)).await;
+
+    assert_eq!((refused.status, batch.status), (409, 409), "{} {}", refused.text, batch.text);
+    assert_contains!(batch.text, "Setup (out of date)");
+    assert_eq!(pages(&app, &vega).await, [("Setup".to_string(), "Edited by hand.".to_string())]);
+    assert_eq!(app.post_empty(&format!("/api/projects/{}/knowledge/changes/reject-all", vega.project_id)).await.status, 200);
+    assert!(waiting(&app, &vega).await.is_empty());
+
+    app.call_tool("rekall_propose_knowledge", rewrite("Run it locally.")).await;
+    let accepted = app.post_empty(&format!("/api/projects/{}/knowledge/changes/accept-all", vega.project_id)).await;
+    assert_eq!(accepted.status, 200, "{}", accepted.text);
+    assert_eq!(pages(&app, &vega).await, [("Setup".to_string(), "Run it locally.".to_string())]);
+    let versions = app.get(&format!("/api/knowledge/records/{}/versions", vega.setup_id)).await.list();
+    assert_eq!((versions.len(), versions[0]["snapshot"]["body"].as_str()), (1, Some("Edited by hand.")));
+
+    let restored = app.post_empty(&format!("/api/knowledge-versions/{}/restore", versions[0]["id"].as_str().unwrap())).await;
+
+    assert_eq!(restored.status, 200, "{}", restored.text);
+    assert_eq!(pages(&app, &vega).await, [("Setup".to_string(), "Edited by hand.".to_string())]);
+    app.delete(&format!("/api/project-sections/{}", vega.setup_id)).await;
+    assert_eq!(app.count("SELECT COUNT(*) FROM knowledge_version", vec![]).await, 0);
 }

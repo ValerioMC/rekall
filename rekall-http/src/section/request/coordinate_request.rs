@@ -23,6 +23,7 @@ impl From<CoordinateRequest> for CoordinateCommand {
             environment: request.environment,
             note: request.note,
             project_connection_id: request.project_connection_id,
+            source_task_id: None,
         }
     }
 }

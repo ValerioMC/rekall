@@ -25,7 +25,10 @@ the scan, which does, is not part of `Services` and is built in `rekall-app` for
 schedule, and the fix task is created by `VulnerabilityFixService` in `rekall-console`.
 `KnowledgeProposalService` can write only two tables, `knowledge_change` and `knowledge_coverage`: it reads
 pages, entries, components and the blueprint to check a change and keep the record as it was, and writes none
-of them, so nothing in a project's knowledge base moves until a person accepts a change. Every read runs in a
+of them, so nothing in a project's knowledge base moves until a person accepts a change. Accepting, rejecting
+and restoring are `KnowledgeDecisionService` and `KnowledgeVersionService` in `rekall-console`, which
+`rekall-mcp` cannot name: no session can accept its own proposal. A change whose record was edited after it was
+proposed is refused with a 409, and so is a batch holding one, so a hand edit is never overwritten unseen. Every read runs in a
 read-only transaction. `McpTool.writes()` is declared
 rather than inferred, and the startup log names the write surface out loud.
 

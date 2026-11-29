@@ -8,3 +8,4 @@ pub(super) mod page_edit;
 pub(super) mod proposed_change;
 pub(super) mod proposed_edit;
 pub(super) mod recorded_change;
+pub(super) mod replacement;

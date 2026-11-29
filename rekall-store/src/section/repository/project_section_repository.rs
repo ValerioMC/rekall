@@ -3,6 +3,7 @@ use crate::project_section::{Column, Entity, Model};
 use sea_orm::{ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder};
 
 use super::section_context_repository;
+use crate::knowledge::repository::knowledge_version_repository;
 
 pub async fn find_by_id(db: &impl ConnectionTrait, id: Id) -> Result<Option<Model>, RekallError> {
     Ok(Entity::find_by_id(id).one(db).await?)
@@ -35,4 +36,9 @@ pub async fn list_of_context(db: &impl ConnectionTrait, context_id: Id) -> Resul
         .order_by_asc(Column::CreatedAt)
         .all(db)
         .await?)
+}
+
+/// What a page a person deletes takes with it: the earlier states kept of it. A removal a person accepted keeps them.
+pub async fn delete_history(db: &impl ConnectionTrait, id: Id) -> Result<(), RekallError> {
+    knowledge_version_repository::delete_of_record(db, id).await
 }

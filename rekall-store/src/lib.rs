@@ -68,9 +68,11 @@ pub use feedback::entity::task_feedback;
 pub use flow::{entity::step_link, entity::step_visit};
 pub use graph::{entity::deployment_graph, entity::graph_route, entity::graph_step};
 pub use inventory::entity::project_dependency;
-pub use knowledge::entity::{knowledge_change, knowledge_coverage};
+pub use knowledge::entity::{knowledge_change, knowledge_coverage, knowledge_version};
 pub use knowledge::enums::{KnowledgeAction, KnowledgeChangeState, KnowledgeSubject};
-pub use knowledge::{BlueprintSnapshot, ComponentSnapshot, CoordinateSnapshot, KnowledgeSnapshot, PageSnapshot, SourceTasks};
+pub use knowledge::{
+    BlueprintSnapshot, ComponentSnapshot, CoordinateSnapshot, EntryVersion, KnowledgeSnapshot, PageSnapshot, PageVersion, SourceTasks, VersionSnapshot,
+};
 pub use note::entity::document;
 pub use picture::repository::picture_text_repository::TextTable;
 pub use queue::{entity::run_queue, entity::run_queue_item};
@@ -106,6 +108,7 @@ pub mod prelude {
     pub use super::graph_step::{Entity as GraphStep, Model as GraphStepModel};
     pub use super::knowledge_change::{Entity as KnowledgeChange, Model as KnowledgeChangeModel};
     pub use super::knowledge_coverage::{Entity as KnowledgeCoverage, Model as KnowledgeCoverageModel};
+    pub use super::knowledge_version::{Entity as KnowledgeVersion, Model as KnowledgeVersionModel};
     pub use super::project::{Entity as Project, Model as ProjectModel};
     pub use super::project_component::{Entity as ProjectComponent, Model as ProjectComponentModel};
     pub use super::project_dependency::{Entity as ProjectDependency, Model as ProjectDependencyModel};

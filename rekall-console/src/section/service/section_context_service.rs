@@ -32,6 +32,23 @@ impl SectionContextService {
         })
     }
 
+    /// The project's context with this title (ignoring case), added when it has none.
+    pub async fn named_in(&self, tx: &mut Tx, project_id: Id, title: &str) -> Result<SectionContextView> {
+        let context = context_rules::landing(tx.db(), project_id, Some(title), self.ctx.now()).await?;
+        tx.publish(SectionStreamEvent { project_id });
+        Ok(SectionContextView::of(&context))
+    }
+
+    pub async fn delete_if_empty_in(&self, tx: &mut Tx, id: Id) -> Result<()> {
+        if !repo::project_section::list_of_context(tx.db(), id).await?.is_empty() {
+            return Ok(());
+        }
+        let context = repo::section_context::require(tx.db(), id).await?;
+        section_context::Entity::delete_by_id(id).exec(tx.db()).await?;
+        tx.publish(SectionStreamEvent { project_id: context.project_id });
+        Ok(())
+    }
+
     pub async fn rename(&self, id: Id, command: SectionContextCommand) -> Result<SectionContextView> {
         in_write!(&self.ctx, |tx| {
             let before = repo::section_context::require(tx.db(), id).await?;

@@ -25,14 +25,43 @@ impl ProjectSectionCatalogService {
     }
 
     pub async fn create(&self, project_id: Id, command: ProjectSectionCommand) -> Result<ProjectSectionView> {
-        in_write!(&self.ctx, |tx| {
-            repo::project::require(tx.db(), project_id).await?;
-            let title = rules::title(command.title.as_deref())?;
-            require_title_free(&tx, project_id, &title, None).await?;
-            let context = self.context_for_new_section(&tx, project_id, command.context_id.as_deref()).await?;
-            let section = self.insert_in(&mut tx, &context, title, command.body_markdown.clone().unwrap_or_default()).await?;
-            Ok::<_, RekallError>(ProjectSectionView::of(&section))
-        })
+        in_write!(&self.ctx, |tx| self.create_in(&mut tx, project_id, command).await)
+    }
+
+    pub async fn create_in(&self, tx: &mut Tx, project_id: Id, command: ProjectSectionCommand) -> Result<ProjectSectionView> {
+        repo::project::require(tx.db(), project_id).await?;
+        let title = rules::title(command.title.as_deref())?;
+        require_title_free(tx, project_id, &title, None).await?;
+        let context = self.context_for_new_section(tx, project_id, command.context_id.as_deref()).await?;
+        let body = command.body_markdown.unwrap_or_default();
+        let section = self.insert_in(tx, Id::random(), &context, title, body).await?;
+        Ok(ProjectSectionView::of(&section))
+    }
+
+    /// Brings back a removed page under the id it had, last in its context.
+    pub async fn restore_in(&self, tx: &mut Tx, id: Id, context_id: Id, title: &str, body: String) -> Result<()> {
+        let context = repo::section_context::require(tx.db(), context_id).await?;
+        let title = rules::title(Some(title))?;
+        require_title_free(tx, context.project_id, &title, None).await?;
+        self.insert_in(tx, id, &context, title, body).await?;
+        Ok(())
+    }
+
+    /// Moves a page to the end of another context of its project.
+    pub async fn move_to_in(&self, tx: &mut Tx, id: Id, context_id: Id) -> Result<()> {
+        let before = repo::project_section::require(tx.db(), id).await?;
+        if before.context_id == context_id {
+            return Ok(());
+        }
+        let context = repo::section_context::require(tx.db(), context_id).await?;
+        if context.project_id != before.project_id {
+            return Err(RekallError::illegal("That context belongs to another project."));
+        }
+        let position = context_rules::next_section_position(tx.db(), context.id).await?;
+        let moved = project_section::Model { context_id: context.id, position, ..before.clone() };
+        repo::update_if_changed(tx.db(), &before, moved, self.ctx.now()).await?;
+        tx.publish(SectionStreamEvent { project_id: context.project_id });
+        Ok(())
     }
 
     async fn context_for_new_section(&self, tx: &Tx, project_id: Id, context_id: Option<&str>) -> Result<section_context::Model> {
@@ -53,7 +82,7 @@ impl ProjectSectionCatalogService {
         let title = rules::title(Some(title))?;
         let Some(existing) = rules::clashing(tx.db(), project_id, &title, None).await? else {
             let context = context_rules::landing(tx.db(), project_id, None, self.ctx.now()).await?;
-            self.insert_in(tx, &context, title, body).await?;
+            self.insert_in(tx, Id::random(), &context, title, body).await?;
             return Ok(SectionWriteOutcome::Created);
         };
         if !replace {
@@ -68,11 +97,18 @@ impl ProjectSectionCatalogService {
     }
 
     /// A new section goes last in its context.
-    async fn insert_in(&self, tx: &mut Tx, context: &section_context::Model, title: String, body: String) -> Result<project_section::Model> {
+    async fn insert_in(
+        &self,
+        tx: &mut Tx,
+        id: Id,
+        context: &section_context::Model,
+        title: String,
+        body: String,
+    ) -> Result<project_section::Model> {
         let now = self.ctx.now();
         let project_id = context.project_id;
         let section = project_section::Model {
-            id: Id::random(),
+            id,
             project_id,
             context_id: context.id,
             title,
@@ -88,31 +124,40 @@ impl ProjectSectionCatalogService {
     }
 
     pub async fn update(&self, id: Id, command: ProjectSectionCommand) -> Result<ProjectSectionView> {
+        in_write!(&self.ctx, |tx| self.update_in(&mut tx, id, command).await)
+    }
+
+    /// Changes the title and the body the command carries; where the page sits is not its business.
+    pub async fn update_in(&self, tx: &mut Tx, id: Id, command: ProjectSectionCommand) -> Result<ProjectSectionView> {
+        let before = repo::project_section::require(tx.db(), id).await?;
+        let mut section = before.clone();
+        if command.title.is_some() {
+            section.title = rules::title(command.title.as_deref())?;
+            require_title_free(tx, section.project_id, &section.title, Some(id)).await?;
+        }
+        if let Some(body) = &command.body_markdown {
+            section.body_markdown = body.clone();
+        }
+        if section != before {
+            tx.publish(SectionStreamEvent { project_id: section.project_id });
+        }
+        let section = repo::update_if_changed(tx.db(), &before, section, self.ctx.now()).await?;
+        Ok(ProjectSectionView::of(&section))
+    }
+
+    /// A person's delete: the page goes with its entries and the earlier states kept of it.
+    pub async fn delete(&self, id: Id) -> Result<()> {
         in_write!(&self.ctx, |tx| {
-            let before = repo::project_section::require(tx.db(), id).await?;
-            let mut section = before.clone();
-            if command.title.is_some() {
-                section.title = rules::title(command.title.as_deref())?;
-                require_title_free(&tx, section.project_id, &section.title, Some(id)).await?;
-            }
-            if let Some(body) = &command.body_markdown {
-                section.body_markdown = body.clone();
-            }
-            if section != before {
-                tx.publish(SectionStreamEvent { project_id: section.project_id });
-            }
-            let section = repo::update_if_changed(tx.db(), &before, section, self.ctx.now()).await?;
-            Ok::<_, RekallError>(ProjectSectionView::of(&section))
+            self.delete_in(&mut tx, id).await?;
+            repo::project_section::delete_history(tx.db(), id).await
         })
     }
 
-    pub async fn delete(&self, id: Id) -> Result<()> {
-        in_write!(&self.ctx, |tx| {
-            let section = repo::project_section::require(tx.db(), id).await?;
-            project_section::Entity::delete_by_id(section.id).exec(tx.db()).await?;
-            tx.publish(SectionStreamEvent { project_id: section.project_id });
-            Ok::<_, RekallError>(())
-        })
+    pub async fn delete_in(&self, tx: &mut Tx, id: Id) -> Result<()> {
+        let section = repo::project_section::require(tx.db(), id).await?;
+        project_section::Entity::delete_by_id(section.id).exec(tx.db()).await?;
+        tx.publish(SectionStreamEvent { project_id: section.project_id });
+        Ok(())
     }
 }
 
