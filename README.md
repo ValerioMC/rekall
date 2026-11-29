@@ -169,7 +169,7 @@ An anchor brings back the record, everything it references resolved in full with
 | `rekall_propose_knowledge` | write | Propose changes to a project's pages, Where to find it entries, components and blueprint; nothing changes until a person accepts them |
 | `rekall_component` | write | Record a folder of a project as a component: a name, a folder, a summary every context carries and a structured markdown description; the component with that name or folder is rewritten; on a project that reviews what sessions write, it waits for you |
 | `rekall_read_components` | read | List a project's components with their summaries, or read one whole with `name` |
-| `rekall_search` | read | Find a phrase in descriptions, steps, wrapups and notes, optionally in one project; returns anchors and excerpts to load with `rekall_context` |
+| `rekall_search` | read | Find a phrase in descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries, optionally in one project; returns excerpts with the anchor to load with `rekall_context`, or the page to read with `rekall_read_sections` |
 | `rekall_diagram` | write | Store Mermaid sheets generated for a project or one of its tasks, opened by the `scenario` they follow, or replace a diagram by id |
 | `rekall_inventory` | write | Replace a project's dependency inventory whole |
 | `rekall_vulnerabilities` | read | List the advisories that reach a project, or read one whole with `advisory` |

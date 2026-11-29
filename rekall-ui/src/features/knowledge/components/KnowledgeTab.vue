@@ -94,6 +94,7 @@ const page = computed(() => {
 })
 const record = computed(() => component.value ?? page.value)
 const historyShown = computed(() => 'history' in props.address && props.address.history)
+const markedEntryId = computed(() => (props.address.view === 'page' ? (props.address.entryId ?? null) : null))
 const pending = computed(() => changesStore.changesOf(props.project.id)?.pending ?? [])
 const changedPageIds = computed<ReadonlySet<ProjectSectionId>>(
   () => new Set(sections.value.filter((section) => pageChangeOf(pending.value, section.title)).map((section) => section.id))
@@ -336,6 +337,7 @@ watch(
             :project-id="project.id"
             :section-id="page.id"
             :entries="pageEntries"
+            :marked-id="markedEntryId"
             :pages="pageOptions"
             :connections="connectionOptions"
             @editing="entryFormOpen = $event"

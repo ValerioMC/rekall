@@ -3,6 +3,7 @@ use crate::section_coordinate::{Column, Entity, Model};
 use sea_orm::{ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder};
 
 use super::project_section_repository;
+use crate::query_support::contains_ignore_case;
 
 pub async fn find_by_id(db: &impl ConnectionTrait, id: Id) -> Result<Option<Model>, RekallError> {
     Ok(Entity::find_by_id(id).one(db).await?)
@@ -24,6 +25,20 @@ pub async fn list_of_project(db: &impl ConnectionTrait, project_id: Id) -> Resul
         .await?;
     entries.sort_by_key(|entry| pages.iter().position(|page| page.id == entry.section_id).unwrap_or(usize::MAX));
     Ok(entries)
+}
+
+/// Name, address, note or environment holds the term literally, newest first.
+pub async fn search(db: &impl ConnectionTrait, term: &str, limit: usize) -> Result<Vec<Model>, RekallError> {
+    Ok(Entity::find()
+        .order_by_desc(Column::UpdatedAt)
+        .all(db)
+        .await?
+        .into_iter()
+        .filter(|entry| {
+            [&entry.name, &entry.address, &entry.note, &entry.environment].into_iter().any(|text| contains_ignore_case(text, term))
+        })
+        .take(limit)
+        .collect())
 }
 
 /// The entries one page holds, in their order.

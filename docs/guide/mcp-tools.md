@@ -25,7 +25,7 @@
 | `rekall_propose_knowledge` | write | Propose adds, rewrites and removals of pages, Where to find it entries, components and the blueprint, which wait for a person and change nothing; `covered` marks tasks read, `replace` takes a waiting change's place |
 | `rekall_component` | write | Record a folder of a project as a component: a name, a folder, a summary every context carries and a structured markdown description; the component with that name or folder is rewritten; on a project that reviews what sessions write, it waits for you |
 | `rekall_read_components` | read | List a project's components with their summaries, or read one whole with `name` |
-| `rekall_search` | read | Find a phrase in descriptions, steps, wrapups and notes, optionally in one project; returns anchors and excerpts to load with `rekall_context` |
+| `rekall_search` | read | Find a phrase in descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries, optionally in one project; returns excerpts with the anchor to load with `rekall_context`, or the page to read with `rekall_read_sections` |
 | `rekall_diagram` | write | Store Mermaid sheets generated for a project or one of its tasks, or replace a diagram by id with `diagram` |
 | `rekall_inventory` | write | Replace a project's dependency inventory whole: ecosystem, name, exact version and declaring file per entry |
 | `rekall_vulnerabilities` | read | List the advisories that reach a project, or read one whole with `advisory`, with how many commits the project gained since its verdict |

@@ -7,8 +7,8 @@ import type { SearchHit } from '@/features/search/model/search'
 const SEARCH_DEBOUNCE_MS = 200
 
 /**
- * Searches the text behind the records (descriptions, steps, wrapups and notes) once typing
- * pauses. A query that is only anchors is never searched: the titles already resolve it.
+ * Searches the text behind the records (descriptions, steps, wrapups, notes and the knowledge
+ * pages and entries) once typing pauses. A query that is only anchors is never searched: the titles already resolve it.
  */
 export function useTextSearch(query: Ref<string>) {
   const hits = ref<SearchHit[]>([])

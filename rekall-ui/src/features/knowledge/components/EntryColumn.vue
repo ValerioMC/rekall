@@ -6,13 +6,14 @@ import EntryCard from '@/features/knowledge/components/EntryCard.vue'
 import EntryForm from '@/features/knowledge/components/EntryForm.vue'
 import { useEntryEditor } from '@/features/knowledge/composables/useEntryEditor'
 import type { Entry } from '@/features/knowledge/model/entry'
-import type { ProjectId, ProjectSectionId } from '@/model/branded'
+import type { KnowledgeEntryId, ProjectId, ProjectSectionId } from '@/model/branded'
 
 /** Where to find what one page describes, beside its text. */
 const props = defineProps<{
   projectId: ProjectId
   sectionId: ProjectSectionId
   entries: readonly Entry[]
+  markedId: KnowledgeEntryId | null
   pages: readonly SelectOption[]
   connections: readonly SelectOption[]
 }>()
@@ -51,7 +52,7 @@ onUnmounted(() => emit('editing', false))
       @cancel="cancel"
     />
     <ul v-if="entries.length" class="mt-1">
-      <EntryCard v-for="entry in entries" :key="entry.id" :entry="entry" @edit="edit(entry)" />
+      <EntryCard v-for="entry in entries" :key="entry.id" :entry="entry" :marked="entry.id === markedId" @edit="edit(entry)" />
     </ul>
     <p v-else class="px-1.5 py-2 text-small text-text-subtle" data-testid="entry-column-empty">
       Nothing yet. Add the URL, command or path where this can be seen.

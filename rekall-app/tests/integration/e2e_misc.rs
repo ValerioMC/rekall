@@ -351,11 +351,21 @@ async fn search_finds_a_phrase_in_descriptions_steps_wrapups_and_notes_with_the_
     )
     .await;
 
+    let page = id(&app
+        .post(&format!("/api/projects/{project_id}/sections"), json!({ "title": "Nightly runs", "bodyMarkdown": "The settlement batch closes the day." }))
+        .await);
+    let entry = id(&app
+        .post(&format!("/api/projects/{project_id}/coordinates"), json!({ "sectionId": page, "name": "Settlement batch logs", "address": "/var/log/batch" }))
+        .await);
+
     let hits = app.get("/api/search?q=settlement%20batch").await.list();
 
     let kinds: Vec<&str> = hits.iter().map(|h| h["kind"].as_str().unwrap()).collect();
-    assert_eq!(kinds, ["DESCRIPTION", "STEP", "WRAPUP", "NOTE"]);
-    assert!(hits.iter().all(|h| h["excerpt"].as_str().unwrap().to_lowercase().contains("settlement batch")));
+    assert_eq!(kinds, ["DESCRIPTION", "STEP", "WRAPUP", "NOTE", "PAGE", "ENTRY"]);
+    assert!(hits.iter().all(|h| h["projectId"] == json!(project_id)));
+    assert_eq!((hits[4]["pageId"].as_str(), hits[4]["taskId"].is_null()), (Some(page.as_str()), true));
+    assert_eq!((hits[5]["pageId"].as_str(), hits[5]["entryId"].as_str()), (Some(page.as_str()), Some(entry.as_str())));
+    assert!(hits[..5].iter().all(|h| h["excerpt"].as_str().unwrap().to_lowercase().contains("settlement batch")));
     assert!(app.get("/api/search?q=100%25_").await.list().is_empty(), "the LIKE wildcards are matched literally");
 }
 

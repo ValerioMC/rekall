@@ -1,8 +1,7 @@
-//! Finds a phrase in the text the console's filter does not reach: task descriptions, steps (title
-//! and detail) and wrapups, plus notes so they turn up while browsing tasks. The phrase is matched
-//! whole and case-insensitively, as typed; `%` and `_` in it are literal. Under three characters
-//! there is no search. Each kind returns at most eight hits, newest first, and within those a hit
-//! on a title comes before a hit in the body.
+//! Finds a phrase in the text the console's filter does not reach: task descriptions, steps,
+//! wrapups, notes, knowledge pages and Where to find it entries. The phrase is matched whole,
+//! ignoring case; under three characters there is no search. At most eight hits per kind, newest
+//! first, title hits before body hits.
 
 mod model;
 mod service;

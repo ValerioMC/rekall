@@ -1,10 +1,43 @@
 use rekall_core::search::{SearchHit, SearchHitKind};
 use rekall_core::ProjectRef;
+use rekall_kernel::Id;
 
 use super::{is_too_short, project_of, report, too_short_message};
 
 fn hit(kind: SearchHitKind, title: &str, anchor: &str, excerpt: &str) -> SearchHit {
-    SearchHit { kind, task_id: None, step_id: None, document_id: None, title: title.into(), r#where: anchor.into(), context_anchor: anchor.into(), excerpt: excerpt.into() }
+    SearchHit {
+        kind, project_id: Id::random(), task_id: None, step_id: None, document_id: None, page_id: None, entry_id: None, title: title.into(),
+        r#where: anchor.into(), context_anchor: anchor.into(), page_title: None, excerpt: excerpt.into(),
+    }
+}
+
+fn on_page(kind: SearchHitKind, title: &str, page: &str, excerpt: &str) -> SearchHit {
+    SearchHit { page_title: Some(page.into()), ..hit(kind, title, "project:vega", excerpt) }
+}
+
+#[test]
+fn a_page_and_an_entry_say_their_project_their_page_and_how_to_read_it() {
+    let found = report(
+        "grafana",
+        None,
+        &[
+            on_page(SearchHitKind::Page, "Monitoring", "Monitoring", "Watched in Grafana."),
+            on_page(SearchHitKind::Entry, "Payments dashboard", "Monitoring", "https://grafana.vega.example"),
+        ],
+    );
+
+    assert!(found.contains("a page is read as its line says"), "{found}");
+    assert!(
+        found.contains("- page \"Monitoring\": `project:vega`, read it with `rekall_read_sections` and title \"Monitoring\"\n  Watched in Grafana."),
+        "{found}"
+    );
+    assert!(
+        found.contains(
+            "- entry \"Payments dashboard\" on page \"Monitoring\": `project:vega`, read the page with `rekall_read_sections` and \
+             title \"Monitoring\""
+        ),
+        "{found}"
+    );
 }
 
 #[test]

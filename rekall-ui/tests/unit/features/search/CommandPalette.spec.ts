@@ -8,7 +8,7 @@ import { usePinnedProjectsStore } from '@/features/catalog/store/pinnedProjects.
 import { useRecentProjectsStore } from '@/features/catalog/store/recentProjects.store'
 import { useConsoleStore } from '@/stores/console.store'
 import type { SearchHit } from '@/features/search/model/search'
-import type { ProjectId, TaskId, TaskStepId } from '@/model/branded'
+import type { KnowledgeEntryId, ProjectId, ProjectSectionId, TaskId, TaskStepId } from '@/model/branded'
 import { project, step, task } from '../project/project-task-fixtures'
 
 const searchText = vi.fn<(term: string) => Promise<SearchHit[]>>()
@@ -18,9 +18,12 @@ const Blank = { render: () => null }
 
 const stepHit: SearchHit = {
   kind: 'STEP',
+  projectId: 'vega' as ProjectId,
   taskId: 't1' as TaskId,
   stepId: 's1' as TaskStepId,
   documentId: null,
+  pageId: null,
+  entryId: null,
   title: 'Wire the batch',
   where: 'project:vega task:t1',
   excerpt: 'Schedule the settlement batch at 02:00.'
@@ -95,7 +98,7 @@ describe('the command palette', () => {
     await wrapper.get('[data-testid="palette-input"]').setValue('/rk project:vega')
 
     const tabs = wrapper.findAll('[data-testid="palette-scope"]')
-    expect(tabs.map((tab) => tab.text())).toEqual(['All', 'Projects 1', 'Tasks 2', 'Notes 0', 'Go to 0', 'In the text'])
+    expect(tabs.map((tab) => tab.text())).toEqual(['All', 'Projects 1', 'Tasks 2', 'Notes 0', 'Knowledge', 'Go to 0', 'In the text'])
 
     await tabs[2]!.trigger('mousedown')
 
@@ -194,6 +197,38 @@ describe('the command palette', () => {
 
     expect(store.openSearchHit).toHaveBeenCalledWith(stepHit)
     expect(router.currentRoute.value.fullPath).toBe('/task/t1/plan')
+    wrapper.unmount()
+  })
+
+  it('opens a Where to find it result on its page, with the entry marked in the address', async () => {
+    const store = seedStore()
+    store.openSearchHit = vi.fn()
+    searchText.mockResolvedValue([
+      {
+        ...stepHit,
+        kind: 'ENTRY',
+        taskId: null,
+        stepId: null,
+        pageId: 'monitoring' as ProjectSectionId,
+        entryId: 'dashboard' as KnowledgeEntryId,
+        title: 'Payments dashboard',
+        where: 'project:vega',
+        excerpt: 'https://grafana.vega.example/d/payments'
+      }
+    ])
+    const { wrapper, router } = await mountPalette()
+    await wrapper.get('[data-testid="palette-input"]').setValue('grafana')
+    await vi.advanceTimersByTimeAsync(250)
+    await flushPromises()
+
+    const row = wrapper.get('[data-testid="palette-entry"]')
+    expect(row.get('[data-testid="palette-kind"]').text()).toBe('Where to find it')
+    expect(row.get('[data-testid="palette-anchor"]').text()).toBe('project:vega')
+    await row.trigger('mousedown')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/projects/vega/knowledge/page/monitoring?entry=dashboard')
+    expect(store.openSearchHit).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 

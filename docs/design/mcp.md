@@ -134,8 +134,10 @@ that component whole. `/rk project:<label> components` is the playbook a scan se
 holds what it was handed. `SearchTool` calls the `SearchService` the console's search bar uses, or
 `search_in_project` when a `project:` anchor comes, and answers with an index only: the kind, the
 title, the anchor to pass to `rekall_context` (`SearchHit::context_anchor`, a `note:` anchor for a
-note) and the excerpt, at most eight hits per kind. A term under three characters gets a message,
-not an error, and no note body leaves beyond its excerpt.
+note) and the excerpt, at most eight hits per kind. A knowledge page or a Where to find it entry is
+found too: its line names the project anchor and the page title, and says to read the page with
+`rekall_read_sections`. A term under three characters gets a message, not an error, and no note or
+page body leaves beyond its excerpt.
 
 `rekall_note` writes a new note onto one task, taking the anchors, a `title` and the `body`.
 It is what a session uses for output worth keeping that is not the state of the implementation:

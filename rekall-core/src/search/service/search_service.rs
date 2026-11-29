@@ -43,6 +43,8 @@ impl SearchService {
             hits.extend(step_hits(&tx, &term, scope).await?);
             hits.extend(wrapup_hits(&tx, &term, scope).await?);
             hits.extend(note_hits(&tx, &term, scope).await?);
+            hits.extend(page_hits(&tx, &term, scope).await?);
+            hits.extend(entry_hits(&tx, &term, scope).await?);
             // Stable: within a kind, the newest first, and a title hit before a body hit.
             hits.sort_by_key(|hit| (hit.kind as usize, !contains(Some(&hit.title), &term)));
             Ok::<_, RekallError>(hits)
@@ -59,17 +61,8 @@ async fn description_hits(tx: &Tx, term: &str, scope: Option<Id>) -> Result<Vec<
         if hits.len() == PER_KIND {
             break;
         }
-        let anchor = task.anchor();
-        hits.push(SearchHit {
-            kind: SearchHitKind::Description,
-            task_id: Some(task.id),
-            step_id: None,
-            document_id: None,
-            title: task.title.clone(),
-            r#where: anchor.clone(),
-            context_anchor: anchor,
-            excerpt: excerpt(task.description.as_deref(), term),
-        });
+        let shown = excerpt(task.description.as_deref(), term);
+        hits.push(SearchHit::on_task(SearchHitKind::Description, &task, task.title.clone(), shown));
     }
     Ok(hits)
 }
@@ -86,17 +79,8 @@ async fn step_hits(tx: &Tx, term: &str, scope: Option<Id>) -> Result<Vec<SearchH
             break;
         }
         let shown = if contains(step.body_markdown.as_deref(), term) { step.body_markdown.as_deref() } else { Some(step.title.as_str()) };
-        let anchor = task.anchor();
-        hits.push(SearchHit {
-            kind: SearchHitKind::Step,
-            task_id: Some(task.id),
-            step_id: Some(step.id),
-            document_id: None,
-            title: step.title.clone(),
-            r#where: anchor.clone(),
-            context_anchor: anchor,
-            excerpt: excerpt(shown, term),
-        });
+        let hit = SearchHit::on_task(SearchHitKind::Step, &task, step.title.clone(), excerpt(shown, term));
+        hits.push(SearchHit { step_id: Some(step.id), ..hit });
     }
     Ok(hits)
 }
@@ -111,17 +95,8 @@ async fn wrapup_hits(tx: &Tx, term: &str, scope: Option<Id>) -> Result<Vec<Searc
         if hits.len() == PER_KIND {
             break;
         }
-        let anchor = task.anchor();
-        hits.push(SearchHit {
-            kind: SearchHitKind::Wrapup,
-            task_id: Some(task.id),
-            step_id: None,
-            document_id: None,
-            title: task.title.clone(),
-            r#where: anchor.clone(),
-            context_anchor: anchor,
-            excerpt: excerpt(Some(&wrapup.body_markdown), term),
-        });
+        let shown = excerpt(Some(&wrapup.body_markdown), term);
+        hits.push(SearchHit::on_task(SearchHitKind::Wrapup, &task, task.title.clone(), shown));
     }
     Ok(hits)
 }
@@ -138,16 +113,46 @@ async fn note_hits(tx: &Tx, term: &str, scope: Option<Id>) -> Result<Vec<SearchH
             break;
         }
         let shown = if contains(Some(&document.body_markdown), term) { &document.body_markdown } else { &document.title };
-        hits.push(SearchHit {
-            kind: SearchHitKind::Note,
-            task_id: Some(task.id),
-            step_id: None,
-            document_id: Some(document.id),
-            title: document.title.clone(),
-            r#where: task.anchor(),
-            context_anchor: document.anchor(),
-            excerpt: excerpt(Some(shown), term),
-        });
+        let hit = SearchHit::on_task(SearchHitKind::Note, &task, document.title.clone(), excerpt(Some(shown), term));
+        hits.push(SearchHit { document_id: Some(document.id), context_anchor: document.anchor(), ..hit });
+    }
+    Ok(hits)
+}
+
+/// A page matched on its title alone shows the start of its body.
+async fn page_hits(tx: &Tx, term: &str, scope: Option<Id>) -> Result<Vec<SearchHit>> {
+    let mut hits = Vec::new();
+    for page in repo::project_section::search(tx.db(), term, candidates_wanted(scope)).await? {
+        if !in_scope(scope, page.project_id) {
+            continue;
+        }
+        if hits.len() == PER_KIND {
+            break;
+        }
+        let project = repo::project::require(tx.db(), page.project_id).await?;
+        hits.push(SearchHit::page(&project, &page, excerpt(Some(&page.body_markdown), term)));
+    }
+    Ok(hits)
+}
+
+/// An entry shows the words around the match in its address, note or environment, and its address
+/// when only its name matched.
+async fn entry_hits(tx: &Tx, term: &str, scope: Option<Id>) -> Result<Vec<SearchHit>> {
+    let mut hits = Vec::new();
+    for entry in repo::section_coordinate::search(tx.db(), term, candidates_wanted(scope)).await? {
+        if !in_scope(scope, entry.project_id) {
+            continue;
+        }
+        if hits.len() == PER_KIND {
+            break;
+        }
+        let project = repo::project::require(tx.db(), entry.project_id).await?;
+        let page = repo::project_section::require(tx.db(), entry.section_id).await?;
+        let shown = [&entry.address, &entry.note, &entry.environment]
+            .into_iter()
+            .find(|text| contains(Some(text), term))
+            .unwrap_or(&entry.address);
+        hits.push(SearchHit::entry(&project, &page, &entry, excerpt(Some(shown), term)));
     }
     Ok(hits)
 }

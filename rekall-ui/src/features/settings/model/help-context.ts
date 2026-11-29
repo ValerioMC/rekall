@@ -79,7 +79,7 @@ export const HELP_GROUPS: readonly Readonly<{ id: HelpGroupId; label: string }>[
 
 export const HELP_TOOLS: Readonly<Record<HelpToolName, HelpTool>> = {
   rekall_context: { name: 'rekall_context', access: 'read', effect: 'Resolves anchors and returns the whole working context as markdown.' },
-  rekall_search: { name: 'rekall_search', access: 'read', effect: 'Finds a phrase in descriptions, steps, wrapups and notes; returns anchors to load.' },
+  rekall_search: { name: 'rekall_search', access: 'read', effect: 'Finds a phrase in descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries; returns anchors and pages to read.' },
   rekall_read_sections: { name: 'rekall_read_sections', access: 'read', effect: 'Lists a project’s pages by title, or reads one whole.' },
   rekall_read_knowledge: { name: 'rekall_read_knowledge', access: 'read', effect: 'Reads a task’s sources, or a project’s tasks still to read, beside what the knowledge base says and what is waiting.' },
   rekall_propose_knowledge: { name: 'rekall_propose_knowledge', access: 'write', effect: 'Proposes changes to pages, entries, components and the blueprint; nothing changes until you accept.' },

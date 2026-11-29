@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { knowledgeAddressOf, knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import { router } from '@/router'
-import { asKnowledgeChangeId, asProjectComponentId, asProjectId, asProjectSectionId } from '@/model/branded'
+import { asKnowledgeChangeId, asKnowledgeEntryId, asProjectComponentId, asProjectId, asProjectSectionId } from '@/model/branded'
 
 vi.mock('@/features/catalog/components/ProjectDetailPage.vue', () => ({ default: { template: '<div />' } }))
 
@@ -21,14 +21,19 @@ describe('the addresses of the Knowledge tab', () => {
     [{ view: 'changes', changeId: null } as const, '/projects/p-1/knowledge/changes'],
     [{ view: 'changes', changeId: asKnowledgeChangeId('c-1') } as const, '/projects/p-1/knowledge/changes/c-1'],
     [{ view: 'page', pageId: asProjectSectionId('s-1'), history: false } as const, '/projects/p-1/knowledge/page/s-1'],
-    [{ view: 'component', componentId: asProjectComponentId('k-1'), history: true } as const, '/projects/p-1/knowledge/component/k-1/history']
+    [{ view: 'component', componentId: asProjectComponentId('k-1'), history: true } as const, '/projects/p-1/knowledge/component/k-1/history'],
+    [
+      { view: 'page', pageId: asProjectSectionId('s-1'), history: false, entryId: asKnowledgeEntryId('e-1') } as const,
+      '/projects/p-1/knowledge/page/s-1?entry=e-1'
+    ]
   ])('writes %o as a path the router reads back', async (address, path) => {
     expect(knowledgePath(PROJECT, address)).toBe(path)
 
     await router.push(path)
     const { view, record, sub } = router.currentRoute.value.params as Record<string, string>
+    const entry = router.currentRoute.value.query['entry'] as string | undefined
 
-    expect(knowledgeAddressOf({ view, record, sub })).toEqual(address)
+    expect(knowledgeAddressOf({ view, record, sub, entry })).toEqual(address)
   })
 
   it('reads an address it does not know as the tab itself', () => {

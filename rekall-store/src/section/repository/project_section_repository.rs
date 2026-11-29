@@ -4,6 +4,7 @@ use sea_orm::{ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder
 
 use super::section_context_repository;
 use crate::knowledge::repository::knowledge_version_repository;
+use crate::query_support::contains_ignore_case;
 
 pub async fn find_by_id(db: &impl ConnectionTrait, id: Id) -> Result<Option<Model>, RekallError> {
     Ok(Entity::find_by_id(id).one(db).await?)
@@ -26,6 +27,18 @@ pub async fn list_of_project(db: &impl ConnectionTrait, project_id: Id) -> Resul
         .await?;
     sections.sort_by_key(|section| contexts.iter().position(|context| context.id == section.context_id).unwrap_or(usize::MAX));
     Ok(sections)
+}
+
+/// Title or body holds the term literally, newest first.
+pub async fn search(db: &impl ConnectionTrait, term: &str, limit: usize) -> Result<Vec<Model>, RekallError> {
+    Ok(Entity::find()
+        .order_by_desc(Column::UpdatedAt)
+        .all(db)
+        .await?
+        .into_iter()
+        .filter(|page| contains_ignore_case(&page.title, term) || contains_ignore_case(&page.body_markdown, term))
+        .take(limit)
+        .collect())
 }
 
 /// The sections one context holds, in their order.

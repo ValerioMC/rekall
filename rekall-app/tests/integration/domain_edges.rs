@@ -92,7 +92,7 @@ const CORE: LayeredCrate = LayeredCrate {
         ("picture", &[]),
         ("queue", &["catalog", "claude", "dependency", "task"]),
         ("review", &["step", "task", "timeentry"]),
-        ("search", &["task"]),
+        ("search", &["catalog", "section", "task"]),
         ("section", &["catalog", "connection", "note", "task"]),
         ("settings", &[]),
         ("skill", &["claude"]),

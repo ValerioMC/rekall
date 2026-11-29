@@ -98,6 +98,15 @@ describe('the Knowledge tab', () => {
     expect(tab.get('[data-testid="coverage-line"]').text()).toBe('20 of 40 tasks read')
   })
 
+  it('marks the entry the address names beside its page', async () => {
+    const tab = await render({
+      address: { view: 'page', pageId: page('s-1', '').id, history: false, entryId: entry('rules').id }
+    })
+
+    const marked = tab.findAll('[aria-current="true"][data-testid^="entry-card-"]')
+    expect(marked.map((card) => card.attributes('data-testid'))).toEqual([`entry-card-${entry('rules').id}`])
+  })
+
   it('shows what the address names: a component, the entries or a history', async () => {
     const shown = await render({ address: { view: 'component', componentId: component('ui').id, history: false } })
     expect(shown.get('[data-testid="component-heading"]').text()).toBe('ui')

@@ -38,7 +38,7 @@ import { PROJECT_TABS, PROJECT_TAB_LABEL, projectTabOf, type ProjectTab } from '
 import type { BlueprintState } from '@/features/knowledge/model/version'
 import type { DeploymentGraphId } from '@/model/branded'
 
-const props = defineProps<{ id: string; tab?: string; view?: string; record?: string; sub?: string }>()
+const props = defineProps<{ id: string; tab?: string; view?: string; record?: string; sub?: string; entry?: string }>()
 
 const store = useConsoleStore()
 const router = useRouter()

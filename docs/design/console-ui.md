@@ -108,15 +108,18 @@ the routes of all its views, so the key reads Projects on a company and Time on 
 Projects opens All projects. The review count rides on the Review row, and the key's accessible label
 names the page on display and sums every alert. A view with no row of its own is picked inside its page,
 and ⌘K finds it by name under **Go to** (`viewsOf`). ⌘K opens the search:
-a row of group tabs (All, Projects, Tasks, Notes, Go to, In the text), each with how many it found, over the
+a row of group tabs (All, Projects, Tasks, Notes, Knowledge, Go to, In the text), each with how many it found, over the
 results. Nothing typed on All opens on **Your projects** (pinned, then recent) and **Waiting on you** (tasks
 with claims to review); a query shows a few rows per group with **Show all N**, and a tab shows its group in
 full, so an empty query on Projects browses every project. Rows say where a result is: a task and a note carry
 their project, every row its anchor in cyan, a task its review count or status, and a text hit the words around the
-match with the term marked. For a phrase of three letters or more, In the text lists what the server found in
-descriptions, steps, wrapups and notes. **Tab** and **Shift+Tab** walk the tabs. It opens on every screen, from ⌘K
-or a click on the `/rk` field (`CommandPalette`, mounted once by `Bootstrap`); a task opens its page, a note
-its Notes tab, a step hit its Plan with the step open. It is how a person changes task, since there is no list to click.
+match with the term marked. For a phrase of three letters or more, the server's hits fill two groups: Knowledge,
+with pages and Where to find it entries, each led by its kind and showing its project and anchor, and In the text
+(headed **In the text of tasks**), with descriptions, steps, wrapups and notes. **Tab** and **Shift+Tab** walk the
+tabs. It opens on every screen, from ⌘K or a click on the `/rk` field (`CommandPalette`, mounted once by
+`Bootstrap`); a task opens its page, a note its Notes tab, a step hit its Plan with the step open, and a knowledge
+hit its page (`/projects/:id/knowledge/page/:pageId`, with `?entry=` for an entry, which the margin marks and scrolls
+to). It is how a person changes task, since there is no list to click.
 
 ## The working-set bar
 
