@@ -5,11 +5,16 @@ use sea_orm::ConnectionTrait;
 
 use crate::decision::DecisionService;
 use crate::deviation::{step_at, DeviationView};
+use crate::knowledge::rule::coverage_rules;
 use crate::knowledge::{
-    KnowledgeBaseView, KnowledgeChangeView, SourceCommitView, SourceNoteView, SourceStepView, TaskKnowledgeView, TaskSourcesView,
+    DueTaskView, KnowledgeBaseView, KnowledgeChangeView, ProjectKnowledgeView, SourceCommitView, SourceNoteView, SourceStepView,
+    TaskKnowledgeView, TaskSourcesView,
 };
 use crate::section::{CoordinateView, ProjectSectionView, SectionContextView};
 use crate::{in_read, load, Ctx, ProjectRef, Tx};
+
+/// How many due tasks one read of a project lists: the most a scan takes in one batch.
+const DUE_LISTED_MAX: usize = 5;
 
 /// Reads what a writer of knowledge works from: a task's own record, finished steps in full, beside
 /// what the project's knowledge base already says. It writes nothing.
@@ -33,6 +38,20 @@ impl KnowledgeSourceService {
                 task: self.sources_of(&tx, &task, step).await?,
                 base: base_of(tx.db(), &project).await?,
             })
+        })
+    }
+
+    /// The project's scan: counts, the next due tasks oldest first and what is known already.
+    pub async fn read_project(&self, project_ref: &ProjectRef) -> Result<ProjectKnowledgeView> {
+        in_read!(&self.ctx, |tx| {
+            let project = load::resolve_project(tx.db(), project_ref).await?;
+            let coverage = coverage_rules::of_project(tx.db(), project.id).await?;
+            let mut next_due = Vec::with_capacity(DUE_LISTED_MAX);
+            for task in coverage.due.iter().take(DUE_LISTED_MAX) {
+                let characters = self.sources_of(&tx, task, None).await?.characters();
+                next_due.push(DueTaskView { code: task.code.clone(), title: task.title.clone(), characters });
+            }
+            Ok::<_, RekallError>(ProjectKnowledgeView { coverage: coverage.counts, next_due, base: base_of(tx.db(), &project).await? })
         })
     }
 

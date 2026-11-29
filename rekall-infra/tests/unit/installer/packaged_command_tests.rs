@@ -3,7 +3,7 @@ use super::*;
 /// 40% of the 8,271 words the command had before it was split by mode.
 const BASE_COMMAND_WORD_LIMIT: usize = 3308;
 
-const MODE_HEADINGS: [&str; 16] = [
+const MODE_HEADINGS: [&str; 17] = [
     "Loading",
     "Stepping",
     "Noting",
@@ -18,6 +18,7 @@ const MODE_HEADINGS: [&str; 16] = [
     "Inventorying",
     "Autoconfiguring",
     "Enriching",
+    "Harvesting",
     "Assessing",
     "Wrapping up",
 ];

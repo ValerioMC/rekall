@@ -172,3 +172,11 @@ fn an_enrich_terminal_names_the_task_or_one_of_its_steps_and_marks_nothing_runni
     assert!(!step.follows_steps() && !step.works_on_a_project() && !step.marks_running_in_terminal());
     assert_eq!(step.to_string(), "ENRICH");
 }
+
+#[test]
+fn a_harvest_terminal_works_on_the_project_and_follows_no_step() {
+    let mode = TerminalMode::Harvest;
+    assert_eq!(mode.first_line("project:vega"), "/rk project:vega harvest");
+    assert!(mode.works_on_a_project() && !mode.follows_steps());
+    assert_eq!(mode.to_string(), "HARVEST");
+}

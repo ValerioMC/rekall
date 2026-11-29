@@ -12,7 +12,7 @@ use crate::terminal::TerminalModeName;
 /// [`TerminalMode::Work`], and a missing `kind` is a terminal session; `PLAN_FLOW` asks for a flow rather than a checklist, `REPLAN` for the task's draft and open steps to be redesigned, with the `request` as what the plan missed when there is one; `REVISE` for the pending entries of the task's thread to be evaluated; `REFINE` for the task to be gone through with the person and its decisions recorded; `DISCUSS` for the task to be talked over, nothing executed; `GENERATE` and
 /// `EXPLAIN` need a `request`, and `kinds` names the diagram types a generation draws; `ASSESS`
 /// needs the GHSA id of the `advisory` to judge, and `ASSESS_ALL` judges every one not judged yet;
-/// `AUTOCONFIGURE` has a project's session learn how to contribute to it; `REORGANIZE` has it regroup the project's pages by concept; `SCAN_COMPONENTS` has it record the project's components; `ENRICH` has a task's session propose what the task, or its `step` (its number on the checklist), adds to the knowledge base; `REWRITE_FIX` and
+/// `AUTOCONFIGURE` has a project's session learn how to contribute to it; `REORGANIZE` has it regroup the project's pages by concept; `SCAN_COMPONENTS` has it record the project's components; `ENRICH` has a task's session propose what the task, or its `step` (its number on the checklist), adds to the knowledge base; `HARVEST` has a project's session build it from the executed tasks; `REWRITE_FIX` and
 /// `REWRITE_RESTRUCTURE` have a task's session replace its description, whatever else the request carries.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -61,6 +61,7 @@ impl OpenTerminalRequest {
             Some(TerminalModeName::Autoconfigure) => Ok(TerminalMode::Autoconfigure),
             Some(TerminalModeName::Reorganize) => Ok(TerminalMode::Reorganize),
             Some(TerminalModeName::Enrich) => Ok(TerminalMode::Enrich { step: self.enriched_step()? }),
+            Some(TerminalModeName::Harvest) => Ok(TerminalMode::Harvest),
             Some(TerminalModeName::ScanComponents) => Ok(TerminalMode::ScanComponents),
             Some(TerminalModeName::RewriteFix) => Ok(TerminalMode::Rewrite { style: RewriteStyle::Fix }),
             Some(TerminalModeName::RewriteRestructure) => Ok(TerminalMode::Rewrite { style: RewriteStyle::Restructure }),

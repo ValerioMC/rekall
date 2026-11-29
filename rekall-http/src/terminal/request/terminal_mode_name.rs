@@ -21,6 +21,7 @@ pub enum TerminalModeName {
     Autoconfigure,
     Reorganize,
     Enrich,
+    Harvest,
     #[serde(rename = "SCAN_COMPONENTS")]
     ScanComponents,
     #[serde(rename = "REWRITE_FIX")]

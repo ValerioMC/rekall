@@ -5,6 +5,7 @@ pub(super) mod drafted_change;
 pub(super) mod knowledge_proposal;
 pub(super) mod knowledge_proposed;
 pub(super) mod page_edit;
+pub(super) mod project_coverage;
 pub(super) mod proposed_change;
 pub(super) mod proposed_edit;
 pub(super) mod recorded_change;

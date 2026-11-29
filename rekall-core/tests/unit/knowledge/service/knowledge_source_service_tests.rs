@@ -149,3 +149,21 @@ async fn the_base_says_what_the_project_already_holds_and_what_is_waiting() {
     assert_eq!(base.components, ["api"]);
     assert_eq!(base.waiting.iter().map(|change| change.title.as_str()).collect::<Vec<_>>(), ["Monitoring"]);
 }
+
+#[tokio::test]
+async fn a_project_read_lists_the_due_tasks_with_the_length_of_their_sources_and_covering_one_lowers_the_count() {
+    let world = world().await;
+    let vega = ProjectRef::bare("vega");
+
+    let before = world.sources.read_project(&vega).await.unwrap();
+    let covering = KnowledgeProposal { covered: vec!["VG-12".into()], ..Default::default() };
+    world.proposals.propose(Some(&vega), None, covering).await.unwrap();
+    let after = world.sources.read_project(&vega).await.unwrap();
+
+    assert_eq!((before.coverage.executed, before.coverage.covered, before.coverage.due), (1, 0, 1));
+    let due = &before.next_due[0];
+    assert_eq!((due.code.as_str(), due.title.as_str()), ("VG-12", "Monitor payments"));
+    assert_eq!(due.characters, world.sources.read_task(None, "VG-12", None).await.unwrap().task.characters());
+    assert_eq!((after.coverage.covered, after.coverage.due, after.next_due.len()), (1, 0, 0));
+    assert_eq!(after.base.pages.len(), 1);
+}

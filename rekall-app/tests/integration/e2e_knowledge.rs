@@ -181,3 +181,27 @@ async fn a_finished_task_is_read_whole_and_the_project_switch_stops_the_context_
     assert_eq!(kept.get("knowledgeProposals"), &json!(false), "{}", kept.text);
     assert_lacks!(app.call_tool("rekall_context", json!({ "anchors": "task:VE-2" })).await, "`knowledge`");
 }
+
+#[tokio::test]
+async fn a_scan_offers_the_executed_tasks_and_only_the_rest_once_some_are_covered() {
+    let app = app().await;
+    let vega = vega(&app).await;
+    let alerts = app.a_task(&vega.project_id, "alerts").await;
+    for task in [&alerts, &app.a_task(&vega.project_id, "budget").await] {
+        let step = app.a_step(task, "Do it", None).await;
+        app.patch(&format!("/api/steps/{step}"), json!({ "done": true })).await;
+    }
+    let coverage = format!("/api/projects/{}/knowledge/coverage", vega.project_id);
+    assert_eq!(app.get(&coverage).await.body, json!({ "executed": 2, "covered": 0, "due": 2 }));
+
+    let first = app.call_tool("rekall_read_knowledge", json!({ "anchors": "project:vega" })).await;
+    app.call_tool("rekall_propose_knowledge", json!({ "anchors": "project:vega", "covered": ["VE-2"] })).await;
+    let second = app.call_tool("rekall_read_knowledge", json!({ "anchors": "project:vega" })).await;
+
+    assert_contains!(first, "0 of 2 executed tasks read, 2 due", "`task:VE-2`", "`task:VE-3`");
+    assert_contains!(second, "1 of 2 executed tasks read, 1 due", "`task:VE-3`");
+    assert_lacks!(second, "`task:VE-2`");
+    assert_eq!(app.get(&coverage).await.body, json!({ "executed": 2, "covered": 1, "due": 1 }));
+    let stepped = app.call_tool("rekall_read_knowledge", json!({ "anchors": "project:vega", "step": "1" })).await;
+    assert_contains!(stepped, "'step' needs a task anchor");
+}

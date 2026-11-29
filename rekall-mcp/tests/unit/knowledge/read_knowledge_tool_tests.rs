@@ -1,6 +1,6 @@
 use rekall_core::knowledge::{
-    KnowledgeAction, KnowledgeBaseView, KnowledgeChangeState, KnowledgeChangeView, KnowledgeSnapshot, KnowledgeSubject, SourceCommitView,
-    SourceNoteView, SourceStepView, TaskKnowledgeView, TaskSourcesView,
+    DueTaskView, KnowledgeAction, KnowledgeBaseView, KnowledgeChangeState, KnowledgeChangeView, KnowledgeCoverageView, KnowledgeSnapshot,
+    KnowledgeSubject, ProjectKnowledgeView, SourceCommitView, SourceNoteView, SourceStepView, TaskKnowledgeView, TaskSourcesView,
 };
 use rekall_core::section::{CoordinateView, ProjectSectionView, SectionContextView};
 use rekall_core::step::TaskStepState;
@@ -62,7 +62,7 @@ fn base() -> KnowledgeBaseView {
 
 #[test]
 fn the_answer_carries_the_tasks_sources_each_in_its_tag() {
-    let told = report(&TaskKnowledgeView { task: sources(), base: base() });
+    let told = task_report(&TaskKnowledgeView { task: sources(), base: base() });
 
     assert!(told.starts_with("# Sources of `task:VG-12` \"Monitor \"payments\"\" (DONE)"), "{told}");
     for expected in [
@@ -78,7 +78,7 @@ fn the_answer_carries_the_tasks_sources_each_in_its_tag() {
 
 #[test]
 fn the_answer_says_what_the_knowledge_base_holds_and_the_text_of_what_waits() {
-    let told = report(&TaskKnowledgeView { task: sources(), base: base() });
+    let told = task_report(&TaskKnowledgeView { task: sources(), base: base() });
 
     for expected in [
         "# Knowledge base of `project:vega`",
@@ -97,9 +97,36 @@ fn a_read_narrowed_to_a_step_says_so_and_an_empty_base_says_it_holds_nothing() {
     let task = TaskSourcesView { step_number: Some(3), ..sources() };
     let empty = KnowledgeBaseView { project_anchor: "project:vega".into(), areas: vec![], pages: vec![], entries: vec![], components: vec![], waiting: vec![] };
 
-    let told = report(&TaskKnowledgeView { task, base: empty });
+    let told = task_report(&TaskKnowledgeView { task, base: empty });
 
     for expected in ["Narrowed to step 3", "The project has no pages.", "No entries.", "The project has no components.", "Nothing is waiting."] {
         assert!(told.contains(expected), "{expected} is missing from {told}");
     }
+}
+
+#[test]
+fn a_scan_says_how_far_it_is_and_which_tasks_to_read_next() {
+    let read = ProjectKnowledgeView {
+        coverage: KnowledgeCoverageView { executed: 40, covered: 20, due: 20 },
+        next_due: vec![DueTaskView { code: "VG-3".into(), title: "Cache".into(), characters: 1200 }],
+        base: base(),
+    };
+
+    let told = scan_text(&read);
+
+    for expected in [
+        "# Scan of `project:vega`: 20 of 40 executed tasks read, 20 due",
+        "- `task:VG-3` \"Cache\" (1200 characters of sources)",
+        "name them all in `covered`",
+        "# Knowledge base of `project:vega`",
+    ] {
+        assert!(told.contains(expected), "{expected} is missing from {told}");
+    }
+}
+
+#[test]
+fn a_finished_scan_says_every_executed_task_has_been_read() {
+    let read = ProjectKnowledgeView { coverage: KnowledgeCoverageView { executed: 40, covered: 40, due: 0 }, next_due: vec![], base: base() };
+
+    assert!(scan_text(&read).contains("Every executed task has been read."));
 }

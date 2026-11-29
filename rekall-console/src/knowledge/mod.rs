@@ -1,6 +1,6 @@
 //! What a person does with the changes proposed to a project's knowledge base: read them, accept or
-//! reject them, and compare or restore the earlier states of its records. Console-only, so no
-//! session can accept a change.
+//! reject them, compare or restore the earlier states of its records and see how far its tasks have
+//! been read. Deciding is console-only, so no session can accept a change.
 
 mod rule;
 mod service;
@@ -12,6 +12,7 @@ mod view;
 mod test_world;
 
 pub use service::knowledge_change_service::KnowledgeChangeService;
+pub use service::knowledge_coverage_service::KnowledgeCoverageService;
 pub use service::knowledge_decision_service::KnowledgeDecisionService;
 pub use service::knowledge_version_service::KnowledgeVersionService;
 pub use support::knowledge_writers::KnowledgeWriters;

@@ -165,7 +165,11 @@ project with none); a `replace` leaves the section where a person put it. Renami
 contexts and deleting are the console's, in `ProjectSectionCatalogService`, `SectionLayoutService` and
 `SectionContextService` in rekall-console.
 
-`rekall_read_knowledge` is read before proposing: the anchors name a task and `step` optionally one step (number or exact title).
+`rekall_read_knowledge` is read before proposing: the anchors name a task, with `step` optionally one step (number or exact title), or a
+project, to scan it. On a project, `read_project` answers how many executed tasks are read and due and the next five due ones, oldest
+first, each with the length of its sources, then the knowledge base and what waits; `/rk project:<label> harvest` repeats that until
+none is due, covering each batch through `rekall_propose_knowledge`. A task is executed once it is done, has a wrapup or a claimed or
+done step, and due until covered and again once its wrapup is written after the cover.
 `KnowledgeSourceService::read_task` answers the task's description, every checklist step with its detail whatever its state, wrapup,
 notes, decisions, deviations and logged commit subjects, each in a tag, then the project's knowledge base (pages by area with their
 size, Where to find it entries with their page, component names) and every waiting change with its proposed text. With a step, the

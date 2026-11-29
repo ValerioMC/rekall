@@ -23,6 +23,8 @@ function projectWorkTitle(mode: Terminal['mode'], projectLabel: string): string 
       return `Reorganize pages of ${projectLabel}`
     case 'SCAN_COMPONENTS':
       return `Scan components of ${projectLabel}`
+    case 'HARVEST':
+      return `Scan tasks of ${projectLabel}`
     default:
       return `Diagram for ${projectLabel}`
   }
