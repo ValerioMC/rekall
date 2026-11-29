@@ -8,6 +8,11 @@ import * as componentsApi from '@/features/project/api/project-components.api'
 import * as catalogApi from '@/features/catalog/api/catalog.api'
 import * as graphsApi from '@/features/graph/api/deployment-graphs.api'
 import * as connectionsApi from '@/features/connection/api/connections.api'
+import * as entriesApi from '@/features/knowledge/api/entries.api'
+import * as coverageApi from '@/features/knowledge/api/coverage.api'
+import * as versionsApi from '@/features/knowledge/api/versions.api'
+import * as changesApi from '@/features/knowledge/api/changes.api'
+import { pageRewrite } from '../knowledge/knowledge-fixtures'
 import { useConsoleStore } from '@/stores/console.store'
 import { mountWithHeaderChrome } from '../../support/mountWithHeaderChrome'
 import { task as workTask } from '../project/project-task-fixtures'
@@ -21,6 +26,10 @@ vi.mock('@/features/project/api/project-sections.api')
 vi.mock('@/features/project/api/project-components.api')
 vi.mock('@/features/connection/api/connections.api')
 vi.mock('@/features/graph/api/deployment-graphs.api')
+vi.mock('@/features/knowledge/api/entries.api')
+vi.mock('@/features/knowledge/api/coverage.api')
+vi.mock('@/features/knowledge/api/changes.api')
+vi.mock('@/features/knowledge/api/versions.api')
 vi.mock('@/features/catalog/api/catalog.api', () => ({ fetchProjectRepository: vi.fn().mockResolvedValue({ isRepository: false }) }))
 
 const PROJECT = 'p-1' as ProjectId
@@ -76,7 +85,7 @@ let pinia: Pinia
 let wrapper: VueWrapper | null = null
 let routerUnderTest: Router | null = null
 
-async function render(tab?: string): Promise<VueWrapper> {
+async function render(tab?: string, view?: string): Promise<VueWrapper> {
   const router = (routerUnderTest = createRouter({ history: createMemoryHistory(), routes: [{ path: '/connections/:id?', name: 'connections', component: { template: '<div />' } }, { path: '/:p(.*)*', component: { template: '<div />' } }] }))
   const store = useConsoleStore()
   store.isLoading = false
@@ -84,7 +93,7 @@ async function render(tab?: string): Promise<VueWrapper> {
   store.companies = [{ id: project.companyId, name: 'Acme' } as unknown as Company]
   store.tasks = [task]
   wrapper = mountWithHeaderChrome(ProjectDetailPage, {
-    props: { id: PROJECT, tab } as never,
+    props: { id: PROJECT, tab, view } as never,
     global: { plugins: [pinia, router], stubs: { AppMarkdownEditor: MarkdownStub, HeaderStatus: true } }
   }) as unknown as VueWrapper
   await flushPromises()
@@ -101,6 +110,10 @@ beforeEach(() => {
   vi.mocked(graphsApi.fetchDeploymentGraphs).mockResolvedValue([])
   vi.mocked(connectionsApi.fetchProjectConnections).mockResolvedValue([])
   vi.mocked(connectionsApi.fetchConnections).mockResolvedValue([])
+  vi.mocked(entriesApi.fetchEntries).mockResolvedValue([])
+  vi.mocked(coverageApi.fetchCoverage).mockResolvedValue({ executed: 0, covered: 0, due: 0 })
+  vi.mocked(versionsApi.fetchVersions).mockResolvedValue([])
+  vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [], settled: [] })
   vi.mocked(catalogApi.fetchProjectRepository).mockResolvedValue({ isRepository: false } as never)
 })
 
@@ -135,20 +148,20 @@ describe('the project page', () => {
   })
 
   it('moves to another project from the switcher and stays on the tab that is open', async () => {
-    const page = await render('components')
+    const page = await render('knowledge')
     const push = vi.spyOn(routerUnderTest!, 'push')
 
     await page.get('[data-testid="scope-trigger"]').trigger('click')
     const atlas = page.findAll('[data-testid="scope-project"]').find((row) => row.text().includes('Atlas'))!
     await atlas.trigger('click')
 
-    expect(push).toHaveBeenCalledWith(`/projects/${OTHER}/components`)
+    expect(push).toHaveBeenCalledWith(`/projects/${OTHER}/knowledge`)
   })
 
   it('opens the page the route names in place of the tasks', async () => {
-    const page = await render('components')
+    const page = await render('knowledge')
     const workspace = page.get('[data-testid="project-workspace"]')
-    expect(workspace.find('[data-testid="project-components"]').exists()).toBe(true)
+    expect(workspace.find('[data-testid="knowledge-tab"]').exists()).toBe(true)
     expect(workspace.find('[data-testid="tasks-section"]').exists()).toBe(false)
 
     await page.setProps({ tab: 'connections' })
@@ -165,6 +178,23 @@ describe('the project page', () => {
     await page.setProps({ tab: 'blueprint' })
     await flushPromises()
     expect(workspace.find('[data-testid="blueprint-pane"]').exists()).toBe(true)
+  })
+
+  it('counts the waiting knowledge changes on the tab, amber only while the tab asks nothing else', async () => {
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [pageRewrite('c-1', 'Deployment')], settled: [] })
+    const page = await render('knowledge')
+    const count = () => page.get('[data-testid="sub-nav-knowledge"] [data-testid="sub-nav-count"]')
+
+    expect(count().text()).toBe('1')
+    expect(count().classes()).toContain('bg-accent')
+
+    await page.setProps({ view: 'changes' } as never)
+    await flushPromises()
+    expect(count().classes()).not.toContain('bg-accent')
+
+    await page.setProps({ tab: 'tasks', view: undefined } as never)
+    await flushPromises()
+    expect(count().classes()).not.toContain('bg-accent')
   })
 
   it('loads what the tabs count, and marks connections that lack a credential', async () => {
@@ -186,54 +216,24 @@ describe('the project page', () => {
 
     expect(componentsApi.fetchProjectComponents).toHaveBeenCalledWith(PROJECT)
     const count = (tab: string): string => page.get(`[data-testid="sub-nav-${tab}"] [data-testid="sub-nav-count"]`).text()
-    expect(count('pages')).toBe('1')
     expect(count('connections')).toBe('1')
     expect(page.get('[data-testid="sub-nav-connections"] [data-testid="sub-nav-count"]').classes()).toContain('bg-accent')
-    expect(page.find('[data-testid="sub-nav-components"] [data-testid="sub-nav-count"]').exists()).toBe(false)
+    expect(page.find('[data-testid="sub-nav-knowledge"] [data-testid="sub-nav-count"]').exists()).toBe(false)
   })
 
-  it('opens the first page from its tab and another from the rail', async () => {
-    const glossary = { ...deployment, id: 's-2' as ProjectSectionId, title: 'Glossary', position: 1 }
-    vi.mocked(sectionsApi.fetchProjectSections).mockResolvedValue([deployment, glossary])
-    const page = await render('pages')
-    await flushPromises()
+  it('shows one Knowledge tab in place of the pages and the components', async () => {
+    const page = await render('knowledge')
 
-    expect((page.get('[data-testid="section-title"]').element as HTMLInputElement).value).toBe('Deployment')
-    expect(page.find('[data-testid="blueprint-pane"]').exists()).toBe(false)
-
-    await page.get('[data-testid="rail-section-s-2"]').trigger('click')
-    await flushPromises()
-    expect((page.get('[data-testid="section-title"]').element as HTMLInputElement).value).toBe('Glossary')
+    expect(page.find('[data-testid="sub-nav-pages"]').exists()).toBe(false)
+    expect(page.find('[data-testid="sub-nav-components"]').exists()).toBe(false)
+    expect(page.get('[data-testid="sub-nav-knowledge"]').attributes('aria-selected')).toBe('true')
+    expect(page.get('[data-testid="section-heading"]').text()).toBe('Deployment')
   })
 
-  it('creates a section from the rail and opens it', async () => {
-    const created = { ...deployment, id: 's-2' as ProjectSectionId, title: 'Glossary', bodyMarkdown: '', position: 1 }
-    vi.mocked(sectionsApi.createProjectSection).mockResolvedValue(created)
-    const page = await render('pages')
+  it('shows the blueprint’s history at its address', async () => {
+    const page = await render('blueprint', 'history')
 
-    await flushPromises()
-    await page.find('[data-testid="rail-new-section"]').trigger('click')
-    await page.find('[data-testid="rail-context-page-title-c-1"]').setValue('Glossary')
-    await page.find('[data-testid="rail-context-page-form-c-1"]').trigger('submit')
-    await flushPromises()
-
-    expect(sectionsApi.createProjectSection).toHaveBeenCalledWith(PROJECT, { title: 'Glossary', bodyMarkdown: '', contextId: CONTEXT })
-    expect((page.find('[data-testid="section-title"]').element as HTMLInputElement).value).toBe('Glossary')
-  })
-
-  it('asks before deleting a section, then stays on the pages with none open', async () => {
-    vi.mocked(sectionsApi.deleteProjectSection).mockResolvedValue()
-    const page = await render('pages')
-
-    await page.find('[data-testid="section-delete"]').trigger('click')
-    expect(page.text()).toContain('Delete Deployment?')
-    expect(sectionsApi.deleteProjectSection).not.toHaveBeenCalled()
-    const confirm = page.findAll('button').find((button) => button.text() === 'Delete page')!
-    await confirm.trigger('click')
-    await flushPromises()
-
-    expect(sectionsApi.deleteProjectSection).toHaveBeenCalledWith('s-1')
-    expect(page.find('[data-testid="sections-none"]').exists()).toBe(true)
-    expect(page.get('[data-testid="sub-nav-pages"]').attributes('aria-selected')).toBe('true')
+    expect(versionsApi.fetchVersions).toHaveBeenCalledWith(PROJECT)
+    expect(page.get('[data-testid="knowledge-history"]').text()).toContain('History of Blueprint')
   })
 })

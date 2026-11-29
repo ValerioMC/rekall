@@ -13,8 +13,9 @@ import ProjectTasksSection from '@/features/project/components/ProjectTasksSecti
 import AppButton from '@/components/ui/AppButton.vue'
 import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import ProjectBlueprintPage from '@/features/project/components/ProjectBlueprintPage.vue'
-import ProjectComponentsPage from '@/features/project/components/ProjectComponentsPage.vue'
-import ProjectSectionsPage from '@/features/project/components/ProjectSectionsPage.vue'
+import KnowledgeHistory from '@/features/knowledge/components/KnowledgeHistory.vue'
+import KnowledgeTab from '@/features/knowledge/components/KnowledgeTab.vue'
+import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import ProjectSettingsPage from '@/features/project/components/ProjectSettingsPage.vue'
 import ProjectConnectionsPage from '@/features/connection/components/ProjectConnectionsPage.vue'
 import ProjectGraphsPage from '@/features/graph/components/ProjectGraphsPage.vue'
@@ -32,10 +33,12 @@ import { useTaskEditor } from '@/features/catalog/composables/useTaskEditor'
 import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
 import type { ScopeTarget } from '@/features/catalog/model/scope-target'
 import { asProjectId } from '@/model/branded'
+import { knowledgeAddressOf } from '@/features/knowledge/lib/knowledge-address'
 import { PROJECT_TABS, PROJECT_TAB_LABEL, projectTabOf, type ProjectTab } from '@/features/project/model/project-page'
-import type { DeploymentGraphId, ProjectComponentId, ProjectSectionId } from '@/model/branded'
+import type { BlueprintState } from '@/features/knowledge/model/version'
+import type { DeploymentGraphId } from '@/model/branded'
 
-const props = defineProps<{ id: string; tab?: string }>()
+const props = defineProps<{ id: string; tab?: string; view?: string; record?: string; sub?: string; entry?: string }>()
 
 const store = useConsoleStore()
 const router = useRouter()
@@ -51,25 +54,25 @@ const sectionsStore = useProjectSectionsStore()
 const graphsStore = useDeploymentGraphsStore()
 const componentsStore = useProjectComponentsStore()
 const connectionsStore = useConnectionsStore()
+const knowledgeChanges = useKnowledgeChangesStore()
 const recentProjects = useRecentProjectsStore()
 const taskList = useProjectTasksStore()
 const taskEditor = useTaskEditor()
 const { run } = useAsyncAction()
 
-const sections = computed(() => sectionsStore.sectionsOf(projectId.value))
+const knowledgeAddress = computed(() => knowledgeAddressOf(props))
+const blueprintState = computed<BlueprintState>(() => ({ subject: 'BLUEPRINT', markdown: project.value?.blueprintMarkdown ?? '' }))
 const graphs = computed(() => graphsStore.graphsOf(projectId.value))
 const bindings = computed(() => connectionsStore.projectConnectionsOf(projectId.value))
-const sectionId = ref<ProjectSectionId | null>(null)
-const componentId = ref<ProjectComponentId | null>(null)
 const graphId = ref<DeploymentGraphId | null>(null)
 const settingUpGraph = ref(false)
+const knowledgeHoldsAmber = ref(false)
 
 const tabItems = computed<SubNavItem<ProjectTab>[]>(() => {
   const missing = bindings.value.filter((binding) => !binding.credentialSetAt).length
   const counts: Partial<Record<ProjectTab, number>> = {
     tasks: projectTasks.value.length,
-    pages: sections.value.length,
-    components: componentsStore.componentsOf(projectId.value).length,
+    knowledge: knowledgeChanges.pendingCountOf(projectId.value),
     deployment: graphs.value.length,
     connections: bindings.value.length
   }
@@ -78,7 +81,8 @@ const tabItems = computed<SubNavItem<ProjectTab>[]>(() => {
     label: PROJECT_TAB_LABEL[id],
     to: `/projects/${props.id}/${id}`,
     ...(counts[id] ? { count: counts[id] } : {}),
-    ...(id === 'connections' && missing > 0 ? { hot: true } : {})
+    ...(id === 'connections' && missing > 0 ? { hot: true } : {}),
+    ...(id === 'knowledge' && tab.value === 'knowledge' && !knowledgeHoldsAmber.value ? { hot: true } : {})
   }))
 })
 
@@ -94,17 +98,13 @@ async function loadConnections(): Promise<void> {
   await run(() => Promise.all([connectionsStore.loadProject(shown.id), connectionsStore.load()]))
 }
 
-function openSection(id: ProjectSectionId | null): void {
-  sectionId.value = id
-}
-
-function openComponent(id: ProjectComponentId | null): void {
-  componentId.value = id
-}
-
 function openGraph(id: DeploymentGraphId | null): void {
   graphId.value = id
   settingUpGraph.value = false
+}
+
+function reloadProjects(): void {
+  void run(() => store.refreshProjects())
 }
 
 function leaveDeletedProject(): void {
@@ -119,8 +119,6 @@ watch(
   () => project.value?.id ?? null,
   () => {
     taskList.focusProject(project.value?.id ?? null)
-    sectionId.value = null
-    componentId.value = null
     graphId.value = null
     settingUpGraph.value = false
     if (!project.value) return
@@ -135,24 +133,6 @@ watch(
 )
 
 onBeforeUnmount(() => taskList.focusProject(null))
-
-watch(
-  [() => componentsStore.componentsOf(projectId.value), tab],
-  ([components]) => {
-    if (tab.value !== 'components') return
-    if (!components.some((component) => component.id === componentId.value)) componentId.value = components[0]?.id ?? null
-  },
-  { immediate: true }
-)
-
-watch(
-  [sections, tab],
-  () => {
-    if (tab.value !== 'pages') return
-    if (!sections.value.some((section) => section.id === sectionId.value)) sectionId.value = sections.value[0]?.id ?? null
-  },
-  { immediate: true }
-)
 
 watch([graphs, tab], () => {
   if (tab.value !== 'deployment') return
@@ -193,20 +173,23 @@ watch([graphs, tab], () => {
         <div class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] py-4">
           <Transition name="fade-quick" mode="out-in">
             <ProjectTasksSection v-if="tab === 'tasks'" key="tasks" />
-            <ProjectBlueprintPage v-else-if="tab === 'blueprint'" key="blueprint" :project="project" />
-            <ProjectSectionsPage
-              v-else-if="tab === 'pages'"
-              key="pages"
-              :project="project"
-              :selected-id="sectionId"
-              @open="openSection"
+            <KnowledgeHistory
+              v-else-if="tab === 'blueprint' && view === 'history'"
+              key="blueprint-history"
+              :project-id="project.id"
+              :record-id="project.id"
+              name="Blueprint"
+              :current="blueprintState"
+              :back-to="`/projects/${project.id}/blueprint`"
+              @restored="reloadProjects"
             />
-            <ProjectComponentsPage
-              v-else-if="tab === 'components'"
-              key="components"
+            <ProjectBlueprintPage v-else-if="tab === 'blueprint'" key="blueprint" :project="project" />
+            <KnowledgeTab
+              v-else-if="tab === 'knowledge'"
+              key="knowledge"
               :project="project"
-              :selected-id="componentId"
-              @open="openComponent"
+              :address="knowledgeAddress"
+              @amber="knowledgeHoldsAmber = $event"
             />
             <ProjectDiagramsTab v-else-if="tab === 'diagrams'" key="diagrams" :project="project" />
             <ProjectGraphsPage

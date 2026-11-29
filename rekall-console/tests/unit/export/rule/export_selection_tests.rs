@@ -18,7 +18,7 @@ fn component(name: &str, summary: &str, description: &str) -> project_component:
 }
 
 fn selection(blueprint: Option<&str>, pages: Vec<project_section::Model>, components: Vec<project_component::Model>) -> ExportSelection {
-    ExportSelection { blueprint_markdown: blueprint.map(str::to_string), pages, components }
+    ExportSelection { blueprint_markdown: blueprint.map(str::to_string), pages, coordinates: vec![], components }
 }
 
 #[test]
@@ -27,6 +27,25 @@ fn the_parts_are_the_blueprint_then_the_pages_then_the_components() {
 
     assert_eq!(parts.iter().map(|part| part.heading.as_str()).collect::<Vec<_>>(), ["Blueprint", "Guide", "api"]);
     assert_eq!(parts[1].markdown, "Steps");
+}
+
+#[test]
+fn a_page_prints_its_own_entries_after_its_text() {
+    let monitoring = page("Monitoring", "Watched in Grafana.");
+    let deployment = page("Deployment", "Blue-green.");
+    let now = Instant::now();
+    let entry = section_coordinate::Model {
+        id: Id::random(), project_id: Id::random(), section_id: monitoring.id, name: "Payments dashboard".into(),
+        address: "https://grafana.vega.example".into(), environment: String::new(), note: String::new(), project_connection_id: None,
+        source_task_id: None, position: 0, created_at: now, updated_at: now,
+    };
+    let chosen = ExportSelection { coordinates: vec![entry], ..selection(None, vec![monitoring, deployment], vec![]) };
+
+    let parts = chosen.parts();
+
+    assert!(parts[0].markdown.starts_with("Watched in Grafana.\n\n## Where to find it"), "{}", parts[0].markdown);
+    assert!(parts[0].markdown.contains("`https://grafana.vega.example`"), "{}", parts[0].markdown);
+    assert_eq!(parts[1].markdown, "Blue-green.");
 }
 
 #[test]

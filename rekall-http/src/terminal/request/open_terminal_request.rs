@@ -12,7 +12,7 @@ use crate::terminal::TerminalModeName;
 /// [`TerminalMode::Work`], and a missing `kind` is a terminal session; `PLAN_FLOW` asks for a flow rather than a checklist, `REPLAN` for the task's draft and open steps to be redesigned, with the `request` as what the plan missed when there is one; `REVISE` for the pending entries of the task's thread to be evaluated; `REFINE` for the task to be gone through with the person and its decisions recorded; `DISCUSS` for the task to be talked over, nothing executed; `GENERATE` and
 /// `EXPLAIN` need a `request`, and `kinds` names the diagram types a generation draws; `ASSESS`
 /// needs the GHSA id of the `advisory` to judge, and `ASSESS_ALL` judges every one not judged yet;
-/// `AUTOCONFIGURE` has a project's session learn how to contribute to it; `REORGANIZE` has it regroup the project's pages by concept; `SCAN_COMPONENTS` has it record the project's components; `REWRITE_FIX` and
+/// `AUTOCONFIGURE` has a project's session learn how to contribute to it; `CONSOLIDATE` has it propose how to restructure what the project already says; `SCAN_COMPONENTS` has it record the project's components; `ENRICH` has a task's session propose what the task, or its `step` (its number on the checklist), adds to the knowledge base; `HARVEST` has a project's session build it from the executed tasks; `REWRITE_FIX` and
 /// `REWRITE_RESTRUCTURE` have a task's session replace its description, whatever else the request carries.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -26,6 +26,7 @@ pub struct OpenTerminalRequest {
     pub request: Option<String>,
     pub kinds: Option<Vec<String>>,
     pub advisory: Option<String>,
+    pub step: Option<i32>,
 }
 
 impl OpenTerminalRequest {
@@ -58,7 +59,9 @@ impl OpenTerminalRequest {
             Some(TerminalModeName::Assess) => Ok(TerminalMode::Assess { advisory: rules::ghsa_id(self.advisory.as_deref())? }),
             Some(TerminalModeName::AssessAll) => Ok(TerminalMode::AssessAll),
             Some(TerminalModeName::Autoconfigure) => Ok(TerminalMode::Autoconfigure),
-            Some(TerminalModeName::Reorganize) => Ok(TerminalMode::Reorganize),
+            Some(TerminalModeName::Consolidate) => Ok(TerminalMode::Consolidate),
+            Some(TerminalModeName::Enrich) => Ok(TerminalMode::Enrich { step: self.enriched_step()? }),
+            Some(TerminalModeName::Harvest) => Ok(TerminalMode::Harvest),
             Some(TerminalModeName::ScanComponents) => Ok(TerminalMode::ScanComponents),
             Some(TerminalModeName::RewriteFix) => Ok(TerminalMode::Rewrite { style: RewriteStyle::Fix }),
             Some(TerminalModeName::RewriteRestructure) => Ok(TerminalMode::Rewrite { style: RewriteStyle::Restructure }),
@@ -67,6 +70,13 @@ impl OpenTerminalRequest {
 
     fn replan_message(&self) -> Option<String> {
         self.request.as_deref().filter(|request| !jstr::is_blank(request)).map(str::to_string)
+    }
+
+    fn enriched_step(&self) -> Result<Option<i32>, RekallError> {
+        match self.step {
+            Some(step) if step < 1 => Err(RekallError::illegal(format!("There is no step {step}: steps are numbered from 1."))),
+            step => Ok(step),
+        }
     }
 
     fn diagram_request(&self) -> Result<String, RekallError> {

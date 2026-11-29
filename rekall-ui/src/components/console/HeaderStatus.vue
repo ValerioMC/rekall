@@ -10,6 +10,7 @@ import RunQueuePanel from '@/features/queue/components/RunQueuePanel.vue'
 import { useRunQueueStore } from '@/features/queue/store/runQueue.store'
 import QueueBeacon from '@/features/queue/components/QueueBeacon.vue'
 import ReviewQueueButton from '@/features/catalog/components/ReviewQueueButton.vue'
+import KnowledgeCountSegment from '@/features/knowledge/components/KnowledgeCountSegment.vue'
 import { useConsoleStore } from '@/stores/console.store'
 
 const { reviewQueue } = storeToRefs(useConsoleStore())
@@ -35,6 +36,7 @@ onUnmounted(queue.closePanel)
     <span class="h-4 w-px bg-border" aria-hidden="true" />
     <ReviewQueueButton />
   </template>
+  <KnowledgeCountSegment />
 
   <Teleport to="body">
     <Transition name="dialog">

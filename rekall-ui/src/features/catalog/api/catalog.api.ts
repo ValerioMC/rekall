@@ -41,6 +41,10 @@ export interface ProjectInput {
   autoCommit: boolean
   mainBranch: string | null
   pullRequestFlow: boolean
+  /** Left out, an update keeps the stored choice. */
+  knowledgeProposals?: boolean
+  /** Left out, an update keeps the stored choice. */
+  reviewSessionWrites?: boolean
   companyId: CompanyId
 }
 

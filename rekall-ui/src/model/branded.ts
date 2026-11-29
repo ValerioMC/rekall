@@ -28,6 +28,9 @@ export type DoneCheckId = Brand<string, 'DoneCheckId'>
 export type CheckResultId = Brand<string, 'CheckResultId'>
 export type FeedbackId = Brand<string, 'FeedbackId'>
 export type DecisionId = Brand<string, 'DecisionId'>
+export type KnowledgeEntryId = Brand<string, 'KnowledgeEntryId'>
+export type KnowledgeVersionId = Brand<string, 'KnowledgeVersionId'>
+export type KnowledgeChangeId = Brand<string, 'KnowledgeChangeId'>
 
 export const asCompanyId = (value: string): CompanyId => value as CompanyId
 export const asProjectId = (value: string): ProjectId => value as ProjectId
@@ -57,3 +60,6 @@ export const asDoneCheckId = (value: string): DoneCheckId => value as DoneCheckI
 export const asCheckResultId = (value: string): CheckResultId => value as CheckResultId
 export const asFeedbackId = (value: string): FeedbackId => value as FeedbackId
 export const asDecisionId = (value: string): DecisionId => value as DecisionId
+export const asKnowledgeEntryId = (value: string): KnowledgeEntryId => value as KnowledgeEntryId
+export const asKnowledgeVersionId = (value: string): KnowledgeVersionId => value as KnowledgeVersionId
+export const asKnowledgeChangeId = (value: string): KnowledgeChangeId => value as KnowledgeChangeId

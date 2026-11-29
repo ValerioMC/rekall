@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import { diffLines, foldUnchanged, type DiffRow } from '@/features/feedback/lib/revision-diff'
+import { diffLines, foldUnchanged, type DiffRow } from '@/common/diff/revision-diff'
 import { isWaiting, type Feedback } from '@/features/feedback/model/feedback'
 
 /**

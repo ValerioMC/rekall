@@ -1,39 +1,39 @@
 <script setup lang="ts">
-import { relativeTime } from '@/common/format/relative-time'
-import { compactCharacters } from '@/features/project/lib/section-size'
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import KnowledgeGlyph from '@/features/knowledge/components/KnowledgeGlyph.vue'
+import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import type { ProjectSection } from '@/features/project/model/project-section'
 
-/** One page in the rail: its title, how big it is and when it changed. Draggable, so a person can move it into another context. */
-defineProps<{ section: ProjectSection; selected: boolean; dragged: boolean }>()
+/** One page in the rail, as a link to it. Draggable, so a person can move it within or between areas. */
+const props = defineProps<{ section: ProjectSection; selected: boolean; changed: boolean; dragged: boolean }>()
 
-const emit = defineEmits<{ select: []; dragStart: [event: DragEvent]; dragEnd: [] }>()
+const emit = defineEmits<{ dragStart: [event: DragEvent]; dragEnd: [] }>()
+
+const path = computed(() => knowledgePath(props.section.projectId, { view: 'page', pageId: props.section.id, history: false }))
 </script>
 
 <template>
-  <button
-    type="button"
-    draggable="true"
-    class="focus-ring group relative flex w-full cursor-pointer items-center rounded-control py-1.5 pl-2.5 pr-7 text-left transition-colors duration-(--motion-quick)"
-    :class="[selected ? 'selected-row' : 'hover:bg-surface-raised', dragged && 'opacity-40']"
-    :aria-current="selected ? 'page' : undefined"
-    :data-testid="`rail-section-${section.id}`"
-    @click="emit('select')"
-    @dragstart="emit('dragStart', $event)"
-    @dragend="emit('dragEnd')"
-  >
-    <span class="min-w-0 flex-1">
-      <span class="block truncate text-body text-text">{{ section.title }}</span>
-      <span class="block truncate text-caption text-text-subtle">
-        {{ section.bodyMarkdown.trim() === '' ? 'Empty' : `${compactCharacters(section.bodyMarkdown.length)} · Edited ${relativeTime(section.updatedAt)}` }}
-      </span>
-    </span>
-    <svg
-      class="pointer-events-none absolute right-2 top-1/2 size-3 -translate-y-1/2 text-text-subtle opacity-0 transition-opacity duration-(--motion-quick) group-hover:opacity-100"
-      viewBox="0 0 12 14"
-      fill="currentColor"
-      aria-hidden="true"
+  <RouterLink v-slot="{ href, navigate }" :to="path" custom>
+    <a
+      :href="href"
+      draggable="true"
+      class="focus-ring flex min-h-8 w-full items-center gap-2 rounded-control border px-2.5 py-1 text-body transition-colors duration-(--motion-quick)"
+      :class="[
+        selected ? 'border-border-strong bg-surface-raised text-text' : 'border-transparent text-text-muted hover:bg-surface hover:text-text',
+        dragged && 'opacity-40'
+      ]"
+      :aria-current="selected ? 'page' : undefined"
+      :data-testid="`rail-section-${section.id}`"
+      @click="navigate"
+      @dragstart="emit('dragStart', $event)"
+      @dragend="emit('dragEnd')"
     >
-      <circle cx="4" cy="3" r="1.1" /><circle cx="8" cy="3" r="1.1" /><circle cx="4" cy="7" r="1.1" /><circle cx="8" cy="7" r="1.1" /><circle cx="4" cy="11" r="1.1" /><circle cx="8" cy="11" r="1.1" />
-    </svg>
-  </button>
+      <span class="min-w-0 flex-1 truncate">{{ section.title }}</span>
+      <span v-if="changed" class="text-text-muted" title="A change to this page is waiting" data-testid="rail-section-changed">
+        <KnowledgeGlyph shape="CHANGES" class="size-3.5" />
+        <span class="sr-only">A change to this page is waiting</span>
+      </span>
+    </a>
+  </RouterLink>
 </template>

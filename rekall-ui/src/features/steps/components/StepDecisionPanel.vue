@@ -4,6 +4,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
 import StatusPill, { type StatusPillTone } from '@/components/ui/StatusPill.vue'
 import LogCommitButton from '@/features/commits/components/LogCommitButton.vue'
+import AddToKnowledgeKey from '@/features/knowledge/components/AddToKnowledgeKey.vue'
 import DossierFrame from '@/features/steps/components/DossierFrame.vue'
 import StepDecisionKeys from '@/features/steps/components/StepDecisionKeys.vue'
 import StepDetailBody from '@/features/steps/components/StepDetailBody.vue'
@@ -154,6 +155,7 @@ const FACT_BUTTON =
     </template>
 
     <template #controls>
+      <AddToKnowledgeKey :key="step.id" class="mr-1" :task-id="task.id" :step="number" :folder="task.projectRepoFolder" />
       <slot name="controls" />
       <template v-if="neighbours">
         <button

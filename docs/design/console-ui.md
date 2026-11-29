@@ -51,6 +51,8 @@ flowchart LR
   Menu --> Security
   Menu --> Settings
   Review -->|task link| Task[Task page]
+  Review -->|Review N changes| Changes[Waiting knowledge changes]
+  Changes -->|Accept, Reject| Projects
   Projects -->|project page, Tasks tab: row or ⌘K| Task
   Task -->|Accept, Send back| Review
 ```
@@ -74,6 +76,7 @@ Every screen is a page header, optional tabs and a body, and the body is always 
 | `#/review/:key` | `/review/:key?` | Review queue |
 | `#/projects`, `#/projects/:id/:tab` | `/projects`, `/projects/:id/:tab` | All projects, project page |
 | `.impeccable/mocks/company-tree/index.html` | `/summary/:id` | Project summary beside the tree |
+| `.impeccable/mocks/knowledge/index.html` | `/projects/:id/knowledge/:view?/:record?/:sub?`, `/projects/:id/blueprint/history` | Knowledge tab, waiting changes and version history; `/projects/:id/pages` and `/components` redirect to it |
 | `#/companies` | `/companies/:id?` | Company |
 | `#/connections/:id` | `/connections/:id?` | Connections |
 | `#/time/report` | `/report` | Time, as the report or one day |
@@ -105,15 +108,18 @@ the routes of all its views, so the key reads Projects on a company and Time on 
 Projects opens All projects. The review count rides on the Review row, and the key's accessible label
 names the page on display and sums every alert. A view with no row of its own is picked inside its page,
 and ⌘K finds it by name under **Go to** (`viewsOf`). ⌘K opens the search:
-a row of group tabs (All, Projects, Tasks, Notes, Go to, In the text), each with how many it found, over the
+a row of group tabs (All, Projects, Tasks, Notes, Knowledge, Go to, In the text), each with how many it found, over the
 results. Nothing typed on All opens on **Your projects** (pinned, then recent) and **Waiting on you** (tasks
 with claims to review); a query shows a few rows per group with **Show all N**, and a tab shows its group in
 full, so an empty query on Projects browses every project. Rows say where a result is: a task and a note carry
 their project, every row its anchor in cyan, a task its review count or status, and a text hit the words around the
-match with the term marked. For a phrase of three letters or more, In the text lists what the server found in
-descriptions, steps, wrapups and notes. **Tab** and **Shift+Tab** walk the tabs. It opens on every screen, from ⌘K
-or a click on the `/rk` field (`CommandPalette`, mounted once by `Bootstrap`); a task opens its page, a note
-its Notes tab, a step hit its Plan with the step open. It is how a person changes task, since there is no list to click.
+match with the term marked. For a phrase of three letters or more, the server's hits fill two groups: Knowledge,
+with pages and Where to find it entries, each led by its kind and showing its project and anchor, and In the text
+(headed **In the text of tasks**), with descriptions, steps, wrapups and notes. **Tab** and **Shift+Tab** walk the
+tabs. It opens on every screen, from ⌘K or a click on the `/rk` field (`CommandPalette`, mounted once by
+`Bootstrap`); a task opens its page, a note its Notes tab, a step hit its Plan with the step open, and a knowledge
+hit its page (`/projects/:id/knowledge/page/:pageId`, with `?entry=` for an entry, which the margin marks and scrolls
+to). It is how a person changes task, since there is no list to click.
 
 ## The working-set bar
 
@@ -252,9 +258,12 @@ A task is a page at `/task/:id/:tab`, opened on its Description when no tab is n
 is as wide as the window. The page-width choice (Narrow, Standard, Wide or Full, from the key at
 the right of the tab strip; Wide at first) sets only how wide the description editor is, centred
 in the page; the choice is kept in the browser and holds for every task. The header is two lines: the breadcrumb (company
-and project) with the task's actions at its right (Log commit, Open in terminal and
+and project) with the task's actions at its right (Log commit, Add to knowledge, Open in terminal and
 Run here, each offered once), and the title alone beneath. That **Run here** is the page's only run
-key, whatever step is selected: a session is opened on the task, never on a step.
+key, whatever step is selected: work is opened on the task, never on a step.
+**Add to knowledge** (`AddToKnowledgeKey`) is on the header and on a step's panel: it opens an `ENRICH`
+session, the panel's one with the step's checklist number. It is offered on done tasks and steps too; without
+a project folder it is disabled, the header saying why in a line under the actions.
 The tab strip is Description, Plan,
 Changes, Wrapup, Notes, Time and Deviations, with counts where a count means something (steps,
 logged commits, notes, deviations) and an amber one on Plan while a step waits for review; at its
@@ -442,6 +451,11 @@ this screen. After a decision the item leaves the queue and the next one in its 
 one before it at the end; with auto-advance off nothing is open until a title is pressed. With nothing
 waiting the screen says "Nothing waits for you." over the large done seal.
 
+**Knowledge changes** follow the claims (`KnowledgeReviewGroup`): one row per project with changes waiting, how
+many, from which tasks, how many are out of date, and the key to that project's waiting changes, amber only when no
+claim waits. With changes and no claim the screen says "No claim waits for you." above them. The Review counts are
+claims only.
+
 The bare keys J and K move the open claim, A accepts it and S sends it back (through the same
 confirmation Settings asks for). They are ignored while a field has focus or the send-back question is
 open, and are listed in Settings under Keyboard.
@@ -478,11 +492,47 @@ arrows): it names the project of a project page, the open task or the console's 
 a project page on its tab and otherwise opens the project's page.
 On a project page a choice goes to that project on the tab already open. What each page does with a choice
 is the page's; the switcher only hands back a `ScopeTarget`. The project page is a route per tab (`/projects/:id/:tab`): Tasks (the ledger
-narrowed to the project through `projectTasks.focusProject`), Blueprint, Pages, Components, Diagrams,
+narrowed to the project through `projectTasks.focusProject`), Blueprint, Knowledge, Diagrams,
 Deployment, Connections and Settings; Blueprint and Deployment keep what the old page held beyond
 the mockup's six.
 The company is named beside a project in the
 projects table, on the project page, the project summary and the ⌘K palette.
+
+**The Knowledge tab** (`features/knowledge/`, mockup `.impeccable/mocks/knowledge/index.html`) is a rail beside
+one pane. `KnowledgeTab` picks what the pane shows from a `KnowledgeAddress` read off the route
+(`lib/knowledge-address.ts`): a page (`ProjectSectionPane`), a component (`ProjectComponentPane`), the
+project-wide Where to find it list (`EntryLedger`), a record's versions (`KnowledgeHistory`) or, with no page,
+`KnowledgeFirstRun`. The rail (`KnowledgeRail`, 264px, 232px under 1280px) stacks the Where to find it row,
+the Waiting changes row, `ProjectSectionRail` (a mark on each page a waiting change rewrites or removes),
+`ProjectComponentRail` and `KnowledgeUpkeep`, whose tube is muted at rest, gold while a
+scan session is live and green once every worked task is read. A page is prose beside a 372px margin column
+holding its entries (`EntryColumn`) and its outline; under a 920px pane the column moves above the text without
+the outline, the ledger drops its Page and From columns and a version comparison becomes one marked column. Deletes
+of a page, a component or an entry are asked in place (`KnowledgeConfirmBar`). The prose is left aligned at a
+measure set by the page width (`lib/reading-measure.ts`). Pages and components keep their stores in
+`features/project/`; entries, coverage and versions have theirs in `features/knowledge/store/`, read again on the
+`project-section`, `project-component` and `knowledge` frames of the event stream. The Blueprint tab opens the
+same history view for the blueprint. The project's **Settings** rail ends on a **Knowledge** pane
+(`KnowledgeSettings`) with two switches, **Propose knowledge when a session finishes** and **Review what sessions
+write**, each saved as it is switched (`KnowledgeSwitch`). While the second is on, the **New** menu's hints and the
+messages of **Autoconfigure** and **Scan folder** say that what the session writes waits for review.
+
+**Waiting changes** (`/projects/:id/knowledge/changes/:changeId?`, `KnowledgeChanges`) lists a project's proposed
+changes as cards, one open: the one the address names, else the first. A card says what it does and to what, why,
+and from which tasks; open, it shows what accepting would do (`lib/change-detail.ts`): a text coming or going with
+the entries a removal takes, the fields of a new record, or the two sides of a rewrite (`VersionComparison`, one
+marked column in a detail narrower than 760px). An out of date change is compared with the record as it is now and
+cannot be accepted; an entry waiting for its page leads to that change. The head holds **Reject all** (asked in
+place) and **Accept all**; a refused decision stays on screen with the server's reason and **Show it**. Settled
+changes fold away underneath, an accepted removal with **Restore**. `changes.store` holds each opened project's
+list and the counts of all of them, and reads the list again after every decision, refused ones included, and on
+the same three frames.
+
+The count of waiting changes shows in four places: the rail row, the Knowledge tab, a header segment
+(`KnowledgeCountSegment`: the sum over every project, leading to the project in view, else the only one with
+changes, else Review) and Review. A page with a waiting change says so under its header (`PageChangeNotice`).
+Only one thing is amber: the open card's **Accept** on the changes view; the tab count only while the tab shows no
+amber key of its own (`KnowledgeTab` reports that through its `amber` event); the header segment never.
 
 **Time** is `/report`, `/calendar` and `/provider-report`, with a tree headed by **Hours** and **Provider
 tokens** (`TimeSwitch`; the second is [its own section](#provider-tokens)). Hours is one screen for
@@ -619,8 +669,8 @@ centred together in the room between the `/rk` field and the header actions. The
 `provider-keycap` tinted by `--provider-tint` for the provider it holds; an unavailable provider
 repaints its edge in the warn tone (`--provider-edge`). On task, project and tree screens `HeaderStatus` (teleported
 into `#app-header-status`, itself a `header-capsule`) fills the capsule with the account usage, the
-run queue and the review count (segments drawn with `status-segment`, parted by hairlines), where
-review is the only amber segment because it is the only one asking for action. Other screens leave
+run queue, the review count and the waiting knowledge changes (segments drawn with `status-segment`, parted by
+hairlines), where review is the only amber segment because it is the only one asking for action. Other screens leave
 the capsule empty, which hides it, and show the selector alone. At the right edge are the save
 dot, Tags and Settings (`header-key`). The save state is a dot whose word is for screen readers and the tooltip. Each side
 keeps at least 30rem (38rem from 1536px) before the `/rk` field grows past 240px. As its cells
@@ -662,7 +712,7 @@ A chat is only ever shown full-size: it fills the area under the working-set bar
 collect, assess and watch and Diagrams' **Watch**; and through the shared opener (`useOpenSession`:
 the sessions list, the run queue's **Watch session**, a quick task, a wrapup line, a vulnerability
 fix, **Open** in "A session is already open"). Generating or explaining a diagram, rewriting a
-description, applying feedback, autoconfiguring, reorganizing and scanning components leave the
+description, applying feedback, autoconfiguring, restructuring and scanning components leave the
 person on the page, as with a terminal. The URL names a task's chat by its task and a chat on no task
 by its session (`chat=…`), so a reload and Back work for both.
 

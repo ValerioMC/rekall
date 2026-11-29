@@ -158,12 +158,12 @@ describe('the project sections store', () => {
     expect(api.fetchProjectSections).toHaveBeenCalledTimes(2)
   })
 
-  it('opens a reorganize session on the project alone', async () => {
+  it('opens a consolidate session on the project alone', async () => {
     const store = useProjectSectionsStore()
 
-    await store.reorganize(PROJECT)
+    await store.consolidate(PROJECT)
 
-    expect(openTerminal).toHaveBeenCalledWith({ projectId: PROJECT }, expect.objectContaining({ mode: 'REORGANIZE' }))
+    expect(openTerminal).toHaveBeenCalledWith({ projectId: PROJECT }, expect.objectContaining({ mode: 'CONSOLIDATE' }))
   })
 
   it('opens an autoconfigure session on the project alone', async () => {

@@ -1,22 +1,28 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
-import AppButton from '@/components/ui/AppButton.vue'
 import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
-import ExportAction from '@/features/export/components/ExportAction.vue'
+import ExportDialog from '@/features/export/components/ExportDialog.vue'
+import HistoryKey from '@/features/knowledge/components/HistoryKey.vue'
+import KnowledgeConfirmBar from '@/features/knowledge/components/KnowledgeConfirmBar.vue'
+import KnowledgeMoreKey from '@/features/knowledge/components/KnowledgeMoreKey.vue'
+import ProjectComponentOutline from '@/features/project/components/ProjectComponentOutline.vue'
+import ProjectPaneFrame from '@/features/project/components/ProjectPaneFrame.vue'
 import ProjectReadingColumn from '@/features/project/components/ProjectReadingColumn.vue'
 import TaskWidthMenu from '@/features/task/components/TaskWidthMenu.vue'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
-import ProjectComponentOutline from '@/features/project/components/ProjectComponentOutline.vue'
-import ProjectSectionContextChip from '@/features/project/components/ProjectSectionContextChip.vue'
-import ProjectPaneFrame from '@/features/project/components/ProjectPaneFrame.vue'
-import ProjectSectionGauge from '@/features/project/components/ProjectSectionGauge.vue'
+import { pixelsOf } from '@/common/config/editor-height'
 import { relativeTime } from '@/common/format/relative-time'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useEditorMode } from '@/composables/useEditorMode'
+import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { jumpToHeading } from '@/features/project/lib/heading-jump'
 import { outlineOf } from '@/features/project/lib/markdown-outline'
+import { READING_MEASURE } from '@/features/project/lib/reading-measure'
+import { SECTION_BODY_MAX_CHARACTERS } from '@/features/project/lib/section-size'
+import type { PopoverMenuEntry } from '@/components/ui/PopoverMenu.vue'
+import type { Project } from '@/features/catalog/model/catalog'
 import type { ExportSelection } from '@/features/export/model/project-export'
 import type { ReferencePage } from '@/common/markdown/page-reference'
 import type { Direction } from '@/features/project/lib/section-order'
@@ -24,26 +30,32 @@ import type { ProjectSection } from '@/features/project/model/project-section'
 import type { SectionContext } from '@/features/project/model/section-context'
 import type { SectionContextId } from '@/model/branded'
 
-const SAVE_DELAY_MS = 700
-
+/**
+ * One page of the knowledge base: its text, read or written and saved after a pause in typing, with
+ * a margin column beside it for where to find what it describes.
+ */
 const props = defineProps<{
+  project: Project
   section: ProjectSection
   contexts: readonly SectionContext[]
-  sections: readonly ProjectSection[]
   pages: readonly ReferencePage[]
-  repoFolder: string | null
   canMoveUp: boolean
   canMoveDown: boolean
+  entryCount: number
+  versionCount: number
 }>()
 
 const emit = defineEmits<{
   move: [direction: Direction]
   moveToContext: [id: SectionContextId]
-  createContext: [title: string]
   openPage: [title: string]
   delete: []
   replace: []
 }>()
+
+const SAVE_DELAY_MS = 700
+const WRITING_INSET_PX = 32
+const MOVE_TO = 'to:'
 
 const store = useProjectSectionsStore()
 const preferences = usePreferencesStore()
@@ -54,10 +66,54 @@ const bodyDraft = ref('')
 const { mode, openFor } = useEditorMode('read')
 const saveState = ref<'saved' | 'unsaved' | 'saving'>('saved')
 const article = ref<HTMLElement | null>(null)
+const confirmingDelete = ref(false)
+const exporting = ref<ExportSelection | null>(null)
 let timer: ReturnType<typeof setTimeout> | null = null
 
 const headings = computed(() => outlineOf(bodyDraft.value))
 const saveLabel = computed(() => ({ saved: 'Saved', unsaved: 'Unsaved', saving: 'Saving' })[saveState.value])
+const area = computed(() => props.contexts.find((context) => context.id === props.section.contextId)?.title ?? '')
+const historyPath = computed(() =>
+  knowledgePath(props.section.projectId, { view: 'page', pageId: props.section.id, history: true })
+)
+const menuEntries = computed<readonly PopoverMenuEntry[]>(() => [
+  ...props.contexts
+    .filter((context) => context.id !== props.section.contextId)
+    .map((context) => ({ kind: 'item' as const, id: `${MOVE_TO}${context.id}`, label: `Move to ${context.title}` })),
+  { kind: 'item', id: 'up', label: 'Move up', disabled: !props.canMoveUp },
+  { kind: 'item', id: 'down', label: 'Move down', disabled: !props.canMoveDown },
+  { kind: 'separator' },
+  { kind: 'item', id: 'replace', label: 'Replace from file' },
+  { kind: 'item', id: 'export', label: 'Export' },
+  { kind: 'item', id: 'delete', label: 'Delete page', tone: 'danger' },
+  { kind: 'separator' },
+  {
+    kind: 'heading',
+    label: `${bodyDraft.value.length.toLocaleString('en-US')} of ${SECTION_BODY_MAX_CHARACTERS.toLocaleString('en-US')} characters`
+  }
+])
+
+function choose(id: string): void {
+  if (id.startsWith(MOVE_TO)) emit('moveToContext', id.slice(MOVE_TO.length) as SectionContextId)
+  else if (id === 'up' || id === 'down') emit('move', id)
+  else if (id === 'replace') emit('replace')
+  else if (id === 'export') void showExport()
+  else confirmingDelete.value = true
+}
+
+async function showExport(): Promise<void> {
+  await settle()
+  exporting.value = { blueprint: false, sectionIds: [props.section.id], componentIds: [] }
+}
+
+function confirmDelete(): void {
+  confirmingDelete.value = false
+  emit('delete')
+}
+
+function writingHeight(paneHeight: string): string {
+  return `${pixelsOf(paneHeight, 420) - WRITING_INSET_PX}px`
+}
 
 function adopt(section: ProjectSection): void {
   titleDraft.value = section.title
@@ -82,8 +138,6 @@ async function settle(): Promise<void> {
   if (timer) await save()
   else await writing
 }
-
-const thisPage = computed<ExportSelection>(() => ({ blueprint: false, sectionIds: [props.section.id], componentIds: [] }))
 
 async function write(): Promise<void> {
   if (timer) clearTimeout(timer)
@@ -123,119 +177,95 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <ProjectPaneFrame :label="section.title" testid="section-pane">
+  <ProjectPaneFrame :label="section.title" testid="section-pane" flush>
     <template #header>
-      <div class="px-5 py-3">
-        <div class="flex items-center gap-3">
-          <div class="min-w-0 flex-1">
-            <label class="sr-only" :for="`section-title-${section.id}`">Section title</label>
+      <div class="flex items-start gap-3 px-5 pb-3 pt-3.5">
+        <div class="min-w-0 flex-1">
+          <template v-if="mode === 'write'">
+            <label class="sr-only" :for="`section-title-${section.id}`">Page title</label>
             <input
               :id="`section-title-${section.id}`"
               v-model="titleDraft"
               maxlength="200"
               autocomplete="off"
-              class="focus-ring w-full truncate rounded-key border-0 bg-transparent px-1 py-0.5 -mx-1 text-title font-semibold tracking-[-0.01em] text-text hover:bg-surface-raised focus:bg-surface-raised"
+              class="focus-ring -mx-1 w-full truncate rounded-key border-0 bg-transparent px-1 text-heading font-medium text-text hover:bg-surface-raised focus:bg-surface-raised"
               data-testid="section-title"
               @input="schedule"
               @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
             />
-          </div>
-          <div class="flex shrink-0 items-center gap-2">
-            <ExportAction :project-id="section.projectId" :selection="thisPage" :settle="settle" />
-            <TaskWidthMenu v-model="preferences.taskWidth" />
-            <AppModeToggle v-model="mode" testid-prefix="section-mode" />
-          </div>
-        </div>
-        <div class="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p class="text-small text-text-subtle">
-            Edited {{ relativeTime(section.updatedAt) }}
-            <span class="px-1 text-border-strong" aria-hidden="true">/</span>
-            <span :class="saveState === 'unsaved' ? 'text-warn' : ''" role="status" data-testid="section-save-state">{{ saveLabel }}</span>
+          </template>
+          <h2 v-else class="truncate text-heading font-medium text-text" data-testid="section-heading">{{ titleDraft }}</h2>
+          <p class="mt-1 flex flex-wrap items-center gap-x-2.5 text-small text-text-subtle">
+            <span data-testid="section-area">{{ area }}</span>
+            <span>Edited {{ relativeTime(section.updatedAt) }}</span>
+            <span v-if="mode === 'write' || saveState !== 'saved'" :class="saveState === 'unsaved' ? 'text-warn' : ''" role="status" data-testid="section-save-state">{{ saveLabel }}</span>
           </p>
-          <div class="flex flex-wrap items-center gap-1">
-            <ProjectSectionContextChip
-              :contexts="contexts"
-              :sections="sections"
-              :current-id="section.contextId"
-              @move="emit('moveToContext', $event)"
-              @create-context="emit('createContext', $event)"
-            />
-            <AppButton variant="quiet" size="sm" title="Replace the text with a markdown file" data-testid="section-replace" @click="emit('replace')">
-              <svg class="size-3.5" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                <path d="M7 9V2M4.5 4.3 7 1.8l2.5 2.5M2 8.8v1.7a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              Replace from file
-            </AppButton>
-            <AppButton
-              variant="quiet"
-              size="icon"
-              class="disabled:opacity-30"
-              :disabled="!canMoveUp"
-              aria-label="Move page up in its context"
-              title="Move up"
-              data-testid="section-move-up"
-              @click="emit('move', 'up')"
-            >
-              <svg class="size-3.5" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                <path d="M3.5 8.5L7 5l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </AppButton>
-            <AppButton
-              variant="quiet"
-              size="icon"
-              class="disabled:opacity-30"
-              :disabled="!canMoveDown"
-              aria-label="Move page down in its context"
-              title="Move down"
-              data-testid="section-move-down"
-              @click="emit('move', 'down')"
-            >
-              <svg class="size-3.5" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                <path d="M3.5 5.5L7 9l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </AppButton>
-            <AppButton variant="danger-quiet" size="sm" data-testid="section-delete" @click="emit('delete')">Delete</AppButton>
-          </div>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <AppModeToggle v-model="mode" testid-prefix="section-mode" />
+          <HistoryKey :to="historyPath" :count="versionCount" />
+          <TaskWidthMenu v-model="preferences.taskWidth" />
+          <KnowledgeMoreKey :entries="menuEntries" :label="`Page ${section.title}`" testid="section-menu" @pick="choose" />
         </div>
       </div>
-      <ProjectSectionGauge :characters="bodyDraft.length" />
+      <KnowledgeConfirmBar
+        v-if="confirmingDelete"
+        keep-label="Keep page"
+        :confirm-label="entryCount ? `Delete page and ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'}` : 'Delete page'"
+        @keep="confirmingDelete = false"
+        @confirm="confirmDelete"
+      >
+        Delete <b>{{ section.title }}</b>?
+        <template v-if="entryCount">Its {{ entryCount }} Where to find it {{ entryCount === 1 ? 'entry goes' : 'entries go' }} with it.</template>
+        <template v-else>Its text and its history go with it.</template>
+      </KnowledgeConfirmBar>
+      <slot name="notice" />
     </template>
     <template #default="{ editorHeight }">
-      <Transition name="fade-quick" mode="out-in">
-        <ProjectReadingColumn v-if="mode === 'write'" key="write">
-          <AppMarkdownEditor
-            v-model="bodyDraft"
-            :height="editorHeight"
-            grow
-            :path-root="repoFolder"
-            :picture-owner="{ kind: 'PAGE', id: section.id }"
-            :pages="pages"
-            placeholder="Write in markdown. Anything about this project that isn't the blueprint."
-            @update:model-value="schedule"
-          />
-        </ProjectReadingColumn>
-        <div v-else key="read" class="@container">
-          <div class="grid gap-x-10 @4xl:grid-cols-[minmax(0,1fr)_184px]">
-            <article ref="article" class="min-w-0" data-testid="section-page">
-              <AppMarkdownEditor
-                :model-value="bodyDraft"
-                readonly
-                :read-settings="false"
-                :path-root="repoFolder"
-                :picture-owner="{ kind: 'PAGE', id: section.id }"
-                :pages="pages"
-                @open-page="emit('openPage', $event)"
-              />
-            </article>
+      <div class="@container flex min-h-full flex-col">
+        <div class="grid grow grid-cols-1 content-start @[920px]:grid-cols-[minmax(0,1fr)_372px] @[920px]:content-stretch">
+          <div class="min-w-0">
+            <Transition name="fade-quick" mode="out-in">
+              <ProjectReadingColumn v-if="mode === 'write'" key="write" class="p-4">
+                <AppMarkdownEditor
+                  v-model="bodyDraft"
+                  :height="writingHeight(editorHeight)"
+                  grow
+                  :path-root="project.repoFolder"
+                  :picture-owner="{ kind: 'PAGE', id: section.id }"
+                  :pages="pages"
+                  placeholder="What a developer needs again. Link another page with [[page:Title]]."
+                  @update:model-value="schedule"
+                />
+              </ProjectReadingColumn>
+              <article v-else key="read" ref="article" class="knowledge-prose min-w-0" :style="{ '--knowledge-measure': READING_MEASURE[preferences.taskWidth] }" data-testid="section-page">
+                <AppMarkdownEditor
+                  :model-value="bodyDraft"
+                  readonly
+                  :read-settings="false"
+                  :path-root="project.repoFolder"
+                  :picture-owner="{ kind: 'PAGE', id: section.id }"
+                  :pages="pages"
+                  @open-page="emit('openPage', $event)"
+                />
+              </article>
+            </Transition>
+          </div>
+          <aside
+            class="order-first flex min-w-0 flex-col gap-5 border-b border-border px-4 pb-4 pt-3.5 @[920px]:order-none @[920px]:border-b-0 @[920px]:border-l"
+            aria-label="Beside this page"
+          >
+            <slot name="margin" />
             <ProjectComponentOutline
-              v-if="headings.length > 1"
-              class="hidden @4xl:flex"
+              v-if="mode === 'read' && headings.length > 1"
+              class="hidden @[920px]:flex"
               :headings="headings"
               @jump="jumpToHeading(article, $event)"
             />
-          </div>
+          </aside>
         </div>
-      </Transition>
+      </div>
+      <ExportDialog v-if="exporting" :project="project" :initial="exporting" @close="exporting = null" />
     </template>
   </ProjectPaneFrame>
 </template>

@@ -1,7 +1,7 @@
 import type { StatusPillTone } from '@/components/ui/StatusPill.vue'
 import type { SearchHit } from '@/features/search/model/search'
 
-export const PALETTE_GROUPS = ['Projects', 'Tasks', 'Notes', 'Go to', 'In the text'] as const
+export const PALETTE_GROUPS = ['Projects', 'Tasks', 'Notes', 'Knowledge', 'Go to', 'In the text'] as const
 
 export type PaletteGroup = (typeof PALETTE_GROUPS)[number]
 
@@ -22,7 +22,7 @@ export type PaletteMark =
   | { readonly kind: 'note' }
   | { readonly kind: 'text'; readonly label: string }
 
-/** The project a task, note or text hit belongs to, shown beside it so a result says where it is. */
+/** The project a task, note, text hit or knowledge hit belongs to, shown beside it so a result says where it is. */
 export interface PaletteOwner {
   readonly projectId: string
   readonly icon: string

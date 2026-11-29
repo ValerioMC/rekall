@@ -58,7 +58,7 @@ const entries = computed(() => flattenSections(sections.value))
 const active = computed<PaletteEntry | null>(() => entries.value[activeIndex.value] ?? null)
 
 const emptyMessage = computed(() => {
-  if (searching.value) return 'Searching descriptions, steps, wrapups and notes…'
+  if (searching.value) return 'Searching knowledge, descriptions, steps, wrapups and notes…'
   if (failed.value) return 'The text search did not answer. Titles and anchors still match.'
   return 'Nothing matches.'
 })
@@ -105,7 +105,7 @@ onMounted(() => input.value?.focus())
 <template>
   <AppDialog
     label="Search"
-    panel-class="max-w-[660px] self-start mt-[12vh]"
+    panel-class="max-w-[680px] self-start mt-[12vh]"
     panel-testid="command-palette"
     @dismiss="palette.hide()"
   >

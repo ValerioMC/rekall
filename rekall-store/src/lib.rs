@@ -36,6 +36,7 @@ pub mod feedback;
 pub mod flow;
 pub mod graph;
 pub mod inventory;
+pub mod knowledge;
 pub mod note;
 pub mod picture;
 pub mod queue;
@@ -67,10 +68,15 @@ pub use feedback::entity::task_feedback;
 pub use flow::{entity::step_link, entity::step_visit};
 pub use graph::{entity::deployment_graph, entity::graph_route, entity::graph_step};
 pub use inventory::entity::project_dependency;
+pub use knowledge::entity::{knowledge_change, knowledge_coverage, knowledge_version};
+pub use knowledge::enums::{KnowledgeAction, KnowledgeChangeState, KnowledgeSubject};
+pub use knowledge::{
+    BlueprintSnapshot, ComponentSnapshot, CoordinateSnapshot, EntryVersion, KnowledgeSnapshot, PageSnapshot, PageVersion, SourceTasks, VersionSnapshot,
+};
 pub use note::entity::document;
 pub use picture::repository::picture_text_repository::TextTable;
 pub use queue::{entity::run_queue, entity::run_queue_item};
-pub use section::entity::{project_section, section_context};
+pub use section::entity::{project_section, section_context, section_coordinate};
 pub use skill::{entity::skill_arguments, entity::skill_name, entity::skill_placement, entity::tag_skill, entity::task_skill};
 pub use step::{entity::step_pass, entity::task_step};
 pub use telemetry::entity::telemetry_setting;
@@ -100,6 +106,9 @@ pub mod prelude {
     pub use super::external_connection::{Entity as ExternalConnection, Model as ExternalConnectionModel};
     pub use super::graph_route::{Entity as GraphRoute, Model as GraphRouteModel};
     pub use super::graph_step::{Entity as GraphStep, Model as GraphStepModel};
+    pub use super::knowledge_change::{Entity as KnowledgeChange, Model as KnowledgeChangeModel};
+    pub use super::knowledge_coverage::{Entity as KnowledgeCoverage, Model as KnowledgeCoverageModel};
+    pub use super::knowledge_version::{Entity as KnowledgeVersion, Model as KnowledgeVersionModel};
     pub use super::project::{Entity as Project, Model as ProjectModel};
     pub use super::project_component::{Entity as ProjectComponent, Model as ProjectComponentModel};
     pub use super::project_dependency::{Entity as ProjectDependency, Model as ProjectDependencyModel};
@@ -109,6 +118,7 @@ pub mod prelude {
     pub use super::project_icon_image::{Entity as ProjectIconImage, Model as ProjectIconImageModel};
     pub use super::project_section::{Entity as ProjectSection, Model as ProjectSectionModel};
     pub use super::section_context::{Entity as SectionContext, Model as SectionContextModel};
+    pub use super::section_coordinate::{Entity as SectionCoordinate, Model as SectionCoordinateModel};
     pub use super::run_queue::{Entity as RunQueue, Model as RunQueueModel};
     pub use super::run_queue_item::{Entity as RunQueueItem, Model as RunQueueItemModel};
     pub use super::security_advisory::{Entity as SecurityAdvisory, Model as SecurityAdvisoryModel};
@@ -124,6 +134,7 @@ pub mod prelude {
     pub use super::task_decision_option::{Entity as TaskDecisionOption, Model as TaskDecisionOptionModel};
     pub use super::task_dependency::{Entity as TaskDependency, Model as TaskDependencyModel};
     pub use super::{DecisionSource, DecisionState, Speaker};
+    pub use super::{KnowledgeAction, KnowledgeChangeState, KnowledgeSubject};
     pub use super::task_deviation::{Entity as TaskDeviation, Model as TaskDeviationModel};
     pub use super::task_feedback::{Entity as TaskFeedback, Model as TaskFeedbackModel};
     pub use super::task_skill::{Entity as TaskSkill, Model as TaskSkillModel};

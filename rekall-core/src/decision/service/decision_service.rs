@@ -113,11 +113,13 @@ impl DecisionService {
     }
 
     pub async fn list(&self, task_id: Id) -> Result<Vec<DecisionView>> {
-        in_read!(&self.ctx, |tx| {
-            let steps = load::steps_of(tx.db(), task_id).await?;
-            let records = repo::task_decision::list_of_task(tx.db(), task_id).await?;
-            Ok(records.iter().map(|record| view_of(record, &steps)).collect())
-        })
+        in_read!(&self.ctx, |tx| self.list_in(&tx, task_id).await)
+    }
+
+    pub async fn list_in(&self, tx: &Tx, task_id: Id) -> Result<Vec<DecisionView>> {
+        let steps = load::steps_of(tx.db(), task_id).await?;
+        let records = repo::task_decision::list_of_task(tx.db(), task_id).await?;
+        Ok(records.iter().map(|record| view_of(record, &steps)).collect())
     }
 }
 

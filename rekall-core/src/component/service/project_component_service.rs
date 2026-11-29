@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::project_component;
 use rekall_store::repository as repo;
@@ -7,21 +5,13 @@ use rekall_store::project;
 use sea_orm::{ActiveModelTrait, IntoActiveModel};
 
 use crate::component::rule::rules;
-use crate::component::{ComponentStreamEvent, ComponentWritten, ComponentsRead, ProjectComponentView};
-use crate::{in_read, in_write, load, text_rule, Ctx, ProjectRef, Tx};
+use crate::component::{ComponentStreamEvent, ComponentText, ComponentWritten, ComponentsRead, ProjectComponentView};
+use crate::{in_read, load, text_rule, Ctx, ProjectRef, Tx};
 
 /// Reads a project's components whole and writes a session's, found by name or by folder.
 #[derive(Clone)]
 pub struct ProjectComponentService {
     ctx: Ctx,
-}
-
-/// A component's fields after the rules have passed them.
-struct Validated {
-    name: String,
-    folder: String,
-    summary: String,
-    description: String,
 }
 
 pub struct ComponentDraft<'a> {
@@ -55,25 +45,14 @@ impl ProjectComponentService {
 
     /// The component named like `draft.name` or holding `draft.folder` is rewritten and keeps its
     /// name and place; otherwise a new one goes last. A relative folder is taken from the project's.
-    pub async fn write(&self, project_ref: &ProjectRef, draft: ComponentDraft<'_>) -> Result<ComponentWritten> {
-        in_write!(&self.ctx, |tx| {
-            let project = load::resolve_project(tx.db(), project_ref).await?;
-            let written = Validated {
-                name: rules::name(draft.name)?,
-                folder: absolute_folder(&project, &rules::folder(draft.folder)?),
-                summary: rules::written_summary(draft.summary)?,
-                description: rules::written_description(draft.description)?,
-            };
-            let existing = repo::project_component::list_of_project(tx.db(), project.id).await?;
-            let known = existing
-                .iter()
-                .find(|component| rules::is_same_name(&component.name, &written.name))
-                .or_else(|| existing.iter().find(|component| component.folder == written.folder));
-            match known {
-                Some(known) => self.rewrite(&mut tx, &project, existing.len(), known.clone(), written).await,
-                None => self.add(&mut tx, &project, &existing, written).await,
-            }
-        })
+    pub async fn write_in(&self, tx: &mut Tx, project: &project::Model, draft: ComponentDraft<'_>) -> Result<ComponentWritten> {
+        let written = rules::written(project, &draft)?;
+        let existing = repo::project_component::list_of_project(tx.db(), project.id).await?;
+        let known = rules::matching(&existing, &written.name, &written.folder, |component| (&component.name, &component.folder));
+        match known {
+            Some(known) => self.rewrite(tx, project, existing.len(), known.clone(), written).await,
+            None => self.add(tx, project, &existing, written).await,
+        }
     }
 
     async fn rewrite(
@@ -82,7 +61,7 @@ impl ProjectComponentService {
         project: &project::Model,
         components_on_project: usize,
         known: project_component::Model,
-        written: Validated,
+        written: ComponentText,
     ) -> Result<ComponentWritten> {
         let mut rewritten = known.clone();
         rewritten.folder = written.folder;
@@ -98,7 +77,7 @@ impl ProjectComponentService {
         tx: &mut Tx,
         project: &project::Model,
         existing: &[project_component::Model],
-        written: Validated,
+        written: ComponentText,
     ) -> Result<ComponentWritten> {
         let now = self.ctx.now();
         let component = project_component::Model {
@@ -116,13 +95,6 @@ impl ProjectComponentService {
         component.clone().into_active_model().insert(tx.db()).await?;
         tx.publish(ComponentStreamEvent { project_id: project.id });
         Ok(ComponentWritten { name: component.name, project_anchor: project.anchor(), components_on_project: existing.len() + 1, replaced: false })
-    }
-}
-
-fn absolute_folder(project: &project::Model, folder: &str) -> String {
-    match project.repo_folder.as_deref() {
-        Some(root) if !Path::new(folder).is_absolute() => Path::new(root).join(folder).to_string_lossy().into_owned(),
-        _ => folder.to_string(),
     }
 }
 

@@ -22,9 +22,11 @@ what each part is, how it is wired and how to change it.
    Not a component: `node_modules`, build output, vendored code, a folder of one file, a test folder
    of its own part (that part's tests belong to its description). One folder, one component; a part
    that spans two folders is recorded under the one that holds its entry point.
-4. Read what already is: `rekall_read_components` lists the components the project has. One with the
-   same name or folder is rewritten, keeping everything it says that is still true, and the name a
-   person gave it stays. Never record a second component for a folder that has one.
+4. Read what already is: `rekall_read_components` lists the components the project has, and
+   `rekall_read_knowledge` on the project the changes already waiting. One with the same name or folder
+   is rewritten, keeping everything it says that is still true, and the name a person gave it stays.
+   Never record a second component for a folder that has one. To write over a change already waiting on
+   a component, pass `replace: true`: yours takes its place whole.
 5. For each part, read enough to write its description from the code: the entry point and how it
    starts, its routes, commands, events or exported API, its configuration and environment
    variables, its tests, the other parts it calls or is called by, how it is built and run. The README
@@ -39,7 +41,8 @@ what each part is, how it is wired and how to change it.
 7. A section with nothing true to say is left out, and a fact you could not confirm is left out
    with it: say so in step 8 instead of guessing a command, a variable or a route.
 8. Say in a few lines which components you wrote and which you rewrote, and what you could not
-   establish. Then stop: no wrapup, no step, no commit.
+   establish. When the answers say the writes wait for review, say that they are waiting for me and
+   that nothing changed yet. Then stop: no wrapup, no step, no commit.
 
 A written component replaces the whole of what was there, so send all of it every time. Nothing here
 reorders or deletes a component: a folder that is gone is left for the person to delete.

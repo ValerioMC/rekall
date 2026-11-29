@@ -8,6 +8,8 @@ use crate::constraints::Violations;
 use crate::enums::ProjectStatus;
 use crate::task_key::TaskKey;
 
+pub const BLUEPRINT_MAX_CHARACTERS: usize = 100_000;
+
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
 #[sea_orm(table_name = "project")]
 pub struct Model {
@@ -34,6 +36,10 @@ pub struct Model {
     /// instead of a local merge. Turned on only while the project has a folder, a branch and a
     /// GitHub or GitLab task manager.
     pub pull_request_flow: bool,
+    /// Whether a session finishing work on the project proposes what it adds to the knowledge base.
+    pub knowledge_proposals: bool,
+    /// Whether a page or component a session writes directly waits for a person instead.
+    pub review_session_writes: bool,
     pub company_id: Id,
     pub created_at: Instant,
     pub updated_at: Instant,
@@ -84,7 +90,7 @@ impl Model {
             .max_length("repoFolder", self.repo_folder.as_deref(), 1_000)
             .max_length("mainBranch", self.main_branch.as_deref(), 255)
             .max_length("description", self.description.as_deref(), 100_000)
-            .max_length("blueprintMarkdown", self.blueprint_markdown.as_deref(), 100_000)
+            .max_length("blueprintMarkdown", self.blueprint_markdown.as_deref(), BLUEPRINT_MAX_CHARACTERS)
             .finish()
     }
 }

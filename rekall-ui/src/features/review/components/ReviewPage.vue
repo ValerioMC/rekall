@@ -4,6 +4,8 @@ import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import ReviewClaimCard from '@/features/review/components/ReviewClaimCard.vue'
 import ReviewEmpty from '@/features/review/components/ReviewEmpty.vue'
+import KnowledgeReviewGroup from '@/features/knowledge/components/KnowledgeReviewGroup.vue'
+import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useReviewDecisions } from '@/features/review/composables/useReviewDecisions'
 import { useReviewEvidence } from '@/features/review/composables/useReviewEvidence'
 import { useReviewKeys } from '@/features/review/composables/useReviewKeys'
@@ -15,13 +17,14 @@ import { useConsoleStore } from '@/stores/console.store'
  * Review at `/review/:key?`: every claimed step and every task handed in whole, longest waiting
  * first, each a card that carries its own evidence and keys, the one in view open. The queue is the
  * console's, so its length is the Needs me count, the menu badge and the header segment. A decided
- * item leaves it and the next opens.
+ * item leaves it and the next opens. The projects with waiting knowledge changes follow.
  */
 const store = useConsoleStore()
 const preferences = usePreferencesStore()
 const route = useRoute()
 const router = useRouter()
 const { reviewQueue: items, isLoading } = storeToRefs(store)
+const knowledgeChanges = useKnowledgeChangesStore()
 
 const keyInUrl = computed(() => (typeof route.params.key === 'string' ? route.params.key : null))
 /** With auto-advance off, a decided item leaves nothing selected until the person picks the next one. */
@@ -80,19 +83,19 @@ watch(
     <div v-if="isLoading" class="px-6 pt-6" aria-hidden="true">
       <div class="skeleton h-7 w-40 rounded-control" />
     </div>
-    <ReviewEmpty v-else-if="items.length === 0" />
+    <ReviewEmpty v-else-if="items.length === 0 && knowledgeChanges.total === 0" />
     <div v-else class="page-column mx-auto w-full max-w-[1320px] pb-24 pt-5">
       <header class="flex min-h-10 flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 class="text-heading font-medium tracking-[-0.01em] text-text">Review</h1>
         <span class="text-small text-text-subtle"><span data-testid="review-count">{{ items.length }}</span> waiting</span>
-        <span class="text-small text-text-subtle">Longest waiting first</span>
-        <ul class="ml-auto flex items-center gap-4 text-small text-text-subtle" aria-label="Keyboard shortcuts">
+        <span v-if="items.length" class="text-small text-text-subtle">Longest waiting first</span>
+        <ul v-if="items.length" class="ml-auto flex items-center gap-4 text-small text-text-subtle" aria-label="Keyboard shortcuts">
           <li class="inline-flex items-center gap-1.5"><kbd>J</kbd><kbd>K</kbd> move</li>
           <li class="inline-flex items-center gap-1.5"><kbd>A</kbd> accept</li>
           <li class="inline-flex items-center gap-1.5"><kbd>S</kbd> send back</li>
         </ul>
       </header>
-      <section class="mt-3 flex flex-col gap-2" aria-label="Waiting for review" data-testid="review-list">
+      <section v-if="items.length" class="mt-3 flex flex-col gap-2" aria-label="Waiting for review" data-testid="review-list">
         <ReviewClaimCard
           v-for="item in items"
           :key="item.key"
@@ -103,6 +106,10 @@ watch(
           @send-back="decisions.sendBack(item)"
         />
       </section>
+      <p v-else class="mt-3 rounded-card border border-border bg-surface px-5 py-10 text-center text-body text-text-muted" data-testid="review-no-claim">
+        No claim waits for you.
+      </p>
+      <KnowledgeReviewGroup :claims-waiting="items.length > 0" />
     </div>
   </div>
 </template>

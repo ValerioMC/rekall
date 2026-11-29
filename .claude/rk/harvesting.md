@@ -1,0 +1,21 @@
+## Harvesting
+
+`/rk project:vega harvest` means: build the project's knowledge base from the tasks it has already
+executed (done, or with a wrapup, or with a claimed or done step), a few at a time, and propose it
+for review. A scan that stops half way is continued by the next one, which reads only the rest. You
+change no code, no task and no step, write no wrapup and make no commit.
+
+1. Drop the `harvest` term and call `rekall_context` with the anchors that are left.
+2. Read `knowledge.md`, beside this file: what belongs in the knowledge base and how it is written.
+3. Call `rekall_read_knowledge` with the project anchor: how many executed tasks are read, the next
+   due ones (oldest first, with the length of their sources), what the knowledge base says and what
+   is waiting. With none due, say all executed tasks are read and stop.
+4. Take that batch, at most 5 tasks, one by one: `rekall_read_knowledge` with `task:<code>`.
+5. Condense the batch into changes. Extend the pages and the waiting changes (`replace`) instead of
+   adding near duplicates. Where two tasks disagree the newer one wins, checked against the
+   repository. A one-time step of something already done, and a fact a later task replaced, are not
+   carried.
+6. Call `rekall_propose_knowledge` with the project anchor after **every** batch: the changes, each
+   naming its `sources`, and `covered` with every code of the batch, also when there is no change.
+7. Go back to step 3. Stop earlier when your context grows long: the tasks not yet covered stay due.
+8. Say how many tasks you read, how many remain and that the changes wait for my review. Then stop.

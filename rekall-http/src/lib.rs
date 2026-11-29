@@ -30,6 +30,7 @@ pub mod filesystem;
 pub mod flow;
 pub mod graph;
 pub mod guard;
+pub mod knowledge;
 pub mod inventory;
 pub mod note;
 pub mod picture;

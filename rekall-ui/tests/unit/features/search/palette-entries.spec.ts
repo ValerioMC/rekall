@@ -4,7 +4,7 @@ import type { PaletteSources } from '@/features/search/lib/palette-entries'
 import type { PaletteScope } from '@/features/search/model/palette'
 import type { RekallDocument } from '@/features/notes/model/document'
 import type { SearchHit } from '@/features/search/model/search'
-import type { DocumentId, ProjectId, TaskId, TaskStepId } from '@/model/branded'
+import type { DocumentId, KnowledgeEntryId, ProjectId, ProjectSectionId, TaskId, TaskStepId } from '@/model/branded'
 import { project, task } from '../project/project-task-fixtures'
 
 const vega = 'vega' as ProjectId
@@ -23,14 +23,20 @@ const note: RekallDocument = {
 
 const textHit = (overrides: Partial<SearchHit>): SearchHit => ({
   kind: 'DESCRIPTION',
+  projectId: 'vega' as ProjectId,
   taskId: 't1' as TaskId,
   stepId: null,
   documentId: null,
+  pageId: null,
+  entryId: null,
   title: 'Settlement',
   where: 'project:vega task:t1',
   excerpt: 'The nightly settlement batch.',
   ...overrides
 })
+
+const knowledgeHit = (overrides: Partial<SearchHit>): SearchHit =>
+  textHit({ kind: 'PAGE', taskId: null, pageId: 'monitoring' as ProjectSectionId, title: 'Monitoring', where: 'project:vega', ...overrides })
 
 const sources: PaletteSources = {
   projects: [project('vega', 'Vega Platform'), project('orion', 'Orion')],
@@ -144,6 +150,34 @@ describe('paletteResults for a query', () => {
   })
 })
 
+describe('knowledge results', () => {
+  const textHits = [
+    textHit({ kind: 'STEP', stepId: 's1' as TaskStepId }),
+    knowledgeHit({}),
+    knowledgeHit({ kind: 'ENTRY', entryId: 'dashboard' as KnowledgeEntryId, title: 'Payments dashboard' })
+  ]
+
+  it('lists pages and entries under Knowledge, labelled, with their project, ahead of the text of tasks', () => {
+    const results = paletteResults('settlement batch', { ...sources, textHits }, 'all')
+
+    expect(results.sections.map((section) => section.label)).toEqual(['Knowledge', 'In the text of tasks'])
+    const [page, entry] = results.sections[0]!.entries
+    expect(page).toMatchObject({ title: 'Monitoring', anchor: 'project:vega', mark: { kind: 'text', label: 'Page' } })
+    expect(page!.owner).toMatchObject({ label: 'vega' })
+    expect(entry!.mark).toEqual({ kind: 'text', label: 'Where to find it' })
+    expect(results.counts).toMatchObject({ Knowledge: 2, 'In the text': 1 })
+  })
+
+  it('opens each on its page in the Knowledge tab, an entry marked', () => {
+    const targets = entriesOf('settlement batch', { textHits }, 'Knowledge').map((entry) => entry.target)
+
+    expect(targets).toEqual([
+      { kind: 'path', to: '/projects/vega/knowledge/page/monitoring' },
+      { kind: 'path', to: '/projects/vega/knowledge/page/monitoring?entry=dashboard' }
+    ])
+  })
+})
+
 describe('the scopes', () => {
   const manyTasks = Array.from({ length: 7 }, (_, index) => task(`m${index}`, { title: `Batch job ${index}`, projectId: vega }))
 
@@ -163,7 +197,7 @@ describe('the scopes', () => {
 
   it('counts what each group found, and has no text count before the text is searched', () => {
     const typed = paletteResults('/rk project:vega', sources, 'all').counts
-    expect(typed).toEqual({ Projects: 1, Tasks: 2, Notes: 0, 'Go to': 0, 'In the text': null })
+    expect(typed).toEqual({ Projects: 1, Tasks: 2, Notes: 0, Knowledge: null, 'Go to': 0, 'In the text': null })
 
     const searched = paletteResults('vega settlement', { ...sources, textHits: [textHit({})] }, 'all').counts
     expect(searched['In the text']).toBe(1)

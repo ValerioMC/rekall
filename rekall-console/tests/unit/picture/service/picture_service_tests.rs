@@ -74,7 +74,7 @@ async fn a_company(db: &DatabaseConnection, name: &str, now: Instant) -> company
 async fn a_project(db: &DatabaseConnection, company_id: Id, now: Instant) -> project::Model {
     let project = project::Model {
         id: Id::random(), label: "web".into(), title: "Web".into(), status: ProjectStatus::Active, icon: "folder".into(),
-        description: None, blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false,
+        description: None, blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals: true, review_session_writes: false,
         task_key: "WEB".into(), company_id, created_at: now, updated_at: now,
     };
     project.clone().into_active_model().insert(db).await.unwrap();

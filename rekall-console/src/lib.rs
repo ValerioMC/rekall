@@ -19,6 +19,7 @@ pub mod feedback;
 pub mod filesystem;
 pub mod graph;
 pub mod guard;
+pub mod knowledge;
 pub mod note;
 pub mod picture;
 pub mod queue;

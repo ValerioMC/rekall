@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useConsoleStore } from '@/stores/console.store'
 import type { RekallDocument } from '@/features/notes/model/document'
 import type { SearchHit } from '@/features/search/model/search'
-import type { DocumentId, TaskId, TaskStepId, TerminalId } from '@/model/branded'
+import type { DocumentId, ProjectId, TaskId, TaskStepId, TerminalId } from '@/model/branded'
 import { taskFixture } from './support/taskFixture'
 
 /**
@@ -26,9 +26,12 @@ const note: RekallDocument = {
 
 const hit = (kind: SearchHit['kind'], extra: Partial<SearchHit> = {}): SearchHit => ({
   kind,
+  projectId: 'vega' as ProjectId,
   taskId: report,
   stepId: null,
   documentId: null,
+  pageId: null,
+  entryId: null,
   title: 'Report builder',
   where: 'project:vega task:t1',
   excerpt: '…settlement batch…',

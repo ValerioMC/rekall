@@ -14,5 +14,7 @@ pub struct ProjectCommand {
     pub auto_commit: Option<bool>,
     pub main_branch: Option<String>,
     pub pull_request_flow: Option<bool>,
+    pub knowledge_proposals: Option<bool>,
+    pub review_session_writes: Option<bool>,
     pub company_id: Option<Id>,
 }

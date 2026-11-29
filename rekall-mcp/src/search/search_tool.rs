@@ -9,7 +9,8 @@ use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
 
 /// Lets a session look for earlier work before redoing it. It answers with an index of anchors
-/// and excerpts; the text behind a result is read with `rekall_context`.
+/// and excerpts; the text behind a result is read with `rekall_context`, a page's with
+/// `rekall_read_sections`.
 pub struct SearchTool {
     search: SearchService,
 }
@@ -75,15 +76,36 @@ fn report(term: &str, project: Option<&ProjectRef>, hits: &[SearchHit]) -> Strin
     }
     let lines: Vec<String> = hits.iter().map(line_of).collect();
     format!(
-        "{} result{} for \"{term}\" in {scope}. Pass an anchor to `rekall_context` to read one:\n{}",
+        "{} result{} for \"{term}\" in {scope}. {}:\n{}",
         hits.len(),
         if hits.len() == 1 { "" } else { "s" },
+        how_to_read(hits),
         lines.join("\n")
     )
 }
 
+fn how_to_read(hits: &[SearchHit]) -> &'static str {
+    if hits.iter().any(|hit| hit.page_title.is_some()) {
+        "Pass a task or note anchor to `rekall_context` to read one; a page is read as its line says"
+    } else {
+        "Pass an anchor to `rekall_context` to read one"
+    }
+}
+
 fn line_of(hit: &SearchHit) -> String {
-    format!("- {} \"{}\": `{}`\n  {}", kind_name(hit.kind), hit.title, hit.context_anchor, hit.excerpt)
+    let found = match &hit.page_title {
+        Some(page) => knowledge_line(hit, page),
+        None => format!("- {} \"{}\": `{}`", kind_name(hit.kind), hit.title, hit.context_anchor),
+    };
+    format!("{found}\n  {}", hit.excerpt)
+}
+
+fn knowledge_line(hit: &SearchHit, page: &str) -> String {
+    let (what, read) = match hit.kind {
+        SearchHitKind::Entry => (format!("entry \"{}\" on page \"{page}\"", hit.title), "read the page"),
+        _ => (format!("page \"{page}\""), "read it"),
+    };
+    format!("- {what}: `{}`, {read} with `rekall_read_sections` and title \"{page}\"", hit.context_anchor)
 }
 
 fn kind_name(kind: SearchHitKind) -> &'static str {
@@ -92,6 +114,8 @@ fn kind_name(kind: SearchHitKind) -> &'static str {
         SearchHitKind::Step => "step",
         SearchHitKind::Wrapup => "wrapup",
         SearchHitKind::Note => "note",
+        SearchHitKind::Page => "page",
+        SearchHitKind::Entry => "entry",
     }
 }
 

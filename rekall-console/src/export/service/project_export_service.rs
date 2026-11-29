@@ -147,7 +147,8 @@ async fn plan_in(tx: &Tx, project_id: Id, command: &ProjectExportCommand) -> Res
     let pages = ticked_pages(tx, project_id, &command.section_ids).await?;
     let components = ticked_components(tx, project_id, &command.component_ids).await?;
     let blueprint_markdown = ticked_blueprint(&project, command.blueprint, !pages.is_empty() || !components.is_empty())?;
-    let selection = ExportSelection { blueprint_markdown, pages, components };
+    let coordinates = repo::section_coordinate::list_of_project(tx.db(), project_id).await?;
+    let selection = ExportSelection { blueprint_markdown, pages, coordinates, components };
     if selection.is_empty() {
         return Err(RekallError::illegal("Tick the blueprint, a page or a component to export."));
     }

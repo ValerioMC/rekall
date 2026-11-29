@@ -5,11 +5,11 @@ import { highlightSegments } from '@/features/search/lib/highlight'
 import { optionId } from '@/features/search/lib/palette-entries'
 import type { PaletteEntry } from '@/features/search/model/palette'
 
-/** One result: what it is, where it lives (project, anchor) and its state. A text hit adds the words around the match. */
+/** One result: what it is, where it lives (project, anchor) and its state. A text or knowledge hit leads with its kind and adds the words around the match. */
 const props = defineProps<{ entry: PaletteEntry; terms: readonly string[]; active: boolean }>()
 const emit = defineEmits<{ pick: [entry: PaletteEntry]; hover: [entry: PaletteEntry] }>()
 
-const isText = props.entry.group === 'In the text'
+const isText = props.entry.mark.kind === 'text'
 </script>
 
 <template>
@@ -23,8 +23,10 @@ const isText = props.entry.group === 'In the text'
     @mousedown.prevent="emit('pick', entry)"
     @mousemove="emit('hover', entry)"
   >
-    <span v-if="entry.mark.kind === 'text'" class="mt-px shrink-0 rounded-key border border-border-strong px-1.5 text-micro font-semibold uppercase leading-4 tracking-[0.04em] text-text-subtle">
-      {{ entry.mark.label }}
+    <span v-if="entry.mark.kind === 'text'" class="mt-px flex w-28 shrink-0 items-start">
+      <span class="whitespace-nowrap rounded-key border border-border-strong px-1.5 text-micro leading-4 text-text-muted" data-testid="palette-kind">
+        {{ entry.mark.label }}
+      </span>
     </span>
     <span v-else class="grid size-5 shrink-0 place-items-center" aria-hidden="true">
       <ProjectMark

@@ -1,7 +1,7 @@
 ---
 description: Load a Rekall working context by anchor, e.g. /rk task:RK-12
-argument-hint: "company:|project:|task: <label or code> ...  [wrapup [\"how to write it\"]] | [note \"what to keep\"] | [section \"Title\" [\"what it holds\"]] | [plan [flow]] | [replan] | [refine] | [discuss] | [revise] | [rewrite fix|restructure] | [generate [kinds:sequence,state] \"what to diagram\"] | [explain \"what to walk through\"] | [inventory] | [assess [advisory:GHSA-xxxx-xxxx-xxxx]] | [components] | [autoconfigure] | [reorganize] | [merge [pull-request base:<branch>]] | [step:N start|done [outcome:<name>] [report:\"what you saw\"]]   (labels and codes, not titles)"
-allowed-tools: mcp__rekall__rekall_context, mcp__rekall__rekall_wrapup, mcp__rekall__rekall_step, mcp__rekall__rekall_propose_step, mcp__rekall__rekall_propose_flow, mcp__rekall__rekall_replan, mcp__rekall__rekall_feedback, mcp__rekall__rekall_description, mcp__rekall__rekall_delete_step, mcp__rekall__rekall_read_steps, mcp__rekall__rekall_edit_step, mcp__rekall__rekall_record_commit, mcp__rekall__rekall_note, mcp__rekall__rekall_decision, mcp__rekall__rekall_project_section, mcp__rekall__rekall_read_sections, mcp__rekall__rekall_reorganize_sections, mcp__rekall__rekall_component, mcp__rekall__rekall_read_components, mcp__rekall__rekall_search, mcp__rekall__rekall_diagram, mcp__rekall__rekall_inventory, mcp__rekall__rekall_vulnerabilities, mcp__rekall__rekall_assess_vulnerability, Read, Grep, Glob, WebFetch
+argument-hint: "company:|project:|task: <label or code> ...  [wrapup [\"how to write it\"]] | [note \"what to keep\"] | [section \"Title\" [\"what it holds\"]] | [plan [flow]] | [replan] | [refine] | [discuss] | [revise] | [rewrite fix|restructure] | [generate [kinds:sequence,state] \"what to diagram\"] | [explain \"what to walk through\"] | [inventory] | [assess [advisory:GHSA-xxxx-xxxx-xxxx]] | [components] | [autoconfigure] | [consolidate] | [[step:N] enrich] | [harvest] | [merge [pull-request base:<branch>]] | [step:N start|done [outcome:<name>] [report:\"what you saw\"]]   (labels and codes, not titles)"
+allowed-tools: mcp__rekall__rekall_context, mcp__rekall__rekall_wrapup, mcp__rekall__rekall_step, mcp__rekall__rekall_propose_step, mcp__rekall__rekall_propose_flow, mcp__rekall__rekall_replan, mcp__rekall__rekall_feedback, mcp__rekall__rekall_description, mcp__rekall__rekall_delete_step, mcp__rekall__rekall_read_steps, mcp__rekall__rekall_edit_step, mcp__rekall__rekall_record_commit, mcp__rekall__rekall_note, mcp__rekall__rekall_decision, mcp__rekall__rekall_project_section, mcp__rekall__rekall_read_sections, mcp__rekall__rekall_read_knowledge, mcp__rekall__rekall_propose_knowledge, mcp__rekall__rekall_component, mcp__rekall__rekall_read_components, mcp__rekall__rekall_search, mcp__rekall__rekall_diagram, mcp__rekall__rekall_inventory, mcp__rekall__rekall_vulnerabilities, mcp__rekall__rekall_assess_vulnerability, Read, Grep, Glob, WebFetch
 ---
 
 The arguments are:
@@ -9,7 +9,7 @@ The arguments are:
 $ARGUMENTS
 
 If the terms include one of the words below, the mode is the first row that matches, in this order. A
-`step:` term counts only alongside `start` or `done`. With none of them, follow **Loading** below.
+`step:` term counts only alongside `start`, `done` or `enrich`. With none of them, follow **Loading** below.
 Words inside double quotes are never terms: `generate "how the plan is noted"` is generating, not
 planning or noting.
 
@@ -20,9 +20,11 @@ planning or noting.
 | `inventory` | `inventorying.md` |
 | `assess` | `assessing.md` |
 | `autoconfigure` | `autoconfiguring.md` |
-| `reorganize` | `reorganizing.md` |
+| `consolidate` | `consolidating.md` |
 | `components` | `scanning-components.md` |
 | `merge` | `merging.md` |
+| `enrich` | `enriching.md` |
+| `harvest` | `harvesting.md` |
 | `wrapup` | `wrapping-up.md` |
 | `note` | `noting.md` |
 | `section` | `sectioning.md` |

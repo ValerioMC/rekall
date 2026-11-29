@@ -13,6 +13,7 @@ pub mod diagram;
 pub mod feedback;
 pub mod flow;
 pub mod inventory;
+pub mod knowledge;
 pub mod note;
 pub mod protocol;
 pub mod search;

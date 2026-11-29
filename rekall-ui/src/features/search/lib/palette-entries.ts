@@ -14,6 +14,7 @@ import type {
   PaletteStatus,
   PaletteTarget
 } from '@/features/search/model/palette'
+import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import { SEARCH_HIT_LABEL, isTextQuery } from '@/features/search/model/search'
 import type { SearchHit } from '@/features/search/model/search'
 import type { ProjectId, TaskId } from '@/model/branded'
@@ -22,10 +23,13 @@ const ROWS_PER_GROUP: Readonly<Record<PaletteGroup, number>> = {
   Projects: 3,
   Tasks: 4,
   Notes: 3,
+  Knowledge: 4,
   'Go to': 3,
   'In the text': 4
 }
 const JUMP_ROWS = 5
+/** The groups the server's text search fills, which count nothing until it has run. */
+const SEARCHED_GROUPS: readonly PaletteGroup[] = ['Knowledge', 'In the text']
 
 export interface PaletteSources {
   readonly projects: readonly Project[]
@@ -54,6 +58,10 @@ function matches(haystack: string, terms: readonly string[]): boolean {
 }
 
 export function hitPath(hit: SearchHit): string | null {
+  if (hit.pageId) {
+    const entryId = hit.entryId ?? undefined
+    return knowledgePath(hit.projectId, { view: 'page', pageId: hit.pageId, history: false, entryId })
+  }
   if (hit.kind === 'NOTE' && hit.documentId) {
     return hit.taskId ? `/task/${hit.taskId}/notes/${hit.documentId}` : null
   }
@@ -176,7 +184,7 @@ function textEntries(
   projectOf: ReadonlyMap<ProjectId, Project>
 ): PaletteEntry[] {
   return hits.flatMap((hit, index): PaletteEntry[] => {
-    const to = hitPath(hit)
+    const to = hit.pageId ? null : hitPath(hit)
     if (to === null) return []
     const task = hit.taskId ? taskOf.get(hit.taskId) : undefined
     const target: PaletteTarget = { kind: 'hit', hit, to }
@@ -195,6 +203,31 @@ function textEntries(
       }
     ]
   })
+}
+
+function knowledgeEntries(hits: readonly SearchHit[], projectOf: ReadonlyMap<ProjectId, Project>): PaletteEntry[] {
+  return hits.flatMap((hit): PaletteEntry[] => {
+    const to = hit.pageId ? hitPath(hit) : null
+    if (to === null) return []
+    return [
+      {
+        key: `knowledge:${hit.entryId ?? hit.pageId}`,
+        group: 'Knowledge',
+        title: hit.title,
+        subtitle: '',
+        anchor: hit.where,
+        status: null,
+        excerpt: hit.excerpt,
+        owner: ownerOf(projectOf.get(hit.projectId)),
+        mark: { kind: 'text', label: SEARCH_HIT_LABEL[hit.kind] },
+        target: { kind: 'path', to }
+      }
+    ]
+  })
+}
+
+function headingOf(group: PaletteGroup): string {
+  return group === 'In the text' ? 'In the text of tasks' : group
 }
 
 function section(group: PaletteGroup, label: string, found: readonly PaletteEntry[], limit: number): PaletteSection {
@@ -217,7 +250,7 @@ function jumpSections(
 
 function countsOf(found: Readonly<Record<PaletteGroup, readonly PaletteEntry[]>>, query: string): PaletteResults['counts'] {
   const counts = Object.fromEntries(PALETTE_GROUPS.map((group) => [group, found[group].length])) as Record<PaletteGroup, number | null>
-  if (!isTextQuery(query)) counts['In the text'] = null
+  if (!isTextQuery(query)) for (const group of SEARCHED_GROUPS) counts[group] = null
   return counts
 }
 
@@ -234,18 +267,20 @@ export function paletteResults(query: string, sources: PaletteSources, scope: Pa
     Projects: projectEntries(sources.projects, terms),
     Tasks: taskEntries(sources.tasks, projectOf, sources.needsReview, terms),
     Notes: noteEntries(sources.documents, taskOf, projectOf, terms),
+    Knowledge: knowledgeEntries(sources.textHits, projectOf),
     'Go to': screenEntries(terms),
     'In the text': textEntries(sources.textHits, taskOf, projectOf)
   }
   const counts = countsOf(found, query)
   if (scope !== 'all') {
-    return { sections: [section(scope, scope, found[scope], found[scope].length)].filter((one) => one.total > 0), counts }
+    const whole = section(scope, headingOf(scope), found[scope], found[scope].length)
+    return { sections: [whole].filter((one) => one.total > 0), counts }
   }
   if (terms.length === 0) {
     const jump = jumpSections(sources, projectOf, found.Tasks)
     if (jump.length > 0) return { sections: jump, counts }
   }
-  const sections = PALETTE_GROUPS.map((group) => section(group, group, found[group], ROWS_PER_GROUP[group]))
+  const sections = PALETTE_GROUPS.map((group) => section(group, headingOf(group), found[group], ROWS_PER_GROUP[group]))
   return { sections: sections.filter((one) => one.total > 0), counts }
 }
 

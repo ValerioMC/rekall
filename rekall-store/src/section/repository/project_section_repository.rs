@@ -3,6 +3,8 @@ use crate::project_section::{Column, Entity, Model};
 use sea_orm::{ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder};
 
 use super::section_context_repository;
+use crate::knowledge::repository::knowledge_version_repository;
+use crate::query_support::contains_ignore_case;
 
 pub async fn find_by_id(db: &impl ConnectionTrait, id: Id) -> Result<Option<Model>, RekallError> {
     Ok(Entity::find_by_id(id).one(db).await?)
@@ -27,6 +29,18 @@ pub async fn list_of_project(db: &impl ConnectionTrait, project_id: Id) -> Resul
     Ok(sections)
 }
 
+/// Title or body holds the term literally, newest first.
+pub async fn search(db: &impl ConnectionTrait, term: &str, limit: usize) -> Result<Vec<Model>, RekallError> {
+    Ok(Entity::find()
+        .order_by_desc(Column::UpdatedAt)
+        .all(db)
+        .await?
+        .into_iter()
+        .filter(|page| contains_ignore_case(&page.title, term) || contains_ignore_case(&page.body_markdown, term))
+        .take(limit)
+        .collect())
+}
+
 /// The sections one context holds, in their order.
 pub async fn list_of_context(db: &impl ConnectionTrait, context_id: Id) -> Result<Vec<Model>, RekallError> {
     Ok(Entity::find()
@@ -35,4 +49,9 @@ pub async fn list_of_context(db: &impl ConnectionTrait, context_id: Id) -> Resul
         .order_by_asc(Column::CreatedAt)
         .all(db)
         .await?)
+}
+
+/// What a page a person deletes takes with it: the earlier states kept of it. A removal a person accepted keeps them.
+pub async fn delete_history(db: &impl ConnectionTrait, id: Id) -> Result<(), RekallError> {
+    knowledge_version_repository::delete_of_record(db, id).await
 }

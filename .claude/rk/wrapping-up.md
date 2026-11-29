@@ -18,6 +18,13 @@ words, not an anchor. `/rk task:RK-12 wrapup "solo il modulo di export"`.
    flow, do not ask me to tick anything: say the flow is finished and its claimed steps are waiting
    for review.
 
+### Knowledge
+
+When the project's context carries `knowledge: propose` and this wrapup ends the session (on a
+checklist, the one before the claim that closes it; on a flow, the final one; with no steps, the
+only one), propose the session's knowledge before writing it: **At the end of a session** in
+`enriching.md`.
+
 ### The directive
 
 Without one, the wrapup is yours to write: the implementation as this session and the code leave it,

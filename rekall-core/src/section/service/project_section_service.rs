@@ -1,16 +1,15 @@
 use rekall_kernel::{jstr, Id, RekallError, Result};
 use rekall_store::{project, project_section, section_context};
 use rekall_store::repository as repo;
-use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
+use sea_orm::{ActiveModelTrait, IntoActiveModel};
 
 use crate::note::OnTitleClash;
-use crate::{in_read, in_write, load, text_rule, Ctx, ProjectRef, Tx};
+use crate::{in_read, load, text_rule, Ctx, ProjectRef, Tx};
 
-use crate::section::rule::placement_rules::{self, Placement};
-use crate::section::rule::{context_rules, reorganization_rules, rules};
-use crate::section::{PageGroup, ProjectSectionView, SectionContextView, SectionStreamEvent, SectionWritten, SectionsRead, SectionsReorganized};
+use crate::section::rule::{context_rules, rules};
+use crate::section::{CoordinateView, ProjectSectionView, SectionContextView, SectionDraft, SectionStreamEvent, SectionWritten, SectionsRead};
 
-/// Reads a project's sections and writes a session's, starting from the task it is working on.
+/// Reads a project's sections and writes a session's.
 #[derive(Clone)]
 pub struct ProjectSectionService {
     ctx: Ctx,
@@ -48,97 +47,41 @@ impl ProjectSectionService {
     ) -> Result<SectionsRead> {
         in_read!(&self.ctx, |tx| {
             let project = project_named(tx.db(), project_ref, task_label).await?;
-            let rows = repo::project_section::list_of_project(tx.db(), project.id).await?;
-            let contexts: Vec<SectionContextView> =
-                repo::section_context::list_of_project(tx.db(), project.id).await?.iter().map(SectionContextView::of).collect();
-            let Some(wanted) = text_rule::present(title) else {
-                let sections = rows.iter().map(ProjectSectionView::of).collect();
-                return Ok(SectionsRead { project_anchor: project.anchor(), contexts, sections, asked_for_one: false });
-            };
-            let found = rows.iter().find(|section| jstr::equals_ignore_case(jstr::strip(&section.title), wanted));
-            match found {
-                Some(section) => Ok(SectionsRead {
-                    project_anchor: project.anchor(),
-                    contexts,
-                    sections: vec![ProjectSectionView::of(section)],
-                    asked_for_one: true,
-                }),
-                None => Err(no_such_section(&project, wanted, &rows)),
+            let mut rows = repo::project_section::list_of_project(tx.db(), project.id).await?;
+            let mut entries = repo::section_coordinate::list_of_project(tx.db(), project.id).await?;
+            let wanted = text_rule::present(title);
+            if let Some(wanted) = wanted {
+                rows = vec![titled(&project, rows, wanted)?];
+                entries.retain(|entry| entry.section_id == rows[0].id);
             }
-        })
-    }
-
-    /// A session regroups the project's pages: `groups` names every page once, under the contexts
-    /// it wants. Pages move, contexts it names are added and the ones left empty are dropped; no
-    /// page is renamed, rewritten or deleted.
-    pub async fn reorganize(
-        &self,
-        project_ref: Option<&ProjectRef>,
-        task_label: Option<&str>,
-        groups: &[PageGroup],
-    ) -> Result<SectionsReorganized> {
-        in_write!(&self.ctx, |tx| {
-            let project = project_named(tx.db(), project_ref, task_label).await?;
-            let sections = repo::project_section::list_of_project(tx.db(), project.id).await?;
-            let wanted = reorganization_rules::checked(groups, &sections)?;
-            let now = self.ctx.now();
-            let mut contexts = repo::section_context::list_of_project(tx.db(), project.id).await?;
-            let mut placements = Vec::with_capacity(wanted.len());
-            for group in &wanted {
-                let context = match contexts.iter().find(|known| jstr::equals_ignore_case(jstr::strip(&known.title), &group.context)) {
-                    Some(known) => known.clone(),
-                    None => {
-                        let added = context_rules::add(tx.db(), project.id, group.context.clone(), now).await?;
-                        contexts.push(added.clone());
-                        added
-                    }
-                };
-                placements.push(Placement { context_id: context.id, section_ids: group.page_ids.clone() });
-            }
-            let pages_moved = placement_rules::apply(tx.db(), &contexts, &sections, &placements, now).await?;
-            let contexts_dropped = self.drop_unnamed(&mut tx, &contexts, &placements).await?;
-            tx.publish(SectionStreamEvent { project_id: project.id });
-            Ok::<_, RekallError>(SectionsReorganized {
+            let contexts = repo::section_context::list_of_project(tx.db(), project.id).await?;
+            Ok::<_, RekallError>(SectionsRead {
                 project_anchor: project.anchor(),
-                contexts: wanted.iter().map(|group| (group.context.clone(), group.page_ids.len())).collect(),
-                pages_moved,
-                contexts_dropped,
+                contexts: contexts.iter().map(SectionContextView::of).collect(),
+                sections: rows.iter().map(ProjectSectionView::of).collect(),
+                coordinates: CoordinateView::of_rows(tx.db(), project.id, entries).await?,
+                asked_for_one: wanted.is_some(),
             })
         })
     }
 
-    /// Every page was placed, so a context the session did not name is empty and goes.
-    async fn drop_unnamed(&self, tx: &mut Tx, contexts: &[section_context::Model], placements: &[Placement]) -> Result<usize> {
-        let unnamed: Vec<&section_context::Model> =
-            contexts.iter().filter(|context| !placements.iter().any(|placement| placement.context_id == context.id)).collect();
-        for context in &unnamed {
-            section_context::Entity::delete_by_id(context.id).exec(tx.db()).await?;
-        }
-        Ok(unnamed.len())
-    }
-
-    pub async fn write(
+    /// A session's write: a new page, or with `Replace` the new body of the one with that title.
+    pub async fn write_in(
         &self,
-        project_label: Option<&str>,
-        task_label: &str,
-        title: Option<&str>,
-        body: Option<&str>,
-        context: Option<&str>,
+        tx: &mut Tx,
+        project: &project::Model,
+        draft: SectionDraft<'_>,
         on_clash: OnTitleClash,
     ) -> Result<SectionWritten> {
-        in_write!(&self.ctx, |tx| {
-            let task = load::resolve_task(tx.db(), project_label, task_label).await?;
-            let project = load::project_of(tx.db(), &task).await?;
-            let wanted = rules::title(title)?;
-            let text = rules::written_body(body)?;
-            let existing = repo::project_section::list_of_project(tx.db(), project.id).await?;
+        let wanted = rules::title(draft.title)?;
+        let text = rules::written_body(draft.body)?;
+        let existing = repo::project_section::list_of_project(tx.db(), project.id).await?;
 
-            match rules::clashing(tx.db(), project.id, &wanted, None).await? {
-                Some(clash) if on_clash == OnTitleClash::Refuse => Err(rules::clash_refusal(&clash)),
-                Some(clash) => self.rewrite(&mut tx, &project, &existing, clash, text).await,
-                None => self.add(&mut tx, &project, &existing, wanted, text, context).await,
-            }
-        })
+        match rules::clashing(tx.db(), project.id, &wanted, None).await? {
+            Some(clash) if on_clash == OnTitleClash::Refuse => Err(rules::clash_refusal(&clash)),
+            Some(clash) => self.rewrite(tx, project, &existing, clash, text).await,
+            None => self.add(tx, project, &existing, wanted, text, draft.context).await,
+        }
     }
 
     /// The title stays as a person typed it, and so does the context; only the body is the session's.
@@ -199,10 +142,14 @@ impl ProjectSectionService {
     }
 }
 
-fn no_such_section(project: &project::Model, wanted: &str, rows: &[project_section::Model]) -> RekallError {
-    let titles: Vec<&str> = rows.iter().map(|section| section.title.as_str()).collect();
-    let held = if titles.is_empty() { "has no sections".to_string() } else { format!("has: {}", titles.join(", ")) };
-    RekallError::illegal(format!("`{}` has no section titled '{wanted}'. It {held}.", project.anchor()))
+/// The section titled `wanted` (ignoring case), or a refusal naming the titles the project has.
+fn titled(project: &project::Model, rows: Vec<project_section::Model>, wanted: &str) -> Result<project_section::Model> {
+    let titles: Vec<String> = rows.iter().map(|section| section.title.clone()).collect();
+    let found = rows.into_iter().find(|section| jstr::equals_ignore_case(jstr::strip(&section.title), wanted));
+    found.ok_or_else(|| {
+        let held = if titles.is_empty() { "has no sections".to_string() } else { format!("has: {}", titles.join(", ")) };
+        RekallError::illegal(format!("`{}` has no section titled '{wanted}'. It {held}.", project.anchor()))
+    })
 }
 
 async fn project_named(db: &impl sea_orm::ConnectionTrait, project_ref: Option<&ProjectRef>, task_label: Option<&str>) -> Result<project::Model> {

@@ -7,7 +7,7 @@ import { useContentBoxHeight } from '@/composables/useContentBoxHeight'
  * and scrolls on its own, so the page never scrolls to reach the text. The body hands its own
  * height to the editor, which then fits the pane exactly.
  */
-defineProps<{ label: string; testid: string }>()
+defineProps<{ label: string; testid: string; flush?: boolean }>()
 
 const EDITOR_FLOOR_PX = 320
 
@@ -24,7 +24,7 @@ const editorHeight = useContentBoxHeight(body, EDITOR_FLOOR_PX)
     <header class="relative shrink-0 border-b border-border">
       <slot name="header" />
     </header>
-    <div ref="body" class="min-h-0 flex-1 overflow-y-auto p-4">
+    <div ref="body" class="min-h-0 flex-1 overflow-y-auto" :class="flush ? '' : 'p-4'">
       <slot :editor-height="editorHeight" />
     </div>
   </section>

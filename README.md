@@ -124,8 +124,10 @@ An anchor is `entity:value`, where the entity is `company`, `project` or `task` 
 | `/rk task:"report builder"` | Quote a value containing spaces |
 | `/rk … wrapup` | Write the task's wrapup instead of loading it |
 | `/rk … note "what to keep"` | Write a note on the task, then stop |
+| `/rk task:VG-12 enrich` / `step:3 enrich` | Propose what the task, or one step, adds to the project's knowledge base; nothing changes until you accept |
+| `/rk project:vega harvest` | Build the knowledge base from the executed tasks not read yet, a few at a time, for you to review |
 | `/rk … section "Deployment" "how we ship"` | Write a titled section on the task's project, or rewrite the one with that title |
-| `/rk project:<label> reorganize` | Read every page of the project and regroup them in contexts by concept; pages only move |
+| `/rk project:<label> consolidate` | Read the pages, blueprint and components, check them against the code and propose merges, moves and removals for you to review |
 | `/rk … plan` | Propose the task's checklist, open and ready to work, with Mermaid diagrams of the solution where they help, then stop; `plan flow` proposes a flow |
 | `/rk … replan ["what the plan missed"]` | Redesign the task's draft and open steps as new ready-to-work steps, bending them to the quoted message when there is one; running, claimed and done steps stay |
 | `/rk … refine` | Go through the task with you before it runs and record each question, answer, correction and hold with `rekall_decision`; builds nothing |
@@ -161,12 +163,13 @@ An anchor brings back the record, everything it references resolved in full with
 | `rekall_feedback` | write | Reply to the open entries of a task's thread, by seq; it cannot create, edit or delete an entry |
 | `rekall_deviation` | write | Record where the work departed from the plan, on one task and for one step; kept apart from the notes |
 | `rekall_decision` | write | Record what a person settles about a task before it runs: a question with its options, its answer, a correction, a hold; shown in the console as it is written |
-| `rekall_project_section` | write | Write a titled markdown section on a task's project, in a `context` it names, or rewrite one by title with `replace` |
+| `rekall_project_section` | write | Write a titled markdown section on a project, in a `context` it names, or rewrite one by title with `replace`; on a project that reviews what sessions write, it waits for you |
 | `rekall_read_sections` | read | List a project's sections by context and title, or read one whole with `title` |
-| `rekall_reorganize_sections` | write | Regroup a project's pages: name every page once under the contexts wanted; pages move, none is rewritten or deleted |
-| `rekall_component` | write | Record a folder of a project as a component: a name, a folder, a summary every context carries and a structured markdown description; the component with that name or folder is rewritten |
+| `rekall_read_knowledge` | read | Read a task's record, finished steps in full, or a project's tasks still to read, beside what the knowledge base says and the changes waiting |
+| `rekall_propose_knowledge` | write | Propose changes to a project's pages, Where to find it entries, components and blueprint; nothing changes until a person accepts them |
+| `rekall_component` | write | Record a folder of a project as a component: a name, a folder, a summary every context carries and a structured markdown description; the component with that name or folder is rewritten; on a project that reviews what sessions write, it waits for you |
 | `rekall_read_components` | read | List a project's components with their summaries, or read one whole with `name` |
-| `rekall_search` | read | Find a phrase in descriptions, steps, wrapups and notes, optionally in one project; returns anchors and excerpts to load with `rekall_context` |
+| `rekall_search` | read | Find a phrase in descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries, optionally in one project; returns excerpts with the anchor to load with `rekall_context`, or the page to read with `rekall_read_sections` |
 | `rekall_diagram` | write | Store Mermaid sheets generated for a project or one of its tasks, opened by the `scenario` they follow, or replace a diagram by id |
 | `rekall_inventory` | write | Replace a project's dependency inventory whole |
 | `rekall_vulnerabilities` | read | List the advisories that reach a project, or read one whole with `advisory` |
@@ -189,7 +192,7 @@ The guides describe each area as it behaves today, with its REST routes and prop
 | Review | Accept a claim, send a step back, and keep revisions of a description in a tab beside it (each aimed at the work or the plan), run as numbered passes that a session replies to; the review queue and its notifications | [workflow](docs/guide/workflow.md#description-review) |
 | Sessions | Claude Code and Codex in Terminal or Chat. Queued tasks keep their provider across sessions and restarts. The run queue can work up to four tasks at once in separate Git worktrees. | [sessions](docs/guide/sessions.md) |
 | Token usage | Tokens used by Claude Code and Codex per task and step, read from each provider’s local session records | [sessions](docs/guide/sessions.md#token-usage) |
-| Projects | Page, sections grouped in contexts (with a Reorganize session), components, icons, autoconfigure; connections to GitLab, GitHub, Kubernetes, Jira, Confluence and Grafana shared across companies; a Confluence space that fills a project's description, blueprint and sections; a task manager (GitLab, GitHub or Jira) that receives the project's tasks and their pictures, and a main branch their work is merged into | [projects](docs/guide/projects.md) |
+| Projects | A Knowledge tab with pages by area, Where to find it entries, components and the versions of each, scanned from worked tasks, restructured or autoconfigured by a session, with proposed changes, and when the project asks everything sessions write, waiting for review; icons; connections to GitLab, GitHub, Kubernetes, Jira, Confluence and Grafana shared across companies; a Confluence space that fills a project's description, blueprint and sections; a task manager (GitLab, GitHub or Jira) that receives the project's tasks and their pictures, and a main branch their work is merged into | [projects](docs/guide/projects.md) |
 | Export | A project's blueprint, pages and components as one PDF or Word file, with their Mermaid diagrams and pictures, kept on an Exports page until deleted | [projects](docs/guide/projects.md#exporting) |
 | Console | Search, notes, tags, skills, the markdown editor, timers | [console](docs/guide/console.md) |
 | Report | Hours per client over a week or a month | [console](docs/guide/console.md#report) |
@@ -233,7 +236,7 @@ rekall-diagram/    the diagram format: Mermaid sheets and their code links, JSON
 rekall-core/       business logic and every port: context assembly, the step and review lines, flows (routes and visits), wrapups, notes, time entries, token usage, vulnerabilities
 rekall-console/    the services only the console calls, commands in and views out with no HTTP types: the catalog, notes, tags, connections, graphs, pictures, the folder listing, and the thin services over core's ports (terminals, run queue, backups, database folders, update check)
 rekall-http/       Axum REST API for the UI, one folder per domain: controllers, request and response shapes, and the step event stream; `shared` holds the error body, request extractors and response helpers
-rekall-mcp/        MCP server, on rekall-core and never rekall-http: six tools read, twenty-one write
+rekall-mcp/        MCP server, on rekall-core and never rekall-http: six tools read, twenty-two write
 rekall-infra/      everything with a process, a file, a socket or outbound HTTP behind it, each implementing a port of rekall-core and serving no route: the in-app terminal (portable-pty), the Claude Code usage meter, the run queue's worker, the transcript reader, the editor for Claude Code's own files (`~/.claude`), the database registry, backups and restores, the pictures beside the database, the restart handle, the release feed, the OS credential store and the HTTP clients
 rekall-app/        rekall-server: the local-access guard, the console bundle, the supervisor; builds the infrastructure, injects it and serves everything; `rekall-server guard` serves Claude Code and Codex hooks
 rekall-app/desktop the Tauri desktop app over the same server

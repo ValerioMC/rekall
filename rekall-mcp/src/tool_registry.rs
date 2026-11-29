@@ -13,9 +13,10 @@ use crate::diagram::DiagramTool;
 use crate::feedback::FeedbackTool;
 use crate::flow::{FlowProposalTool, ReplanTool};
 use crate::inventory::InventoryTool;
+use crate::knowledge::{ProposeKnowledgeTool, ReadKnowledgeTool};
 use crate::note::NoteTool;
 use crate::search::SearchTool;
-use crate::section::{ProjectSectionTool, SectionReadTool, SectionReorganizeTool};
+use crate::section::{ProjectSectionTool, SectionReadTool};
 use crate::step::{StepDeletionTool, StepEditTool, StepProposalTool, StepReadTool, StepStateTool};
 use crate::task::{EpicMembershipTool, TaskCreationTool, TaskDescriptionTool};
 use crate::vulnerability::{AssessmentTool, VulnerabilityReadTool};
@@ -42,10 +43,11 @@ pub fn all(services: &Services) -> Vec<Arc<dyn McpTool>> {
         Arc::new(StepStateTool::new(services.check_execution.clone(), services.auto_commit.clone(), services.step_snapshots.clone(), services.steps.clone(), services.flow.clone())),
         Arc::new(WrapupTool::new(services.check_execution.clone(), services.auto_commit.clone(), services.wrapups.clone())),
         Arc::new(DiagramTool::new(services.diagrams.clone())),
-        Arc::new(ProjectSectionTool::new(services.sections.clone())),
+        Arc::new(ProjectSectionTool::new(services.session_writes.clone())),
         Arc::new(SectionReadTool::new(services.sections.clone(), services.session_pictures.clone())),
-        Arc::new(SectionReorganizeTool::new(services.sections.clone())),
-        Arc::new(ComponentTool::new(services.components.clone())),
+        Arc::new(ReadKnowledgeTool::new(services.knowledge_sources.clone(), services.session_pictures.clone())),
+        Arc::new(ProposeKnowledgeTool::new(services.knowledge_proposals.clone())),
+        Arc::new(ComponentTool::new(services.session_writes.clone())),
         Arc::new(ComponentReadTool::new(services.components.clone(), services.session_pictures.clone())),
         Arc::new(SearchTool::new(services.search.clone())),
         Arc::new(InventoryTool::new(services.inventory_recording.clone())),

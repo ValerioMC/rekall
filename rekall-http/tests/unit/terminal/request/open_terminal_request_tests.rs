@@ -100,8 +100,8 @@ fn an_autoconfigure_request_opens_an_autoconfigure_terminal() {
 }
 
 #[test]
-fn a_reorganize_request_opens_a_reorganize_terminal() {
-    assert_eq!(parsed(r#"{"mode":"REORGANIZE"}"#).mode().unwrap(), TerminalMode::Reorganize);
+fn a_consolidate_request_opens_a_consolidate_terminal() {
+    assert_eq!(parsed(r#"{"mode":"CONSOLIDATE"}"#).mode().unwrap(), TerminalMode::Consolidate);
 }
 
 #[test]
@@ -135,4 +135,16 @@ fn a_request_without_a_kind_opens_a_terminal_session() {
 
     assert_eq!(parsed("{}").command(target).unwrap().kind, SessionKind::Terminal);
     assert_eq!(parsed(r#"{"kind":"CHAT"}"#).command(target).unwrap().kind, SessionKind::Chat);
+}
+
+#[test]
+fn an_enrich_request_covers_the_task_or_the_step_it_numbers_from_one() {
+    assert_eq!(parsed(r#"{"mode":"ENRICH"}"#).mode().unwrap(), TerminalMode::Enrich { step: None });
+    assert_eq!(parsed(r#"{"mode":"ENRICH","step":3}"#).mode().unwrap(), TerminalMode::Enrich { step: Some(3) });
+    assert!(parsed(r#"{"mode":"ENRICH","step":0}"#).mode().is_err());
+}
+
+#[test]
+fn a_harvest_request_scans_the_projects_tasks_whatever_else_it_carries() {
+    assert_eq!(parsed(r#"{"mode":"HARVEST","step":3}"#).mode().unwrap(), TerminalMode::Harvest);
 }

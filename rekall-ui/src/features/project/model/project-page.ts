@@ -1,8 +1,7 @@
 export const PROJECT_TABS = [
   'tasks',
   'blueprint',
-  'pages',
-  'components',
+  'knowledge',
   'diagrams',
   'deployment',
   'connections',
@@ -14,8 +13,7 @@ export type ProjectTab = (typeof PROJECT_TABS)[number]
 export const PROJECT_TAB_LABEL: Readonly<Record<ProjectTab, string>> = {
   tasks: 'Tasks',
   blueprint: 'Blueprint',
-  pages: 'Pages',
-  components: 'Components',
+  knowledge: 'Knowledge',
   diagrams: 'Diagrams',
   deployment: 'Deployment',
   connections: 'Connections',

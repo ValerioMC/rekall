@@ -1,6 +1,6 @@
 use serde_json::{json, Map, Value};
 
-/// `ToolSchema`: an object schema of string, boolean, object and object-array properties, in the order they were declared.
+/// `ToolSchema`: an object schema of string, boolean, object and array properties, in the order they were declared.
 #[derive(Default)]
 pub struct ToolSchema {
     properties: Map<String, Value>,
@@ -37,6 +37,11 @@ impl ToolSchema {
 
     pub fn optional_object_array(mut self, name: &str, description: &str) -> Self {
         self.properties.insert(name.into(), json!({ "type": "array", "items": { "type": "object" }, "description": description }));
+        self
+    }
+
+    pub fn optional_string_array(mut self, name: &str, description: &str) -> Self {
+        self.properties.insert(name.into(), json!({ "type": "array", "items": { "type": "string" }, "description": description }));
         self
     }
 

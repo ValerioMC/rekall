@@ -36,10 +36,17 @@ export const router = createRouter({
       ]
     },
     {
-      path: '/projects/:id/:tab?',
+      path: '/projects/:id/:tab(pages|components)',
+      redirect: (to) => ({ path: `/projects/${String(to.params.id)}/knowledge` })
+    },
+    {
+      path: '/projects/:id/:tab?/:view?/:record?/:sub?',
       name: 'project-detail',
       component: () => import('@/features/catalog/components/ProjectDetailPage.vue'),
-      props: true
+      props: (route) => ({
+        ...route.params,
+        entry: typeof route.query['entry'] === 'string' ? route.query['entry'] : undefined
+      })
     },
     {
       path: '/companies/:id/connections',

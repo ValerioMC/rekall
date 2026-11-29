@@ -70,6 +70,7 @@ export const useConsoleStore = defineStore('console', () => {
     ...navigation,
     load: refreshes.load,
     refreshEverything: refreshes.refreshEverything,
+    refreshProjects: refreshes.refreshProjects,
     refreshTags: refreshes.refreshTags,
     refreshTasks: refreshes.refreshTasks,
     refreshCommitReferences: refreshes.refreshCommitReferences,

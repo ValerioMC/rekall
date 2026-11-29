@@ -177,6 +177,15 @@ impl ContextService {
                     .into(),
             ));
         }
+        if project.knowledge_proposals {
+            fields.push((
+                "knowledge".into(),
+                "propose. Before the wrapup that ends this session (before the claim that closes it; on a flow, before the final \
+                 wrapup), propose what the session adds to the project's knowledge base: **At the end of a session** in the `/rk` \
+                 file `enriching.md`."
+                    .into(),
+            ));
+        }
         let company = company_of(tx, project).await?;
         let tasks = repo::task::list_of_project(tx.db(), project.id).await?;
         let components = repo::project_component::list_of_project(tx.db(), project.id).await?;
@@ -469,3 +478,7 @@ fn flow_summary(steps: &[TaskStepView]) -> Option<String> {
     };
     Some(summary)
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/context/service/context_service_tests.rs"]
+mod tests;

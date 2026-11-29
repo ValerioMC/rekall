@@ -36,6 +36,7 @@ async fn world() -> World {
         auto_commit: false,
         main_branch: None,
         pull_request_flow: false,
+        knowledge_proposals: true, review_session_writes: false,
         task_key: "AP".into(),
         company_id: company.id,
         created_at: now,

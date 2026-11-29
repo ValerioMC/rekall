@@ -4,7 +4,8 @@ export type HelpToolName =
   | 'rekall_context'
   | 'rekall_search'
   | 'rekall_read_sections'
-  | 'rekall_reorganize_sections'
+  | 'rekall_read_knowledge'
+  | 'rekall_propose_knowledge'
   | 'rekall_component'
   | 'rekall_read_components'
   | 'rekall_create_task'
@@ -78,10 +79,11 @@ export const HELP_GROUPS: readonly Readonly<{ id: HelpGroupId; label: string }>[
 
 export const HELP_TOOLS: Readonly<Record<HelpToolName, HelpTool>> = {
   rekall_context: { name: 'rekall_context', access: 'read', effect: 'Resolves anchors and returns the whole working context as markdown.' },
-  rekall_search: { name: 'rekall_search', access: 'read', effect: 'Finds a phrase in descriptions, steps, wrapups and notes; returns anchors to load.' },
+  rekall_search: { name: 'rekall_search', access: 'read', effect: 'Finds a phrase in descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries; returns anchors and pages to read.' },
   rekall_read_sections: { name: 'rekall_read_sections', access: 'read', effect: 'Lists a project’s pages by title, or reads one whole.' },
-  rekall_reorganize_sections: { name: 'rekall_reorganize_sections', access: 'write', effect: 'Regroups a project’s pages: names every page once under the contexts it wants. Pages move; none is renamed, rewritten or deleted.' },
-  rekall_component: { name: 'rekall_component', access: 'write', effect: 'Records a folder of a project as a component: a summary and a structured description; one with that name or folder is rewritten.' },
+  rekall_read_knowledge: { name: 'rekall_read_knowledge', access: 'read', effect: 'Reads a task’s sources, or a project’s tasks still to read, beside what the knowledge base says and what is waiting.' },
+  rekall_propose_knowledge: { name: 'rekall_propose_knowledge', access: 'write', effect: 'Proposes changes to pages, entries, components and the blueprint; nothing changes until you accept.' },
+  rekall_component: { name: 'rekall_component', access: 'write', effect: 'Records a folder of a project as a component: a summary and a structured description; one with that name or folder is rewritten. A project may keep it for your review.' },
   rekall_read_components: { name: 'rekall_read_components', access: 'read', effect: 'Lists a project’s components with their summaries, or reads one whole.' },
   rekall_create_task: { name: 'rekall_create_task', access: 'write', effect: 'Creates a task or an epic in a project, with its description and up to 20 steps, as a checklist or a flow.' },
   rekall_join_epic: { name: 'rekall_join_epic', access: 'write', effect: 'Files a task under an epic of its project, or moves it to another one.' },
@@ -97,7 +99,7 @@ export const HELP_TOOLS: Readonly<Record<HelpToolName, HelpTool>> = {
   rekall_wrapup: { name: 'rekall_wrapup', access: 'write', effect: 'Replaces the task’s wrapup: what the implementation looks like now.' },
   rekall_record_commit: { name: 'rekall_record_commit', access: 'write', effect: 'Logs a commit of the project’s repository against a task or a step.' },
   rekall_note: { name: 'rekall_note', access: 'write', effect: 'Writes a note on a task, or rewrites one by its title.' },
-  rekall_project_section: { name: 'rekall_project_section', access: 'write', effect: 'Writes a titled page on the project, or rewrites one by its title.' },
+  rekall_project_section: { name: 'rekall_project_section', access: 'write', effect: 'Writes a titled page on the project, or rewrites one by its title. A project may keep it for your review.' },
   rekall_feedback: { name: 'rekall_feedback', access: 'write', effect: 'Replies to the open revisions of a task’s thread; each moves to applied.' },
   rekall_diagram: { name: 'rekall_diagram', access: 'write', effect: 'Stores Mermaid sheets for a project or a task, or replaces one by id.' },
   rekall_inventory: { name: 'rekall_inventory', access: 'write', effect: 'Replaces a project’s dependency inventory whole.' },
@@ -174,7 +176,9 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
       { line: '/rk task:{task} section "Deployment" "how we ship to production"', does: 'Writes a project page under that title, or rewrites the one that exists.', calls: ['rekall_project_section'] },
       { line: '/rk project:{project} components', does: 'Reads the project\'s folders and writes each part as a component: a summary and a structured description.', calls: ['rekall_component', 'rekall_read_components'] },
       { line: '/rk project:{project} autoconfigure', does: 'Reads the repository and stores how it is built and how it takes a change, as pages.', calls: ['rekall_project_section'] },
-      { line: '/rk project:{project} reorganize', does: 'Reads every page and regroups them in contexts by concept, moving pages and naming contexts without rewriting any page.', calls: ['rekall_reorganize_sections', 'rekall_read_sections'] }
+      { line: '/rk project:{project} consolidate', does: 'Reads the pages, the blueprint and the components, checks them against the code and proposes merges, moves and removals. Nothing changes until you accept.', calls: ['rekall_read_knowledge', 'rekall_read_sections', 'rekall_propose_knowledge'] },
+      { line: '/rk task:{task} enrich', does: 'Proposes what the task adds to the project’s knowledge base; step:3 enrich for one step.', calls: ['rekall_read_knowledge', 'rekall_propose_knowledge'] },
+      { line: '/rk project:{project} harvest', does: 'Reads the executed tasks not read yet, a few at a time, and proposes what they add.', calls: ['rekall_read_knowledge', 'rekall_propose_knowledge'] }
     ],
     directTools: ['rekall_read_sections'],
     examples: []

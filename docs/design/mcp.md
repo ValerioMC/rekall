@@ -6,7 +6,7 @@ Transport: HTTP on the same process as the UI.
 claude mcp add --transport http rekall http://localhost:47355/mcp
 ```
 
-Twenty-seven tools: six read and twenty-one write. `rekall_context` reads, taking one string:
+Twenty-eight tools: six read and twenty-two write. `rekall_context` reads, taking one string:
 
 ```json
 { "anchors": "task:VG-12" }
@@ -106,8 +106,10 @@ epic and never changes a kind, and publishes `task-created` so the console reads
 `rekall_description` replaces the description of one task: the anchors and the `body`, the whole new text. `TaskDescriptionService::replace` in rekall-core writes it and nothing else on the task, a blank body or one over 100000 characters is refused, and it does not go through the console's revision tracking, so a rewrite opens no revision and nothing keeps the old text. A session calls it on `/rk … rewrite` and while discussing, when it folds what was agreed into the part about the work still to do. When the text changes it publishes `TaskStreamEvent` in the same transaction (the `task-created` frame), so an open console reads its tasks again; without that it would keep the old text and its next task update, which sends the whole task, would overwrite the session's. An unchanged text publishes nothing.
 
 `rekall_read_sections` is the read side of `rekall_project_section`: a context lists a project's
-sections by title only, so this is the only way a session reads one. `ProjectSectionService::read` lists the titles by context, or returns one
-section by title ignoring case; a title the project lacks is refused with the titles it has.
+sections by title only, so this is the only way a session reads one. `ProjectSectionService::read` lists the titles by context, with how many
+Where to find it entries each page holds, or returns one section by title ignoring case followed by those entries (name, environment,
+address, note, the label of the connection that reaches it and the task that added it); a title the project lacks is refused with the
+titles it has. No tool writes an entry directly: the console does.
 
 A text that shows a picture holds an address (`/api/images/...`) that a session cannot open. `rekall_context`,
 `rekall_read_sections`, `rekall_read_components` and `rekall_read_steps` then end their answer, once, with
@@ -117,10 +119,11 @@ text back would store a file path. There is no block when the database is not a 
 it as a part of its own. Reading the folder without a prompt is the session's settings
 ([terminals.md](terminals.md)).
 
-`rekall_component` writes one component of a project: `anchors` name the project, then `name`, `folder`, a `summary`
+`rekall_component` writes one component of a project: `anchors` name the project (a task of it beside, when the session
+works one), then `name`, `folder`, a `summary`
 (at most 500 characters, the only text a context carries) and the `description`, a markdown page whose headings the tool's text lists (Purpose,
 Responsibilities, Stack and layout, Interfaces, Depends on and Used by, Configuration and data, Run and develop, Adding a
-feature, Flow, Gotchas). `ProjectComponentService::write` in rekall-core rewrites the component with that name (ignoring
+feature, Flow, Gotchas). `ProjectComponentService::write_in` in rekall-core rewrites the component with that name (ignoring
 case) or, failing that, the one holding that folder, keeping its name and place, and otherwise adds one last; a relative
 folder is taken from the project's. It publishes a `project-component` event so an open console lists the component while the
 session works. Reordering and deleting are the console's, in `ProjectComponentCatalogService`. `rekall_read_components` is its
@@ -131,8 +134,10 @@ that component whole. `/rk project:<label> components` is the playbook a scan se
 holds what it was handed. `SearchTool` calls the `SearchService` the console's search bar uses, or
 `search_in_project` when a `project:` anchor comes, and answers with an index only: the kind, the
 title, the anchor to pass to `rekall_context` (`SearchHit::context_anchor`, a `note:` anchor for a
-note) and the excerpt, at most eight hits per kind. A term under three characters gets a message,
-not an error, and no note body leaves beyond its excerpt.
+note) and the excerpt, at most eight hits per kind. A knowledge page or a Where to find it entry is
+found too: its line names the project anchor and the page title, and says to read the page with
+`rekall_read_sections`. A term under three characters gets a message, not an error, and no note or
+page body leaves beyond its excerpt.
 
 `rekall_note` writes a new note onto one task, taking the anchors, a `title` and the `body`.
 It is what a session uses for output worth keeping that is not the state of the implementation:
@@ -153,8 +158,8 @@ The context of a task also carries its thread in a `<thread pending="N" running=
 
 `rekall_feedback` answers the thread under a task's description: the anchors and a list of `replies`, each a `seq` and a short `reply`. It calls `FeedbackService::reply` and nothing else: every named entry must be `PENDING` or `RUNNING`; a `seq` the thread lacks, an applied entry, a blank reply or one over 2000 characters refuses the whole call, and a `feedback` event reaches an open console after the commit. The answer lists the entries still open (`Still open: #3`), so a session sees what it did not answer. It cannot create, edit or delete a revision. When a session on the task ends, `WorkMarker` calls `FeedbackService::release_running` and the entries it took and never answered go back to `PENDING` ([terminals.md](terminals.md) says which sessions release them).
 
-`rekall_project_section` is `rekall_note` for a project: the anchors name a task, the section lands on that
-task's project, and `replace` rewrites the body of the section with the same title (ignoring case) instead
+`rekall_project_section` is `rekall_note` for a project: the anchors name the project or a task of it, the section lands on that
+project, and `replace` rewrites the body of the section with the same title (ignoring case) instead
 of refusing. Sections live in their own table, `project_section`, not in `document`, because a note is
 reached through tasks and loads into a context and a section does neither. A section is kept in a
 context of the project, a titled group: the optional `context` names it by title and the project
@@ -163,13 +168,44 @@ project with none); a `replace` leaves the section where a person put it. Renami
 contexts and deleting are the console's, in `ProjectSectionCatalogService`, `SectionLayoutService` and
 `SectionContextService` in rekall-console.
 
-`rekall_reorganize_sections` is the one other write a session has on pages: the whole arrangement
-in one call (`groups`: the contexts in order, each with its page titles), refused with nothing moved
-unless every page of the project is named exactly once. `ProjectSectionService::reorganize` adds the
-contexts it names, moves the pages and drops the contexts left empty; it renames, rewrites and deletes
-nothing. It is what `/rk project:<label> reorganize` (terminal mode `REORGANIZE`) calls once it has
-read every page. A page names another as `[[page:Title]]`, a chip in the console like
-`[[task:RK-12]]`, resolved by title, so moving a page between contexts never breaks a link.
+Both tools write through `SessionKnowledgeWriteService` in rekall-core, which reads the project's `review_session_writes`
+in the same transaction as the write. Off, the default, the page or component is written at once and the state a rewrite
+replaces is kept as a version (reason `Replaced by a session with <tool>`, the task's code as its source; a write that
+changes nothing keeps none). On, nothing is written: the write is recorded as a pending change with the reason
+`Written by a session with <tool>.` and the task's code as its source, and the answer says it waits. The tools keep their
+rules there: a taken page title is refused without `replace`; a rewrite, of a record or of a change already waiting,
+keeps the title and area; a component is matched by name, else by folder, among the project's and then among the waiting
+adds, and a relative folder is resolved as above. A change already waiting on the record is refused unless `replace` is
+passed (`rekall_component` takes it for this alone).
+
+`rekall_read_knowledge` is read before proposing: the anchors name a task, with `step` optionally one step (number or exact title), or a
+project, to scan it. On a project, `read_project` answers how many executed tasks are read and due and the next five due ones, oldest
+first, each with the length of its sources, then the knowledge base and what waits; `/rk project:<label> harvest` repeats that until
+none is due, covering each batch through `rekall_propose_knowledge`. A task is executed once it is done, has a wrapup or a claimed or
+done step, and due until covered and again once its wrapup is written after the cover.
+`KnowledgeSourceService::read_task` answers the task's description, every checklist step with its detail whatever its state, wrapup,
+notes, decisions, deviations and logged commit subjects, each in a tag, then the project's knowledge base (pages by area with their
+size, Where to find it entries with their page, component names) and every waiting change with its proposed text. With a step, the
+steps, decisions, deviations and commits narrow to it and a draft is refused; the description, wrapup and notes stay whole. A project
+with `knowledge_proposals` on marks its context with a `knowledge: propose` field, which the `/rk` modes read: a session ending its work
+proposes what it adds and, once the task has no step left for another session, marks it read after the wrapup. How the text is written
+is `.claude/rk/knowledge.md`.
+
+`rekall_propose_knowledge` proposes changes to a project's knowledge base, which wait for a person: the anchors (a project, or a task
+whose code joins the sources of every change), `changes` (each a `subject` of `page`, `entry`, `blueprint` or `component`, an
+`action` of `add`, `rewrite` or `remove`, a `reason`, optional `sources` and that subject's fields), `covered` (task codes of the project
+read for knowledge, with or without changes) and `replace`. `KnowledgeProposalService` in rekall-core holds each change to the rules of
+the real writers (title and body limits; the entry rules, credential refusal included), requires an add's target to be free and a
+rewrite's or removal's to exist, and keeps the record as it is now beside the record as proposed. A component add needs its
+folder, summary and description and a name and folder no component has; the blueprint is only rewritten, and an entry goes on a page that exists or that a waiting or earlier change adds. One change waits
+per record: a second is refused naming it, unless `replace`, which keeps the starting record and joins the source tasks. A call is atomic
+and publishes the `knowledge` event; the answer lists everything waiting.
+
+A session restructures what a project already says through `rekall_propose_knowledge` alone: `/rk project:<label> consolidate`
+(terminal mode `CONSOLIDATE`, `.claude/rk/consolidating.md`) reads every page, component and waiting change, checks them against the
+repository and proposes merges, moves (a page rewrite naming only `area`), removals with their reason, entries for addresses buried in
+prose and a shorter blueprint. A page names another as `[[page:Title]]`, a chip in the console like `[[task:RK-12]]`, resolved by
+title, so moving a page between contexts never breaks a link and a rename or merge rewrites the links in the same proposal.
 
 A project's components are the folders of it that are parts of it, one row each in `project_component`
 (`name`, `folder`, `description`, `position`; the name is unique per project ignoring case, and starts as

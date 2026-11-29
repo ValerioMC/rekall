@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import PullRequestMark from '@/features/catalog/components/PullRequestMark.vue'
 import TaskTrackerMark from '@/features/catalog/components/TaskTrackerMark.vue'
 import TaskActions from '@/features/task/components/TaskActions.vue'
+import { TASK_WITHOUT_FOLDER } from '@/features/knowledge/lib/task-session-refusal'
 import type { Task } from '@/features/catalog/model/catalog'
 
 /**
@@ -27,6 +28,9 @@ defineProps<{ task: Task }>()
       </nav>
       <TaskActions :task="task" />
     </div>
+    <p v-if="!task.projectRepoFolder" class="mt-1 text-right text-caption text-warn" data-testid="task-folder-reason">
+      {{ TASK_WITHOUT_FOLDER }}
+    </p>
 
     <div class="mt-0.5 flex min-w-0 items-center gap-2">
       <h1 class="min-w-0 truncate text-heading font-semibold tracking-[-0.015em] text-text" data-testid="task-title" :title="codedTitle(task)">

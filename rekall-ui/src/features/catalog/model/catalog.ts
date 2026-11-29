@@ -38,6 +38,10 @@ export interface Project {
   readonly mainBranch: string | null
   /** Accepted work reaches the main branch through a pull request; only ever true with a GitHub or GitLab task manager. */
   readonly pullRequestFlow: boolean
+  /** A session finishing a task proposes what it adds to the knowledge base. */
+  readonly knowledgeProposals: boolean
+  /** A page or component a session writes when asked waits for a person instead of being saved. */
+  readonly reviewSessionWrites: boolean
   readonly companyId: CompanyId
   readonly companyName: string
   readonly taskCount: number

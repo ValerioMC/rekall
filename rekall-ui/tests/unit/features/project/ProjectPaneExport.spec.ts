@@ -18,9 +18,8 @@ const COMPONENT = { id: asProjectComponentId('k-1'), projectId: PROJECT_ID, name
 const stubs = {
   AppMarkdownEditor: { props: ['modelValue'], emits: ['update:modelValue'], template: '<div data-testid="markdown" />' },
   ExportDialog: { props: ['project', 'initial'], template: '<div data-testid="export-dialog" :data-initial="JSON.stringify(initial)" />' },
-  ProjectSectionContextChip: true,
-  ProjectSectionGauge: true,
   ProjectComponentOutline: true,
+  HistoryKey: true,
   FolderPickerButton: true,
   TaskWidthMenu: true
 }
@@ -38,8 +37,15 @@ function mountPane(component: unknown, props: Record<string, unknown>, project: 
   return wrapper
 }
 
-const SECTION_PROPS = { section: SECTION, contexts: [], sections: [SECTION], pages: [], repoFolder: null, canMoveUp: false, canMoveDown: false }
-const COMPONENT_PROPS = { component: COMPONENT, repoFolder: null, canMoveUp: false, canMoveDown: false }
+async function pickExport(pane: VueWrapper, menu: string): Promise<void> {
+  await pane.get(`[data-testid="${menu}"]`).trigger('click')
+  await pane.findAll('[data-testid="popover-menu-item"]').find((item) => item.text() === 'Export')!.trigger('click')
+  await flushPromises()
+}
+
+const SHEET_PROPS = { project: projectWith(null), canMoveUp: false, canMoveDown: false, versionCount: 0 }
+const SECTION_PROPS = { ...SHEET_PROPS, section: SECTION, contexts: [], pages: [], entryCount: 0 }
+const COMPONENT_PROPS = { ...SHEET_PROPS, component: COMPONENT }
 
 beforeEach(() => {
   pinia = createPinia()
@@ -73,8 +79,7 @@ describe('the page pane', () => {
   it('opens the export dialog with this page ticked', async () => {
     const pane = mountPane(ProjectSectionPane, SECTION_PROPS)
 
-    await pane.get('[data-testid="export-action"]').trigger('click')
-    await flushPromises()
+    await pickExport(pane, 'section-menu')
 
     expect(JSON.parse(pane.get('[data-testid="export-dialog"]').attributes('data-initial') ?? '')).toEqual({ blueprint: false, sectionIds: ['s-1'], componentIds: [] })
   })
@@ -85,19 +90,21 @@ describe('the page pane', () => {
     store.update = update as never
     const pane = mountPane(ProjectSectionPane, SECTION_PROPS)
 
-    await pane.get('[data-testid="section-title"]').setValue('Layers, revised')
-    await pane.get('[data-testid="export-action"]').trigger('click')
+    await pane.get('[data-testid="section-mode-write"]').trigger('click')
     await flushPromises()
+    await pane.get('[data-testid="section-title"]').setValue('Layers, revised')
+    await pickExport(pane, 'section-menu')
 
     expect(update).toHaveBeenCalledWith(SECTION.id, { title: 'Layers, revised', bodyMarkdown: 'Text' })
     expect(pane.find('[data-testid="export-dialog"]').exists()).toBe(true)
   })
 
-  it('keeps the export key beside the width menu and mode toggle, and the page’s own keys apart', () => {
+  it('says how long the page is in its menu', async () => {
     const pane = mountPane(ProjectSectionPane, SECTION_PROPS)
 
-    expect(pane.get('[data-testid="export-action"]').element.parentElement?.parentElement?.querySelector('[data-testid="section-mode-read"]')).not.toBeNull()
-    expect(pane.get('[data-testid="section-delete"]').element.parentElement?.contains(pane.get('[data-testid="export-action"]').element)).toBe(false)
+    await pane.get('[data-testid="section-menu"]').trigger('click')
+
+    expect(pane.get('[data-testid="popover-menu-list"]').text()).toContain('4 of 100,000 characters')
   })
 })
 
@@ -105,15 +112,8 @@ describe('the component pane', () => {
   it('opens the export dialog with this component ticked', async () => {
     const pane = mountPane(ProjectComponentPane, COMPONENT_PROPS)
 
-    await pane.get('[data-testid="export-action"]').trigger('click')
-    await flushPromises()
+    await pickExport(pane, 'component-menu')
 
     expect(JSON.parse(pane.get('[data-testid="export-dialog"]').attributes('data-initial') ?? '')).toEqual({ blueprint: false, sectionIds: [], componentIds: ['k-1'] })
-  })
-
-  it('stays disabled until the project is known to the console', () => {
-    wrapper = mount(ProjectComponentPane, { props: COMPONENT_PROPS, global: { plugins: [pinia], stubs } })
-
-    expect(wrapper.get('[data-testid="export-action"]').attributes('disabled')).toBeDefined()
   })
 })

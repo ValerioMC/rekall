@@ -3,13 +3,16 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
 import ExportAction from '@/features/export/components/ExportAction.vue'
+import HistoryKey from '@/features/knowledge/components/HistoryKey.vue'
 import ProjectPaneFrame from '@/features/project/components/ProjectPaneFrame.vue'
 import ProjectReadingColumn from '@/features/project/components/ProjectReadingColumn.vue'
 import TaskWidthMenu from '@/features/task/components/TaskWidthMenu.vue'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 import { identityHue } from '@/common/identity'
 import { useConsoleStore } from '@/stores/console.store'
+import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useEditorMode } from '@/composables/useEditorMode'
+import { useKnowledgeVersionsStore } from '@/features/knowledge/store/versions.store'
 import type { ExportSelection } from '@/features/export/model/project-export'
 import type { Project } from '@/features/catalog/model/catalog'
 
@@ -19,6 +22,8 @@ const props = defineProps<{ project: Project }>()
 
 const store = useConsoleStore()
 const preferences = usePreferencesStore()
+const versions = useKnowledgeVersionsStore()
+const { run } = useAsyncAction()
 const draft = ref('')
 const { mode, openFor } = useEditorMode('read')
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -51,6 +56,7 @@ watch(
     if (previous !== undefined) flush()
     draft.value = props.project.blueprintMarkdown ?? ''
     openFor(draft.value)
+    void run(() => versions.load(props.project.id, props.project.id))
   },
   { immediate: true }
 )
@@ -71,6 +77,7 @@ onUnmounted(flush)
           <h2 class="min-w-0 flex-1 truncate text-title font-semibold tracking-[-0.01em] text-text">Blueprint</h2>
           <div class="flex shrink-0 items-center gap-2">
             <ExportAction :project-id="project.id" :selection="blueprintOnly" :empty-reason="emptyReason" :settle="settle" />
+            <HistoryKey :to="`/projects/${project.id}/blueprint/history`" :count="versions.versionsOf(project.id).length" />
             <TaskWidthMenu v-model="preferences.taskWidth" />
             <AppModeToggle v-model="mode" testid-prefix="blueprint-mode" />
           </div>

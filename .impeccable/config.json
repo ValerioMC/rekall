@@ -243,6 +243,15 @@
         ],
         "createdAt": "2026-11-28T12:32:30.144Z",
         "reason": "Visual review at 1920, 1280 and 1024: the search label and selected segment have at least 8px of vertical clearance. The ledger wrapper meets its table by design, while the combined total now retains 12px of right clearance."
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/knowledge/index.html"
+        ],
+        "createdAt": "2026-11-29T18:58:45.488Z",
+        "reason": "DESIGN.md sanctions the session orb pulse as state made visible; in this mockup it marks only a running scan or session. Decided by the model from DESIGN.md, not user confirmed."
       }
     ]
   }

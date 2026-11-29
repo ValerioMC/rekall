@@ -1,15 +1,14 @@
 use async_trait::async_trait;
 use rekall_core::context::SessionPictures;
-use rekall_core::section::{ProjectSectionService, ProjectSectionView, SectionsRead};
-use rekall_core::ProjectRef;
+use rekall_core::section::{CoordinateView, ProjectSectionService, ProjectSectionView, SectionsRead};
 use serde_json::Value;
 
-use crate::tool::{told, Anchor, AnchoredProject, AnchoredTask, Arguments, QUALIFY_WITH_PROJECT};
+use crate::tool::{entry_line, told, Anchor, Arguments, ProjectOrTask, QUALIFY_WITH_PROJECT};
 use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
 
 /// Lets a session read a project's sections, which no context carries. Without a title it lists
-/// them, with one it returns that section whole; it writes nothing.
+/// them, with one it returns that section whole and its entries; it writes nothing.
 pub struct SectionReadTool {
     sections: ProjectSectionService,
     pictures: SessionPictures,
@@ -19,12 +18,6 @@ impl SectionReadTool {
     pub fn new(sections: ProjectSectionService, pictures: SessionPictures) -> Self {
         Self { sections, pictures }
     }
-}
-
-/// Where to read: a project alone, or a task whose project it is.
-pub(super) struct ReadTarget {
-    pub project: Option<ProjectRef>,
-    pub task_code: Option<String>,
 }
 
 #[async_trait]
@@ -53,7 +46,7 @@ impl McpTool for SectionReadTool {
 
     async fn execute(&self, arguments: Option<&Value>) -> Result<String, ToolError> {
         let args = Arguments::of(arguments);
-        let target = target_of(&Anchor::parse_all(Some(&args.required_string("anchors")?))?)?;
+        let target = ProjectOrTask::from(&Anchor::parse_all(Some(&args.required_string("anchors")?))?)?;
         let hint = if target.task_code.is_some() { QUALIFY_WITH_PROJECT } else { "" };
         let read = self
             .sections
@@ -64,21 +57,6 @@ impl McpTool for SectionReadTool {
     }
 }
 
-pub(super) fn target_of(anchors: &[Anchor]) -> Result<ReadTarget, ToolError> {
-    if anchors.iter().any(|anchor| anchor.is("task") || !anchor.is_qualified()) {
-        let task = AnchoredTask::from(anchors)?;
-        return Ok(ReadTarget { project: task.project_label.as_deref().map(ProjectRef::bare), task_code: Some(task.task_code) });
-    }
-    match AnchoredProject::alone(anchors) {
-        Some(project) => Ok(ReadTarget { project: Some(project), task_code: None }),
-        None => Err(ToolError::Failure(
-            "Sections belong to one project: pass `project:<label>` or `project:<label> task:<code>`, with \
-             `company:<name>` beside the label when two companies share it."
-                .into(),
-        )),
-    }
-}
-
 fn report(read: &SectionsRead) -> String {
     if read.asked_for_one {
         return read
@@ -86,7 +64,13 @@ fn report(read: &SectionsRead) -> String {
             .iter()
             .map(|section| {
                 let context = context_title(read, section);
-                format!("Section \"{}\" of `{}`, in the context \"{context}\":\n\n{}", section.title, read.project_anchor, section.body_markdown)
+                format!(
+                    "Section \"{}\" of `{}`, in the context \"{context}\":\n\n{}{}",
+                    section.title,
+                    read.project_anchor,
+                    section.body_markdown,
+                    where_to_find_it(&read.coordinates)
+                )
             })
             .collect();
     }
@@ -101,7 +85,7 @@ fn report(read: &SectionsRead) -> String {
                 .sections
                 .iter()
                 .filter(|section| section.context_id == context.id)
-                .map(|section| format!("- {} ({} characters)", section.title, section.body_markdown.chars().count()))
+                .map(|section| format!("- {} ({})", section.title, size_of(read, section)))
                 .collect();
             (!lines.is_empty()).then(|| format!("{}:\n{}", context.title, lines.join("\n")))
         })
@@ -113,6 +97,24 @@ fn report(read: &SectionsRead) -> String {
         if read.sections.len() == 1 { "" } else { "s" },
         groups.join("\n\n")
     )
+}
+
+fn size_of(read: &SectionsRead, section: &ProjectSectionView) -> String {
+    let characters = section.body_markdown.chars().count();
+    match read.coordinates.iter().filter(|entry| entry.section_id == section.id).count() {
+        0 => format!("{characters} characters"),
+        1 => format!("{characters} characters, 1 Where to find it entry"),
+        entries => format!("{characters} characters, {entries} Where to find it entries"),
+    }
+}
+
+/// The block a page ends with, empty when it holds no entry.
+fn where_to_find_it(entries: &[CoordinateView]) -> String {
+    if entries.is_empty() {
+        return String::new();
+    }
+    let lines: Vec<String> = entries.iter().map(entry_line).collect();
+    format!("\n\nWhere to find it:\n{}", lines.join("\n"))
 }
 
 fn context_title<'a>(read: &'a SectionsRead, section: &ProjectSectionView) -> &'a str {

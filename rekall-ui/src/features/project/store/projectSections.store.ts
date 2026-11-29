@@ -143,8 +143,8 @@ export const useProjectSectionsStore = defineStore('projectSections', () => {
   }
 
   /** A session that reads every page and regroups them in contexts by concept. */
-  function reorganize(projectId: ProjectId): Promise<Terminal> {
-    return useTerminalStore().openForProject(projectId, { ...launchChoices(), mode: 'REORGANIZE' })
+  function consolidate(projectId: ProjectId): Promise<Terminal> {
+    return useTerminalStore().openForProject(projectId, { ...launchChoices(), mode: 'CONSOLIDATE' })
   }
 
   return {
@@ -162,6 +162,6 @@ export const useProjectSectionsStore = defineStore('projectSections', () => {
     removeContext,
     applyEvent,
     autoconfigure,
-    reorganize
+    consolidate
   }
 })

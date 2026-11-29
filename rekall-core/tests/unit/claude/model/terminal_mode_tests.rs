@@ -132,11 +132,11 @@ fn an_autoconfigure_terminal_works_on_the_project_and_follows_no_step() {
 }
 
 #[test]
-fn a_reorganize_terminal_works_on_the_project_and_follows_no_step() {
-    let mode = TerminalMode::Reorganize;
-    assert_eq!(mode.first_line("project:lightcraft"), "/rk project:lightcraft reorganize");
+fn a_consolidate_terminal_works_on_the_project_and_follows_no_step() {
+    let mode = TerminalMode::Consolidate;
+    assert_eq!(mode.first_line("project:lightcraft"), "/rk project:lightcraft consolidate");
     assert!(mode.works_on_a_project() && !mode.follows_steps());
-    assert_eq!(mode.to_string(), "REORGANIZE");
+    assert_eq!(mode.to_string(), "CONSOLIDATE");
 }
 
 #[test]
@@ -160,4 +160,23 @@ fn a_pull_request_merge_terminal_names_the_branch_the_pull_request_targets() {
     assert_eq!(mode.first_line(ANCHORS), "/rk task:REPORT-BUILDER merge pull-request base:main");
     assert!(!mode.follows_steps() && !mode.works_on_a_project());
     assert_eq!(mode.to_string(), "MERGE");
+}
+
+#[test]
+fn an_enrich_terminal_names_the_task_or_one_of_its_steps_and_marks_nothing_running() {
+    let task = TerminalMode::Enrich { step: None };
+    let step = TerminalMode::Enrich { step: Some(3) };
+
+    assert_eq!(task.first_line("task:VG-12"), "/rk task:VG-12 enrich");
+    assert_eq!(step.first_line("task:VG-12"), "/rk task:VG-12 step:3 enrich");
+    assert!(!step.follows_steps() && !step.works_on_a_project() && !step.marks_running_in_terminal());
+    assert_eq!(step.to_string(), "ENRICH");
+}
+
+#[test]
+fn a_harvest_terminal_works_on_the_project_and_follows_no_step() {
+    let mode = TerminalMode::Harvest;
+    assert_eq!(mode.first_line("project:vega"), "/rk project:vega harvest");
+    assert!(mode.works_on_a_project() && !mode.follows_steps());
+    assert_eq!(mode.to_string(), "HARVEST");
 }

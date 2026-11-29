@@ -18,7 +18,7 @@ function mountHeader() {
     retryAt: null,
     limits: [{ key: 'session', label: 'Session', percent: 61, severity: 'NORMAL', resetsAt: null }]
   })
-  return mount(HeaderStatus, { global: { plugins: [createPinia()], stubs: { QueueBeacon: true } } })
+  return mount(HeaderStatus, { global: { plugins: [createPinia()], stubs: { QueueBeacon: true, KnowledgeCountSegment: true } } })
 }
 
 describe('account usage in the header', () => {

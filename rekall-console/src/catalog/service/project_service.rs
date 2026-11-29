@@ -60,6 +60,8 @@ impl ProjectService {
                 auto_commit: false,
                 main_branch: None,
                 pull_request_flow: false,
+                knowledge_proposals: true,
+                review_session_writes: false,
                 company_id: company.id,
                 created_at: now,
                 updated_at: now,
@@ -106,6 +108,15 @@ impl ProjectService {
         Ok(ProjectTextsWritten { description: description_written, blueprint: blueprint_written })
     }
 
+    /// Writes the blueprint alone; blank text leaves the project with none.
+    pub async fn set_blueprint_in(&self, tx: &Tx, id: Id, markdown: &str) -> Result<()> {
+        let before = repo::project::require(tx.db(), id).await?;
+        let blueprint_markdown = Some(markdown.to_string()).filter(|text| !jstr::is_blank(text));
+        let after = project::Model { blueprint_markdown, ..before.clone() };
+        repo::update_if_changed(tx.db(), &before, after, self.ctx.now()).await?;
+        Ok(())
+    }
+
     /// The folder as git sees it, plus whether the project auto-commits there.
     pub async fn repository(&self, id: Id) -> Result<ProjectRepositoryView> {
         in_read!(&self.ctx, |tx| {
@@ -123,6 +134,8 @@ impl ProjectService {
         project.auto_commit = self.auto_commit_allowed(command.auto_commit, project.repo_folder.as_deref()).await;
         project.main_branch = main_branch_of(command.main_branch.as_deref())?;
         project.pull_request_flow = self.pull_request_flow_of(tx, project, command.pull_request_flow).await?;
+        project.knowledge_proposals = command.knowledge_proposals.unwrap_or(project.knowledge_proposals);
+        project.review_session_writes = command.review_session_writes.unwrap_or(project.review_session_writes);
         project.status = command.status.unwrap_or(ProjectStatus::Active);
         project.icon = match command.icon.as_deref() {
             Some(icon) if !jstr::is_blank(icon) => jstr::trim(icon).to_string(),

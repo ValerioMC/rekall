@@ -7,4 +7,6 @@ pub enum SearchHitKind {
     Step,
     Wrapup,
     Note,
+    Page,
+    Entry,
 }

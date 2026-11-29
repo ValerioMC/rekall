@@ -7,11 +7,13 @@ import type { ConnectionId, ProjectId, TaskId, TerminalId } from '@/model/brande
  * `PLAN_FLOW` types `/rk <anchor> plan flow`, `REPLAN` types `/rk <anchor> replan`, `REVISE` types `/rk <anchor> revise`, `REFINE` types `/rk <anchor> refine`, `DISCUSS` types `/rk <anchor> discuss`, `REWRITE_FIX` and `REWRITE_RESTRUCTURE` type `/rk <anchor> rewrite fix` and `... rewrite restructure`, `GENERATE` types `/rk <anchor> generate "<request>"`,
  * `INVENTORY` types `/rk <anchor> inventory`, `ASSESS` types `/rk <anchor> assess advisory:<id>`,
  * `ASSESS_ALL` types `/rk <anchor> assess` to judge every advisory not assessed yet, `AUTOCONFIGURE`
- * types `/rk <anchor> autoconfigure` to learn how the project takes a contribution, `REORGANIZE` types
- * `/rk <anchor> reorganize` to regroup the project's pages by concept, `SCAN_COMPONENTS` types `/rk <anchor> components` to record its parts, `MERGE` types
+ * types `/rk <anchor> autoconfigure` to learn how the project takes a contribution, `CONSOLIDATE` types
+ * `/rk <anchor> consolidate` to propose how to restructure what the project already says, `ENRICH` types `/rk <anchor> enrich` (or
+ * `/rk <anchor> step:<n> enrich`) to propose what the task adds to the knowledge base, `HARVEST` types
+ * `/rk <anchor> harvest` to build it from the project's executed tasks, `SCAN_COMPONENTS` types `/rk <anchor> components` to record its parts, `MERGE` types
  * `/rk <anchor> merge` to resolve the conflicts of an accepted task's branch.
  */
-export type TerminalMode = 'WORK' | 'PLAN' | 'PLAN_FLOW' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'REORGANIZE' | 'SCAN_COMPONENTS' | 'MERGE'
+export type TerminalMode = 'WORK' | 'PLAN' | 'PLAN_FLOW' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'CONSOLIDATE' | 'SCAN_COMPONENTS' | 'MERGE' | 'ENRICH' | 'HARVEST'
 
 /**
  * A terminal that acts on a task's plan or thread: a checklist of drafts, a flow, drafts joined by
@@ -27,7 +29,7 @@ export type RewriteStyle = 'FIX' | 'RESTRUCTURE'
 /** A terminal that rewrites a task's description and stores it with `rekall_description`. */
 export type RewriteMode = Extract<TerminalMode, `REWRITE_${RewriteStyle}`>
 
-/** What a terminal is opened on: a task, or a project alone, which draws a diagram, inventories, assesses, autoconfigures or scans its components. */
+/** What a terminal is opened on: a task, or a project alone, which draws a diagram, inventories, assesses, autoconfigures, restructures, scans its components or reads its tasks into the knowledge base. */
 export type TerminalTarget = { readonly taskId: TaskId } | { readonly projectId: ProjectId }
 
 /** How a session runs `claude`: the interactive TUI in a PTY, or headless over stream-json with its own window. */
