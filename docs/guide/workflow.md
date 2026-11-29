@@ -16,6 +16,10 @@ A wrapup written after a step finishes folds that step's work into the same desc
 
 **Possibly stale.** A wrapup describes the code as it was. When the files or `rekall-…` folders it names between backticks have changed in commits made after it was written, the wrapup pane shows a **Possibly stale** label with the files and the commits, and `rekall_context` puts the same line on the wrapup's tag (`freshness="possibly stale: … changed in 3 commits since it was written"`), so a session knows to read the code again. It is a guess from the paths written in backticks (a path written plainly is not seen), it needs the project's folder to be a repository and a wrapup written since versions are kept, and it says nothing when git cannot tell (no repository, an unknown commit, more than 20 paths, no answer within a second). Commits logged against the task itself do not count: its wrapup is written before the claim that commits its work. Rewriting the wrapup clears the label. `GET /api/tasks/{id}/wrapup/freshness` answers `fresh`, `possiblyStale` (with `changedPaths` and `commits`) or `unknown`. The description keeps no earlier versions: a write replaces the text outright.
 
+### Knowledge proposed with the wrapup
+
+A task's steps and wrapup stay with the task, so on a project that proposes knowledge (the default) the session that ends its work also proposes what a developer will need again: a page, a Where to find it entry such as a dashboard's address, or the removal of something obsolete. It reads what the knowledge base already says first, proposes before the wrapup and marks the task read once nothing is left for another session. Nothing changes until you accept it ([Knowledge changes](projects.md#knowledge-changes)). `/rk task:VG-12 enrich` asks for it on any task, `/rk task:VG-12 step:3 enrich` for one step; neither writes a wrapup or moves a step. A project switches proposals off with `knowledgeProposals`.
+
 ### Notes written by a session
 
 A session can keep what it produced as a note on the task, rather than in the wrapup. Ask for it with a quoted term after `note`, saying what the note has to hold:

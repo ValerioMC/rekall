@@ -124,6 +124,7 @@ An anchor is `entity:value`, where the entity is `company`, `project` or `task` 
 | `/rk task:"report builder"` | Quote a value containing spaces |
 | `/rk … wrapup` | Write the task's wrapup instead of loading it |
 | `/rk … note "what to keep"` | Write a note on the task, then stop |
+| `/rk task:VG-12 enrich` / `step:3 enrich` | Propose what the task, or one step, adds to the project's knowledge base; nothing changes until you accept |
 | `/rk … section "Deployment" "how we ship"` | Write a titled section on the task's project, or rewrite the one with that title |
 | `/rk project:<label> reorganize` | Read every page of the project and regroup them in contexts by concept; pages only move |
 | `/rk … plan` | Propose the task's checklist, open and ready to work, with Mermaid diagrams of the solution where they help, then stop; `plan flow` proposes a flow |
@@ -163,6 +164,7 @@ An anchor brings back the record, everything it references resolved in full with
 | `rekall_decision` | write | Record what a person settles about a task before it runs: a question with its options, its answer, a correction, a hold; shown in the console as it is written |
 | `rekall_project_section` | write | Write a titled markdown section on a task's project, in a `context` it names, or rewrite one by title with `replace` |
 | `rekall_read_sections` | read | List a project's sections by context and title, or read one whole with `title` |
+| `rekall_read_knowledge` | read | Read a task's record, finished steps in full, beside what the project's knowledge base says and the changes waiting |
 | `rekall_propose_knowledge` | write | Propose changes to a project's pages, Where to find it entries, components and blueprint; nothing changes until a person accepts them |
 | `rekall_reorganize_sections` | write | Regroup a project's pages: name every page once under the contexts wanted; pages move, none is rewritten or deleted |
 | `rekall_component` | write | Record a folder of a project as a component: a name, a folder, a summary every context carries and a structured markdown description; the component with that name or folder is rewritten |

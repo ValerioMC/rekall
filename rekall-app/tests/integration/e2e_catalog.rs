@@ -347,6 +347,7 @@ async fn the_mcp_endpoint_exposes_exactly_these_tools() {
             "rekall_propose_knowledge",
             "rekall_propose_step",
             "rekall_read_components",
+            "rekall_read_knowledge",
             "rekall_read_sections",
             "rekall_read_steps",
             "rekall_record_commit",

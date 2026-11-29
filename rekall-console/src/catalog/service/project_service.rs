@@ -60,6 +60,7 @@ impl ProjectService {
                 auto_commit: false,
                 main_branch: None,
                 pull_request_flow: false,
+                knowledge_proposals: true,
                 company_id: company.id,
                 created_at: now,
                 updated_at: now,
@@ -132,6 +133,7 @@ impl ProjectService {
         project.auto_commit = self.auto_commit_allowed(command.auto_commit, project.repo_folder.as_deref()).await;
         project.main_branch = main_branch_of(command.main_branch.as_deref())?;
         project.pull_request_flow = self.pull_request_flow_of(tx, project, command.pull_request_flow).await?;
+        project.knowledge_proposals = command.knowledge_proposals.unwrap_or(project.knowledge_proposals);
         project.status = command.status.unwrap_or(ProjectStatus::Active);
         project.icon = match command.icon.as_deref() {
             Some(icon) if !jstr::is_blank(icon) => jstr::trim(icon).to_string(),

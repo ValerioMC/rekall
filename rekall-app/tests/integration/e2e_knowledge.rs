@@ -152,3 +152,32 @@ async fn a_hand_edit_makes_a_change_out_of_date_and_a_restore_brings_back_what_a
     app.delete(&format!("/api/project-sections/{}", vega.setup_id)).await;
     assert_eq!(app.count("SELECT COUNT(*) FROM knowledge_version", vec![]).await, 0);
 }
+
+#[tokio::test]
+async fn a_finished_task_is_read_whole_and_the_project_switch_stops_the_context_asking_for_proposals() {
+    let app = app().await;
+    let vega = vega(&app).await;
+    let task_id = app.a_task(&vega.project_id, "alerts").await;
+    let step_id = app.a_step(&task_id, "Page the on-call", Some("The rota is in `ops/rota.md`.")).await;
+    app.patch(&format!("/api/steps/{step_id}"), json!({ "done": true })).await;
+    let project = app.get(&format!("/api/projects/{}", vega.project_id)).await;
+    assert_eq!(project.get("knowledgeProposals"), &json!(true));
+
+    let read = app.call_tool("rekall_read_knowledge", json!({ "anchors": "task:VE-2" })).await;
+    let narrowed = app.call_tool("rekall_read_knowledge", json!({ "anchors": "task:VE-2", "step": "1" })).await;
+    let asked = app.call_tool("rekall_context", json!({ "anchors": "task:VE-2" })).await;
+
+    assert_contains!(read, "# Sources of `task:VE-2`", "The rota is in `ops/rota.md`.", "# Knowledge base of `project:vega`", "- Setup (16 characters)");
+    assert_contains!(narrowed, "Narrowed to step 1");
+    assert_contains!(asked, "`knowledge`: propose.");
+
+    let mut body = project.body.clone();
+    body["knowledgeProposals"] = json!(false);
+    let saved = app.put(&format!("/api/projects/{}", vega.project_id), body.clone()).await;
+    assert_eq!(saved.status, 200, "{}", saved.text);
+    body.as_object_mut().unwrap().remove("knowledgeProposals");
+    let kept = app.put(&format!("/api/projects/{}", vega.project_id), body).await;
+
+    assert_eq!(kept.get("knowledgeProposals"), &json!(false), "{}", kept.text);
+    assert_lacks!(app.call_tool("rekall_context", json!({ "anchors": "task:VE-2" })).await, "`knowledge`");
+}

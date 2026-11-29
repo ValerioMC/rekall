@@ -36,6 +36,8 @@ pub struct Model {
     /// instead of a local merge. Turned on only while the project has a folder, a branch and a
     /// GitHub or GitLab task manager.
     pub pull_request_flow: bool,
+    /// Whether a session finishing work on the project proposes what it adds to the knowledge base.
+    pub knowledge_proposals: bool,
     pub company_id: Id,
     pub created_at: Instant,
     pub updated_at: Instant,

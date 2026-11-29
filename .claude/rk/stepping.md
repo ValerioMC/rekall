@@ -24,7 +24,9 @@ The loop, once you are working a checklist:
    from the plan** in `rk.md` says, opening with the situation where the plan and the code differ.
 3. `/rk task:RK-12 wrapup`, to fold what that step built into the task's wrapup, by the rules
    in `wrapping-up.md`. One state, rewritten whole, never a section per step. On a flow, skip this
-   until the flow is finished.
+   until the flow is finished. When the context carries `knowledge: propose`, the wrapup that ends
+   the session (the one before the claim that closes it; on a flow, the final one) goes with a
+   proposal: **At the end of a session** in `enriching.md`.
 4. `/rk task:RK-12 step:N done`, to claim it.
 5. If a later step is still open, `/rk task:RK-12 step:M start` and go again, unless it opens a
    new session (see **Sessions**). When none is, stop and tell me the checklist is claimed and waiting

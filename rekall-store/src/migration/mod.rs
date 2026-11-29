@@ -79,6 +79,7 @@ mod m100_merge_waits_for_clean_worktree;
 mod m101_section_coordinate;
 mod m102_knowledge_change;
 mod m103_knowledge_version;
+mod m104_project_knowledge_proposals;
 mod migration_support;
 mod migrator;
 

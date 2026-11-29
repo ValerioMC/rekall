@@ -161,3 +161,14 @@ fn a_pull_request_merge_terminal_names_the_branch_the_pull_request_targets() {
     assert!(!mode.follows_steps() && !mode.works_on_a_project());
     assert_eq!(mode.to_string(), "MERGE");
 }
+
+#[test]
+fn an_enrich_terminal_names_the_task_or_one_of_its_steps_and_marks_nothing_running() {
+    let task = TerminalMode::Enrich { step: None };
+    let step = TerminalMode::Enrich { step: Some(3) };
+
+    assert_eq!(task.first_line("task:VG-12"), "/rk task:VG-12 enrich");
+    assert_eq!(step.first_line("task:VG-12"), "/rk task:VG-12 step:3 enrich");
+    assert!(!step.follows_steps() && !step.works_on_a_project() && !step.marks_running_in_terminal());
+    assert_eq!(step.to_string(), "ENRICH");
+}

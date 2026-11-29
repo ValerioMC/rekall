@@ -36,6 +36,8 @@ A session proposes changes to a project's knowledge base (its pages, their entri
 
 Before an accepted change or a restore replaces a page (title, text and entries), a component or the blueprint, that state is kept as a version, up to five per record; your own saves keep none, and deleting a page or component yourself takes its versions with it. Restoring a version keeps the text of now as another version, puts waiting changes on that record out of date, and brings back a page or component an accepted change removed.
 
+Sessions propose in two ways. While a project proposes knowledge (on for every project; `knowledgeProposals` on the project, no console switch yet), a session finishing its work reads what the knowledge base already says and proposes what the work adds before its wrapup. You can also ask for it on any task, one finished long ago too: `/rk task:VG-12 enrich`, or `step:3 enrich` for one step.
+
 The console has no screen for this yet. The REST side is `GET /api/projects/{id}/knowledge/changes` (waiting and decided; a decided removal names the version that brings the record back), `GET /api/knowledge/pending-counts`, `POST /api/knowledge-changes/{id}/accept` and `/reject`, `POST /api/projects/{id}/knowledge/changes/accept-all` and `/reject-all`, `GET /api/knowledge/records/{recordId}/versions` (a page's or component's id, or the project's for its blueprint) and `POST /api/knowledge-versions/{id}/restore`.
 
 ## Exporting

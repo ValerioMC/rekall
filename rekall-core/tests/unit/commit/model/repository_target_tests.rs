@@ -6,7 +6,7 @@ fn project_in(folder: Option<&str>) -> project::Model {
     let now = Instant::now();
     project::Model {
         id: Id::random(), label: "vega".into(), title: "Vega".into(), status: ProjectStatus::Active, icon: "folder".into(), description: None,
-        blueprint_markdown: None, repo_folder: folder.map(str::to_string), auto_commit: false, main_branch: None, pull_request_flow: false,
+        blueprint_markdown: None, repo_folder: folder.map(str::to_string), auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals: true,
         task_key: String::new(), company_id: Id::random(), created_at: now, updated_at: now,
     }
 }

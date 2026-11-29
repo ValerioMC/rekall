@@ -16,6 +16,7 @@ pub const REQUEST_MAX_CHARACTERS: usize = 2000;
 /// really reaches the project, `AssessAll` every advisory not judged yet; `Autoconfigure` has it
 /// learn from the project's repository how to contribute and store that as the project's sections;
 /// `Reorganize` has it read the project's pages and regroup them in contexts by concept;
+/// `Enrich` has it propose what the task, or its `step`, adds to the knowledge base;
 /// `ScanComponents` has it read the project's folder and record each part of it as a component;
 /// `Merge` has it bring the project's branch into the task's branch and resolve the conflicts;
 /// `MergePullRequest` does the same for a task whose pull request conflicts with `base`, then
@@ -39,6 +40,7 @@ pub enum TerminalMode {
     AssessAll,
     Autoconfigure,
     Reorganize,
+    Enrich { step: Option<i32> },
     ScanComponents,
     Merge,
     MergePullRequest { base: String },
@@ -66,6 +68,8 @@ impl TerminalMode {
             TerminalMode::AssessAll => format!("/rk {anchors} assess"),
             TerminalMode::Autoconfigure => format!("/rk {anchors} autoconfigure"),
             TerminalMode::Reorganize => format!("/rk {anchors} reorganize"),
+            TerminalMode::Enrich { step: None } => format!("/rk {anchors} enrich"),
+            TerminalMode::Enrich { step: Some(step) } => format!("/rk {anchors} step:{step} enrich"),
             TerminalMode::ScanComponents => format!("/rk {anchors} components"),
             TerminalMode::Merge => format!("/rk {anchors} merge"),
             TerminalMode::MergePullRequest { base } => format!("/rk {anchors} merge pull-request base:{}", base.split_whitespace().collect::<String>()),
@@ -87,7 +91,7 @@ impl TerminalMode {
     }
 
     pub fn marks_running_in_terminal(&self) -> bool {
-        !matches!(self, TerminalMode::Discuss | TerminalMode::Refine)
+        !matches!(self, TerminalMode::Discuss | TerminalMode::Refine | TerminalMode::Enrich { .. })
     }
 }
 
@@ -124,6 +128,7 @@ impl std::fmt::Display for TerminalMode {
             TerminalMode::AssessAll => "ASSESS_ALL",
             TerminalMode::Autoconfigure => "AUTOCONFIGURE",
             TerminalMode::Reorganize => "REORGANIZE",
+            TerminalMode::Enrich { .. } => "ENRICH",
             TerminalMode::ScanComponents => "SCAN_COMPONENTS",
             TerminalMode::Merge | TerminalMode::MergePullRequest { .. } => "MERGE",
             TerminalMode::Rewrite { style: RewriteStyle::Fix } => "REWRITE_FIX",

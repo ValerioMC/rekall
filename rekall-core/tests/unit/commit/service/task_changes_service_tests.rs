@@ -118,7 +118,7 @@ impl ChangesWorld {
             id: Id::random(), label: "app".into(), title: "App".into(), status: ProjectStatus::Active,
             icon: "folder".into(), description: None, blueprint_markdown: None,
             repo_folder: Some(checkout.path().to_string_lossy().into_owned()), auto_commit: false, main_branch: None,
-            pull_request_flow: false, task_key: "APP".into(), company_id: company.id, created_at: now, updated_at: now,
+            pull_request_flow: false, knowledge_proposals: true, task_key: "APP".into(), company_id: company.id, created_at: now, updated_at: now,
         }.into_active_model().insert(&database.conn).await.unwrap();
         let component = add_component(&database.conn, project.id, "lib", 0, now).await;
         add_component(&database.conn, project.id, "untouched", 1, now).await;

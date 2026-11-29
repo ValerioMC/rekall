@@ -8,10 +8,11 @@ import type { ConnectionId, ProjectId, TaskId, TerminalId } from '@/model/brande
  * `INVENTORY` types `/rk <anchor> inventory`, `ASSESS` types `/rk <anchor> assess advisory:<id>`,
  * `ASSESS_ALL` types `/rk <anchor> assess` to judge every advisory not assessed yet, `AUTOCONFIGURE`
  * types `/rk <anchor> autoconfigure` to learn how the project takes a contribution, `REORGANIZE` types
- * `/rk <anchor> reorganize` to regroup the project's pages by concept, `SCAN_COMPONENTS` types `/rk <anchor> components` to record its parts, `MERGE` types
+ * `/rk <anchor> reorganize` to regroup the project's pages by concept, `ENRICH` types `/rk <anchor> enrich` (or
+ * `/rk <anchor> step:<n> enrich`) to propose what the task adds to the knowledge base, `SCAN_COMPONENTS` types `/rk <anchor> components` to record its parts, `MERGE` types
  * `/rk <anchor> merge` to resolve the conflicts of an accepted task's branch.
  */
-export type TerminalMode = 'WORK' | 'PLAN' | 'PLAN_FLOW' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'REORGANIZE' | 'SCAN_COMPONENTS' | 'MERGE'
+export type TerminalMode = 'WORK' | 'PLAN' | 'PLAN_FLOW' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'REORGANIZE' | 'SCAN_COMPONENTS' | 'MERGE' | 'ENRICH'
 
 /**
  * A terminal that acts on a task's plan or thread: a checklist of drafts, a flow, drafts joined by

@@ -136,3 +136,10 @@ fn a_request_without_a_kind_opens_a_terminal_session() {
     assert_eq!(parsed("{}").command(target).unwrap().kind, SessionKind::Terminal);
     assert_eq!(parsed(r#"{"kind":"CHAT"}"#).command(target).unwrap().kind, SessionKind::Chat);
 }
+
+#[test]
+fn an_enrich_request_covers_the_task_or_the_step_it_numbers_from_one() {
+    assert_eq!(parsed(r#"{"mode":"ENRICH"}"#).mode().unwrap(), TerminalMode::Enrich { step: None });
+    assert_eq!(parsed(r#"{"mode":"ENRICH","step":3}"#).mode().unwrap(), TerminalMode::Enrich { step: Some(3) });
+    assert!(parsed(r#"{"mode":"ENRICH","step":0}"#).mode().is_err());
+}

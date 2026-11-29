@@ -3,7 +3,7 @@ use rekall_core::context::SessionPictures;
 use rekall_core::section::{CoordinateView, ProjectSectionService, ProjectSectionView, SectionsRead};
 use serde_json::Value;
 
-use crate::tool::{told, Anchor, Arguments, ProjectOrTask, QUALIFY_WITH_PROJECT};
+use crate::tool::{entry_line, told, Anchor, Arguments, ProjectOrTask, QUALIFY_WITH_PROJECT};
 use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
 
@@ -115,15 +115,6 @@ fn where_to_find_it(entries: &[CoordinateView]) -> String {
     }
     let lines: Vec<String> = entries.iter().map(entry_line).collect();
     format!("\n\nWhere to find it:\n{}", lines.join("\n"))
-}
-
-fn entry_line(entry: &CoordinateView) -> String {
-    let environment = if entry.environment.is_empty() { String::new() } else { format!(" ({})", entry.environment) };
-    let mut parts = vec![format!("- {}{environment}: {}", entry.name, entry.address)];
-    parts.extend((!entry.note.is_empty()).then(|| entry.note.clone()));
-    parts.extend(entry.connection_label.as_ref().map(|label| format!("connection `{label}`")));
-    parts.extend(entry.source_task_code.as_ref().map(|code| format!("from `task:{code}`")));
-    parts.join(" | ")
 }
 
 fn context_title<'a>(read: &'a SectionsRead, section: &ProjectSectionView) -> &'a str {

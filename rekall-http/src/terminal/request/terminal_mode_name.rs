@@ -20,6 +20,7 @@ pub enum TerminalModeName {
     AssessAll,
     Autoconfigure,
     Reorganize,
+    Enrich,
     #[serde(rename = "SCAN_COMPONENTS")]
     ScanComponents,
     #[serde(rename = "REWRITE_FIX")]

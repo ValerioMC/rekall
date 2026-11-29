@@ -1,6 +1,7 @@
 //! The changes proposed to a project's knowledge base: its pages, their Where to find it entries,
-//! its blueprint and its components. `KnowledgeProposalService` checks a writer's changes against
-//! the records as they are and keeps them for a person; it writes no record of the knowledge base.
+//! its blueprint and its components. `KnowledgeSourceService` reads what a writer works from;
+//! `KnowledgeProposalService` checks a writer's changes against the records as they are and keeps
+//! them for a person. Neither writes a record of the knowledge base.
 //! `rule` reads each record as it is now and keeps the versions of what gets replaced.
 
 mod event;
@@ -22,5 +23,12 @@ pub use model::proposed_edit::ProposedEdit;
 pub use model::recorded_change::RecordedChange;
 pub use model::replacement::Replacement;
 pub use service::knowledge_proposal_service::KnowledgeProposalService;
+pub use service::knowledge_source_service::KnowledgeSourceService;
+pub use view::knowledge_base_view::KnowledgeBaseView;
 pub use view::knowledge_change_view::KnowledgeChangeView;
-pub use rekall_store::{KnowledgeAction, KnowledgeChangeState, KnowledgeSubject};
+pub use view::source_commit_view::SourceCommitView;
+pub use view::source_note_view::SourceNoteView;
+pub use view::source_step_view::SourceStepView;
+pub use view::task_knowledge_view::TaskKnowledgeView;
+pub use view::task_sources_view::TaskSourcesView;
+pub use rekall_store::{KnowledgeAction, KnowledgeChangeState, KnowledgeSnapshot, KnowledgeSubject};
