@@ -13,6 +13,9 @@ import type { TaskId } from '@/model/branded'
 const SHORT_DATE = new Intl.DateTimeFormat(APP_LOCALE, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const LONG_DATE = new Intl.DateTimeFormat(APP_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const MONTH = new Intl.DateTimeFormat(APP_LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const EUROPEAN_NUMBER_LOCALE = 'de-DE'
+const COMPACT_COUNT = new Intl.NumberFormat(EUROPEAN_NUMBER_LOCALE, { maximumFractionDigits: 2 })
+const EXACT_COUNT = new Intl.NumberFormat(EUROPEAN_NUMBER_LOCALE)
 
 type TokenBuckets = Record<SessionProvider, TokenTotals>
 type MutableClosureCount = { tasks: number; steps: number }
@@ -43,6 +46,24 @@ type PeriodForDate = (date: string | null) => PeriodActivity
 
 export function tokensConsumed(tokens: TokenTotals): number {
   return tokens.input + tokens.cacheWrite + tokens.cacheRead + tokens.generated
+}
+
+export function totalConsumed(tokens: ProviderTokens): number {
+  return SESSION_PROVIDERS.reduce((total, provider) => total + tokensConsumed(tokens[provider]), 0)
+}
+
+export function consumedOfKind(tokens: ProviderTokens, kind: keyof TokenTotals): number {
+  return SESSION_PROVIDERS.reduce((total, provider) => total + tokens[provider][kind], 0)
+}
+
+export function formatTokenCount(count: number): string {
+  if (count >= 1_000_000) return `${COMPACT_COUNT.format(count / 1_000_000)}M`
+  if (count >= 1_000) return `${COMPACT_COUNT.format(count / 1_000)}k`
+  return EXACT_COUNT.format(count)
+}
+
+export function exactTokenCount(count: number): string {
+  return `${EXACT_COUNT.format(count)} tokens`
 }
 
 export function reportCloseDate(date: string): string {

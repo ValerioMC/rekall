@@ -17,30 +17,34 @@ The company filter holds ids, and an empty selection means every company rather 
 chips are built from the unfiltered period, so narrowing to one client never removes the way back
 to the others.
 
-## Provider report
+## Provider tokens
 
-`ProviderReportPage` reads the console catalog and token usage stores. `buildProviderReport`
+`ProviderReportPage` is the Time screen looking at providers: it reads the console catalog and
+token usage stores through `useProviderReport`. `buildProviderReport`
 uses the tallies for all-time and per-task token totals, the daily entries for UTC periods, and
 the acceptance dates in the catalog for closures. A closed task uses its latest non-draft step
 acceptance date, or its own acceptance date when there is no step date. The task's tallies give
 its credit. A step's own tallies give its credit. Closures that have no date sit below the dated
 periods and contribute to the all-time figures.
 
-Overall has its own date selector and shows the full token breakdown in every range. The period
-ledger groups independently by week, month or year and keeps its column headings visible while
-you scroll. Selecting a row shows which tasks consumed tokens or closed in that period. Opening
-a task from that list goes to its description.
+Its tree is `TimeSwitch` and a Week, Month or Year key over all time and the periods
+(`ProviderPeriodList`), each with its tokens; the grouping and the period live in the address
+(`lib/provider-selection.ts`), and a new grouping keeps all time or moves to its latest period.
+The pane has three figures and a table by provider with the full token breakdown
+(`ProviderReportByProvider`). All time adds every period side by side
+(`ProviderReportPeriods`); a period adds the tasks that consumed tokens or closed in it
+(`ProviderReportTasks`). Opening a task from that list goes to its description.
 
 ## Structure
 
-The console has no permanent task list and no fixed columns. A person moves between screens grouped
-under one menu, all inside one shell: the header, the page, and the sessions dock at the bottom left.
+The console has no permanent task list and no fixed columns. A person moves between pages listed
+in one menu, all inside one shell: the header, the page, and the sessions dock at the bottom left.
 What the person keeps open is the one standing exception: the working-set bar under the header,
 described in its own section below.
 
 ```mermaid
 flowchart LR
-  Menu[Grouped menu] --> Review
+  Menu[Header menu] --> Review
   Menu --> Projects
   Menu --> Time
   Menu --> Library
@@ -73,7 +77,7 @@ Every screen is a page header, optional tabs and a body, and the body is always 
 | `#/companies` | `/companies/:id?` | Company |
 | `#/connections/:id` | `/connections/:id?` | Connections |
 | `#/time/report` | `/report` | Time, as the report or one day |
-| `.impeccable/mocks/provider-report/index.html` | `/provider-report` | Provider report |
+| `.impeccable/mocks/section-menu/index.html` | `/provider-report` | Time, as the provider tokens |
 | `#/time/calendar` | `/calendar` | Time, as the calendar |
 | `#/library/diagrams` | `/diagrams` | Diagram gallery and viewer |
 | `#/library/claude` | `/claude` | Claude files |
@@ -89,15 +93,18 @@ it there (the sessions list and **Watch session** float a terminal above the doc
 neither goes on to the task page of the task in view, or to the project list. The notes list, the steps, wrapup, description and deviation panes of the old
 console are gone; their tabs are on the task page.
 
-### The screen menu
+### The header menu
 
-Back and Forward precede the screen menu and project switcher. The provider selector sits after centered search, before status.
+Back and Forward precede the menu and project switcher. The provider selector sits after centered search, before status.
 
-The menu key in the header is three lines, the name of the screen on display, the alert total and a chevron
-(`AppNavMenu`, `nav-menu-label`). The flat list shows Review, Projects, Time, Provider report, Diagrams,
-Exports, Claude files, Security and Settings. Projects opens All projects and stays selected on company
-and connection views. Both are reachable from the Projects tree and the search palette. The review count
-rides on the Review entry, and the key's accessible label names the screen on display and sums every alert. ⌘K opens the search:
+The menu key in the header is three lines, the name of the page on display, the alert total and a chevron
+(`AppNavMenu`, `nav-menu-label`); it opens one row per page, each with a line saying what the page holds
+(`NAV_PAGES`): Review, Projects (projects, companies, connections), Time (hours, calendar, provider
+tokens), Library (diagrams, exports, Claude files), Security and, under a hairline, Settings. A page owns
+the routes of all its views, so the key reads Projects on a company and Time on the provider tokens.
+Projects opens All projects. The review count rides on the Review row, and the key's accessible label
+names the page on display and sums every alert. A view with no row of its own is picked inside its page,
+and ⌘K finds it by name under **Go to** (`viewsOf`). ⌘K opens the search:
 a row of group tabs (All, Projects, Tasks, Notes, Go to, In the text), each with how many it found, over the
 results. Nothing typed on All opens on **Your projects** (pinned, then recent) and **Waiting on you** (tasks
 with claims to review); a query shows a few rows per group with **Show all N**, and a tab shows its group in
@@ -477,7 +484,9 @@ the mockup's six.
 The company is named beside a project in the
 projects table, on the project page, the project summary and the ⌘K palette.
 
-**Time** is one screen for `/report` and `/calendar` (`TimePage`). Its tree is a month (`MonthPicker`: a week
+**Time** is `/report`, `/calendar` and `/provider-report`, with a tree headed by **Hours** and **Provider
+tokens** (`TimeSwitch`; the second is [its own section](#provider-tokens)). Hours is one screen for
+`/report` and `/calendar` (`TimePage`). Its tree is a month (`MonthPicker`: a week
 number, a day or the month's name picks the stretch, a bar under a day says time was tracked, **Today** returns to
 the week in progress) over a tick per company; the stretch and the view live in the address
 (`lib/time-selection.ts`). The report is five figures, a bar per day against the workday goal (`ReportRidge`; a bar
@@ -601,9 +610,9 @@ toolbar keys stop being hand-built from the keycap utilities. A control drawn sm
 takes `hit-target`, which grows the pointer target, not the glyph.
 
 The header is one 48px row (`--spacing-header`), a three-cell grid. The left cell holds Back and
-Forward, the screen menu and the project switcher in that order. The menu key opens a flat list of
-destinations (`AppNavMenu`). Its accessible label names the screen on display and sums
-the alerts, and each alert shows beside its entry. The centre cell, at most 620px, is the
+Forward, the menu and the project switcher in that order. The menu key opens one row per page
+(`AppNavMenu`); its accessible label names the page on display and sums the alerts, and each alert
+shows beside its row. The centre cell, at most 620px, is the
 `/rk` field: at rest it shows the open task's, project's or company's anchors as chips, and `⌘K` or a click opens
 the switcher. The right cell opens with the icon-only provider selector and the status capsule,
 centred together in the room between the `/rk` field and the header actions. The selector is a 36px
@@ -615,7 +624,7 @@ review is the only amber segment because it is the only one asking for action. O
 the capsule empty, which hides it, and show the selector alone. At the right edge are the save
 dot, Tags and Settings (`header-key`). The save state is a dot whose word is for screen readers and the tooltip. Each side
 keeps at least 30rem (38rem from 1536px) before the `/rk` field grows past 240px. As its cells
-narrow, the bar keeps the last anchor, shows the screen menu as an icon and truncates the project
+narrow, the bar keeps the last anchor, shows the menu as an icon and truncates the project
 name to fit. Status controls shorten their readings as space runs out: the queue strand gives way
 first, the usage rings leave a right cell between 24rem and 30rem when both providers show, and
 under 24rem the visible percentages give way to the usage detail. The `⌘K` hint disappears under

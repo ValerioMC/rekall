@@ -207,6 +207,13 @@ describe('the Time screen', () => {
     expect(wrapper.findAll('[data-testid="ridge-column"]')).toHaveLength(7)
   })
 
+  it('heads its tree with Hours, in view, and the provider tokens beside it', async () => {
+    const wrapper = await mountReport()
+
+    expect(wrapper.get('[data-testid="time-hours-node"]').attributes('aria-current')).toBe('page')
+    expect(wrapper.get('[data-testid="time-tokens-node"]').attributes('href')).toBe('/provider-report')
+  })
+
   it('scrolls its pane when it is taller than the window', async () => {
     const wrapper = await mountReport()
 

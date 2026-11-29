@@ -173,7 +173,7 @@ describe('the command palette', () => {
 
     const selected = wrapper.findAll('[role="option"]').filter((option) => option.attributes('aria-selected') === 'true')
     expect(selected).toHaveLength(1)
-    expect(selected[0]!.text()).toContain('Provider report')
+    expect(selected[0]!.text()).toContain('Provider tokens')
     wrapper.unmount()
   })
 

@@ -1,4 +1,4 @@
-import { mount, type DOMWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -8,6 +8,9 @@ import { useTokenUsageStore } from '@/features/tokens/store/tokenUsage.store'
 import { asTaskId } from '@/model/branded'
 import { useConsoleStore } from '@/stores/console.store'
 import { taskFixture } from '../../support/taskFixture'
+
+vi.mock('@/composables/useConsoleLiveUpdates', () => ({ useConsoleLiveUpdates: () => undefined }))
+vi.mock('@/components/console/ConsoleHeader.vue', () => ({ default: { template: '<div />' } }))
 
 const taskId = asTaskId('ta')
 const unseenId = asTaskId('tb')
@@ -35,7 +38,8 @@ async function startPage() {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/provider-report', component: ProviderReportPage },
+      { path: '/report', component: { template: '<div />' } },
+      { path: '/provider-report', name: 'provider-report', component: ProviderReportPage },
       { path: '/task/:id/:tab', name: 'task', component: { template: '<div />' } }
     ]
   })
@@ -47,7 +51,25 @@ function cellTokens(cells: readonly DOMWrapper<Element>[]): string[] {
   return cells.map((cell) => cell.attributes('data-token-count') ?? '')
 }
 
-describe('the provider report', () => {
+function creditTokens(wrapper: VueWrapper, credit: string): string[] {
+  return cellTokens(wrapper.findAll(`[data-testid="provider-table"] [data-credit="${credit}"] [data-token-count]`))
+}
+
+function title(wrapper: VueWrapper): string {
+  return wrapper.get('[data-testid="pane-title"]').text()
+}
+
+async function pickPeriod(wrapper: VueWrapper, start: string): Promise<void> {
+  await wrapper.get(`[data-testid="provider-period"][data-period-start="${start}"]`).trigger('click')
+  await flushPromises()
+}
+
+async function pickGrouping(wrapper: VueWrapper, grouping: string): Promise<void> {
+  await wrapper.get(`[data-testid="segment-${grouping}"]`).trigger('click')
+  await flushPromises()
+}
+
+describe('the provider tokens', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-28T12:00:00Z'))
@@ -55,28 +77,67 @@ describe('the provider report', () => {
 
   afterEach(() => vi.useRealTimers())
 
-  it('shows both providers, closure credit and the token breakdown for the independent overall date scope', async () => {
+  it('opens on all time, with both providers, the closure credit and every period side by side', async () => {
     const { wrapper } = await startPage()
-    const overall = wrapper.get('section[aria-labelledby="provider-report-overall"]')
-    expect(overall.text()).toContain('Not recorded')
-    expect(overall.text()).toContain('Both')
-    expect(cellTokens(overall.findAll('.report-token-total'))).toEqual(['250', '202', '452'])
 
-    await overall.get('select[aria-label="Overall grouping"]').setValue('month')
-    await overall.get('select[aria-label="Overall period (UTC)"]').setValue('2026-10-01')
-    expect(cellTokens(overall.findAll('.report-token-total'))).toEqual(['150', '0', '150'])
-    expect(cellTokens(overall.findAll('td[data-provider="CLAUDE"] .report-token-parts [data-token-count]'))).toEqual(['10', '20', '80', '40'])
-    expect(wrapper.get('#provider-report-tasks').text()).toBe('Tasks · November 2026')
-
-    await overall.get('select[aria-label="Overall grouping"]').setValue('year')
-    await overall.get('select[aria-label="Overall period (UTC)"]').setValue('2025-01-01')
-    expect(cellTokens(overall.findAll('.report-token-total'))).toEqual(['0', '101', '101'])
+    expect(title(wrapper)).toBe('All time')
+    expect(wrapper.get('[data-testid="provider-all-time"]').attributes('aria-current')).toBe('page')
+    expect(wrapper.get('[data-testid="time-tokens-node"]').attributes('aria-current')).toBe('page')
+    expect(creditTokens(wrapper, 'CLAUDE')[0]).toBe('250')
+    expect(creditTokens(wrapper, 'CODEX')[0]).toBe('202')
+    expect(creditTokens(wrapper, 'TOTAL')[0]).toBe('452')
+    expect(wrapper.get('[data-testid="provider-table"]').text()).toContain('Both')
+    expect(wrapper.get('[data-testid="provider-table"]').text()).toContain('Not recorded')
+    expect(wrapper.find('[data-testid="provider-periods"] [data-period-start="2026-09-01"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="provider-tasks"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('switches the period grouping, opens an empty period and shows the selected task breakdown', async () => {
+  it('shows the token split and the tasks of the period picked in the tree', async () => {
+    const { wrapper, router } = await startPage()
+
+    await pickPeriod(wrapper, '2026-10-01')
+
+    expect(router.currentRoute.value.query).toEqual({ grouping: 'month', period: '2026-10-01' })
+    expect(title(wrapper)).toBe('October 2026')
+    expect(creditTokens(wrapper, 'CLAUDE')).toEqual(['150', '10', '20', '80', '40'])
+    expect(creditTokens(wrapper, 'TOTAL')).toEqual(['150', '10', '20', '80', '40'])
+    expect(wrapper.find('[data-testid="provider-periods"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-task-code]')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('opens a period from its row under all time, and says when nothing happened in it', async () => {
     const { wrapper } = await startPage()
-    expect(wrapper.get('[data-testid="segment-month"]').attributes('aria-pressed')).toBe('true')
+
+    await wrapper.get('[data-testid="provider-periods"] [data-period-start="2026-09-01"] td').trigger('click')
+    await flushPromises()
+
+    expect(title(wrapper)).toBe('September 2026')
+    expect(wrapper.get('[data-testid="provider-empty"]').text()).toContain('No activity in this period')
+    wrapper.unmount()
+  })
+
+  it('keeps all time through a new grouping, and moves a picked period to the latest of it', async () => {
+    const { wrapper } = await startPage()
+
+    await pickGrouping(wrapper, 'week')
+    expect(title(wrapper)).toBe('All time')
+
+    await pickPeriod(wrapper, '2026-11-23')
+    expect(title(wrapper)).toBe('23 Nov – 29 Nov 2026')
+    expect(wrapper.findAll('[data-task-code]')).toHaveLength(2)
+
+    await pickGrouping(wrapper, 'year')
+    expect(title(wrapper)).toBe('2026')
+    wrapper.unmount()
+  })
+
+  it('splits each task of a period by provider, naming the company where it is needed', async () => {
+    const { wrapper } = await startPage()
+
+    await pickPeriod(wrapper, '2026-11-01')
+
     const row = wrapper.get('[data-task-code="VG-1"]')
     expect(row.text()).toContain('Claude Code')
     expect(row.text()).toContain('Codex')
@@ -85,19 +146,13 @@ describe('the provider report', () => {
     expect(row.text()).toContain('acme')
     expect(wrapper.get('[data-task-code="VG-2"]').text()).toContain('Not recorded')
     expect(wrapper.get('[data-task-code="VG-2"]').text()).toContain('Globex')
-
-    await wrapper.get('tr[data-period-start="2026-09-01"] button').trigger('click')
-    expect(wrapper.get('#provider-report-task-detail').text()).toContain('No activity in this period')
-    await wrapper.get('[data-testid="segment-week"]').trigger('click')
-    expect(wrapper.get('#provider-report-tasks').text()).toBe('Tasks · 23 Nov – 29 Nov 2026')
-    expect(wrapper.findAll('[data-task-code]')).toHaveLength(2)
-    await wrapper.get('[data-testid="segment-year"]').trigger('click')
-    expect(wrapper.get('#provider-report-tasks').text()).toBe('Tasks · 2026')
     wrapper.unmount()
   })
 
   it('reflects token stream replacements and opens a task from the row', async () => {
     const { wrapper, usage, router } = await startPage()
+    await pickPeriod(wrapper, '2026-11-01')
+
     usage.apply({ taskId, days: [codex], tallies: [{ ...codex, stepId: null }] })
     await wrapper.vm.$nextTick()
     const row = wrapper.get('[data-task-code="VG-1"]')
@@ -110,10 +165,12 @@ describe('the provider report', () => {
 
   it('copies the task command from the code cell without opening the row', async () => {
     const { wrapper, router } = await startPage()
-    const row = wrapper.get('[data-task-code="VG-1"]')
-    await row.get('button').trigger('click')
+    await pickPeriod(wrapper, '2026-11-01')
+
+    await wrapper.get('[data-task-code="VG-1"] button').trigger('click')
+
     expect(await navigator.clipboard.readText()).toBe('/rk project:vega task:ta')
-    expect(router.currentRoute.value.fullPath).toBe('/provider-report')
+    expect(router.currentRoute.value.name).toBe('provider-report')
     wrapper.unmount()
   })
 })

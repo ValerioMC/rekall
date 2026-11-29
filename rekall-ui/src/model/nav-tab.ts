@@ -1,55 +1,104 @@
-/** Something a screen counts that needs the reader, shown beside it in the menu and summed on the key. */
+/** Something a page counts that needs the reader, shown beside it in the menu and summed on the key. */
 export type NavAlert = 'open-vulnerabilities' | 'review-queue'
 
 export type NavAlertTone = 'danger' | 'accent'
 
-type NavDestination = Readonly<{
+export type NavIcon = 'review' | 'projects' | 'time' | 'library' | 'security' | 'settings'
+
+/** One thing a page can show, which the search palette finds by name. */
+export type NavView = Readonly<{
   to: string
   label: string
   hint: string
 }>
 
-export type NavScreen = NavDestination & Readonly<{
+/**
+ * One row of the header menu. `holds` says what is on the page, `routes` are every route name it
+ * owns, `apart` rules it off from the rows above and `alert` names the count it wears.
+ */
+export type NavPage = Readonly<{
+  to: string
+  label: string
+  holds: string
+  icon: NavIcon
   routes: readonly string[]
+  views: readonly NavView[]
   alert?: NavAlert
+  apart?: boolean
 }>
 
-export const NAV_DESTINATIONS: readonly (NavDestination | NavScreen)[] = [
+export const NAV_PAGES: readonly NavPage[] = [
   {
     to: '/review',
     label: 'Review',
-    hint: 'Claims waiting for your decision',
+    holds: 'Claims waiting for your decision',
+    icon: 'review',
     routes: ['review'],
+    views: [{ to: '/review', label: 'Review', hint: 'Claims waiting for your decision' }],
     alert: 'review-queue'
   },
   {
     to: '/projects',
     label: 'Projects',
-    hint: 'Every project and its folder',
-    routes: ['projects', 'project-summary', 'project-detail', 'task', 'console', 'companies', 'connections']
+    holds: 'Projects, companies and connections',
+    icon: 'projects',
+    routes: ['projects', 'project-summary', 'project-detail', 'task', 'console', 'companies', 'connections'],
+    views: [
+      { to: '/projects', label: 'Projects', hint: 'Every project and its folder' },
+      { to: '/companies', label: 'Companies', hint: 'Who the work is for' },
+      { to: '/connections', label: 'Connections', hint: 'Accounts and servers shared across projects' }
+    ]
   },
-  { to: '/companies', label: 'Companies', hint: 'Who the work is for' },
-  { to: '/connections', label: 'Connections', hint: 'Accounts and servers shared across projects' },
-  { to: '/report', label: 'Time', hint: 'Time tracked: report and calendar', routes: ['report', 'calendar'] },
-  { to: '/provider-report', label: 'Provider report', hint: 'Tokens and closures by provider', routes: ['provider-report'] },
-  { to: '/diagrams', label: 'Diagrams', hint: 'Generated diagrams', routes: ['diagrams'] },
-  { to: '/exports', label: 'Exports', hint: 'PDF and Word files you exported', routes: ['exports'] },
-  { to: '/claude', label: 'Claude files', hint: 'Instructions, memories and skills', routes: ['claude'] },
+  {
+    to: '/report',
+    label: 'Time',
+    holds: 'Hours, calendar and provider tokens',
+    icon: 'time',
+    routes: ['report', 'calendar', 'provider-report'],
+    views: [
+      { to: '/report', label: 'Time', hint: 'Time tracked: report and calendar' },
+      { to: '/provider-report', label: 'Provider tokens', hint: 'Report of tokens and closures by provider' }
+    ]
+  },
+  {
+    to: '/diagrams',
+    label: 'Library',
+    holds: 'Diagrams, exports and Claude files',
+    icon: 'library',
+    routes: ['diagrams', 'exports', 'claude'],
+    views: [
+      { to: '/diagrams', label: 'Diagrams', hint: 'Generated diagrams' },
+      { to: '/exports', label: 'Exports', hint: 'PDF and Word files you exported' },
+      { to: '/claude', label: 'Claude files', hint: 'Instructions, memories and skills' }
+    ]
+  },
   {
     to: '/security',
     label: 'Security',
-    hint: 'Critical advisories and the projects they reach',
+    holds: 'Critical advisories in your projects',
+    icon: 'security',
     routes: ['security'],
+    views: [{ to: '/security', label: 'Security', hint: 'Critical advisories and the projects they reach' }],
     alert: 'open-vulnerabilities'
   },
-  { to: '/settings', label: 'Settings', hint: 'Databases, appearance, review, sessions and backups', routes: ['settings'] }
+  {
+    to: '/settings',
+    label: 'Settings',
+    holds: 'Databases, sessions and appearance',
+    icon: 'settings',
+    routes: ['settings'],
+    views: [{ to: '/settings', label: 'Settings', hint: 'Databases, appearance, review, sessions and backups' }],
+    apart: true
+  }
 ]
 
-export const NAV_SCREENS = NAV_DESTINATIONS.filter((destination): destination is NavScreen => 'routes' in destination)
+export function viewsOf(pages: readonly NavPage[]): readonly NavView[] {
+  return pages.flatMap((page) => page.views)
+}
 
-export function activeScreenFor(routeName: string | null): NavScreen | null {
-  if (routeName === null) return null
-  return NAV_SCREENS.find((screen) => screen.routes.includes(routeName)) ?? null
+/** The page on display, so the menu key can wear its name; `null` when the reader is elsewhere. */
+export function activePageIn(pages: readonly NavPage[], routeName: string | null): NavPage | null {
+  return pages.find((page) => routeName !== null && page.routes.includes(routeName)) ?? null
 }
 
 /** What an alert count says, read out and shown on hover. */
