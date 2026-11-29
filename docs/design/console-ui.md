@@ -95,16 +95,16 @@ console are gone; their tabs are on the task page.
 
 ### The header menu
 
-Back and Forward precede the menu and project switcher. The Rekall mark opens the project list and clears the scope left on (`HomeLink`). The provider selector sits after centered search, before status.
+Back and Forward precede the menu and project switcher. The provider selector sits after centered search, before status.
 
 The menu key in the header is three lines, the name of the page on display, the alert total and a chevron
 (`AppNavMenu`, `nav-menu-label`); it opens one row per page, each with a line saying what the page holds
 (`NAV_PAGES`): Review, Projects (projects, companies, connections), Time (hours, calendar, provider
 tokens), Library (diagrams, exports, Claude files), Security and, under a hairline, Settings. A page owns
-the routes of all its views, so the key reads Projects on a company and Time on the provider tokens. The
-review count rides on the Review row, and the key's accessible label names the page on display and sums
-every alert. A view with no row of its own is picked inside its page, and ⌘K finds it by name under
-**Go to** (`viewsOf`). ⌘K opens the search:
+the routes of all its views, so the key reads Projects on a company and Time on the provider tokens.
+Projects opens All projects. The review count rides on the Review row, and the key's accessible label
+names the page on display and sums every alert. A view with no row of its own is picked inside its page,
+and ⌘K finds it by name under **Go to** (`viewsOf`). ⌘K opens the search:
 a row of group tabs (All, Projects, Tasks, Notes, Go to, In the text), each with how many it found, over the
 results. Nothing typed on All opens on **Your projects** (pinned, then recent) and **Waiting on you** (tasks
 with claims to review); a query shows a few rows per group with **Show all N**, and a tab shows its group in

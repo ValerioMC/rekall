@@ -88,6 +88,13 @@ describe('paletteResults with nothing typed', () => {
 })
 
 describe('paletteResults for a query', () => {
+  it.each([['Companies', '/companies'], ['Connections', '/connections']])('keeps %s available in Go to', (title, path) => {
+    expect(entriesOf(title, {}, 'Go to')).toContainEqual(expect.objectContaining({
+      title,
+      target: { kind: 'path', to: path }
+    }))
+  })
+
   it('narrows each group to what the query names, in the group order, and leaves out an empty one', () => {
     expect(groupsOf('vega')).toEqual(['Projects', 'Tasks'])
     expect(entriesOf('retry').map((entry) => entry.title)).toEqual(['Retry policy'])

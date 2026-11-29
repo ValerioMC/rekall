@@ -59,9 +59,20 @@ describe('the screen menu', () => {
     expect(wrapper.findAll('[role="separator"]')).toHaveLength(1)
   })
 
+  it.each(['/project-summary', '/companies', '/connections'])('selects Projects in the menu on %s', async (path) => {
+    const { wrapper } = await mountMenu(path)
+    const trigger = wrapper.get('[data-testid="nav-menu-trigger"]')
+    expect(trigger.attributes('aria-label')).toBe('Screens: Projects')
+
+    await trigger.trigger('click')
+    await flushPromises()
+
+    const active = wrapper.get('[data-testid="nav-menu-list"] [aria-current="page"]')
+    expect(active.attributes('href')).toBe('/projects')
+    expect(document.activeElement).toBe(active.element)
+  })
+
   it.each([
-    ['/companies', 'Projects'],
-    ['/connections', 'Projects'],
     ['/provider-report', 'Time'],
     ['/exports', 'Library'],
     ['/claude', 'Library']

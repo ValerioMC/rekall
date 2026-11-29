@@ -303,7 +303,8 @@ the family aliases, always with the saved value. Only a pick writes a preference
 `preferredModel` accepts any value shaped like one a launch takes.
 
 In the console, `HeaderNavigation` holds Back, Forward, the menu and the project switcher
-on the left of the header. `AppHeaderChrome` draws the icon-only session provider selector on the
+on the left of the header. The menu lists one row per page in one column, with Projects covering
+the project, company and connection views. `AppHeaderChrome` draws the icon-only session provider selector on the
 right, a keycap tinted for its provider, beside the status capsule where `HeaderStatus` puts the
 account usage, the run queue and the review count; the two are centred in the room before the
 header actions. The selector and

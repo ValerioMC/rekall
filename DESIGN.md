@@ -201,7 +201,7 @@ Fira Code in cyan on the surface well with a hairline, 3px corners. A copy butto
 Tabs under a title at body size (13.5px), with a count each in Fira Sans tabular figures, a gold rule that scales in under the current one, and an amber round pill for a count that waits on the reader. It is the same component for the task page, Library and the project page, as links.
 
 ### Menu
-The dropdown under the menu key is 308px with one row per page: Review, Projects, Time, Library, Security, and Settings under a hairline. A row is at least 48px: a 16px icon, the page's name, one Caption line saying what the page holds, and its count. The page on display is raised, its icon gold. What a page holds is picked inside the page, never in the menu.
+The dropdown under the menu key is 308px with one row per page: Review, Projects, Time, Library, Security, and Settings under a hairline. A row is at least 48px: a 16px icon, the page's name, one Caption line saying what the page holds, and its count. The page on display is raised, its icon gold. What a page holds is picked inside the page, never in the menu. Projects covers the catalog tree, which opens projects, companies and connections.
 
 ### Tree
 Rows of 32px (30px for what sits under another), 5px corners, a raised slate fill on the address in view. A branch folds from its chevron and opens from the rest of its row. A review count is soft gold, a session at work an indigo dot, a missing credential a yellow dot.
