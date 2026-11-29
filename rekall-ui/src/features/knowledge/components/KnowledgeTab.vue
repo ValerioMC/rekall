@@ -236,6 +236,7 @@ watch(
       :scanning="scanSession !== null"
       :launching="launching"
       :session-refusal="sessionRefusal"
+      :reviews-writes="project.reviewSessionWrites"
       @create="pageActions.create"
       @create-context="pageActions.createContext"
       @rename-context="pageActions.renameContext"

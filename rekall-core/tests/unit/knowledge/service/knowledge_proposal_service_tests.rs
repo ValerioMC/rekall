@@ -62,7 +62,7 @@ async fn a_project(db: &sea_orm::DatabaseConnection, company_id: Id, label: &str
     let project = project::Model {
         id: Id::random(), label: label.into(), title: label.into(), status: ProjectStatus::Active, icon: "folder".into(), description: None,
         blueprint_markdown: Some("The brief.".into()), repo_folder: Some("/work/vega".into()), auto_commit: false, main_branch: None,
-        pull_request_flow: false, knowledge_proposals: true, task_key: key.into(), company_id, created_at: now, updated_at: now,
+        pull_request_flow: false, knowledge_proposals: true, review_session_writes: false, task_key: key.into(), company_id, created_at: now, updated_at: now,
     };
     project.clone().into_active_model().insert(db).await.unwrap();
     project
@@ -263,7 +263,11 @@ async fn the_rules_of_the_real_writers_apply_to_every_proposal() {
     let pageless = ProposedEdit::Coordinate(CoordinateEdit { address: Some(DASHBOARD.into()), ..entry(KnowledgeAction::Add, "Admin", "") });
     let bodiless = page(KnowledgeAction::Add, "Monitoring", None);
     let too_long = page(KnowledgeAction::Rewrite, "Setup", Some(&"b".repeat(100_001)));
-    let new_component = ProposedEdit::Component(component(KnowledgeAction::Add, "relay"));
+    let bare_component = ProposedEdit::Component(component(KnowledgeAction::Add, "relay"));
+    let doubled_component = ProposedEdit::Component(ComponentEdit {
+        folder: Some("api".into()), summary: Some("Forwards.".into()), description: Some("About it.".into()),
+        ..component(KnowledgeAction::Add, "relay")
+    });
     let removed_blueprint = ProposedEdit::Blueprint(BlueprintEdit { action: KnowledgeAction::Remove, body: None });
     let empty_blueprint = ProposedEdit::Blueprint(BlueprintEdit { action: KnowledgeAction::Rewrite, body: Some("  ".into()) });
 
@@ -274,7 +278,8 @@ async fn the_rules_of_the_real_writers_apply_to_every_proposal() {
         (pageless, "needs the `page` it sits on"),
         (bodiless, "needs a body"),
         (too_long, "capped at 100000"),
-        (new_component, "record a new one with `rekall_component`"),
+        (bare_component, "A component needs a folder."),
+        (doubled_component, "already has the component 'api' under that name or folder"),
         (removed_blueprint, "only be rewritten"),
         (empty_blueprint, "needs its `body`"),
     ] {
@@ -305,4 +310,21 @@ async fn a_rewrite_keeps_what_it_leaves_out_and_a_page_may_be_renamed_and_moved(
     assert_eq!((api.folder.as_str(), api.summary.as_str()), ("/work/vega/services/api", "Takes payments."));
     assert_eq!(proposed.waiting[2].before, Some(KnowledgeSnapshot::Blueprint(BlueprintSnapshot { markdown: "The brief.".into() })));
     assert_eq!(proposed.waiting[2].subject, KnowledgeSubject::Blueprint);
+}
+
+#[tokio::test]
+async fn a_new_component_is_proposed_with_its_folder_taken_from_the_projects_and_none_is_created() {
+    let world = world().await;
+    let relay = ProposedEdit::Component(ComponentEdit {
+        folder: Some("services/relay".into()), summary: Some("Forwards alerts.".into()), description: Some("About it.".into()),
+        ..component(KnowledgeAction::Add, "relay")
+    });
+
+    let proposed = from_the_task(&world, of(vec![relay])).await.unwrap();
+
+    let change = &proposed.waiting[0];
+    assert_eq!((change.action, change.title.as_str(), change.before.as_ref()), (KnowledgeAction::Add, "relay", None));
+    assert!(matches!(&change.after, Some(KnowledgeSnapshot::Component(after)) if after.folder == "/work/vega/services/relay"));
+    let held = repo::project_component::list_of_project(&world.database.conn, world.vega.id).await.unwrap();
+    assert_eq!(held.len(), 1);
 }

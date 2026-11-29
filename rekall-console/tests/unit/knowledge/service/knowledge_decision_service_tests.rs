@@ -185,3 +185,43 @@ async fn rejecting_all_settles_every_waiting_change_and_the_counts_follow() {
     assert!(world.changes.pending_counts().await.unwrap().is_empty());
     assert_eq!(world.pages().await, [setup_page("Install staging.")]);
 }
+
+fn relay() -> rekall_core::knowledge::ProposedEdit {
+    rekall_core::knowledge::ProposedEdit::Component(rekall_core::knowledge::ComponentEdit {
+        action: Add, name: Some("relay".into()), folder: Some("/work/relay".into()), summary: Some("Forwards alerts.".into()),
+        description: Some("About the relay.".into()),
+    })
+}
+
+async fn components(world: &World) -> Vec<(String, String, String)> {
+    let rows = repo::project_component::list_of_project(&world.database.conn, world.project_id).await.unwrap();
+    rows.into_iter().map(|component| (component.name, component.folder, component.summary)).collect()
+}
+
+#[tokio::test]
+async fn accepting_a_new_component_creates_it_and_keeps_no_version() {
+    let world = world().await;
+    let ids = world.propose(vec![relay()]).await;
+    assert!(!world.listed().await.pending[0].stale);
+
+    let accepted = world.decisions.accept(ids[0]).await.unwrap();
+
+    assert_eq!(accepted.state, KnowledgeChangeState::Accepted);
+    let created = components(&world).await.remove(1);
+    assert_eq!(created, ("relay".into(), "/work/relay".into(), "Forwards alerts.".into()));
+    let rows = repo::project_component::list_of_project(&world.database.conn, world.project_id).await.unwrap();
+    assert!(world.versions.list(rows[1].id).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_new_component_is_out_of_date_once_another_one_holds_its_folder() {
+    let world = world().await;
+    let ids = world.propose(vec![relay()]).await;
+    let by_hand = crate::component::ProjectComponentCommand { folder: Some("/work/relay".into()), name: Some("alerts".into()), ..Default::default() };
+
+    world.writers.components.create(world.project_id, by_hand).await.unwrap();
+
+    assert!(world.listed().await.pending[0].stale);
+    assert!(conflict(world.decisions.accept(ids[0]).await.unwrap_err()).contains("out of date"));
+    assert_eq!(components(&world).await.len(), 2);
+}

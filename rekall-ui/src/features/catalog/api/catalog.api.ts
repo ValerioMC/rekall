@@ -43,6 +43,8 @@ export interface ProjectInput {
   pullRequestFlow: boolean
   /** Left out, an update keeps the stored choice. */
   knowledgeProposals?: boolean
+  /** Left out, an update keeps the stored choice. */
+  reviewSessionWrites?: boolean
   companyId: CompanyId
 }
 

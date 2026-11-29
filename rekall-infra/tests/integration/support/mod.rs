@@ -183,7 +183,7 @@ impl World {
             description: None,
             blueprint_markdown: None,
             repo_folder: folder.map(|f| f.to_string_lossy().into_owned()),
-            auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals: true, task_key: label[..2].to_ascii_uppercase(),
+            auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals: true, review_session_writes: false, task_key: label[..2].to_ascii_uppercase(),
             company_id: company.id,
             created_at: now,
             updated_at: now,

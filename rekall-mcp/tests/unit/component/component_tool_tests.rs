@@ -15,10 +15,10 @@ fn a_new_component_is_reported_with_the_count_the_project_now_has() {
 }
 
 #[test]
-fn a_rewritten_component_warns_that_its_earlier_text_is_gone() {
+fn a_rewritten_component_says_its_earlier_text_is_kept() {
     let said = report(&written(true, 1));
 
     assert!(said.contains("rewritten"), "{said}");
-    assert!(said.contains("earlier text is gone"), "{said}");
+    assert!(said.contains("last 5 versions"), "{said}");
     assert!(said.contains("1 component."), "{said}");
 }

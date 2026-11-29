@@ -18,9 +18,10 @@ project's sections, so that every later session on the project follows it.
    /repos/:project/pulls?state=closed`) or the project's public pages with WebFetch. A few recently
    merged pull requests show what no file states: how branches are named, how titles read, which
    labels are set, whether the issue is linked.
-4. Read the sections the project already has with `rekall_read_sections`. One on the same subject is
-   rewritten with `replace: true`, keeping everything it says that is still true: those may be my
-   words, and nothing keeps the text a replace overwrites.
+4. Read the sections the project already has with `rekall_read_sections`, and the changes already
+   waiting with `rekall_read_knowledge` on the project. A section or a waiting change on the same
+   subject is rewritten with `replace: true`, keeping everything it says that is still true: those may
+   be my words, and a replace takes the place of the whole text.
 5. Write each section with `rekall_project_section`, one call each:
    - `Overview`: what the project is, its parts and stack, where things live, who maintains it.
    - `Contributing`: the procedure from finding work to a merged change, numbered. How an issue is
@@ -40,4 +41,5 @@ project's sections, so that every later session on the project follows it.
    says how to contribute, and you tell me the connection to create and bind so a session can file
    issues and open pull requests itself: its kind, its server URL and the repository as the target.
 7. Say in a few lines which sections you wrote or rewrote, and what the project leaves undecided.
-   Then stop: no wrapup, no step, no commit.
+   When the answers say the writes wait for review, say that they are waiting for me and that nothing
+   changed yet. Then stop: no wrapup, no step, no commit.

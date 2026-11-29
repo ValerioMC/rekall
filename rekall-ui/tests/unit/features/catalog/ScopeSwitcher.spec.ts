@@ -25,7 +25,7 @@ const companies: Company[] = [
 function project(id: ProjectId, title: string, companyId: CompanyId, companyName: string, status: Project['status'] = 'ACTIVE'): Project {
   return {
     id, label: title.toLowerCase(), taskKey: 'PR', title, status, icon: 'rocket', iconImageVersion: null, description: null,
-    blueprintMarkdown: null, repoFolder: null, autoCommit: false, mainBranch: null, pullRequestFlow: false, knowledgeProposals: true,
+    blueprintMarkdown: null, repoFolder: null, autoCommit: false, mainBranch: null, pullRequestFlow: false, knowledgeProposals: true, reviewSessionWrites: false,
     companyId, companyName, taskCount: 3, anchor: `project:${title.toLowerCase()}`, updatedAt: ''
   }
 }

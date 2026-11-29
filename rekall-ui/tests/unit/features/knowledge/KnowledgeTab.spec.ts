@@ -14,6 +14,7 @@ import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
 import { useConsoleStore } from '@/stores/console.store'
+import { useToastStore } from '@/stores/toast.store'
 import type { Project } from '@/features/catalog/model/catalog'
 import type { Terminal } from '@/features/claude/model/terminal'
 import type { KnowledgeAddress } from '@/features/knowledge/model/knowledge-address'
@@ -46,10 +47,11 @@ let router: Router
 interface Setup {
   readonly address?: KnowledgeAddress
   readonly repoFolder?: string | null
+  readonly reviewSessionWrites?: boolean
 }
 
-async function render({ address = { view: 'first' }, repoFolder = '/work' }: Setup = {}): Promise<VueWrapper> {
-  const project = { id: PROJECT, title: 'Vega', anchor: 'project:vega', repoFolder } as unknown as Project
+async function render({ address = { view: 'first' }, repoFolder = '/work', reviewSessionWrites = false }: Setup = {}): Promise<VueWrapper> {
+  const project = { id: PROJECT, title: 'Vega', anchor: 'project:vega', repoFolder, reviewSessionWrites } as unknown as Project
   useConsoleStore().projects = [project]
   await Promise.all([useProjectSectionsStore().load(PROJECT), useProjectComponentsStore().load(PROJECT)])
   router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }] })
@@ -127,6 +129,20 @@ describe('the Knowledge tab', () => {
     await pick(tab, 'rail-new', 'Scan folder')
 
     expect(openedModes()).toEqual(['AUTOCONFIGURE', 'SCAN_COMPONENTS'])
+  })
+
+  it.each([
+    [false, ['takes a contribution.', 'writing its components.']],
+    [true, ['The pages it writes wait for your review.', 'The components it writes wait for your review.']]
+  ])('announces what those sessions write, on a project that reviews it: %s', async (reviewSessionWrites, endings) => {
+    const tab = await render({ reviewSessionWrites })
+
+    await pick(tab, 'rail-new', 'Autoconfigure')
+    await pick(tab, 'rail-new', 'Scan folder')
+
+    const said = useToastStore().toasts.map((toast) => toast.message)
+    expect(said).toHaveLength(2)
+    said.forEach((message, index) => expect(message.endsWith(endings[index]!)).toBe(true))
   })
 
   it('offers no session without a project folder, and says why', async () => {

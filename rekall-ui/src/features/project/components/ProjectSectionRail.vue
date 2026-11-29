@@ -19,6 +19,8 @@ const props = defineProps<{
   creating: boolean
   /** Why no session can be opened on the project, or `null` when one can. */
   sessionRefusal: string | null
+  /** Whether what a session writes waits for a person. */
+  reviewsWrites: boolean
 }>()
 
 const emit = defineEmits<{
@@ -53,8 +55,18 @@ const menuEntries = computed<readonly PopoverMenuEntry[]>(() => [
   { kind: 'item', id: 'area', label: 'New area' },
   { kind: 'item', id: 'import', label: 'Import a markdown file' },
   { kind: 'separator' },
-  sessionEntry('autoconfigure', 'Autoconfigure', 'A session writes how to contribute, from the repository'),
-  sessionEntry('folder', 'Scan folder', 'A session records the components it finds')
+  sessionEntry(
+    'autoconfigure',
+    'Autoconfigure',
+    props.reviewsWrites
+      ? 'A session writes how to contribute, for you to review'
+      : 'A session writes how to contribute, from the repository'
+  ),
+  sessionEntry(
+    'folder',
+    'Scan folder',
+    props.reviewsWrites ? 'The components a session finds wait for your review' : 'A session records the components it finds'
+  )
 ])
 
 function sessionEntry(id: string, label: string, purpose: string): PopoverMenuEntry {

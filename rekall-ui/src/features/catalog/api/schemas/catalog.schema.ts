@@ -63,6 +63,7 @@ export const ProjectSchema = z.object({
   mainBranch: z.string().nullable(),
   pullRequestFlow: z.boolean(),
   knowledgeProposals: z.boolean(),
+  reviewSessionWrites: z.boolean(),
   companyId,
   companyName: z.string(),
   taskCount: z.number().int(),

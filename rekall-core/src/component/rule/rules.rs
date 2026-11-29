@@ -6,6 +6,7 @@ use rekall_kernel::{jstr, RekallError, Result};
 use rekall_store::project;
 use rekall_store::project_component::{DESCRIPTION_MAX_CHARACTERS, NAME_MAX_CHARACTERS, SUMMARY_MAX_CHARACTERS};
 
+use crate::component::{ComponentDraft, ComponentText};
 use crate::text_rule;
 
 /// The folder as stored: stripped, present, and without a trailing separator.
@@ -43,6 +44,25 @@ pub fn absolute_folder(project: &project::Model, folder: &str) -> String {
         Some(root) if !Path::new(folder).is_absolute() => Path::new(root).join(folder).to_string_lossy().into_owned(),
         _ => folder.to_string(),
     }
+}
+
+/// A session's component as it would be stored: every field present and within its cap.
+pub fn written(project: &project::Model, draft: &ComponentDraft<'_>) -> Result<ComponentText> {
+    Ok(ComponentText {
+        name: name(draft.name)?,
+        folder: absolute_folder(project, &folder(draft.folder)?),
+        summary: written_summary(draft.summary)?,
+        description: written_description(draft.description)?,
+    })
+}
+
+/// The component a session's write is about: the one named `name`, else the one holding `folder`.
+/// `identity` reads a candidate's name and folder.
+pub fn matching<'a, C>(components: &'a [C], name: &str, folder: &str, identity: impl Fn(&C) -> (&str, &str)) -> Option<&'a C> {
+    components
+        .iter()
+        .find(|component| is_same_name(identity(component).0, name))
+        .or_else(|| components.iter().find(|component| identity(component).1 == folder))
 }
 
 pub fn is_same_name(left: &str, right: &str) -> bool {

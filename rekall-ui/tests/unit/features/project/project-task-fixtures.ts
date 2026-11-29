@@ -92,7 +92,7 @@ export function project(id: string, title: string, overrides: Partial<Project> =
     autoCommit: false,
     mainBranch: null,
     pullRequestFlow: false,
-    knowledgeProposals: true,
+    knowledgeProposals: true, reviewSessionWrites: false,
     companyId: 'c1' as CompanyId,
     companyName: 'Acme',
     taskCount: 0,

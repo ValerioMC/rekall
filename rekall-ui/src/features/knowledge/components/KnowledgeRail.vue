@@ -34,6 +34,7 @@ defineProps<{
   scanning: boolean
   launching: boolean
   sessionRefusal: string | null
+  reviewsWrites: boolean
 }>()
 
 const emit = defineEmits<{
@@ -107,6 +108,7 @@ defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
         :loading="loadingPages"
         :creating="creatingPage"
         :session-refusal="sessionRefusal"
+        :reviews-writes="reviewsWrites"
         @create="(title, contextId) => emit('create', title, contextId)"
         @create-context="emit('createContext', $event)"
         @rename-context="(id, title) => emit('renameContext', id, title)"

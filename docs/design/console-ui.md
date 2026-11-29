@@ -510,7 +510,9 @@ measure set by the page width (`lib/reading-measure.ts`). Pages and components k
 `features/project/`; entries, coverage and versions have theirs in `features/knowledge/store/`, read again on the
 `project-section`, `project-component` and `knowledge` frames of the event stream. The Blueprint tab opens the
 same history view for the blueprint. The project's **Settings** rail ends on a **Knowledge** pane
-(`KnowledgeSettings`) with the switch **Propose knowledge when a session finishes**, saved as it is switched.
+(`KnowledgeSettings`) with two switches, **Propose knowledge when a session finishes** and **Review what sessions
+write**, each saved as it is switched (`KnowledgeSwitch`). While the second is on, the **New** menu's hints and the
+messages of **Autoconfigure** and **Scan folder** say that what the session writes waits for review.
 
 **Waiting changes** (`/projects/:id/knowledge/changes/:changeId?`, `KnowledgeChanges`) lists a project's proposed
 changes as cards, one open: the one the address names, else the first. A card says what it does and to what, why,

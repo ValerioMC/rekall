@@ -28,7 +28,12 @@ pages, entries, components and the blueprint to check a change and keep the reco
 of them, so nothing in a project's knowledge base moves until a person accepts a change. Accepting, rejecting
 and restoring are `KnowledgeDecisionService` and `KnowledgeVersionService` in `rekall-console`, which
 `rekall-mcp` cannot name: no session can accept its own proposal. A change whose record was edited after it was
-proposed is refused with a 409, and so is a batch holding one, so a hand edit is never overwritten unseen. Every read runs in a
+proposed is refused with a 409, and so is a batch holding one, so a hand edit is never overwritten unseen.
+A session writes a page or a component directly through `SessionKnowledgeWriteService` alone, behind
+`rekall_project_section` and `rekall_component`. On a project that reviews what sessions write
+(`review_session_writes`, which only the console sets) it records a pending change and writes neither record;
+otherwise it can add one or rewrite the body of one, and keeps what a rewrite replaced as one of the record's five
+versions. It cannot rename, move, reorder or delete. Every read runs in a
 read-only transaction. `McpTool.writes()` is declared
 rather than inferred, and the startup log names the write surface out loud.
 

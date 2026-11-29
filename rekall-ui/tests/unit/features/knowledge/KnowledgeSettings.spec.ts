@@ -10,7 +10,9 @@ import { PROJECT } from './knowledge-fixtures'
 
 vi.mock('@/features/catalog/api/catalog.api')
 
-const vega = { id: PROJECT, label: 'vega', title: 'Vega', knowledgeProposals: true } as unknown as Project
+const vega = { id: PROJECT, label: 'vega', title: 'Vega', knowledgeProposals: true, reviewSessionWrites: false } as unknown as Project
+
+const REVIEW_SWITCH = '[data-testid="review-session-writes-switch"] [role="switch"]'
 
 let pinia: Pinia
 
@@ -57,12 +59,26 @@ describe('the knowledge settings of a project', () => {
     expect(useToastStore().toasts[0]?.message).toBe('Refused')
   })
 
-  it('leaves the choice out of the other saves of the project, which keeps it', async () => {
+  it('keeps session writes out of review until switched on, and then saves it with the project', async () => {
+    vi.mocked(catalogApi.updateProject).mockResolvedValue({ ...vega, reviewSessionWrites: true })
+    const pane = render()
+    expect(pane.get(REVIEW_SWITCH).attributes('aria-checked')).toBe('false')
+
+    await pane.get(REVIEW_SWITCH).trigger('click')
+    await flushPromises()
+
+    expect(catalogApi.updateProject).toHaveBeenCalledWith(PROJECT, expect.objectContaining({ reviewSessionWrites: true }))
+    expect(vi.mocked(catalogApi.updateProject).mock.calls[0]?.[1].knowledgeProposals).toBeUndefined()
+    expect(pane.get(REVIEW_SWITCH).attributes('aria-checked')).toBe('true')
+  })
+
+  it('leaves both choices out of the other saves of the project, which keeps them', async () => {
     vi.mocked(catalogApi.updateProject).mockResolvedValue(vega)
     render()
 
     await useConsoleStore().saveProjectMainBranch(PROJECT, 'main')
 
-    expect(vi.mocked(catalogApi.updateProject).mock.calls[0]?.[1].knowledgeProposals).toBeUndefined()
+    const sent = vi.mocked(catalogApi.updateProject).mock.calls[0]?.[1]
+    expect([sent?.knowledgeProposals, sent?.reviewSessionWrites]).toEqual([undefined, undefined])
   })
 })

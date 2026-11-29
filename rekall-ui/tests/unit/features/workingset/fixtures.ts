@@ -21,7 +21,7 @@ export function project(id: string, title: string, companyId: string): Project {
     autoCommit: false,
     mainBranch: null,
     pullRequestFlow: false,
-    knowledgeProposals: true,
+    knowledgeProposals: true, reviewSessionWrites: false,
     companyId: companyId as CompanyId,
     companyName: companyId,
     taskCount: 0,

@@ -3,6 +3,7 @@ use rekall_store::repository as repo;
 use rekall_store::{knowledge_change, project, task, KnowledgeChangeState, SourceTasks};
 use sea_orm::{ActiveModelTrait, ConnectionTrait, IntoActiveModel};
 
+use crate::knowledge::model::write_target::WriteTarget;
 use crate::knowledge::rule::proposal_rules;
 use crate::knowledge::{
     DraftedChange, KnowledgeChangeView, KnowledgeProposal, KnowledgeProposed, KnowledgeStreamEvent, ProposedChange, RecordedChange,
@@ -14,12 +15,6 @@ use crate::{in_write, load, Ctx, ProjectRef, Tx};
 #[derive(Clone)]
 pub struct KnowledgeProposalService {
     ctx: Ctx,
-}
-
-/// The project a call writes to, and the task its writer is working on when it named one.
-struct Target {
-    project: project::Model,
-    task: Option<task::Model>,
 }
 
 impl KnowledgeProposalService {
@@ -58,7 +53,14 @@ impl KnowledgeProposalService {
         })
     }
 
-    async fn record(&self, tx: &Tx, target: &Target, change: &ProposedChange, replace: bool) -> Result<RecordedChange> {
+    /// One change standing for a session's direct write, in the transaction that decided it waits.
+    pub(super) async fn record_in(&self, tx: &mut Tx, target: &WriteTarget, change: &ProposedChange, replace: bool) -> Result<RecordedChange> {
+        let recorded = self.record(tx, target, change, replace).await?;
+        tx.publish(KnowledgeStreamEvent { project_id: target.project.id });
+        Ok(recorded)
+    }
+
+    async fn record(&self, tx: &Tx, target: &WriteTarget, change: &ProposedChange, replace: bool) -> Result<RecordedChange> {
         let reason = proposal_rules::reason(change.reason.as_deref())?;
         let mut sources = tasks_of(tx.db(), &target.project, &change.sources).await?;
         sources.extend(target.task.clone());
@@ -125,14 +127,15 @@ impl KnowledgeProposalService {
     }
 }
 
-async fn target(db: &impl ConnectionTrait, project_ref: Option<&ProjectRef>, task_code: Option<&str>) -> Result<Target> {
+/// The project of the task when one is named, else the project named.
+pub(super) async fn target(db: &impl ConnectionTrait, project_ref: Option<&ProjectRef>, task_code: Option<&str>) -> Result<WriteTarget> {
     match (task_code, project_ref) {
         (Some(task_code), _) => {
             let task = load::resolve_task(db, project_ref.map(|reference| reference.label.as_str()), task_code).await?;
             let project = load::project_of(db, &task).await?;
-            Ok(Target { project, task: Some(task) })
+            Ok(WriteTarget { project, task: Some(task) })
         }
-        (None, Some(reference)) => Ok(Target { project: load::resolve_project(db, reference).await?, task: None }),
+        (None, Some(reference)) => Ok(WriteTarget { project: load::resolve_project(db, reference).await?, task: None }),
         (None, None) => Err(RekallError::illegal("Name a project, or a task and its project.")),
     }
 }

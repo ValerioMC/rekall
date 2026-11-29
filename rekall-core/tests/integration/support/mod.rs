@@ -60,7 +60,7 @@ impl World {
             blueprint_markdown: None,
             repo_folder: folder.map(str::to_string),
             auto_commit,
-            main_branch: None, pull_request_flow: false, knowledge_proposals: true, task_key: self.free_key(label).await,
+            main_branch: None, pull_request_flow: false, knowledge_proposals: true, review_session_writes: false, task_key: self.free_key(label).await,
             company_id: company.id,
             created_at: now,
             updated_at: now,

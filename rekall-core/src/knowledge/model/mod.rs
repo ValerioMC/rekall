@@ -10,3 +10,6 @@ pub(super) mod proposed_change;
 pub(super) mod proposed_edit;
 pub(super) mod recorded_change;
 pub(super) mod replacement;
+pub(super) mod session_write;
+pub(super) mod waiting_write;
+pub(in crate::knowledge) mod write_target;

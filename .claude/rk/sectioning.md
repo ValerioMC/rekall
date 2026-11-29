@@ -20,8 +20,13 @@ documentation in a section named xxx" means: the name is the title, the rest of 
    its own by someone who was not here.
 3. Call `rekall_project_section` with those anchors, the `title` and the whole section as `body`. If
    the project already has a section under that title and this one supersedes it, pass `replace: true`.
-4. Say in one line which section you wrote or rewrote and on which project. Then stop.
+4. Say in one line which section you wrote or rewrote and on which project, or that it waits for my
+   review. Then stop.
 
-`replace` overwrites the body outright and no history keeps the old one, so send the whole section,
-not the part that changed. Without it, a title the project already uses is refused. Nothing here
-renames, reorders or deletes a section, and writing one does not claim the task or a step.
+`replace` overwrites the body outright (only the console restores a replaced text), so send the whole
+section, not the part that changed. Without it, a title the project already uses is refused. Nothing
+here renames, reorders or deletes a section, and writing one does not claim the task or a step.
+
+A project may review what sessions write: the answer then says the section waits and nothing changed.
+A change already waiting on that title is refused without `replace`, and with it yours takes its place
+whole. Read it first with `rekall_read_knowledge` on the task and keep what it says that is still true.

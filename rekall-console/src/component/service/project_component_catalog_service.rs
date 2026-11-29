@@ -41,15 +41,17 @@ impl ProjectComponentCatalogService {
     }
 
     pub async fn create(&self, project_id: Id, command: ProjectComponentCommand) -> Result<ProjectComponentView> {
-        in_write!(&self.ctx, |tx| {
-            repo::project::require(tx.db(), project_id).await?;
-            let folder = rules::folder(command.folder.as_deref())?;
-            let name = command.name.as_deref().filter(|name| !jstr::is_blank(name)).map_or_else(|| folder_name(&folder), |name| jstr::strip(name).to_string());
-            require_name_free(&tx, project_id, &name, None).await?;
-            let summary = command.summary.as_deref().map(|text| jstr::strip(text).to_string()).unwrap_or_default();
-            let description = command.description.as_deref().map(|text| jstr::strip(text).to_string()).unwrap_or_default();
-            self.insert_in(&mut tx, Id::random(), project_id, NewComponent { name, folder, summary, description }).await
-        })
+        in_write!(&self.ctx, |tx| self.create_in(&mut tx, project_id, command).await)
+    }
+
+    pub async fn create_in(&self, tx: &mut Tx, project_id: Id, command: ProjectComponentCommand) -> Result<ProjectComponentView> {
+        repo::project::require(tx.db(), project_id).await?;
+        let folder = rules::folder(command.folder.as_deref())?;
+        let name = command.name.as_deref().filter(|name| !jstr::is_blank(name)).map_or_else(|| folder_name(&folder), |name| jstr::strip(name).to_string());
+        require_name_free(tx, project_id, &name, None).await?;
+        let summary = command.summary.as_deref().map(|text| jstr::strip(text).to_string()).unwrap_or_default();
+        let description = command.description.as_deref().map(|text| jstr::strip(text).to_string()).unwrap_or_default();
+        self.insert_in(tx, Id::random(), project_id, NewComponent { name, folder, summary, description }).await
     }
 
     /// Brings back a removed component under the id it had, last in the list.

@@ -40,6 +40,8 @@ export interface Project {
   readonly pullRequestFlow: boolean
   /** A session finishing a task proposes what it adds to the knowledge base. */
   readonly knowledgeProposals: boolean
+  /** A page or component a session writes when asked waits for a person instead of being saved. */
+  readonly reviewSessionWrites: boolean
   readonly companyId: CompanyId
   readonly companyName: string
   readonly taskCount: number

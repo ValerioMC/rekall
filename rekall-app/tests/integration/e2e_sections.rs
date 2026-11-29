@@ -145,14 +145,26 @@ async fn a_session_writes_a_section_on_the_tasks_project_and_the_context_names_i
         "already has a section titled"
     );
     assert_contains!(
-        app.call_tool("rekall_project_section", json!({ "anchors": "project:vega", "title": "x", "body": "y" })).await,
-        "No task in those anchors"
+        app.call_tool("rekall_project_section", json!({ "anchors": "company:Acme", "title": "x", "body": "y" })).await,
+        "This belongs to one project"
     );
     assert_contains!(
         app.call_tool("rekall_project_section", json!({ "anchors": ANCHORS, "title": "x", "body": "  " })).await,
         "'body' is required"
     );
     assert_eq!(titles(&app, &project_id).await, ["Deployment"]);
+}
+
+#[tokio::test]
+async fn a_session_opened_on_the_project_alone_writes_a_section() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
+
+    let answer = app.call_tool("rekall_project_section", json!({ "anchors": "project:vega", "title": "Contributing", "body": "Fork first." })).await;
+
+    assert_contains!(answer, "Section \"Contributing\" written on `project:vega`");
+    assert_eq!(titles(&app, &project_id).await, ["Contributing"]);
 }
 
 #[tokio::test]

@@ -14,7 +14,10 @@ import type { useConsoleRefreshes } from '../../../stores/console/useConsoleRefr
 import { blankToNull, replaceById, trackSave } from '../../../stores/console/rows'
 
 type ProjectPagePatch = Partial<
-  Pick<ProjectInput, 'blueprintMarkdown' | 'repoFolder' | 'autoCommit' | 'mainBranch' | 'pullRequestFlow' | 'knowledgeProposals'>
+  Pick<
+    ProjectInput,
+    'blueprintMarkdown' | 'repoFolder' | 'autoCommit' | 'mainBranch' | 'pullRequestFlow' | 'knowledgeProposals' | 'reviewSessionWrites'
+  >
 >
 
 /** The record dialog writes a project whole; its own page saves one field at a time over what is stored. */
@@ -81,7 +84,8 @@ export function useProjectWrites(
         autoCommit: 'autoCommit' in patch ? patch.autoCommit! : current.autoCommit,
         mainBranch: 'mainBranch' in patch ? patch.mainBranch! : current.mainBranch,
         pullRequestFlow: 'pullRequestFlow' in patch ? patch.pullRequestFlow! : current.pullRequestFlow,
-        knowledgeProposals: patch.knowledgeProposals
+        knowledgeProposals: patch.knowledgeProposals,
+        reviewSessionWrites: patch.reviewSessionWrites
       })
       projects.value = replaceById(projects.value, saved)
       tasks.value = tasks.value.map((task) =>
@@ -115,6 +119,10 @@ export function useProjectWrites(
     return patchProject(id, { knowledgeProposals })
   }
 
+  function saveProjectReviewSessionWrites(id: ProjectId, reviewSessionWrites: boolean): Promise<void> {
+    return patchProject(id, { reviewSessionWrites })
+  }
+
   return {
     createProject,
     updateProject,
@@ -125,6 +133,7 @@ export function useProjectWrites(
     saveProjectAutoCommit,
     saveProjectMainBranch,
     saveProjectPullRequestFlow,
-    saveProjectKnowledgeProposals
+    saveProjectKnowledgeProposals,
+    saveProjectReviewSessionWrites
   }
 }

@@ -212,7 +212,7 @@ const MCP: LayeredCrate = LayeredCrate {
     allowed: &[
         ("check", &[]),
         ("commit", &[]),
-        ("component", &["context"]),
+        ("component", &["context", "knowledge"]),
         ("context", &[]),
         ("decision", &[]),
         ("deviation", &[]),
@@ -223,7 +223,7 @@ const MCP: LayeredCrate = LayeredCrate {
         ("knowledge", &["context", "section"]),
         ("note", &[]),
         ("search", &[]),
-        ("section", &["context", "note"]),
+        ("section", &["context", "knowledge", "note"]),
         ("step", &["check", "commit", "context", "flow"]),
         ("task", &["flow"]),
         ("vulnerability", &[]),

@@ -4,12 +4,12 @@ use rekall_store::repository as repo;
 use sea_orm::{ActiveModelTrait, IntoActiveModel};
 
 use crate::note::OnTitleClash;
-use crate::{in_read, in_write, load, text_rule, Ctx, ProjectRef, Tx};
+use crate::{in_read, load, text_rule, Ctx, ProjectRef, Tx};
 
 use crate::section::rule::{context_rules, rules};
-use crate::section::{CoordinateView, ProjectSectionView, SectionContextView, SectionStreamEvent, SectionWritten, SectionsRead};
+use crate::section::{CoordinateView, ProjectSectionView, SectionContextView, SectionDraft, SectionStreamEvent, SectionWritten, SectionsRead};
 
-/// Reads a project's sections and writes a session's, starting from the task it is working on.
+/// Reads a project's sections and writes a session's.
 #[derive(Clone)]
 pub struct ProjectSectionService {
     ctx: Ctx,
@@ -65,28 +65,23 @@ impl ProjectSectionService {
         })
     }
 
-    pub async fn write(
+    /// A session's write: a new page, or with `Replace` the new body of the one with that title.
+    pub async fn write_in(
         &self,
-        project_label: Option<&str>,
-        task_label: &str,
-        title: Option<&str>,
-        body: Option<&str>,
-        context: Option<&str>,
+        tx: &mut Tx,
+        project: &project::Model,
+        draft: SectionDraft<'_>,
         on_clash: OnTitleClash,
     ) -> Result<SectionWritten> {
-        in_write!(&self.ctx, |tx| {
-            let task = load::resolve_task(tx.db(), project_label, task_label).await?;
-            let project = load::project_of(tx.db(), &task).await?;
-            let wanted = rules::title(title)?;
-            let text = rules::written_body(body)?;
-            let existing = repo::project_section::list_of_project(tx.db(), project.id).await?;
+        let wanted = rules::title(draft.title)?;
+        let text = rules::written_body(draft.body)?;
+        let existing = repo::project_section::list_of_project(tx.db(), project.id).await?;
 
-            match rules::clashing(tx.db(), project.id, &wanted, None).await? {
-                Some(clash) if on_clash == OnTitleClash::Refuse => Err(rules::clash_refusal(&clash)),
-                Some(clash) => self.rewrite(&mut tx, &project, &existing, clash, text).await,
-                None => self.add(&mut tx, &project, &existing, wanted, text, context).await,
-            }
-        })
+        match rules::clashing(tx.db(), project.id, &wanted, None).await? {
+            Some(clash) if on_clash == OnTitleClash::Refuse => Err(rules::clash_refusal(&clash)),
+            Some(clash) => self.rewrite(tx, project, &existing, clash, text).await,
+            None => self.add(tx, project, &existing, wanted, text, draft.context).await,
+        }
     }
 
     /// The title stays as a person typed it, and so does the context; only the body is the session's.

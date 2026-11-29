@@ -31,7 +31,7 @@ const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '
 
 function rail(props: Partial<InstanceType<typeof ProjectSectionRail>['$props']> = {}) {
   return mount(ProjectSectionRail, {
-    props: { contexts: [], sections: [], selectedId: null, changedIds: new Set<ProjectSectionId>(), loading: false, creating: false, sessionRefusal: null, ...props },
+    props: { contexts: [], sections: [], selectedId: null, changedIds: new Set<ProjectSectionId>(), loading: false, creating: false, sessionRefusal: null, reviewsWrites: false, ...props },
     global: { plugins: [router] },
     attachTo: document.body
   })
@@ -76,6 +76,16 @@ describe('ProjectSectionRail', () => {
     expect(wrapper.emitted('import')).toHaveLength(1)
     expect(wrapper.emitted('autoconfigure')).toHaveLength(1)
     expect(wrapper.emitted('scanFolder')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('says in the New menu that what a session writes waits, on a project that reviews it', async () => {
+    const wrapper = rail({ reviewsWrites: true })
+
+    await wrapper.find('[data-testid="rail-new"]').trigger('click')
+
+    expect(menuItem(wrapper, 'Autoconfigure').text()).toContain('for you to review')
+    expect(menuItem(wrapper, 'Scan folder').text()).toContain('wait for your review')
     wrapper.unmount()
   })
 

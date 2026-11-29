@@ -205,3 +205,45 @@ async fn a_scan_offers_the_executed_tasks_and_only_the_rest_once_some_are_covere
     let stepped = app.call_tool("rekall_read_knowledge", json!({ "anchors": "project:vega", "step": "1" })).await;
     assert_contains!(stepped, "'step' needs a task anchor");
 }
+
+#[tokio::test]
+async fn a_project_that_reviews_writes_keeps_a_sessions_page_and_component_until_they_are_accepted() {
+    let app = app().await;
+    let vega = vega(&app).await;
+    let project = app.get(&format!("/api/projects/{}", vega.project_id)).await;
+    assert_eq!(project.get("reviewSessionWrites"), &json!(false));
+    let saved = app
+        .put(
+            &format!("/api/projects/{}", vega.project_id),
+            json!({ "label": "vega", "title": "vega", "status": "ACTIVE", "companyId": project.str("companyId"), "reviewSessionWrites": true }),
+        )
+        .await;
+    assert_eq!(saved.get("reviewSessionWrites"), &json!(true), "{}", saved.text);
+
+    let page = app.call_tool("rekall_project_section", json!({ "anchors": "task:VE-1", "title": "Setup", "body": "Run it locally.", "replace": true })).await;
+    let component = app
+        .call_tool(
+            "rekall_component",
+            json!({ "anchors": "project:vega task:VE-1", "name": "relay", "folder": "/work/relay", "summary": "Forwards alerts.", "description": "About it." }),
+        )
+        .await;
+
+    assert_contains!(page, "reviews what sessions write, so nothing was changed", "a rewrite of the page \"Setup\"");
+    assert_contains!(component, "a new component \"relay\"");
+    assert_eq!(pages(&app, &vega).await, [("Setup".to_string(), "Install staging.".to_string())]);
+    assert!(app.get(&format!("/api/projects/{}/components", vega.project_id)).await.list().is_empty());
+
+    let changes = waiting(&app, &vega).await;
+    assert_eq!(changes.len(), 2);
+    for change in &changes {
+        assert_eq!(change["sourceTaskCodes"], json!(["VE-1"]));
+        let accepted = app.post_empty(&format!("/api/knowledge-changes/{}/accept", change["id"].as_str().unwrap())).await;
+        assert_eq!(accepted.status, 200, "{}", accepted.text);
+    }
+
+    assert_eq!(pages(&app, &vega).await, [("Setup".to_string(), "Run it locally.".to_string())]);
+    let components = app.get(&format!("/api/projects/{}/components", vega.project_id)).await.list();
+    assert_eq!((components.len(), components[0]["name"].as_str()), (1, Some("relay")));
+    let versions = app.get(&format!("/api/knowledge/records/{}/versions", vega.setup_id)).await.list();
+    assert_eq!(versions.len(), 1);
+}

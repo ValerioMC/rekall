@@ -41,11 +41,15 @@ export function useKnowledgeSessions(project: () => Project) {
   }
 
   function autoconfigure(): Promise<void> {
-    return launch(() => sections.autoconfigure(project().id), `A session is learning how ${project().title} takes a contribution.`)
+    const waits = project().reviewSessionWrites ? ' The pages it writes wait for your review.' : ''
+    return launch(() => sections.autoconfigure(project().id), `A session is learning how ${project().title} takes a contribution.${waits}`)
   }
 
   function scanFolder(): Promise<void> {
-    return launch(() => components.scan(project().id), `A session is reading ${project().title} and writing its components.`)
+    const work = project().reviewSessionWrites
+      ? `reading ${project().title}. The components it writes wait for your review.`
+      : `reading ${project().title} and writing its components.`
+    return launch(() => components.scan(project().id), `A session is ${work}`)
   }
 
   function showScanSession(): void {

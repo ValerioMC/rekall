@@ -14,7 +14,7 @@ async fn knowledge_field(knowledge_proposals: bool) -> Option<String> {
     company.clone().into_active_model().insert(db).await.unwrap();
     let vega = project::Model {
         id: Id::random(), label: "vega".into(), title: "Vega".into(), status: ProjectStatus::Active, icon: "folder".into(), description: None,
-        blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals,
+        blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals, review_session_writes: false,
         task_key: "VG".into(), company_id: company.id, created_at: now, updated_at: now,
     };
     vega.clone().into_active_model().insert(db).await.unwrap();

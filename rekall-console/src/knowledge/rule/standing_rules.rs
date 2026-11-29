@@ -4,7 +4,8 @@ use rekall_core::knowledge::rule::{blueprint_change_rules, component_change_rule
 use rekall_kernel::{jstr, InternalFailure, RekallError, Result};
 use rekall_store::repository as repo;
 use rekall_store::{
-    knowledge_change, project, CoordinateSnapshot, KnowledgeAction, KnowledgeChangeState, KnowledgeSnapshot, KnowledgeSubject,
+    knowledge_change, project, project_component, ComponentSnapshot, CoordinateSnapshot, KnowledgeAction, KnowledgeChangeState,
+    KnowledgeSnapshot, KnowledgeSubject,
 };
 use sea_orm::ConnectionTrait;
 
@@ -56,10 +57,23 @@ async fn current(db: &impl ConnectionTrait, project: &project::Model, change: &k
             .await?
             .map(|(_, now)| KnowledgeSnapshot::Coordinate(now)),
         KnowledgeSnapshot::Blueprint(_) => Some(KnowledgeSnapshot::Blueprint(blueprint_change_rules::current(project))),
-        KnowledgeSnapshot::Component(component) => component_change_rules::current(db, project.id, &component.name)
+        KnowledgeSnapshot::Component(component) => current_component(db, project, change.action, component)
             .await?
             .map(|(_, now)| KnowledgeSnapshot::Component(now)),
     })
+}
+
+/// An add is also out of date once another component holds its folder.
+async fn current_component(
+    db: &impl ConnectionTrait,
+    project: &project::Model,
+    action: KnowledgeAction,
+    component: &ComponentSnapshot,
+) -> Result<Option<(project_component::Model, ComponentSnapshot)>> {
+    if action == KnowledgeAction::Add {
+        return component_change_rules::holding(db, project.id, &component.name, &component.folder).await;
+    }
+    component_change_rules::current(db, project.id, &component.name).await
 }
 
 /// An add is out of date once its record exists; anything else once its record is gone or differs.

@@ -18,5 +18,6 @@ pub use view::coordinate_view::CoordinateView;
 pub use view::project_section_view::ProjectSectionView;
 pub use view::section_context_view::SectionContextView;
 pub use event::section_stream_event::SectionStreamEvent;
+pub use model::section_draft::SectionDraft;
 pub use model::section_written::SectionWritten;
 pub use model::sections_read::SectionsRead;
