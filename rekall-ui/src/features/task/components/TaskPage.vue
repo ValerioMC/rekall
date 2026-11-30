@@ -72,7 +72,7 @@ watch(
   { immediate: true }
 )
 
-// An epic has no plan and changes no code itself, so its page opens on the description.
+// Epic Overview uses the description route so existing links still reach the shared brief.
 watch(
   [row, tab],
   ([shown, current]) => {

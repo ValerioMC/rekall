@@ -88,8 +88,12 @@ describe('EpicPane', () => {
     const wrapper = render()
     await flushPromises()
 
+    const table = wrapper.get('[data-testid="epic-task-list"] table')
+    expect(table.findAll('th').map((heading) => heading.text())).toEqual(['Task Oldest first', 'Status', 'Steps', 'Membership'])
     expect(wrapper.findAll('[data-testid="epic-task-status"]').map((pill) => pill.text())).toEqual(['Done', 'In progress'])
-    expect(wrapper.get('[data-testid="epic-task-list"]').text()).toContain('1/4')
+    expect(table.get('tbody tr:nth-child(2) td:nth-child(3)').text()).toContain('1/4')
+    await table.get('tbody tr:nth-child(2) [data-testid="epic-task-row"]').trigger('click')
+    expect(useConsoleStore().selectedTaskId).toBe(open)
     wrapper.unmount()
   })
 

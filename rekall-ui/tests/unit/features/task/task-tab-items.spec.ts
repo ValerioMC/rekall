@@ -30,10 +30,11 @@ describe('taskTabItems', () => {
 })
 
 describe('taskTabItems for an epic', () => {
-  it('leaves out the plan and the changes, which an epic has none of', () => {
+  it('names the first tab Overview and keeps the description link', () => {
     const items = taskTabItems(asTaskId('t-1'), NO_COUNTS, true)
 
-    expect(items.map((item) => item.label)).toEqual(['Description', 'Decisions', 'Wrapup', 'Notes', 'Time', 'Deviations'])
+    expect(items.map((item) => item.label)).toEqual(['Overview', 'Decisions', 'Wrapup', 'Notes', 'Time', 'Deviations'])
+    expect(items[0]?.to).toBe('/task/t-1/description')
   })
 })
 

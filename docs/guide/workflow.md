@@ -117,12 +117,12 @@ epic after it, in full, marked `inherited`, with its description and notes as pa
 
 - The navigator keeps a project's epics on a shelf above its tasks that starts closed, each with the
   status mix of its tasks, and opens it when an epic is selected elsewhere; a task in an epic wears the epic's name next to its anchor, and the card above its dossier opens the epic.
-- Selecting an epic opens it in the console: its description, written in place, takes the main
-  column; beside it are how far its tasks are and the tasks themselves, oldest first, each with its
-  status and how far its steps are. **Add existing task** files a task of the project under it (one in
-  another epic moves here), **New task** creates one already filed, and a row's cross takes a task
-  out, with an Undo. In its dossier one **Epic tasks** card, with how many are done, stands where a
-  task has its description and steps; its notes are listed below as on any task.
+- Selecting an epic opens **Overview**, with aggregate progress above the main task table and the
+  editable shared description alongside it. The table lists tasks oldest first with their status
+  and step progress. A narrow pane stacks the description beneath the table. **Add existing**
+  files a task of the project under it (one in another epic moves here), **New task** creates one
+  already filed, and a row's cross takes a task out with an Undo. The dossier shows an **Epic
+  tasks** card with the completion count, followed by notes.
 - A session creates one with `rekall_create_task` and `kind: "epic"`, creates tasks under it with
   `epic`, and files an existing task under it with `rekall_join_epic`.
 - An epic belongs to no epic, takes no step, has no flow, is never run (no terminal, no Claude

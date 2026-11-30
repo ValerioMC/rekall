@@ -24,7 +24,7 @@ export function taskTabItems(taskId: TaskId, counts: TaskTabCounts, isEpic = fal
     const count = countOf(tab, counts)
     return {
       id: tab,
-      label: TASK_TAB_LABEL[tab],
+      label: isEpic && tab === 'description' ? 'Overview' : TASK_TAB_LABEL[tab],
       to: `/task/${taskId}/${tab}`,
       ...(count !== undefined && count > 0 ? { count } : {}),
       ...(tab === 'plan' && counts.claimedSteps > 0 ? { hot: true } : {})

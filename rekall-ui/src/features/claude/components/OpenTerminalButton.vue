@@ -39,8 +39,9 @@ const props = withDefaults(
     taskId: TaskId
     folder: string | null
     missingHint?: string
+    tone?: 'primary' | 'secondary'
   }>(),
-  { missingHint: "Set this project's folder on its page to open a terminal from it" }
+  { missingHint: "Set this project's folder on its page to open a terminal from it", tone: 'primary' }
 )
 
 type LaunchPhase = 'idle' | 'launching' | 'waiting' | 'done'
@@ -89,6 +90,11 @@ const phase = computed<ButtonPhase>(() => {
 const busy = computed(() => preparing.value || planTask.isRunning.value || phase.value !== 'idle')
 /** The key sits pressed in while the seal stamps and for as long as Claude works. */
 const pressed = computed(() => phase.value === 'done' || phase.value === 'working')
+const keyClass = computed(() => {
+  if (!ready.value) return 'bg-transparent text-text-subtle transition-colors hover:bg-surface-raised hover:text-text-muted'
+  if (pressed.value) return 'key-lit'
+  return props.tone === 'secondary' ? 'key-slate' : 'key-gold font-semibold'
+})
 
 const taskSteps = computed(() => steps.value.filter((step) => step.taskId === props.taskId))
 const replaceableSteps = computed(() => taskSteps.value.filter((step) => step.state === 'DRAFT' || step.state === 'OPEN').length)
@@ -199,14 +205,7 @@ onBeforeUnmount(() => {
       <button
         type="button"
         class="focus-ring relative inline-flex h-7 shrink-0 items-center gap-1.5 overflow-hidden rounded-key rounded-r-none px-2.5 text-small font-medium"
-        :class="[
-          ready
-            ? pressed
-              ? 'key-lit'
-              : 'key-gold font-semibold'
-            : 'bg-transparent text-text-subtle transition-colors hover:bg-surface-raised hover:text-text-muted',
-          busy && 'cursor-default'
-        ]"
+        :class="[keyClass, busy && 'cursor-default']"
         :aria-label="phase === 'working' ? 'Working' : 'Run here'"
         :aria-busy="busy"
         :aria-disabled="busy"
@@ -284,8 +283,7 @@ onBeforeUnmount(() => {
       <RunMenuArrow
         :task-id="taskId"
         :provider="provider"
-        :ready="ready"
-        :pressed="pressed"
+        :key-class="keyClass"
         :busy="busy"
         :groups="[runActions, prepareActions]"
         @choose="chooseFromMenu"

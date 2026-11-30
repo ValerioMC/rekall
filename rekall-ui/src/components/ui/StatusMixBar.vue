@@ -1,20 +1,23 @@
-<script setup lang="ts">
-import { computed } from 'vue'
-import { TASK_STATUS_LABEL, TASK_STATUS_ORDER } from '@/features/catalog/model/task-status'
-import type { Task } from '@/features/catalog/model/catalog'
+<script lang="ts">
 import type { TaskStatus } from '@/features/catalog/model/task-status'
 
-const props = withDefaults(defineProps<{ tasks: readonly Task[]; size?: 'sm' | 'md' }>(), {
-  size: 'sm'
-})
-
-const TUBE_COLOR: Readonly<Record<TaskStatus, string>> = {
+export const STATUS_MIX_COLOR: Readonly<Record<TaskStatus, string>> = {
   IN_PROGRESS: 'var(--color-accent)',
   TODO: 'var(--color-text-subtle)',
   BLOCKED: 'var(--color-danger)',
   BACKLOG: 'var(--color-border-strong)',
   DONE: 'var(--color-safe)'
 }
+</script>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { TASK_STATUS_LABEL, TASK_STATUS_ORDER } from '@/features/catalog/model/task-status'
+import type { Task } from '@/features/catalog/model/catalog'
+
+const props = withDefaults(defineProps<{ tasks: readonly Task[]; size?: 'sm' | 'md' }>(), {
+  size: 'sm'
+})
 
 const segments = computed(() =>
   TASK_STATUS_ORDER.map((status) => ({
@@ -32,16 +35,16 @@ const summary = computed(
   <!-- Segments are separated by a hairline gap rather than butted together: two statuses in
        adjacent hues (in progress and blocked) otherwise blur into one colour at 4px tall. -->
   <div
-    class="trough flex w-full gap-[2px] overflow-hidden p-[1px]"
-    :class="size === 'sm' ? 'h-[6px]' : 'h-2'"
+    class="flex w-full gap-0.5 overflow-hidden rounded-full bg-surface-raised"
+    :class="size === 'sm' ? 'h-1' : 'h-1.5'"
     role="img"
     :aria-label="summary"
   >
     <span
       v-for="segment in segments"
       :key="segment.status"
-      class="tube-gold h-full min-w-[3px] rounded-full"
-      :style="{ flexGrow: segment.count, flexBasis: '0%', '--tube': TUBE_COLOR[segment.status] }"
+      class="min-w-[3px] basis-0"
+      :style="{ flexGrow: segment.count, backgroundColor: STATUS_MIX_COLOR[segment.status] }"
     />
   </div>
 </template>
