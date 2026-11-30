@@ -13,6 +13,7 @@ import type { TaskStep } from '@/features/steps/model/task-step'
 import type { CommitReference } from '@/features/commits/model/commitReference'
 import type { Wrapup } from '@/features/wrapup/model/wrapup'
 import type { ProjectId, TaskId, TaskStepId } from '@/model/branded'
+import { installStorage } from '../../support/memoryStorage'
 
 vi.mock('@/features/adherence/api/adherence.api', () => ({
   fetchTaskAdherence: vi.fn(async () => ({
@@ -109,6 +110,7 @@ async function mountAt(path: string) {
 
 describe('ReviewPage', () => {
   beforeEach(() => {
+    installStorage()
     pinia = createPinia()
     setActivePinia(pinia)
     router = createRouter({
