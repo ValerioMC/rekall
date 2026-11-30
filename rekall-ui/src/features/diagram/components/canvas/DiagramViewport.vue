@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, useId } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId } from 'vue'
+import { useBackgroundPan } from '@/composables/useBackgroundPan'
 import { useDiagramCamera } from '@/features/diagram/composables/useDiagramCamera'
 import { panBy, zoomAt } from '@/features/diagram/lib/viewport'
 
@@ -47,40 +48,11 @@ function onWheel(event: WheelEvent): void {
   set(panBy(camera.value, -event.deltaX, -event.deltaY))
 }
 
-const PAN_THRESHOLD_PX = 4
-const activePointer = shallowRef<{ id: number; x: number; y: number; panning: boolean } | null>(null)
-
-function onPointerDown(event: PointerEvent): void {
-  if (activePointer.value || event.button !== 0) return
-  if ((event.target as Element | null)?.closest('[data-element]')) return
-  activePointer.value = { id: event.pointerId, x: event.clientX, y: event.clientY, panning: false }
-  host.value?.setPointerCapture?.(event.pointerId)
-}
-
-function panToPointer(event: PointerEvent): void {
-  const pointer = activePointer.value
-  if (!pointer || pointer.id !== event.pointerId) return
-  const dx = event.clientX - pointer.x
-  const dy = event.clientY - pointer.y
-  if (dx === 0 && dy === 0) return
-  if (!pointer.panning && Math.hypot(dx, dy) < PAN_THRESHOLD_PX) return
-  pointer.panning = true
-  pointer.x = event.clientX
-  pointer.y = event.clientY
-  set(panBy(camera.value, dx, dy))
-}
-
-function onPointerUp(event: PointerEvent): void {
-  const pointer = activePointer.value
-  if (!pointer || pointer.id !== event.pointerId) return
-  panToPointer(event)
-  activePointer.value = null
-  if (!pointer.panning) emit('clear')
-}
-
-function cancelPan(event: PointerEvent): void {
-  if (activePointer.value?.id === event.pointerId) activePointer.value = null
-}
+const { activePointer, start, move, finish, cancel } = useBackgroundPan({
+  isBackground: (target) => target instanceof Element && !target.closest('[data-element]'),
+  pan: (dx, dy) => set(panBy(camera.value, dx, dy)),
+  clear: () => emit('clear')
+})
 </script>
 
 <template>
@@ -90,11 +62,11 @@ function cancelPan(event: PointerEvent): void {
     :class="activePointer ? 'cursor-grabbing' : 'cursor-grab'"
     data-testid="diagram-canvas"
     @wheel="onWheel"
-    @pointerdown="onPointerDown"
-    @pointermove="panToPointer"
-    @pointerup="onPointerUp"
-    @pointercancel="cancelPan"
-    @lostpointercapture="cancelPan"
+    @pointerdown="start"
+    @pointermove="move"
+    @pointerup="finish"
+    @pointercancel="cancel"
+    @lostpointercapture="cancel"
   >
     <svg class="absolute inset-0 h-full w-full" role="group" aria-label="Diagram">
       <defs>
