@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, useId } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, useId } from 'vue'
 import { useDiagramCamera } from '@/features/diagram/composables/useDiagramCamera'
 import { panBy, zoomAt } from '@/features/diagram/lib/viewport'
 
@@ -47,29 +47,39 @@ function onWheel(event: WheelEvent): void {
   set(panBy(camera.value, -event.deltaX, -event.deltaY))
 }
 
-const drag = ref<{ id: number; x: number; y: number; moved: number } | null>(null)
+const PAN_THRESHOLD_PX = 4
+const activePointer = shallowRef<{ id: number; x: number; y: number; panning: boolean } | null>(null)
 
 function onPointerDown(event: PointerEvent): void {
-  if (event.button !== 0) return
+  if (activePointer.value || event.button !== 0) return
   if ((event.target as Element | null)?.closest('[data-element]')) return
-  drag.value = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 }
+  activePointer.value = { id: event.pointerId, x: event.clientX, y: event.clientY, panning: false }
   host.value?.setPointerCapture?.(event.pointerId)
 }
 
-function onPointerMove(event: PointerEvent): void {
-  const current = drag.value
-  if (!current || current.id !== event.pointerId) return
-  const dx = event.clientX - current.x
-  const dy = event.clientY - current.y
-  drag.value = { ...current, x: event.clientX, y: event.clientY, moved: current.moved + Math.abs(dx) + Math.abs(dy) }
+function panToPointer(event: PointerEvent): void {
+  const pointer = activePointer.value
+  if (!pointer || pointer.id !== event.pointerId) return
+  const dx = event.clientX - pointer.x
+  const dy = event.clientY - pointer.y
+  if (dx === 0 && dy === 0) return
+  if (!pointer.panning && Math.hypot(dx, dy) < PAN_THRESHOLD_PX) return
+  pointer.panning = true
+  pointer.x = event.clientX
+  pointer.y = event.clientY
   set(panBy(camera.value, dx, dy))
 }
 
 function onPointerUp(event: PointerEvent): void {
-  const current = drag.value
-  if (!current || current.id !== event.pointerId) return
-  if (current.moved < 4) emit('clear')
-  drag.value = null
+  const pointer = activePointer.value
+  if (!pointer || pointer.id !== event.pointerId) return
+  panToPointer(event)
+  activePointer.value = null
+  if (!pointer.panning) emit('clear')
+}
+
+function cancelPan(event: PointerEvent): void {
+  if (activePointer.value?.id === event.pointerId) activePointer.value = null
 }
 </script>
 
@@ -77,13 +87,14 @@ function onPointerUp(event: PointerEvent): void {
   <div
     ref="host"
     class="relative h-full w-full touch-none select-none overflow-hidden"
-    :class="drag ? 'cursor-grabbing' : 'cursor-grab'"
+    :class="activePointer ? 'cursor-grabbing' : 'cursor-grab'"
     data-testid="diagram-canvas"
     @wheel="onWheel"
     @pointerdown="onPointerDown"
-    @pointermove="onPointerMove"
+    @pointermove="panToPointer"
     @pointerup="onPointerUp"
-    @pointercancel="onPointerUp"
+    @pointercancel="cancelPan"
+    @lostpointercapture="cancelPan"
   >
     <svg class="absolute inset-0 h-full w-full" role="group" aria-label="Diagram">
       <defs>
