@@ -19,7 +19,6 @@ import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { jumpToHeading } from '@/features/project/lib/heading-jump'
 import { outlineOf } from '@/features/project/lib/markdown-outline'
-import { READING_MEASURE } from '@/features/project/lib/reading-measure'
 import { SECTION_BODY_MAX_CHARACTERS } from '@/features/project/lib/section-size'
 import type { PopoverMenuEntry } from '@/components/ui/PopoverMenu.vue'
 import type { Project } from '@/features/catalog/model/catalog'
@@ -238,7 +237,7 @@ onUnmounted(() => {
                   @update:model-value="schedule"
                 />
               </ProjectReadingColumn>
-              <article v-else key="read" ref="article" class="knowledge-prose min-w-0" :style="{ '--knowledge-measure': READING_MEASURE[preferences.taskWidth] }" data-testid="section-page">
+              <article v-else key="read" ref="article" class="knowledge-prose min-w-0" data-testid="section-page">
                 <AppMarkdownEditor
                   :model-value="bodyDraft"
                   readonly
