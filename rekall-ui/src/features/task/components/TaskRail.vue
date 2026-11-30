@@ -12,6 +12,7 @@ import TaskBranchPanel from '@/features/worktree/components/TaskBranchPanel.vue'
 import { useTaskBranchStore } from '@/features/worktree/store/taskBranch.store'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 import { useConsoleStore } from '@/stores/console.store'
+import { isEpic } from '@/features/catalog/model/catalog'
 import type { TaskRow } from '@/features/task/model/task-row'
 
 /**
@@ -35,6 +36,10 @@ const { selectedTaskCommitReferences } = storeToRefs(consoleStore)
 
 const task = computed(() => props.row.task)
 const collapsed = computed(() => (props.onPlan ? preferences.planRailCollapsed : preferences.taskRailCollapsed))
+const width = computed(() => {
+  if (collapsed.value) return 'w-13'
+  return isEpic(task.value) ? 'w-46 @min-[65rem]/task:w-54 @min-[77.5rem]/task:w-62' : 'w-68'
+})
 const signature = computed(() => `${task.value.stepsDone}:${task.value.reviewState}:${task.value.updatedAt}`)
 const fillSubject = computed(() => ({ taskId: task.value.id, stepId: null }))
 const showsFill = computed(() => consoleStore.contextFillOf(fillSubject.value) !== null)
@@ -56,7 +61,7 @@ function toggle(): void {
 <template>
   <aside
     class="flex min-h-0 shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-(--motion-move)"
-    :class="collapsed ? 'w-13' : 'w-68'"
+    :class="width"
     aria-label="Task properties"
     data-testid="task-rail"
     :data-collapsed="collapsed"

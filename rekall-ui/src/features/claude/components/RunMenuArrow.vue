@@ -11,13 +11,12 @@ import type { TaskId } from '@/model/branded'
 
 /**
  * The narrow key joined to the right of Run here. A separator splits its menu's groups: ways to run
- * the work, then ways to prepare it, all with `provider`. It takes the main key's look through `ready` and `pressed`, and no press while `busy`.
+ * the work, then ways to prepare it, all with `provider`.
  */
 const props = defineProps<{
   taskId: TaskId
   provider: SessionProvider
-  ready: boolean
-  pressed: boolean
+  keyClass: string
   busy: boolean
   groups: readonly (readonly RunMenuAction[])[]
 }>()
@@ -59,14 +58,7 @@ function choose(action: RunMenuAction): void {
     ref="arrow"
     type="button"
     class="focus-ring relative inline-flex h-7 shrink-0 items-center justify-center rounded-key rounded-l-none px-1.5"
-    :class="[
-      ready
-        ? pressed
-          ? 'key-lit'
-          : 'key-gold font-semibold'
-        : 'bg-transparent text-text-subtle transition-colors hover:bg-surface-raised hover:text-text-muted',
-      busy && 'cursor-default'
-    ]"
+    :class="[keyClass, busy && 'cursor-default']"
     aria-haspopup="menu"
     :aria-expanded="open"
     :aria-disabled="busy"

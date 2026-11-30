@@ -13,10 +13,6 @@ import { taskDraft, type RecordDraft } from '@/features/catalog/model/record-dra
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskId } from '@/model/branded'
 
-/**
- * An epic on the task page: the description every task inherits as the main column, and beside
- * it how far the tasks are and the tasks themselves with their status.
- */
 const store = useConsoleStore()
 const { selectedTask, tasks, steps, runningEntries } = storeToRefs(store)
 const toast = useToastStore()
@@ -64,11 +60,10 @@ async function remove(task: Task): Promise<void> {
 </script>
 
 <template>
-  <section v-if="selectedTask" class="flex min-h-0 min-w-0 flex-1 bg-canvas" aria-label="Epic" data-testid="epic-pane">
-    <EpicDescription />
-    <aside class="flex min-h-0 w-96 shrink-0 flex-col border-l border-border bg-surface" aria-label="Tasks and progress">
-      <EpicProgressPanel :progress="progress" :children="children" />
+  <section v-if="selectedTask" class="@container/epic flex min-h-0 min-w-0 flex-1 bg-canvas" aria-label="Epic" data-testid="epic-pane">
+    <div class="flex min-w-0 flex-1 flex-col overflow-y-auto @min-[44rem]/epic:grid @min-[44rem]/epic:grid-cols-[minmax(0,1fr)_minmax(17rem,35%)] @min-[44rem]/epic:overflow-hidden">
       <EpicTaskList
+        class="shrink-0 @min-[44rem]/epic:min-h-0"
         :epic="selectedTask"
         :children="children"
         :steps="childSteps"
@@ -77,8 +72,11 @@ async function remove(task: Task): Promise<void> {
         @attach="attach"
         @create="openCreate"
         @remove="remove"
-      />
-    </aside>
+      >
+        <template #progress><EpicProgressPanel :progress="progress" :children="children" /></template>
+      </EpicTaskList>
+      <EpicDescription class="min-h-96 shrink-0 border-t border-border bg-surface @min-[44rem]/epic:min-h-0 @min-[44rem]/epic:border-t-0 @min-[44rem]/epic:border-l" />
+    </div>
 
     <Transition name="dialog">
       <RecordDialog v-if="creating" :draft="creating" @close="creating = null" />
