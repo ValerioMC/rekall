@@ -508,9 +508,9 @@ the Waiting changes row, `ProjectSectionRail` (a mark on each page a waiting cha
 scan session is live and green once every worked task is read. A page is prose beside a 372px margin column
 holding its entries (`EntryColumn`) and its outline; under a 920px pane the column moves above the text without
 the outline, the ledger drops its Page and From columns and a version comparison becomes one marked column. Deletes
-of a page, a component or an entry are asked in place (`KnowledgeConfirmBar`). The prose is left aligned at a
-measure set by the page width (`lib/reading-measure.ts`). Pages and components keep their stores in
-`features/project/`; entries, coverage and versions have theirs in `features/knowledge/store/`, read again on the
+of a page, a component or an entry are asked in place (`KnowledgeConfirmBar`). The prose is left aligned
+and uses the shared Page width presets for its maximum width within the available column. Pages and components
+keep their stores in `features/project/`; entries, coverage and versions have theirs in `features/knowledge/store/`, read again on the
 `project-section`, `project-component` and `knowledge` frames of the event stream. The Blueprint tab opens the
 same history view for the blueprint. The project's **Settings** rail ends on a **Knowledge** pane
 (`KnowledgeSettings`) with two switches, **Propose knowledge when a session finishes** and **Review what sessions

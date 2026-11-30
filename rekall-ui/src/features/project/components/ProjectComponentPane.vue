@@ -19,8 +19,8 @@ import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import { relativeToRoot } from '@/features/project/lib/component-folder'
 import { jumpToHeading } from '@/features/project/lib/heading-jump'
 import { outlineOf } from '@/features/project/lib/markdown-outline'
-import { READING_MEASURE } from '@/features/project/lib/reading-measure'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
+import { columnMaxWidth } from '@/features/task/model/task-width'
 import type { PopoverMenuEntry } from '@/components/ui/PopoverMenu.vue'
 import type { Project } from '@/features/catalog/model/catalog'
 import type { ExportSelection } from '@/features/export/model/project-export'
@@ -264,8 +264,13 @@ onUnmounted(() => {
 
         <div v-else key="read" class="@container">
           <div class="grid gap-x-6 @[920px]:grid-cols-[minmax(0,1fr)_200px]">
-            <article ref="article" class="knowledge-prose min-w-0" :style="{ '--knowledge-measure': READING_MEASURE[preferences.taskWidth] }" data-testid="component-page">
-              <p v-if="summaryDraft" class="knowledge-summary px-8 pt-6 text-title leading-relaxed text-text" data-testid="component-summary-read">
+            <article ref="article" class="knowledge-prose min-w-0" data-testid="component-page">
+              <p
+                v-if="summaryDraft"
+                class="knowledge-summary px-8 pt-6 text-title leading-relaxed text-text"
+                :style="{ maxWidth: columnMaxWidth(preferences.taskWidth) }"
+                data-testid="component-summary-read"
+              >
                 {{ summaryDraft }}
               </p>
               <AppMarkdownEditor v-if="hasDescription" :model-value="descriptionDraft" readonly :read-settings="false" :path-root="repoFolder" />

@@ -13,6 +13,7 @@ import { openTerminal } from '@/features/claude/api/terminal.api'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
+import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
 import type { Project } from '@/features/catalog/model/catalog'
@@ -105,6 +106,20 @@ describe('the Knowledge tab', () => {
 
     const marked = tab.findAll('[aria-current="true"][data-testid^="entry-card-"]')
     expect(marked.map((card) => card.attributes('data-testid'))).toEqual([`entry-card-${entry('rules').id}`])
+  })
+
+  it('uses the shared page widths for a component summary', async () => {
+    const preferences = usePreferencesStore()
+    preferences.taskWidth = 'narrow'
+    const tab = await render({ address: { view: 'component', componentId: component('ui').id, history: false } })
+    const summary = tab.get<HTMLElement>('[data-testid="component-summary-read"]')
+
+    expect(summary.element.style.maxWidth).toBe('760px')
+
+    preferences.taskWidth = 'full'
+    await tab.vm.$nextTick()
+
+    expect(summary.element.style.maxWidth).toBe('none')
   })
 
   it('shows what the address names: a component, the entries or a history', async () => {
