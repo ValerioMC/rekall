@@ -23,19 +23,28 @@ impl GuardOutcome {
         let GuardVerdict::Block { reason } = verdict else {
             return Self::allow();
         };
-        if provider == SessionProvider::Claude {
-            return Self { exit_code: EXIT_BLOCK, stderr: Some(reason), stdout: None };
+        match provider {
+            SessionProvider::Claude => Self { exit_code: EXIT_BLOCK, stderr: Some(reason), stdout: None },
+            SessionProvider::Codex => {
+                let output = match mode {
+                    GuardMode::BeforeTool => json!({
+                        "hookSpecificOutput": {
+                            "hookEventName": "PreToolUse",
+                            "permissionDecision": "deny",
+                            "permissionDecisionReason": reason
+                        }
+                    }),
+                    GuardMode::BeforeStop => json!({ "decision": "block", "reason": reason }),
+                };
+                Self { exit_code: EXIT_ALLOW, stderr: None, stdout: Some(output.to_string()) }
+            }
+            SessionProvider::Antigravity => {
+                let output = match mode {
+                    GuardMode::BeforeTool => json!({ "decision": "deny", "reason": reason }),
+                    GuardMode::BeforeStop => json!({ "decision": "continue", "reason": reason }),
+                };
+                Self { exit_code: EXIT_ALLOW, stderr: None, stdout: Some(output.to_string()) }
+            }
         }
-        let output = match mode {
-            GuardMode::BeforeTool => json!({
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "permissionDecision": "deny",
-                    "permissionDecisionReason": reason
-                }
-            }),
-            GuardMode::BeforeStop => json!({ "decision": "block", "reason": reason }),
-        };
-        Self { exit_code: EXIT_ALLOW, stderr: None, stdout: Some(output.to_string()) }
     }
 }

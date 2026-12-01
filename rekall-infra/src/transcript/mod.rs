@@ -15,5 +15,7 @@ pub(crate) use transcript_folder::{flatten, folder_name};
 pub use transcript_folder::TranscriptFolder;
 pub use transcript_scanner::TranscriptScanner;
 
+mod antigravity_transcript_folder;
+mod antigravity_transcript_ledger;
 mod codex_rollout_folder;
 mod codex_rollout_ledger;

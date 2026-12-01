@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use rekall_core::claude::{claude_effort_choice, claude_model_choice, CodexSessionOptions, SessionProvider};
+use rekall_core::claude::{claude_effort_choice, claude_model_choice, AntigravitySessionOptions, CodexSessionOptions, SessionProvider};
 use rekall_kernel::Result;
 use tracing::warn;
 
@@ -35,6 +35,16 @@ impl SessionOptions {
         })
     }
 
+    pub fn antigravity(skip_permissions: bool, model: Option<&str>) -> Result<Self> {
+        let options = AntigravitySessionOptions::new(skip_permissions, model)?;
+        Ok(Self {
+            provider: SessionProvider::Antigravity,
+            skip_permissions: options.skip_permissions,
+            model: options.model,
+            ..Self::default()
+        })
+    }
+
     pub fn arguments(&self) -> Vec<OsString> {
         let mut arguments = Vec::new();
         if self.provider == SessionProvider::Codex {
@@ -42,7 +52,7 @@ impl SessionOptions {
         }
         if self.skip_permissions {
             arguments.push(match self.provider {
-                SessionProvider::Claude => "--dangerously-skip-permissions",
+                SessionProvider::Claude | SessionProvider::Antigravity => "--dangerously-skip-permissions",
                 SessionProvider::Codex => "--dangerously-bypass-approvals-and-sandbox",
             }.into());
         }
@@ -51,7 +61,7 @@ impl SessionOptions {
         }
         if let Some(effort) = &self.effort {
             match self.provider {
-                SessionProvider::Claude => arguments.extend(["--effort".into(), effort.into()]),
+                SessionProvider::Claude | SessionProvider::Antigravity => arguments.extend(["--effort".into(), effort.into()]),
                 SessionProvider::Codex => arguments.extend(["-c".into(), format!("model_reasoning_effort=\"{effort}\"").into()]),
             }
         }

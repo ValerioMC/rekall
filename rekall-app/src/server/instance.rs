@@ -11,6 +11,7 @@ use rekall_core::timeentry::IDLE_AFTER;
 use rekall_core::vulnerability::{ScanSettingsService, VulnerabilityScanService};
 use rekall_core::{Ctx, EventBus, Services};
 use rekall_http::{ApiPorts, ApiState, StepEventStream};
+use rekall_infra::antigravity::{AntigravityCli, AntigravityIntegration};
 use rekall_infra::backup::{DatabaseBackupService, DatabaseLocation, DatabaseRestoreService};
 use rekall_infra::bootstrap::registry::DatabaseRegistryStore;
 use rekall_infra::bootstrap::DatabaseFolderRegistry;
@@ -106,13 +107,18 @@ impl Instance {
         let usage = usage_of(options, claude_config, &clock);
         let codex_cli = CodexCli::new(config.user_home.clone(), Arc::new(login_shell.clone()));
         let codex = Arc::new(CodexIntegration::new(codex_cli.clone(), config.mcp_endpoint(served_port)));
+        let antigravity_cli = AntigravityCli::new(config.user_home.clone(), Arc::new(login_shell.clone()));
+        let antigravity = Arc::new(AntigravityIntegration::new(antigravity_cli.clone(), config.mcp_endpoint(served_port)));
         let guard_executable = guard_program();
         let sessions = open_sessions(config, &ctx, &services, &secrets, &login_shell, served_port, pictures.folder());
         let trackers = Trackers { issues: task_tracker.clone(), pictures: tracker_pictures };
-        let queue_usage = RunQueueUsage { claude: usage.clone(), codex: codex.clone() };
+        let queue_usage = RunQueueUsage { claude: usage.clone(), codex: codex.clone(), antigravity: antigravity.clone() };
         let queue = start_queue(config, &ctx, &events, &services, trackers, &sessions.hosts, queue_usage);
-        let transcripts = TranscriptScanner::with_codex(
-            TranscriptFolder::new(claude_config.transcripts_dir.clone()), services.token_usage.clone(), codex_cli.clone(),
+        let transcripts = TranscriptScanner::with_providers(
+            TranscriptFolder::new(claude_config.transcripts_dir.clone()),
+            services.token_usage.clone(),
+            codex_cli.clone(),
+            antigravity_cli.clone(),
             config.home.join("worktrees"),
         );
         let backups = DatabaseBackupService::new(
@@ -135,11 +141,13 @@ impl Instance {
             queue_runner: Arc::new(queue.runner.clone()),
             usage: usage.clone(),
             codex,
+            antigravity,
             claude_folder: Arc::new(ClaudeResourceService::new(claude_config.claude_home.clone())),
             claude_setup: Arc::new(ClaudeCodeInstaller::new(config.user_home.clone(), config.mcp_endpoint(served_port))),
             claude_models: Arc::new(CliClaudeModelReader::new(cli)),
             claude_guard: Arc::new(GuardHookInstaller::claude(&claude_config.claude_home, guard_executable.clone())),
-            codex_guard: Arc::new(GuardHookInstaller::codex(codex_cli, guard_executable)),
+            codex_guard: Arc::new(GuardHookInstaller::codex(codex_cli, guard_executable.clone())),
+            antigravity_guard: Arc::new(GuardHookInstaller::antigravity(antigravity_cli, guard_executable)),
             credential_desk: broker,
             connection_probe: connection_probe_of(options),
             backups: Arc::new(backups.clone()),

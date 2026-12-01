@@ -10,8 +10,11 @@ use rekall_core::token::{TokenUsageService, UnitUsage};
 use tokio::time::MissedTickBehavior;
 use tracing::{info, warn};
 
+use crate::antigravity::AntigravityCli;
 use crate::codex::CodexCli;
 
+use super::antigravity_transcript_folder::transcripts_in;
+use super::antigravity_transcript_ledger::AntigravityTranscriptLedger;
 use super::codex_rollout_folder::rollouts_in;
 use super::codex_rollout_ledger::CodexRolloutLedger;
 use super::{SessionFiles, SessionLedger, TranscriptFolder};
@@ -23,15 +26,26 @@ pub struct TranscriptScanner {
     folder: TranscriptFolder,
     tokens: TokenUsageService,
     codex: Option<(CodexCli, PathBuf)>,
+    antigravity: Option<AntigravityCli>,
 }
 
 impl TranscriptScanner {
     pub fn new(folder: TranscriptFolder, tokens: TokenUsageService) -> Arc<Self> {
-        Arc::new(Self { folder, tokens, codex: None })
+        Arc::new(Self { folder, tokens, codex: None, antigravity: None })
     }
 
     pub fn with_codex(folder: TranscriptFolder, tokens: TokenUsageService, cli: CodexCli, worktrees: PathBuf) -> Arc<Self> {
-        Arc::new(Self { folder, tokens, codex: Some((cli, worktrees)) })
+        Arc::new(Self { folder, tokens, codex: Some((cli, worktrees)), antigravity: None })
+    }
+
+    pub fn with_providers(
+        folder: TranscriptFolder,
+        tokens: TokenUsageService,
+        codex: CodexCli,
+        antigravity: AntigravityCli,
+        worktrees: PathBuf,
+    ) -> Arc<Self> {
+        Arc::new(Self { folder, tokens, codex: Some((codex, worktrees)), antigravity: Some(antigravity) })
     }
 
     /// Scan now, then every `every`, until the handle is aborted.
@@ -78,6 +92,21 @@ impl TranscriptScanner {
                 Err(failed) => warn!(%failed, "Could not list Codex rollouts"),
             }
         }
+        if let Some(cli) = &self.antigravity {
+            let cli_home = cli.cli_home().await;
+            match in_background(move || transcripts_in(&cli_home)).await? {
+                Ok(sessions) => {
+                    for session in sessions {
+                        if seen.insert(session.session_id.clone())
+                            && self.read_if_grown(session, read_antigravity_session).await?
+                        {
+                            read += 1;
+                        }
+                    }
+                }
+                Err(failed) => warn!(%failed, "Could not list Antigravity transcripts"),
+            }
+        }
         Ok(read)
     }
 
@@ -120,6 +149,12 @@ fn read_session(session: &SessionFiles) -> io::Result<Vec<UnitUsage>> {
 
 fn read_codex_session(session: &SessionFiles) -> io::Result<Vec<UnitUsage>> {
     let mut ledger = CodexRolloutLedger::default();
+    for_each_line(&session.main, |line| ledger.read_line(line))?;
+    Ok(ledger.spent())
+}
+
+fn read_antigravity_session(session: &SessionFiles) -> io::Result<Vec<UnitUsage>> {
+    let mut ledger = AntigravityTranscriptLedger::default();
     for_each_line(&session.main, |line| ledger.read_line(line))?;
     Ok(ledger.spent())
 }

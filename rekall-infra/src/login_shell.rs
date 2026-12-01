@@ -112,7 +112,16 @@ impl LoginShellEnvironment {
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
-            command.process_group(0);
+            // Detach from any controlling terminal so interactive shells do not stop on SIGTTOU,
+            // while still starting a process group that kill_group can terminate.
+            unsafe {
+                command.pre_exec(|| {
+                    if libc::setsid() == -1 {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    Ok(())
+                });
+            }
         }
         let mut child = match command.spawn() {
             Ok(child) => child,

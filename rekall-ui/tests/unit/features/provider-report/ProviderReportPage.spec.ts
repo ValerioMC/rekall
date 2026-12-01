@@ -86,7 +86,7 @@ describe('the provider tokens', () => {
     expect(creditTokens(wrapper, 'CLAUDE')[0]).toBe('250')
     expect(creditTokens(wrapper, 'CODEX')[0]).toBe('202')
     expect(creditTokens(wrapper, 'TOTAL')[0]).toBe('452')
-    expect(wrapper.get('[data-testid="provider-table"]').text()).toContain('Both')
+    expect(wrapper.get('[data-testid="provider-table"]').text()).toContain('Multiple')
     expect(wrapper.get('[data-testid="provider-table"]').text()).toContain('Not recorded')
     expect(wrapper.find('[data-testid="provider-periods"] [data-period-start="2026-09-01"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="provider-tasks"]').exists()).toBe(false)

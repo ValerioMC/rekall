@@ -22,6 +22,8 @@ pub struct Model {
     pub codex_model: Option<String>,
     pub codex_effort: Option<String>,
     pub codex_skip_permissions: bool,
+    pub antigravity_model: Option<String>,
+    pub antigravity_skip_permissions: bool,
     /// Why the item is where it is, in a sentence, when that is not obvious from the state.
     pub detail: Option<String>,
     pub started_at: Option<Instant>,
@@ -63,6 +65,8 @@ impl Model {
             codex_model: None,
             codex_effort: None,
             codex_skip_permissions: false,
+            antigravity_model: None,
+            antigravity_skip_permissions: false,
             detail: None,
             started_at: None,
             finished_at: None,

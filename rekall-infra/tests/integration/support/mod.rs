@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use rekall_infra::session::SessionLauncher;
 use rekall_infra::cli::{ClaudeCli, EnvironmentSource};
+use rekall_infra::antigravity::{AntigravityCli, AntigravityIntegration};
 use rekall_infra::codex::{CodexCli, CodexIntegration};
 use rekall_infra::connection::CredentialBroker;
 use rekall_core::claude::TerminalListener;
@@ -87,6 +88,11 @@ impl World {
     pub fn codex(&self) -> Arc<CodexIntegration> {
         let cli = CodexCli::new(self.home.path().to_path_buf(), Arc::new(FixedEnvironment));
         Arc::new(CodexIntegration::new(cli, "http://127.0.0.1:0/mcp".into()))
+    }
+
+    pub fn antigravity(&self) -> Arc<AntigravityIntegration> {
+        let cli = AntigravityCli::new(self.home.path().to_path_buf(), Arc::new(FixedEnvironment));
+        Arc::new(AntigravityIntegration::new(cli, "http://127.0.0.1:0/mcp".into()))
     }
 
     /// A worktree service over a scripted git, with its folders under this world's `home`.

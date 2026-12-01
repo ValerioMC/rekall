@@ -1,3 +1,4 @@
+mod antigravity_chat;
 mod chat_command;
 mod chat_process;
 mod chat_session;

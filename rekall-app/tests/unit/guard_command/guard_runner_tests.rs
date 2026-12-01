@@ -163,3 +163,26 @@ async fn codex_allows_an_unavailable_rekall_or_an_invalid_event() {
         assert_eq!(run(SessionProvider::Codex, GuardMode::BeforeStop, malformed, None, &context(true, Some(2))).await, GuardOutcome::allow());
     }
 }
+
+#[tokio::test]
+async fn antigravity_hooks_block_shell_credentials_and_stop_using_camel_case_contract() {
+    let shell = r#"{"conversationId":"c1","cwd":"/work/vega","hookEventName":"PreToolUse","toolCall":{"id":"t1","name":"run_command","args":{"CommandLine":"git commit -m test"}}}"#;
+    let outcome = run(SessionProvider::Antigravity, GuardMode::BeforeTool, shell, None, &context(true, None)).await;
+    assert_eq!(outcome.exit_code, 0);
+    assert_eq!(outcome.stderr, None);
+    let output: serde_json::Value = serde_json::from_str(&outcome.stdout.unwrap()).unwrap();
+    assert_eq!(output["decision"], "deny");
+    assert!(output["reason"].as_str().unwrap().contains("git commit"));
+    assert_eq!(run(SessionProvider::Antigravity, GuardMode::BeforeTool, shell, None, &context(false, None)).await, GuardOutcome::allow());
+
+    let cred = format!(r#"{{"cwd":"/work/vega","hookEventName":"PreToolUse","toolCall":{{"id":"t2","name":"read_file","args":{{"Path":"{CREDENTIAL_FILE}"}}}}}}"#);
+    let cred_outcome = run(SessionProvider::Antigravity, GuardMode::BeforeTool, &cred, None, &context(false, None)).await;
+    assert!(cred_outcome.stdout.unwrap().contains("Rekall's credentials"));
+
+    let stop = |active| format!(r#"{{"cwd":"/work/vega","hookEventName":"Stop","continuationActive":{active}}}"#);
+    let first = run(SessionProvider::Antigravity, GuardMode::BeforeStop, &stop(false), None, &context(true, Some(2))).await;
+    let first_json: serde_json::Value = serde_json::from_str(&first.stdout.unwrap()).unwrap();
+    assert_eq!(first_json["decision"], "continue");
+    assert!(first_json["reason"].as_str().unwrap().contains("step:2 done"));
+    assert_eq!(run(SessionProvider::Antigravity, GuardMode::BeforeStop, &stop(true), None, &context(true, Some(2))).await, GuardOutcome::allow());
+}

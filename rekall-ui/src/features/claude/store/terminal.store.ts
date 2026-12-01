@@ -89,7 +89,11 @@ export const useTerminalStore = defineStore('terminal', () => {
       return await openTerminal(target, input)
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 409 || launchConflict.value) throw error
-      if (input.kind === 'CHAT' && input.provider === 'CODEX' && error.message.startsWith('Codex Chat could not start.')) {
+      if (
+        input.kind === 'CHAT' &&
+        ((input.provider === 'CODEX' && error.message.startsWith('Codex Chat could not start.')) ||
+          (input.provider === 'ANTIGRAVITY' && error.message.startsWith('Antigravity Chat could not start.')))
+      ) {
         return reopenInTerminal(target, input, error)
       }
       const provider = input.provider ?? 'CLAUDE'

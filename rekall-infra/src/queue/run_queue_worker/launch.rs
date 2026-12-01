@@ -102,6 +102,10 @@ pub(super) fn queue_opening(item: &RunQueueItemView, snapshot: &Snapshot) -> Ter
             let options = item.launch.codex_options.clone().unwrap_or_default();
             (options.skip_permissions, options.model, options.effort)
         }
+        SessionProvider::Antigravity => {
+            let options = item.launch.antigravity_options.clone().unwrap_or_default();
+            (options.skip_permissions, options.model, None)
+        }
     };
     TerminalOpening {
         target: TerminalTarget::Task(item.task_id),

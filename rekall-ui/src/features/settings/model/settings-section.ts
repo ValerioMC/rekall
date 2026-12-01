@@ -45,7 +45,7 @@ export const SETTINGS_SECTION_KEYWORDS: Readonly<Record<SettingsSection, string>
   general: 'database folder',
   connections: 'accounts servers credentials',
   data: 'backups restore unused images langfuse traces',
-  sessions: 'provider model effort permissions mcp protections claude codex queue terminal',
+  sessions: 'provider model effort permissions mcp protections claude codex antigravity agy queue terminal',
   review: 'send back next item',
   time: 'workday goal account usage warning',
   notifications: 'background claimed',

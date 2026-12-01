@@ -3,11 +3,11 @@ import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { TokenDay, TokenTally, TokenTotals } from '@/features/tokens/model/token-usage'
 
-export const CLOSURE_CREDITS = ['CLAUDE', 'CODEX', 'BOTH', 'NOT_RECORDED'] as const
+export const CLOSURE_CREDITS = ['CLAUDE', 'CODEX', 'ANTIGRAVITY', 'BOTH', 'NOT_RECORDED'] as const
 export type ClosureCredit = (typeof CLOSURE_CREDITS)[number]
 
 export const CLOSURE_CREDIT_LABEL: Readonly<Record<'BOTH' | 'NOT_RECORDED', string>> = {
-  BOTH: 'Both',
+  BOTH: 'Multiple',
   NOT_RECORDED: 'Not recorded'
 }
 

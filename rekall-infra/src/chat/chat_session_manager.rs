@@ -14,7 +14,7 @@ use tokio::sync::{broadcast, mpsc};
 use tracing::info;
 
 use super::chat_command::chat_command;
-use super::chat_process::{spawn_chat_process, spawn_codex_process};
+use super::chat_process::{spawn_antigravity_process, spawn_chat_process, spawn_codex_process};
 use super::chat_session::ChatSession;
 use crate::config::ClaudeConfig;
 use crate::session::{require_folder, spawn_idle_sweep, SessionOptions, EndedBus, SessionLauncher, WorkMarker};
@@ -140,6 +140,7 @@ impl ChatSessionManager {
         let (process, events) = match options.provider {
             SessionProvider::Claude => spawn_chat_process(id, command, first_line)?,
             SessionProvider::Codex => spawn_codex_process(id, command, &options, Path::new(&launch.working_dir), first_line).await?,
+            SessionProvider::Antigravity => spawn_antigravity_process(id, command, &options, Path::new(&launch.working_dir), first_line).await?,
         };
         if mode.follows_steps() {
             self.marker.mark_review_running(launch.task_id).await;
@@ -170,6 +171,7 @@ impl ChatSessionManager {
         let provider = match session.provider {
             SessionProvider::Claude => "claude",
             SessionProvider::Codex => "Codex",
+            SessionProvider::Antigravity => "Antigravity",
         };
         let detail = if code == 0 { "The chat session ended.".to_string() } else { format!("{provider} exited with code {code}") };
         self.finish(&session, &detail).await;
@@ -235,6 +237,7 @@ impl TerminalHost for ChatSessionManager {
         let mut options = match provider {
             SessionProvider::Claude => SessionOptions::chosen(skip_permissions, model.as_deref(), effort.as_deref()),
             SessionProvider::Codex => SessionOptions::codex(skip_permissions, model.as_deref(), effort.as_deref())?,
+            SessionProvider::Antigravity => SessionOptions::antigravity(skip_permissions, model.as_deref())?,
         };
         let id = Id::random();
         let environment = self.launcher.environment(id, &launch, mode, &mut options).await?;

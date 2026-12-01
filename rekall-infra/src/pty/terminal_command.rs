@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use portable_pty::CommandBuilder;
+use rekall_core::claude::SessionProvider;
 
 use crate::session::SessionOptions;
 
@@ -18,6 +19,9 @@ pub(super) fn terminal_command(
 ) -> CommandBuilder {
     let mut command = CommandBuilder::new(binary);
     command.args(options.arguments());
+    if options.provider == SessionProvider::Antigravity {
+        command.arg("-i");
+    }
     command.arg(first_line);
     command.env_clear();
     environment.insert("TERM".into(), "xterm-256color".into());

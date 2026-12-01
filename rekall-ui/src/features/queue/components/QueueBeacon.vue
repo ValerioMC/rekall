@@ -107,7 +107,7 @@ const label = computed(() => {
 
     <span class="flex min-w-0 items-baseline gap-1.5 @max-[26rem]:hidden" data-testid="queue-beacon-line">
       <template v-if="queue.state === 'SCHEDULED'">
-        <span class="sr-only @min-[43rem]:not-sr-only">Starts</span>
+        <span class="sr-only">Starts</span>
         <span class="font-mono tabular-nums text-accent">{{ clockLabel(queue.startAt, now) }}</span>
       </template>
       <template v-else-if="queue.state === 'RUNNING'">
@@ -124,11 +124,11 @@ const label = computed(() => {
         </span>
       </template>
       <template v-else-if="queue.state === 'HOLDING'">
-        <span class="sr-only @min-[43rem]:not-sr-only">Resumes</span>
+        <span class="sr-only">Resumes</span>
         <span class="font-mono tabular-nums">{{ clockLabel(queue.holdUntil, now) }}</span>
       </template>
       <template v-else>
-        <span class="sr-only @min-[43rem]:not-sr-only">Queue</span>
+        <span class="sr-only">Queue</span>
         <span
           v-if="progress.waiting > 0"
           class="rounded-key bg-surface-hover px-1.5 font-mono text-micro tabular-nums leading-[15px] text-text-muted"

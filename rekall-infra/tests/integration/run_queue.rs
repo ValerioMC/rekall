@@ -53,7 +53,7 @@ struct Harness {
 
 fn harness(world: &World, usage: ClaudeUsageView) -> Harness {
     let queue = RunQueueService::new(world.services.ctx.clone());
-    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(usage))), codex: world.codex() };
+    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(usage))), codex: world.codex(), antigravity: world.antigravity() };
     terminal_runner(world, queue, usage, rekall_core::system_clock())
 }
 
@@ -98,7 +98,7 @@ async fn a_mixed_queue_dispatches_each_terminal_with_its_own_options() {
     });
     let codex_usage = Arc::new(CodexReading { usage: Mutex::new(CodexUsage::Unavailable), refreshes: AtomicUsize::new(0) });
     codex_usage.set(10.0, Instant::now().plus_minutes(60));
-    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(claude_usage))), codex: codex_usage };
+    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(claude_usage))), codex: codex_usage, antigravity: world.antigravity() };
     let queue = RunQueueService::new(world.services.ctx.clone());
     let harness = terminal_runner(&world, queue, usage, rekall_core::system_clock());
     harness.queue.update_settings(Some(80), true, Some("haiku"), Some("low"), SessionKind::Terminal, 1).await.unwrap();
@@ -218,7 +218,7 @@ async fn codex_dispatches_from_the_saved_item_after_file_database_recovery() {
 
     let reopened = rekall_store::open(world.database.path.as_deref().unwrap()).await.unwrap();
     let recovered_queue = RunQueueService::new(rekall_core::Ctx::new(reopened.conn, world.events.clone()));
-    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(reading(10.0)))), codex: world.codex() };
+    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(reading(10.0)))), codex: world.codex(), antigravity: world.antigravity() };
     let recovered = terminal_runner(&world, recovered_queue, usage, rekall_core::system_clock());
 
     eventually("the recovered Codex session", || async { recovered.terminals.has_live_terminal_for(task.id) }).await;
@@ -327,7 +327,7 @@ async fn codex_usage_controls_dispatch_and_the_hold_at_a_claim_boundary() {
     let clock = Arc::new(Mutex::new(Instant::now()));
     let read_clock = clock.clone();
     let codex = Arc::new(CodexReading { usage: Mutex::new(CodexUsage::Unavailable), refreshes: AtomicUsize::new(0) });
-    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(reading(92.0)))), codex: codex.clone() };
+    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(reading(92.0)))), codex: codex.clone(), antigravity: world.antigravity() };
     let harness = terminal_runner(&world, queue, usage, Arc::new(move || *read_clock.lock().unwrap()));
     harness.queue.update_settings(Some(80), false, None, None, SessionKind::Terminal, 1).await.unwrap();
     harness.queue.add(task.id, codex_launch()).await.unwrap();

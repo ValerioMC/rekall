@@ -50,6 +50,7 @@ describe('provider report figures', () => {
 
     expect(report.overall.closures).toEqual({
       CLAUDE: { tasks: 1, steps: 1 }, CODEX: { tasks: 1, steps: 1 },
+      ANTIGRAVITY: { tasks: 0, steps: 0 },
       BOTH: { tasks: 1, steps: 1 }, NOT_RECORDED: { tasks: 1, steps: 1 }
     })
     expect(report.overall.totalClosed).toEqual({ tasks: 4, steps: 4 })

@@ -22,6 +22,7 @@ function item(id: string, waitingFor: RunQueueWait[] = [], state: RunQueueItem['
     provider: 'CLAUDE',
     claudeOptions: null,
     codexOptions: null,
+    antigravityOptions: null,
     taskId: asTaskId(`t-${id}`),
     taskTitle: `Task ${id}`,
     taskCode: `t-${id}`,

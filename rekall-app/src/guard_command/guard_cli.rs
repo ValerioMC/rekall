@@ -22,6 +22,7 @@ pub async fn execute(args: &[String]) -> u8 {
     let (provider, event) = match args {
         [event] => (SessionProvider::Claude, event),
         [provider, event] if provider == "codex" => (SessionProvider::Codex, event),
+        [provider, event] if provider == "antigravity" => (SessionProvider::Antigravity, event),
         _ => return usage("guard needs an event: before-tool or before-stop"),
     };
     let mode = match event.parse::<GuardMode>() {
@@ -79,7 +80,7 @@ fn scope_from_process() -> Option<GuardScope> {
 }
 
 fn usage(message: &str) -> u8 {
-    eprintln!("rekall-server guard [codex] before-tool|before-stop: {message}");
+    eprintln!("rekall-server guard [codex|antigravity] before-tool|before-stop: {message}");
     EXIT_USAGE
 }
 

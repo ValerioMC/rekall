@@ -164,3 +164,37 @@ fn codex_repairs_its_hooks_and_preserves_unrelated_entries_and_their_positions()
     assert_eq!(remaining[0]["hooks"], json!([]));
     assert!(!settings["hooks"].as_object().unwrap().contains_key("Stop"));
 }
+
+#[test]
+fn antigravity_installs_repairs_and_removes_its_named_hook_preserving_user_hooks() {
+    let home = tempfile::tempdir().unwrap();
+    let path = home.path().join("hooks.json");
+    let current = GuardHookFile::new(path.clone(), "/new/rekall-server".into(), SessionProvider::Antigravity);
+    let old = GuardHookFile::new(path.clone(), "/old/rekall-server".into(), SessionProvider::Antigravity);
+
+    let user = json!({
+        "PreToolUse": [{ "matcher": "run_command", "hooks": [{ "type": "command", "command": "./lint.sh" }] }]
+    });
+    fs::write(&path, serde_json::to_string_pretty(&json!({ "lint-checker": user })).unwrap()).unwrap();
+
+    assert_eq!(current.status().state, GuardProtectionState::NotInstalled);
+    assert_eq!(old.install().unwrap().state, GuardProtectionState::Installed);
+    assert_eq!(current.status().state, GuardProtectionState::NeedsRepair);
+    assert_eq!(current.install().unwrap().state, GuardProtectionState::Installed);
+
+    let installed = current.read_settings().unwrap().unwrap();
+    assert_eq!(installed["lint-checker"], user);
+    assert_eq!(
+        installed["rekall-guard"]["PreToolUse"][0]["hooks"][0]["command"],
+        "'/new/rekall-server' guard antigravity before-tool"
+    );
+    assert_eq!(
+        installed["rekall-guard"]["Stop"][0]["command"],
+        "'/new/rekall-server' guard antigravity before-stop"
+    );
+
+    assert_eq!(current.uninstall().unwrap().state, GuardProtectionState::NotInstalled);
+    let after = current.read_settings().unwrap().unwrap();
+    assert_eq!(after["lint-checker"], user);
+    assert!(!after.contains_key("rekall-guard"));
+}

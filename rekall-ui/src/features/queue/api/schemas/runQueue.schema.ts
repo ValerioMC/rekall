@@ -28,6 +28,11 @@ const QueuedClaudeOptionsSchema = z.object({
 
 const QueuedCodexOptionsSchema = QueuedClaudeOptionsSchema.extend({ skipPermissions: z.boolean() })
 
+const QueuedAntigravityOptionsSchema = z.object({
+  model: z.string().nullable(),
+  skipPermissions: z.boolean()
+})
+
 export const RunQueueItemSchema = z.object({
   id: z.string().uuid().transform(asRunQueueItemId),
   taskId: z.string().uuid().transform(asTaskId),
@@ -40,6 +45,7 @@ export const RunQueueItemSchema = z.object({
   provider: z.enum(SESSION_PROVIDERS).default('CLAUDE'),
   claudeOptions: QueuedClaudeOptionsSchema.nullable().default(null),
   codexOptions: QueuedCodexOptionsSchema.nullable().default(null),
+  antigravityOptions: QueuedAntigravityOptionsSchema.nullable().default(null),
   detail: z.string().nullable(),
   startedAt: z.string().nullable(),
   finishedAt: z.string().nullable(),

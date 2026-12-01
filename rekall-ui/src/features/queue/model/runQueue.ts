@@ -47,9 +47,15 @@ export interface QueuedCodexOptions {
   readonly skipPermissions: boolean
 }
 
+export interface QueuedAntigravityOptions {
+  readonly model: string | null
+  readonly skipPermissions: boolean
+}
+
 export type QueueTaskRequest = { readonly taskId: TaskId } & (
   | { readonly provider: 'CLAUDE'; readonly claudeOptions: QueuedClaudeOptions }
   | { readonly provider: 'CODEX'; readonly codexOptions: QueuedCodexOptions }
+  | { readonly provider: 'ANTIGRAVITY'; readonly antigravityOptions: QueuedAntigravityOptions }
 )
 
 export interface RunQueueItem {
@@ -64,6 +70,7 @@ export interface RunQueueItem {
   readonly provider: SessionProvider
   readonly claudeOptions: QueuedClaudeOptions | null
   readonly codexOptions: QueuedCodexOptions | null
+  readonly antigravityOptions: QueuedAntigravityOptions | null
   readonly detail: string | null
   readonly startedAt: string | null
   readonly finishedAt: string | null

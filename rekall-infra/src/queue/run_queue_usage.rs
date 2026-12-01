@@ -1,14 +1,16 @@
 use std::sync::Arc;
 
+use rekall_core::antigravity::AntigravityClient;
 use rekall_core::claude::{SessionProvider, UsageReader};
 use rekall_core::codex::CodexClient;
 use rekall_core::Clock;
 
-use super::usage_ceiling::{check_claude, check_codex, Verdict};
+use super::usage_ceiling::{check_antigravity, check_claude, check_codex, Verdict};
 
 pub struct RunQueueUsage {
     pub claude: Arc<dyn UsageReader>,
     pub codex: Arc<dyn CodexClient>,
+    pub antigravity: Arc<dyn AntigravityClient>,
 }
 
 impl RunQueueUsage {
@@ -27,6 +29,9 @@ impl RunQueueUsage {
                 check_claude(&reading, ceiling, model, clock())
             }
             SessionProvider::Codex => check_codex(self.codex.usage(refresh).await, ceiling, clock()),
+            SessionProvider::Antigravity => {
+                check_antigravity(self.antigravity.usage(refresh).await, ceiling, model, clock())
+            }
         }
     }
 }

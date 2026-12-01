@@ -46,7 +46,7 @@ describe('GuardProtectionSection', () => {
   it('loads both providers and lists the shared rules', async () => {
     const { wrapper, claude, codex } = await mountSection()
 
-    expect(fetchGuardProtection.mock.calls).toEqual([['CLAUDE'], ['CODEX']])
+    expect(fetchGuardProtection.mock.calls).toEqual([['CLAUDE'], ['CODEX'], ['ANTIGRAVITY']])
     expect(claude.get('[data-testid="guard-status"]').text()).toBe('Not installed')
     expect(codex.get('[data-testid="guard-action"]').text()).toBe('Install')
     expect(wrapper.findAll('[data-testid="guard-rules"] li')).toHaveLength(3)

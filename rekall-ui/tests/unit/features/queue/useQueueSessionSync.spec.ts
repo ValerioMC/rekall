@@ -22,6 +22,7 @@ function item(state: RunQueueItem['state']): RunQueueItem {
     provider: 'CLAUDE',
     claudeOptions: null,
     codexOptions: null,
+    antigravityOptions: null,
     taskId: asTaskId('task-1'),
     taskTitle: 'Report builder',
     taskCode: 'report-builder',
