@@ -34,9 +34,10 @@ impl KnowledgeProposalService {
         in_write!(&self.ctx, |tx| {
             let target = target(tx.db(), project_ref, task_code).await?;
             let covered = tasks_of(tx.db(), &target.project, &proposal.covered).await?;
+            let run_id = proposal.restructure.then(Id::random);
             let mut recorded = Vec::with_capacity(proposal.changes.len());
             for (index, change) in proposal.changes.iter().enumerate() {
-                let one = self.record(&tx, &target, change, proposal.replace).await;
+                let one = self.record(&tx, &target, change, proposal.replace, run_id).await;
                 recorded.push(one.map_err(|failure| in_change(index + 1, failure))?);
             }
             for task in &covered {
@@ -55,12 +56,12 @@ impl KnowledgeProposalService {
 
     /// One change standing for a session's direct write, in the transaction that decided it waits.
     pub(super) async fn record_in(&self, tx: &mut Tx, target: &WriteTarget, change: &ProposedChange, replace: bool) -> Result<RecordedChange> {
-        let recorded = self.record(tx, target, change, replace).await?;
+        let recorded = self.record(tx, target, change, replace, None).await?;
         tx.publish(KnowledgeStreamEvent { project_id: target.project.id });
         Ok(recorded)
     }
 
-    async fn record(&self, tx: &Tx, target: &WriteTarget, change: &ProposedChange, replace: bool) -> Result<RecordedChange> {
+    async fn record(&self, tx: &Tx, target: &WriteTarget, change: &ProposedChange, replace: bool, run_id: Option<Id>) -> Result<RecordedChange> {
         let reason = proposal_rules::reason(change.reason.as_deref())?;
         let mut sources = tasks_of(tx.db(), &target.project, &change.sources).await?;
         sources.extend(target.task.clone());
@@ -69,11 +70,11 @@ impl KnowledgeProposalService {
         match waiting_on(tx.db(), target.project.id, &drafted).await? {
             Some(waiting) if !replace => Err(already_waiting(&waiting)),
             Some(waiting) => {
-                let replaced = self.replace(tx, waiting, drafted, reason, codes).await?;
+                let replaced = self.replace(tx, waiting, drafted, reason, codes, run_id).await?;
                 Ok(RecordedChange { change: KnowledgeChangeView::of(&replaced), replaced: true })
             }
             None => {
-                let added = self.insert(tx, target.project.id, drafted, reason, SourceTasks::default().joined(codes)).await?;
+                let added = self.insert(tx, target.project.id, drafted, reason, SourceTasks::default().joined(codes), run_id).await?;
                 Ok(RecordedChange { change: KnowledgeChangeView::of(&added), replaced: false })
             }
         }
@@ -86,6 +87,7 @@ impl KnowledgeProposalService {
         drafted: DraftedChange,
         reason: String,
         sources: SourceTasks,
+        run_id: Option<Id>,
     ) -> Result<knowledge_change::Model> {
         let now = self.ctx.now();
         let change = knowledge_change::Model {
@@ -102,6 +104,9 @@ impl KnowledgeProposalService {
             created_at: now,
             updated_at: now,
             decided_at: None,
+            run_id,
+            kept_at: None,
+            reverted_at: None,
         };
         change.validate()?;
         change.clone().into_active_model().insert(tx.db()).await?;
@@ -117,8 +122,10 @@ impl KnowledgeProposalService {
         drafted: DraftedChange,
         reason: String,
         sources: impl Iterator<Item = String>,
+        run_id: Option<Id>,
     ) -> Result<knowledge_change::Model> {
         let mut replaced = waiting.clone();
+        replaced.run_id = run_id.or(waiting.run_id);
         replaced.action = drafted.action;
         replaced.after_snapshot = drafted.after;
         replaced.reason = reason;

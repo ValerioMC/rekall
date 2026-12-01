@@ -1,4 +1,4 @@
-use rekall_core::knowledge::{KnowledgeChangeState, KnowledgeChangeView, KnowledgeSubject, RecordedChange};
+use rekall_core::knowledge::{KnowledgeChangeState, KnowledgeChangeStatus, KnowledgeChangeView, KnowledgeSubject, RecordedChange};
 use rekall_kernel::{Id, Instant};
 
 use super::*;
@@ -6,8 +6,8 @@ use super::*;
 fn waiting(action: KnowledgeAction, replaced: bool) -> WaitingWrite {
     let change = KnowledgeChangeView {
         id: Id::random(), project_id: Id::random(), subject: KnowledgeSubject::Page, action, title: "Deployment".into(), before: None,
-        after: None, reason: "Written by a session.".into(), source_task_codes: Vec::new(), state: KnowledgeChangeState::Pending,
-        created_at: Instant::now(), updated_at: Instant::now(), decided_at: None,
+        after: None, reason: "Written by a session.".into(), source_task_codes: Vec::new(), state: KnowledgeChangeState::Pending, status: KnowledgeChangeStatus::Waiting, run_id: None,
+        created_at: Instant::now(), updated_at: Instant::now(), decided_at: None, kept_at: None, reverted_at: None,
     };
     WaitingWrite { project_anchor: "project:vega".into(), recorded: RecordedChange { change, replaced } }
 }

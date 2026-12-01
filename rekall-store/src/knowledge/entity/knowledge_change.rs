@@ -6,7 +6,7 @@ use rekall_kernel::{Id, Instant, RekallError};
 use sea_orm::entity::prelude::*;
 
 use crate::constraints::Violations;
-use crate::knowledge::enums::{KnowledgeAction, KnowledgeChangeState, KnowledgeSubject};
+use crate::knowledge::enums::{KnowledgeAction, KnowledgeChangeState, KnowledgeChangeStatus, KnowledgeSubject};
 use crate::knowledge::{KnowledgeSnapshot, SourceTasks};
 
 pub const REASON_MAX_CHARACTERS: usize = 1_000;
@@ -31,6 +31,12 @@ pub struct Model {
     pub created_at: Instant,
     pub updated_at: Instant,
     pub decided_at: Option<Instant>,
+    /// The restructure that proposed it, shared by every change of one call; none for any other writer.
+    pub run_id: Option<Id>,
+    /// When a person kept what an accepted change of a run applied.
+    pub kept_at: Option<Instant>,
+    /// When a person put an accepted change of a run back; a change applied again clears it.
+    pub reverted_at: Option<Instant>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
@@ -48,6 +54,18 @@ impl Related<crate::project::Entity> for Entity {
 impl ActiveModelBehavior for ActiveModel {}
 
 impl Model {
+    /// Where the change stands for a person: a run's accepted change is on trial until kept or reverted.
+    pub fn status(&self) -> KnowledgeChangeStatus {
+        match self.state {
+            KnowledgeChangeState::Pending => KnowledgeChangeStatus::Waiting,
+            KnowledgeChangeState::Rejected => KnowledgeChangeStatus::Rejected,
+            KnowledgeChangeState::Accepted if self.run_id.is_none() => KnowledgeChangeStatus::Accepted,
+            KnowledgeChangeState::Accepted if self.reverted_at.is_some() => KnowledgeChangeStatus::Reverted,
+            KnowledgeChangeState::Accepted if self.kept_at.is_some() => KnowledgeChangeStatus::Kept,
+            KnowledgeChangeState::Accepted => KnowledgeChangeStatus::OnTrial,
+        }
+    }
+
     pub fn validate(&self) -> Result<(), RekallError> {
         Violations::new("KnowledgeChange")
             .not_blank("targetKey", Some(&self.target_key))

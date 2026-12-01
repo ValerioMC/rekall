@@ -1,5 +1,5 @@
 use rekall_core::knowledge::{
-    DueTaskView, KnowledgeAction, KnowledgeBaseView, KnowledgeChangeState, KnowledgeChangeView, KnowledgeCoverageView, KnowledgeSnapshot,
+    DueTaskView, KnowledgeAction, KnowledgeBaseView, KnowledgeChangeState, KnowledgeChangeStatus, KnowledgeChangeView, KnowledgeCoverageView, KnowledgeSnapshot,
     KnowledgeSubject, ProjectKnowledgeView, SourceCommitView, SourceNoteView, SourceStepView, TaskKnowledgeView, TaskSourcesView,
 };
 use rekall_core::section::{CoordinateView, ProjectSectionView, SectionContextView};
@@ -47,8 +47,8 @@ fn base() -> KnowledgeBaseView {
         id: Id::random(), project_id: area.project_id, subject: KnowledgeSubject::Page, action: KnowledgeAction::Add, title: "Alerts".into(),
         before: None,
         after: Some(proposed_page()),
-        reason: "New.".into(), source_task_codes: vec!["VG-30".into()], state: KnowledgeChangeState::Pending, created_at: now, updated_at: now,
-        decided_at: None,
+        reason: "New.".into(), source_task_codes: vec!["VG-30".into()], state: KnowledgeChangeState::Pending, status: KnowledgeChangeStatus::Waiting, run_id: None, created_at: now, updated_at: now,
+        decided_at: None, kept_at: None, reverted_at: None,
     };
     KnowledgeBaseView {
         project_anchor: "project:vega".into(),

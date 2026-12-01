@@ -5,24 +5,28 @@ import AppConfirm from '@/components/ui/AppConfirm.vue'
 import type { SelectOption } from '@/components/ui/AppSelect.vue'
 import EntryColumn from '@/features/knowledge/components/EntryColumn.vue'
 import EntryLedger from '@/features/knowledge/components/EntryLedger.vue'
-import KnowledgeChanges from '@/features/knowledge/components/KnowledgeChanges.vue'
+import ChangesPane from '@/features/knowledge/components/ChangesPane.vue'
 import KnowledgeFirstRun from '@/features/knowledge/components/KnowledgeFirstRun.vue'
 import KnowledgeHistory from '@/features/knowledge/components/KnowledgeHistory.vue'
 import KnowledgeRail from '@/features/knowledge/components/KnowledgeRail.vue'
 import PageChangeNotice from '@/features/knowledge/components/PageChangeNotice.vue'
+import RunNotice from '@/features/knowledge/components/RunNotice.vue'
 import ProjectComponentComposer from '@/features/project/components/ProjectComponentComposer.vue'
 import ProjectComponentPane from '@/features/project/components/ProjectComponentPane.vue'
 import ProjectSectionPane from '@/features/project/components/ProjectSectionPane.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
 import { useKnowledgeSessions } from '@/features/knowledge/composables/useKnowledgeSessions'
+import { useRunDecisions } from '@/features/knowledge/composables/useRunDecisions'
 import { useKnowledgeStream } from '@/features/knowledge/composables/useKnowledgeStream'
 import { pageChangeOf } from '@/features/knowledge/lib/change-words'
 import { versionEntryOf } from '@/features/knowledge/lib/comparison'
 import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
+import { runChangeOfPage, trialCountOf } from '@/features/knowledge/lib/restructure-runs'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useKnowledgeCoverageStore } from '@/features/knowledge/store/coverage.store'
 import { useKnowledgeEntriesStore } from '@/features/knowledge/store/entries.store'
+import { useKnowledgeRunsStore } from '@/features/knowledge/store/runs.store'
 import { useKnowledgeVersionsStore } from '@/features/knowledge/store/versions.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useProjectComponentActions } from '@/features/project/composables/useProjectComponentActions'
@@ -53,6 +57,7 @@ const entriesStore = useKnowledgeEntriesStore()
 const coverageStore = useKnowledgeCoverageStore()
 const versionsStore = useKnowledgeVersionsStore()
 const changesStore = useKnowledgeChangesStore()
+const runsStore = useKnowledgeRunsStore()
 const consoleStore = useConsoleStore()
 const connectionsStore = useConnectionsStore()
 const terminals = useTerminalStore()
@@ -88,7 +93,7 @@ const component = computed(() => {
 })
 const page = computed(() => {
   const address = props.address
-  if (address.view === 'places' || address.view === 'changes' || component.value) return null
+  if (address.view === 'places' || address.view === 'changes' || address.view === 'restructures' || component.value) return null
   const named = address.view === 'page' ? sections.value.find((section) => section.id === address.pageId) : undefined
   return named ?? sections.value[0] ?? null
 })
@@ -100,6 +105,17 @@ const changedPageIds = computed<ReadonlySet<ProjectSectionId>>(
   () => new Set(sections.value.filter((section) => pageChangeOf(pending.value, section.title)).map((section) => section.id))
 )
 const pageChange = computed(() => (page.value ? pageChangeOf(pending.value, page.value.title) : null))
+const runs = computed(() => runsStore.runsFor(props.project.id))
+const changesShown = computed(() => props.address.view === 'changes' || props.address.view === 'restructures')
+const trialPageIds = computed<ReadonlySet<ProjectSectionId>>(
+  () =>
+    new Set(
+      sections.value
+        .filter((section) => runChangeOfPage(runs.value, section.title)?.status === 'ON_TRIAL')
+        .map((section) => section.id)
+    )
+)
+const pageRunChange = computed(() => (page.value ? runChangeOfPage(runs.value, page.value.title) : null))
 const currentKnowledge = computed<CurrentKnowledge>(() => ({
   sections: sections.value,
   contexts: contexts.value,
@@ -109,10 +125,10 @@ const currentKnowledge = computed<CurrentKnowledge>(() => ({
 }))
 const firstRunShown = computed(
   () =>
-    props.address.view !== 'places' && props.address.view !== 'changes' && !record.value && !sectionsStore.isLoading(props.project.id)
+    props.address.view !== 'places' && !changesShown.value && !record.value && !sectionsStore.isLoading(props.project.id)
 )
 const holdsAmber = computed(
-  () => props.address.view === 'changes' || historyShown.value || composing.value || entryFormOpen.value || firstRunShown.value
+  () => changesShown.value || historyShown.value || composing.value || entryFormOpen.value || firstRunShown.value
 )
 const pageEntries = computed(() => (page.value ? entriesStore.entriesOnPage(props.project.id, page.value.id) : []))
 const pageOptions = computed<readonly SelectOption[]>(() => sections.value.map((section) => ({ value: section.id, label: section.title })))
@@ -172,6 +188,8 @@ async function reloadKnowledge(): Promise<void> {
   await run(() => consoleStore.refreshProjects())
 }
 
+const pageRunDecisions = useRunDecisions(() => props.project.id, reloadKnowledge)
+
 useProjectSectionStream((event) => {
   const id = event.projectId
   void run(() => Promise.all([entriesStore.applyEvent(id), versionsStore.applyEvent(id), changesStore.refresh(id)]))
@@ -222,8 +240,10 @@ watch(
       :places-shown="address.view === 'places'"
       :entry-count="entries.length"
       :changes-path="knowledgePath(project.id, { view: 'changes', changeId: null })"
-      :changes-shown="address.view === 'changes'"
+      :changes-shown="changesShown"
       :waiting-count="changesStore.pendingCountOf(project.id)"
+      :on-trial-count="trialCountOf(runs)"
+      :trial-page-ids="trialPageIds"
       :changed-page-ids="changedPageIds"
       :contexts="contexts"
       :sections="sections"
@@ -276,11 +296,13 @@ watch(
         @editing="entryFormOpen = $event"
       />
 
-      <KnowledgeChanges
-        v-else-if="address.view === 'changes'"
+      <ChangesPane
+        v-else-if="address.view === 'changes' || address.view === 'restructures'"
         :key="`changes:${project.id}`"
         :project-id="project.id"
-        :open-id="address.changeId"
+        :tab="address.view === 'changes' ? 'waiting' : 'restructures'"
+        :open-id="address.view === 'changes' ? address.changeId : null"
+        :run-id="address.view === 'restructures' ? address.runId : null"
         :current="currentKnowledge"
         @applied="reloadKnowledge"
       />
@@ -330,6 +352,14 @@ watch(
             v-if="pageChange"
             :change="pageChange"
             :to="knowledgePath(project.id, { view: 'changes', changeId: pageChange.id })"
+          />
+          <RunNotice
+            v-if="pageRunChange && pageRunChange.runId"
+            :change="pageRunChange"
+            :to="knowledgePath(project.id, { view: 'restructures', runId: pageRunChange.runId })"
+            :busy="pageRunDecisions.deciding.value"
+            @keep="pageRunDecisions.moveChange(pageRunChange, 'keep')"
+            @revert="pageRunDecisions.moveChange(pageRunChange, 'revert')"
           />
         </template>
         <template #margin>

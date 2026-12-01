@@ -194,7 +194,7 @@ is `.claude/rk/knowledge.md`.
 `rekall_propose_knowledge` proposes changes to a project's knowledge base, which wait for a person: the anchors (a project, or a task
 whose code joins the sources of every change), `changes` (each a `subject` of `page`, `entry`, `blueprint` or `component`, an
 `action` of `add`, `rewrite` or `remove`, a `reason`, optional `sources` and that subject's fields), `covered` (task codes of the project
-read for knowledge, with or without changes) and `replace`. `KnowledgeProposalService` in rekall-core holds each change to the rules of
+read for knowledge, with or without changes), `replace` and `restructure` (the call is a restructure: its changes share a `run_id`, which the console shows as one restructure to apply on trial, keep or revert). `KnowledgeProposalService` in rekall-core holds each change to the rules of
 the real writers (title and body limits; the entry rules, credential refusal included), requires an add's target to be free and a
 rewrite's or removal's to exist, and keeps the record as it is now beside the record as proposed. A component add needs its
 folder, summary and description and a name and folder no component has; the blueprint is only rewritten, and an entry goes on a page that exists or that a waiting or earlier change adds. One change waits
@@ -205,7 +205,7 @@ A session restructures what a project already says through `rekall_propose_knowl
 (terminal mode `CONSOLIDATE`, `.claude/rk/consolidating.md`) reads every page, component and waiting change, checks them against the
 repository and proposes merges, moves (a page rewrite naming only `area`), removals with their reason, entries for addresses buried in
 prose and a shorter blueprint. A page names another as `[[page:Title]]`, a chip in the console like `[[task:RK-12]]`, resolved by
-title, so moving a page between contexts never breaks a link and a rename or merge rewrites the links in the same proposal.
+title, so moving a page between contexts never breaks a link and a rename or merge rewrites the links in the same proposal. The call that proposes it passes `restructure: true` and holds the whole restructure, so its changes carry one `run_id`.
 
 A project's components are the folders of it that are parts of it, one row each in `project_component`
 (`name`, `folder`, `description`, `position`; the name is unique per project ignoring case, and starts as

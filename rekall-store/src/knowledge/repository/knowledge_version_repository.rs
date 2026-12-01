@@ -16,6 +16,11 @@ pub async fn find_of_change(db: &impl ConnectionTrait, change_id: Id) -> Result<
     Ok(Entity::find().filter(Column::ChangeId.eq(change_id)).one(db).await?)
 }
 
+/// Every version the changes in `change_ids` replaced.
+pub async fn list_of_changes(db: &impl ConnectionTrait, change_ids: Vec<Id>) -> Result<Vec<Model>, RekallError> {
+    Ok(Entity::find().filter(Column::ChangeId.is_in(change_ids)).order_by_asc(Column::Number).all(db).await?)
+}
+
 /// Stores the next version of the record and drops the ones past `KEPT_PER_RECORD`.
 pub async fn append(db: &impl ConnectionTrait, version: Model) -> Result<Model, RekallError> {
     let kept = list_of_record_newest_first(db, version.record_id).await?;

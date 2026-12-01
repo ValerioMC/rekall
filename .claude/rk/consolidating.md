@@ -13,8 +13,9 @@ and no step, write no wrapup and make no commit.
    the entries and the changes already waiting.
 4. Check what they claim against the repository. What you cannot confirm stays as it is, and you say
    so in step 6.
-5. Propose with `rekall_propose_knowledge`, on the project anchor, each change with its `reason`. What
-   is still true is kept: it may be my words.
+5. Propose with `rekall_propose_knowledge`, on the project anchor, every change in one call with
+   `restructure: true` and each change with its `reason`: I apply them to try the result, then keep or
+   revert them, all of it or one change at a time. What is still true is kept: it may be my words.
    - A subject told in several pages: rewrite one to hold it all and remove the others, the reason
      saying where their text went.
    - An obsolete page (a one-time setup of something already deployed, a part that is gone): remove it.

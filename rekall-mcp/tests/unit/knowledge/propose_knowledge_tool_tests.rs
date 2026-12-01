@@ -1,5 +1,5 @@
 use rekall_core::knowledge::{
-    KnowledgeAction, KnowledgeChangeState, KnowledgeChangeView, KnowledgeProposed, KnowledgeSubject, ProposedEdit, RecordedChange,
+    KnowledgeAction, KnowledgeChangeState, KnowledgeChangeStatus, KnowledgeChangeView, KnowledgeProposed, KnowledgeSubject, ProposedEdit, RecordedChange,
 };
 use rekall_kernel::{Id, Instant};
 use serde_json::json;
@@ -18,10 +18,12 @@ fn change(title: &str, subject: KnowledgeSubject, action: KnowledgeAction) -> Kn
         after: None,
         reason: "because".into(),
         source_task_codes: vec!["VG-12".into()],
-        state: KnowledgeChangeState::Pending,
+        state: KnowledgeChangeState::Pending, status: KnowledgeChangeStatus::Waiting, run_id: None,
         created_at: now,
         updated_at: now,
         decided_at: None,
+        kept_at: None,
+        reverted_at: None,
     }
 }
 

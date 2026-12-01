@@ -1,0 +1,37 @@
+/* Restructure runs: what a restructure adds to the Knowledge tab. Tokens are the app's own. */
+.changes-shell { display: flex; flex-direction: column; overflow: hidden; padding-right: 0; }
+.changes-shell > .changes-head { margin-bottom: 0; }
+.changes-shell > .waiting { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.changes-shell > .sheet { flex: 1; min-height: 0; }
+.tabs.sub { margin: 0 0 12px; padding: 0; flex: none; }
+.tabs.sub a { height: 36px; }
+.tabs.sub .count { margin-left: 2px; }
+
+.pill.trial { background: #7c83f726; color: var(--session-strong); }
+.pill.sm { height: 18px; padding: 0 7px; font-size: var(--micro); }
+.trial-mark { display: inline-flex; color: var(--session-strong); }
+
+.trial-notice { background: #7c83f714; color: var(--text); }
+.trial-notice > svg { color: var(--session-strong); }
+
+.run-group { background: var(--raised); border-color: var(--border-strong); }
+
+.version.run { padding-top: 18px; }
+.run-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+.run-top .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 7px; font-size: var(--small); color: var(--subtle); }
+.run-keys { display: flex; align-items: center; gap: 8px; flex: none; }
+.trialbar { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; padding: 10px 14px; border: 1px solid #7c83f745; border-radius: var(--card); background: #7c83f712; font-size: var(--small); color: var(--muted); }
+.trialbar > svg { color: var(--session-strong); margin-top: 2px; }
+.trialbar b { color: var(--text); font-weight: 600; }
+.trialbar.quietbar { border-color: var(--border); background: var(--surface); }
+.run-rows { display: grid; gap: 0; }
+.run-confirm { margin-bottom: 14px; border: 1px solid var(--border); border-radius: var(--card); }
+.change > .confirm { border-top: 1px solid var(--border); border-bottom: 0; border-radius: 0 0 var(--card) var(--card); padding-left: 16px; padding-right: 16px; }
+.change.reverted .change-title, .change.rejected .change-title { color: var(--muted); }
+.change.kept { background: var(--surface); }
+.versions .entry .pill { align-self: center; flex: none; }
+.versions a.entry { text-decoration: none; }
+
+@media (max-width: 1279px) {
+  .run-top { flex-wrap: wrap; }
+}

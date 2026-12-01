@@ -17,8 +17,8 @@ defineProps<{ detail: ChangeDetail }>()
         v-if="detail.before !== detail.after"
         :before="detail.before"
         :after="detail.after"
-        before-title="Now"
-        after-title="After you accept"
+        :before-title="detail.beforeTitle"
+        :after-title="detail.afterTitle"
       />
     </template>
 

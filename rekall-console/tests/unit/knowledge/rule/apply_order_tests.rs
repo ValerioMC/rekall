@@ -8,7 +8,7 @@ fn change(action: KnowledgeAction, subject: KnowledgeSubject) -> knowledge_chang
     knowledge_change::Model {
         id: Id::random(), project_id: Id::random(), subject, action, target_key: "x".into(), before_snapshot: None, after_snapshot: None,
         reason: "x".into(), source_task_codes: SourceTasks::default(), state: KnowledgeChangeState::Pending, created_at: now,
-        updated_at: now, decided_at: None,
+        updated_at: now, decided_at: None, run_id: None, kept_at: None, reverted_at: None,
     }
 }
 

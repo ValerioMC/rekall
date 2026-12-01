@@ -46,6 +46,7 @@ impl McpTool for ProposeKnowledgeTool {
             )
             .optional_string_array("covered", "Codes of the project's tasks you have read for knowledge, even when they add nothing.")
             .optional_boolean("replace", "`true` puts each change in place of the one already waiting on the same record.")
+            .optional_boolean("restructure", "`true` when the call is a restructure of what the project already says: its changes are kept together as one run a person can try, then keep or revert.")
             .build()
     }
 
@@ -56,6 +57,7 @@ impl McpTool for ProposeKnowledgeTool {
             changes: changes_of(args.value("changes"))?,
             covered: list_of(args.value("covered"), "covered")?,
             replace: args.flag("replace"),
+            restructure: args.flag("restructure"),
         };
         let hint = if target.task_code.is_some() { QUALIFY_WITH_PROJECT } else { "" };
         let proposed = self

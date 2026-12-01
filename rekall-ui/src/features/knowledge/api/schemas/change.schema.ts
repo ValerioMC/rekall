@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { asKnowledgeChangeId, asKnowledgeVersionId, asProjectId, asProjectSectionId } from '@/model/branded'
+import { asKnowledgeChangeId, asKnowledgeRunId, asKnowledgeVersionId, asProjectId, asProjectSectionId } from '@/model/branded'
 
 const SnapshotSchema = z.discriminatedUnion('subject', [
   z.object({ subject: z.literal('PAGE'), title: z.string(), area: z.string(), body: z.string() }),
@@ -33,14 +33,23 @@ export const ChangeSchema = z.object({
   reason: z.string(),
   sourceTaskCodes: z.array(z.string()),
   state: z.enum(['PENDING', 'ACCEPTED', 'REJECTED']),
+  status: z.enum(['WAITING', 'ON_TRIAL', 'KEPT', 'REVERTED', 'ACCEPTED', 'REJECTED']),
+  runId: z.string().uuid().transform(asKnowledgeRunId).nullable(),
   updatedAt: z.string(),
   decidedAt: z.string().nullable()
 })
 
 const PendingChangeSchema = ChangeSchema.extend({ stale: z.boolean(), blocker: BlockerSchema.nullable() })
 
+const TrialSchema = z.object({
+  alsoReverts: z.array(z.string().uuid().transform(asKnowledgeChangeId)),
+  editedSince: z.boolean(),
+  refusal: z.string().nullable()
+})
+
 const SettledChangeSchema = ChangeSchema.extend({
-  restorableVersionId: z.string().uuid().transform(asKnowledgeVersionId).nullable()
+  restorableVersionId: z.string().uuid().transform(asKnowledgeVersionId).nullable(),
+  trial: TrialSchema.nullable()
 })
 
 export const ChangesSchema = z.object({ pending: z.array(PendingChangeSchema), settled: z.array(SettledChangeSchema) })

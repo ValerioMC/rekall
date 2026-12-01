@@ -521,8 +521,8 @@ same history view for the blueprint. The project's **Settings** rail ends on a *
 write**, each saved as it is switched (`KnowledgeSwitch`). While the second is on, the **New** menu's hints and the
 messages of **Autoconfigure** and **Scan folder** say that what the session writes waits for review.
 
-**Waiting changes** (`/projects/:id/knowledge/changes/:changeId?`, `KnowledgeChanges`) lists a project's proposed
-changes as cards, one open: the one the address names, else the first. A card says what it does and to what, why,
+**Changes** (`ChangesPane`, mockup `.impeccable/mocks/restructure-history/index.html`) is one title over two tabs, **Waiting** and **Restructures** (`SubNav`), with the number on trial beside them. **Waiting** (`/projects/:id/knowledge/changes/:changeId?`, `KnowledgeChanges`) lists a project's proposed
+changes as cards, one open (a restructure's waiting changes are one card, `RunGroupCard`, with **Apply all N**, which applies them to be tried): the one the address names, else the first. A card says what it does and to what, why,
 and from which tasks; open, it shows what accepting would do (`lib/change-detail.ts`): a text coming or going with
 the entries a removal takes, the fields of a new record, or the two sides of a rewrite (`VersionComparison`, one
 marked column in a detail narrower than 760px). An out of date change is compared with the record as it is now and
@@ -531,6 +531,17 @@ place) and **Accept all**; a refused decision stays on screen with the server's 
 changes fold away underneath, an accepted removal with **Restore**. `changes.store` holds each opened project's
 list and the counts of all of them, and reads the list again after every decision, refused ones included, and on
 the same three frames.
+
+**Restructures** (`/projects/:id/knowledge/changes/restructures/:runId?`, `RestructureRuns`) lists the project's restructures, the
+latest first, beside the one picked (`RunDetail`). An applied restructure is **on trial**: the pill is the session's indigo, a
+note says it is not final, and the one amber key is **Keep all N**. Each change (`RunChangeRow`) opens to compare what it
+replaced with what it wrote, and offers **Keep**, **Revert** and, once reverted, **Apply again**. A revert that takes later
+changes of the run on the same page with it, or replaces a page edited since (**Edited since**), asks in place first and names
+what goes; a change the server refuses to revert says why and offers no key. **Revert all** asks in place too. Only the latest
+restructure can be reverted; older ones stay readable. A page a restructure wrote shows `RunNotice` under its header with
+**See the change**, **Keep** and **Revert**, and a mark in the rail (`StatusPill` tone `running` on the **Changes** row).
+`runs.store` reads the runs from `changes.store` (`restructure-runs.ts` groups them by `runId`) and sends the moves
+(`runs.api`); `useRunDecisions` holds a move's refusal and toast.
 
 The count of waiting changes shows in four places: the rail row, the Knowledge tab, a header segment
 (`KnowledgeCountSegment`: the sum over every project, leading to the project in view, else the only one with

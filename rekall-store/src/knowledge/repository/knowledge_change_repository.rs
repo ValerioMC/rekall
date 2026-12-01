@@ -34,3 +34,8 @@ pub async fn list_settled_of_project(db: &impl ConnectionTrait, project_id: Id) 
 pub async fn list_pending(db: &impl ConnectionTrait) -> Result<Vec<Model>, RekallError> {
     Ok(Entity::find().filter(Column::State.eq(KnowledgeChangeState::Pending)).order_by_asc(Column::ProjectId).all(db).await?)
 }
+
+/// The changes one restructure proposed, the oldest first.
+pub async fn list_of_run(db: &impl ConnectionTrait, run_id: Id) -> Result<Vec<Model>, RekallError> {
+    Ok(Entity::find().filter(Column::RunId.eq(run_id)).order_by_asc(Column::CreatedAt).all(db).await?)
+}
