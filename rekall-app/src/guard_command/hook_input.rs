@@ -8,11 +8,20 @@ use super::guard_mode::GuardMode;
 #[derive(Debug, Deserialize)]
 pub(super) struct HookInput {
     pub(super) cwd: String,
+    #[serde(alias = "hookEventName")]
     hook_event_name: Option<String>,
     tool_name: Option<String>,
     tool_input: Option<Value>,
-    #[serde(default)]
+    #[serde(rename = "toolCall")]
+    tool_call: Option<AntigravityToolCall>,
+    #[serde(default, alias = "continuationActive")]
     pub(super) stop_hook_active: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct AntigravityToolCall {
+    name: Option<String>,
+    args: Option<Value>,
 }
 
 impl HookInput {
@@ -23,7 +32,7 @@ impl HookInput {
         };
         let name = self.hook_event_name.as_deref();
         if self.cwd.trim().is_empty() || name.is_some_and(|name| name != expected)
-            || (provider == SessionProvider::Codex && name.is_none())
+            || (matches!(provider, SessionProvider::Codex | SessionProvider::Antigravity) && name.is_none())
         {
             return None;
         }
@@ -34,11 +43,32 @@ impl HookInput {
     }
 
     fn tool_event(&self, provider: SessionProvider) -> Option<GuardEvent> {
+        if provider == SessionProvider::Antigravity {
+            let call = self.tool_call.as_ref()?;
+            let tool = call.name.as_deref()?;
+            let args = call.args.as_ref()?;
+            let is_shell = tool == "run_command";
+            let shell_command = args
+                .get("CommandLine")
+                .or_else(|| args.get("command"))
+                .and_then(Value::as_str)
+                .filter(|_| is_shell)
+                .map(String::from);
+            let input_texts = if is_shell {
+                shell_command.iter().cloned().collect()
+            } else {
+                let mut texts = Vec::new();
+                collect_text(args, &mut texts);
+                texts
+            };
+            return Some(GuardEvent::BeforeTool { shell_command, input_texts });
+        }
         let tool = self.tool_name.as_deref()?;
         let input = self.tool_input.as_ref()?;
         let is_shell = match provider {
             SessionProvider::Claude => tool == "Bash",
             SessionProvider::Codex => matches!(tool, "Bash" | "shell" | "shell_command" | "exec_command"),
+            SessionProvider::Antigravity => unreachable!("handled above"),
         };
         let shell_command = input.get("command").and_then(Value::as_str).filter(|_| is_shell).map(String::from);
         let input_texts = match provider {
@@ -52,6 +82,7 @@ impl HookInput {
                 collect_text(input, &mut texts);
                 texts
             }
+            SessionProvider::Antigravity => unreachable!("handled above"),
         };
         Some(GuardEvent::BeforeTool { shell_command, input_texts })
     }

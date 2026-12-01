@@ -27,6 +27,12 @@ const providers = {
     cli: 'Codex',
     source: 'Codex',
     unavailable: 'Codex account limits are unavailable. Check that the Codex CLI is signed in with ChatGPT.'
+  },
+  ANTIGRAVITY: {
+    name: 'Antigravity',
+    cli: 'Antigravity',
+    source: 'Antigravity',
+    unavailable: 'Antigravity account limits are unavailable. Check that the Antigravity CLI (agy) is signed in.'
   }
 } as const
 

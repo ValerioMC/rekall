@@ -26,6 +26,7 @@ function item(id: string, state: RunQueueItemState): RunQueueItem {
     provider: 'CLAUDE',
     claudeOptions: null,
     codexOptions: null,
+    antigravityOptions: null,
     taskId: asTaskId(`task-${id}`),
     taskTitle: `Task ${id}`,
     taskCode: `task-${id}`,

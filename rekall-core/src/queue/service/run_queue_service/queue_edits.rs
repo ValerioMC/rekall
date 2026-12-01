@@ -111,6 +111,10 @@ impl RunQueueService {
             item.codex_effort = options.effort;
             item.codex_skip_permissions = options.skip_permissions;
         }
+        if let Some(options) = launch.antigravity_options {
+            item.antigravity_model = options.model;
+            item.antigravity_skip_permissions = options.skip_permissions;
+        }
         item.into_active_model().insert(tx.db()).await?;
         Ok(())
     }

@@ -6,6 +6,7 @@ use rekall_core::guard::{GuardInstaller, GuardProtection, GuardProtectionState};
 use rekall_kernel::{InternalFailure, RekallError, Result};
 use tracing::warn;
 
+use crate::antigravity::AntigravityCli;
 use crate::codex::{CodexCli, CodexHookReport, HookTrust};
 
 use super::guard_hook_file::GuardHookFile;
@@ -20,6 +21,7 @@ pub struct GuardHookInstaller {
 enum HookLocation {
     Claude(PathBuf),
     Codex(CodexCli),
+    Antigravity(AntigravityCli),
 }
 
 impl GuardHookInstaller {
@@ -37,12 +39,28 @@ impl GuardHookInstaller {
         }
     }
 
+    pub fn antigravity(cli: AntigravityCli, program: PathBuf) -> Self {
+        Self {
+            location: HookLocation::Antigravity(cli),
+            program,
+        }
+    }
+
     async fn file(&self) -> GuardHookFile {
         let (path, provider) = match &self.location {
             HookLocation::Claude(path) => (path.clone(), SessionProvider::Claude),
             HookLocation::Codex(cli) => (cli.codex_home().await.join("hooks.json"), SessionProvider::Codex),
+            HookLocation::Antigravity(cli) => (cli.config_home().await.join("hooks.json"), SessionProvider::Antigravity),
         };
         GuardHookFile::new(path, self.program.clone(), provider)
+    }
+
+    async fn antigravity_available(&self) -> std::result::Result<(), String> {
+        let HookLocation::Antigravity(cli) = &self.location else { return Ok(()) };
+        cli.locate()
+            .await
+            .map(drop)
+            .ok_or_else(|| "Install the Antigravity CLI to use these hooks.".to_string())
     }
 
     async fn codex_report(&self) -> std::result::Result<Option<CodexHookReport>, String> {
@@ -60,6 +78,9 @@ impl GuardHookInstaller {
     async fn inspect(&self, file: &GuardHookFile, protection: GuardProtection) -> GuardProtection {
         if protection.state == GuardProtectionState::InvalidSettings {
             return protection;
+        }
+        if let Err(problem) = self.antigravity_available().await {
+            return file.protection(GuardProtectionState::Unsupported, protection.configured, Some(problem));
         }
         match self.codex_report().await {
             Ok(Some(report)) if protection.state == GuardProtectionState::Installed => {
@@ -91,6 +112,7 @@ impl GuardInstaller for GuardHookInstaller {
     }
 
     async fn install(&self) -> Result<GuardProtection> {
+        self.antigravity_available().await.map_err(RekallError::conflict)?;
         self.codex_report().await.map_err(RekallError::conflict)?;
         let file = self.file().await;
         let protection = edit_guard_file(file.clone(), GuardHookFile::install).await?;

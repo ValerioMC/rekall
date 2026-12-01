@@ -7,7 +7,8 @@ import type { ProjectId } from '@/model/branded'
 
 /**
  * One piece of live work in a dock sheet, led by its company and project. The jump button covers
- * the whole entry, so a control in the slot must be `relative` to stay pressable.
+ * the whole entry, so a control in the slot must be `relative` to stay pressable. The `watermark`
+ * slot fills the row behind its content.
  */
 const props = defineProps<{ projectId: ProjectId | null; title: string; jumpTestId: string }>()
 
@@ -25,8 +26,9 @@ const logoImageVersion = computed(
 <template>
   <li class="dock-entry">
     <div
-      class="dock-entry-row group relative grid grid-cols-[45px_minmax(0,1fr)] gap-x-3 rounded-control p-2.5 transition-colors duration-(--motion-quick) hover:bg-surface-raised"
+      class="dock-entry-row group relative isolate grid grid-cols-[45px_minmax(0,1fr)] gap-x-3 overflow-hidden rounded-control p-2.5 transition-colors duration-(--motion-quick) hover:bg-surface-raised"
     >
+      <slot name="watermark" />
       <span class="relative mt-0.5 size-9" data-testid="dock-entry-marks">
         <template v-if="project">
           <CompanyMark

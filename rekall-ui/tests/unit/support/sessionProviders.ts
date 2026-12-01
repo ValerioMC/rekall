@@ -1,3 +1,4 @@
+import { useAntigravityStore } from '@/features/antigravity/store/antigravity.store'
 import { useClaudeConnectionStore } from '@/features/claude/store/claudeConnection.store'
 import { useCodexStore } from '@/features/codex/store/codex.store'
 
@@ -12,4 +13,5 @@ export function installBothSessionProviders(): void {
     manualCommand: ''
   }
   useCodexStore().setup = { status: 'NOT_CONNECTED' }
+  useAntigravityStore().setup = { status: 'NOT_CONNECTED' }
 }

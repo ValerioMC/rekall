@@ -10,6 +10,7 @@ import SessionProviderMark from '@/features/claude/components/SessionProviderMar
 import { useSessionProviderOptions } from '@/features/claude/composables/useSessionProviderOptions'
 import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import { useAntigravityStore } from '@/features/antigravity/store/antigravity.store'
 import { useCodexStore } from '@/features/codex/store/codex.store'
 import {
   queueEffortOptions,
@@ -29,6 +30,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; complete: []; setup: [] }>()
 
 const codex = useCodexStore()
+const antigravity = useAntigravityStore()
 const queue = useRunQueueStore()
 const terminals = useTerminalStore()
 const { options, missing } = useSessionProviderOptions()
@@ -43,16 +45,27 @@ const confirmLabel = computed(() => {
 const draft = ref(queueLaunchDefaults(preferredProvider()))
 const saving = ref(false)
 const error = ref<string | null>(null)
-const catalog = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
+const codexCatalog = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
+const antigravityCatalog = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
 const providerMissing = computed(() => missing(draft.value.provider))
 const sessionBlocker = computed(() => queueSessionBlocker(terminals.terminalForTask(props.task.id)))
 const alreadyQueued = computed(() => isQueued(queue.queue, props.task.id))
 const blocked = computed(() => sessionBlocker.value || alreadyQueued.value || providerMissing.value)
-const needsCatalog = computed(() => draft.value.provider === 'CODEX' && !blocked.value)
-const catalogPending = computed(() => needsCatalog.value && catalog.value !== 'ready')
+const catalogProvider = computed<'CODEX' | 'ANTIGRAVITY' | null>(() => {
+  if (blocked.value) return null
+  if (draft.value.provider === 'CODEX') return 'CODEX'
+  if (draft.value.provider === 'ANTIGRAVITY') return 'ANTIGRAVITY'
+  return null
+})
+const catalog = computed(() => {
+  if (catalogProvider.value === 'CODEX') return codexCatalog.value
+  if (catalogProvider.value === 'ANTIGRAVITY') return antigravityCatalog.value
+  return 'ready'
+})
+const catalogPending = computed(() => catalogProvider.value !== null && catalog.value !== 'ready')
 const choicesUnavailable = computed(() => Boolean(blocked.value) || catalogPending.value)
 const fieldsDisabled = computed(() => choicesUnavailable.value || saving.value)
-const modelOptions = computed(() => queueModelOptions(draft.value.provider, codex.models))
+const modelOptions = computed(() => queueModelOptions(draft.value.provider, codex.models, antigravity.models))
 const effortOptions = computed(() => queueEffortOptions(draft.value, codex.models))
 const modelId = useId()
 const effortId = useId()
@@ -71,7 +84,9 @@ function chooseModel(model: string): void {
 function chooseProvider(provider: SessionProvider): void {
   draft.value = queueLaunchDefaults(provider)
   error.value = null
-  if (provider === 'CODEX' && catalog.value === 'ready') normalizeModel()
+  if ((provider === 'CODEX' && codexCatalog.value === 'ready') || (provider === 'ANTIGRAVITY' && antigravityCatalog.value === 'ready')) {
+    normalizeModel()
+  }
 }
 
 function normalizeModel(): void {
@@ -80,24 +95,30 @@ function normalizeModel(): void {
 }
 
 async function loadCatalog(retry = false): Promise<void> {
-  if (catalog.value === 'loading') return
-  catalog.value = 'loading'
+  const target = catalogProvider.value
+  if (!target) return
+  const state = target === 'CODEX' ? codexCatalog : antigravityCatalog
+  if (state.value === 'loading') return
+  state.value = 'loading'
   try {
-    await codex.loadModels()
-    catalog.value = 'ready'
-    if (draft.value.provider !== 'CODEX') return
+    if (target === 'CODEX') await codex.loadModels()
+    else await antigravity.loadModels()
+    state.value = 'ready'
+    if (draft.value.provider !== target) return
     normalizeModel()
     if (retry) {
       await nextTick()
       document.getElementById(modelId)?.focus()
     }
   } catch {
-    catalog.value = 'failed'
+    state.value = 'failed'
   }
 }
 
-watch(needsCatalog, (needed) => {
-  if (needed && catalog.value === 'idle') void loadCatalog()
+watch(catalogProvider, (target) => {
+  if (!target) return
+  const state = target === 'CODEX' ? codexCatalog : antigravityCatalog
+  if (state.value === 'idle') void loadCatalog()
 }, { immediate: true })
 
 function dismiss(): void {
@@ -233,10 +254,10 @@ onMounted(() => {
               </RouterLink>
             </template>
             <template v-else-if="catalog === 'failed'">
-              <span>Could not load Codex models.</span>
+              <span>Could not load {{ SESSION_PROVIDER_LABEL[draft.provider] }} models.</span>
               <AppButton size="sm" @click="loadCatalog(true)">Retry</AppButton>
             </template>
-            <template v-else>Loading Codex models…</template>
+            <template v-else>Loading {{ SESSION_PROVIDER_LABEL[draft.provider] }} models…</template>
           </div>
 
           <p v-if="error" ref="refusal" class="text-small text-danger" role="alert" tabindex="-1">{{ error }}</p>

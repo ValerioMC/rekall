@@ -7,7 +7,8 @@ withDefaults(defineProps<{ provider: SessionProvider; size?: number }>(), { size
 
 const BRAND: Readonly<Record<SessionProvider, string>> = {
   CLAUDE: 'text-brand-claude',
-  CODEX: 'text-text'
+  CODEX: 'text-text',
+  ANTIGRAVITY: 'text-brand-antigravity'
 }
 </script>
 

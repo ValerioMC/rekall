@@ -36,6 +36,7 @@ pub use model::resource_path::ResourcePath;
 pub use model::resource_save::ResourceSave;
 pub use model::resource_summary::ResourceSummary;
 pub use rekall_store::{SessionKind, SessionProvider};
+pub use model::antigravity_session_options::AntigravitySessionOptions;
 pub use model::codex_session_options::CodexSessionOptions;
 pub use model::session_command_prompt::session_command_prompt;
 pub use model::severity::Severity;

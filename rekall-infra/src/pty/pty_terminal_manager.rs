@@ -112,6 +112,7 @@ impl PtyTerminalManager {
         let mut options = match provider {
             SessionProvider::Claude => SessionOptions::chosen(skip_permissions, model.as_deref(), effort.as_deref()),
             SessionProvider::Codex => SessionOptions::codex(skip_permissions, model.as_deref(), effort.as_deref())?,
+            SessionProvider::Antigravity => SessionOptions::antigravity(skip_permissions, model.as_deref())?,
         };
         let binary = self.launcher.require_terminal_cli(provider).await?;
         let id = Id::random();
@@ -312,6 +313,7 @@ impl PtyTerminalManager {
             let executable = match terminal.provider {
                 SessionProvider::Claude => "claude",
                 SessionProvider::Codex => "codex",
+                SessionProvider::Antigravity => "agy",
             };
             format!("{executable} exited with code {code}")
         };

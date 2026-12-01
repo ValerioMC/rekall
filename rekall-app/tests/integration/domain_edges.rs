@@ -69,6 +69,7 @@ const CORE: LayeredCrate = LayeredCrate {
     foundations: &["ctx", "events", "file_list", "load", "project_ref", "services", "text_rule", "tx"],
     facades: &[],
     allowed: &[
+        ("antigravity", &[]),
         ("backup", &[]),
         ("chat", &["claude"]),
         ("claude", &["catalog", "connection", "flow", "task"]),
@@ -116,6 +117,7 @@ const CONSOLE: LayeredCrate = LayeredCrate {
     facades: &[],
     allowed: &[
         ("adherence", &["deviation", "flow", "step", "task"]),
+        ("antigravity", &[]),
         ("backup", &[]),
         ("catalog", &["commit", "feedback", "note", "review", "step", "tag", "task", "timeentry", "tracker", "worktree", "wrapup"]),
         ("chat", &["claude"]),
@@ -158,6 +160,7 @@ const HTTP: LayeredCrate = LayeredCrate {
     facades: &[],
     allowed: &[
         ("adherence", &[]),
+        ("antigravity", &[]),
         ("backup", &[]),
         ("catalog", &[]),
         ("chat", &[]),

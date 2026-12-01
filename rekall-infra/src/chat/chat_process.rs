@@ -11,6 +11,7 @@ use tokio::sync::{mpsc, watch, Notify};
 use tokio::task::JoinHandle;
 use tracing::{debug, warn};
 
+use super::antigravity_chat::{AntigravityChat, AntigravityInput};
 use super::codex_chat::{CodexChat, CodexInput};
 use super::stream_parser::StreamParser;
 use super::wire::{interrupt_line, permission_answer_line, user_message_line};
@@ -33,6 +34,7 @@ pub struct ChatProcess {
 enum ChatInput {
     Claude(mpsc::UnboundedSender<String>),
     Codex(mpsc::UnboundedSender<CodexInput>),
+    Antigravity(mpsc::UnboundedSender<AntigravityInput>),
 }
 
 /// Starts `command` with `first_message` as its first stdin write. The events it prints arrive on
@@ -77,6 +79,33 @@ fn codex_startup_failure(error: impl std::fmt::Display) -> RekallError {
     RekallError::conflict(format!("Codex Chat could not start. Try updating the Codex CLI. {error}"))
 }
 
+pub(super) async fn spawn_antigravity_process(
+    id: Id,
+    command: Command,
+    options: &SessionOptions,
+    directory: &Path,
+    first_message: &str,
+) -> Result<(ChatProcess, mpsc::Receiver<ChatBody>)> {
+    let (mut child, chat) = tokio::time::timeout(
+        Duration::from_secs(20),
+        AntigravityChat::open(command, options, directory),
+    )
+    .await
+    .map_err(|_| antigravity_startup_failure("The ACP server did not respond in time."))?
+    .map_err(antigravity_startup_failure)?;
+    if let Some(stderr) = child.stderr.take() {
+        tokio::spawn(drain_stderr(id, stderr));
+    }
+    let (input, commands) = mpsc::unbounded_channel();
+    let (sender, events) = mpsc::channel(EVENT_BUFFER);
+    let reader = tokio::spawn(chat.run(id, first_message.to_owned(), commands, sender));
+    Ok((ChatProcess::follow(id, child, ChatInput::Antigravity(input), reader), events))
+}
+
+fn antigravity_startup_failure(error: impl std::fmt::Display) -> RekallError {
+    RekallError::conflict(format!("Antigravity Chat could not start. Check the Antigravity CLI. {error}"))
+}
+
 impl ChatProcess {
     fn follow(id: Id, child: Child, input: ChatInput, reader: JoinHandle<()>) -> Self {
         let pid = child.id();
@@ -100,6 +129,7 @@ impl ChatProcess {
         match &self.input {
             ChatInput::Claude(input) => self.write(input, user_message_line(text)),
             ChatInput::Codex(input) => self.write(input, CodexInput::Message(text.to_owned())),
+            ChatInput::Antigravity(input) => self.write(input, AntigravityInput::Message(text.to_owned())),
         }
     }
 
@@ -111,6 +141,7 @@ impl ChatProcess {
                 self.write(input, interrupt_line(&request_id))
             }
             ChatInput::Codex(input) => self.write(input, CodexInput::Interrupt),
+            ChatInput::Antigravity(input) => self.write(input, AntigravityInput::Interrupt),
         }
     }
 
@@ -119,6 +150,7 @@ impl ChatProcess {
         match &self.input {
             ChatInput::Claude(input) => self.write(input, permission_answer_line(request_id, allow)),
             ChatInput::Codex(input) => self.write(input, CodexInput::Approval { request_id: request_id.to_owned(), allow }),
+            ChatInput::Antigravity(input) => self.write(input, AntigravityInput::Approval { request_id: request_id.to_owned(), allow }),
         }
     }
 

@@ -2,7 +2,7 @@ use rekall_kernel::{Id, Instant};
 use rekall_store::{project, run_queue_item, task, RunQueueItemState, SessionProvider};
 use serde::Serialize;
 
-use crate::claude::{CodexSessionOptions, StepProgress};
+use crate::claude::{AntigravitySessionOptions, CodexSessionOptions, StepProgress};
 use crate::queue::{ClaudeQueueOptions, QueueLaunch, RunQueueWaitView};
 
 /// One queued task, with enough of the task to name it without a second request, and its
@@ -49,6 +49,10 @@ impl RunQueueItemView {
                     model: item.codex_model.clone(),
                     effort: item.codex_effort.clone(),
                     skip_permissions: item.codex_skip_permissions,
+                }),
+                antigravity_options: (item.provider == SessionProvider::Antigravity).then(|| AntigravitySessionOptions {
+                    model: item.antigravity_model.clone(),
+                    skip_permissions: item.antigravity_skip_permissions,
                 }),
             },
             detail: item.detail.clone(),

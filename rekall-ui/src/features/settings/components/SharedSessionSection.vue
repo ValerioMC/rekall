@@ -33,9 +33,9 @@ function chooseSessionView(choice: SessionView): void {
 
 <template>
   <FormPanel
-    title="Both providers"
-    description="Claude Code and Codex share these."
-    aria-label="Both providers"
+    title="All providers"
+    description="Claude Code, Codex and Antigravity share these."
+    aria-label="All providers"
     data-testid="shared-session-settings"
   >
     <FormRow

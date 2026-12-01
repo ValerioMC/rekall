@@ -37,9 +37,10 @@ async fn each_call_is_answered_by_the_selected_provider() {
     let service = GuardProtectionService::new(
         Arc::new(FakeInstaller(SessionProvider::Claude)),
         Arc::new(FakeInstaller(SessionProvider::Codex)),
+        Arc::new(FakeInstaller(SessionProvider::Antigravity)),
     );
 
-    for provider in [SessionProvider::Claude, SessionProvider::Codex] {
+    for provider in [SessionProvider::Claude, SessionProvider::Codex, SessionProvider::Antigravity] {
         let status = service.status(provider).await.unwrap();
         assert_eq!(status.state, GuardProtectionState::NotInstalled);
         assert_eq!(status.settings_file, provider.label());

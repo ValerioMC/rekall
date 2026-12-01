@@ -263,7 +263,7 @@ fn prepare_helper_authentication(
             environment.token = Some(session.token.expose().to_owned());
             Ok(None)
         }
-        SessionProvider::Codex => {
+        SessionProvider::Codex | SessionProvider::Antigravity => {
             let file = session.folder.join(CREDENTIAL_HEADER_FILE);
             let header = Secret::new(format!("X-Rekall-Credential-Token: {}\n", session.token.expose()));
             write_private(&file, header.expose())?;

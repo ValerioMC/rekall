@@ -28,6 +28,10 @@ impl ClaudeCli {
         crate::codex::CodexCli::new(self.home.clone(), self.login_shell.clone())
     }
 
+    pub fn antigravity(&self) -> crate::antigravity::AntigravityCli {
+        crate::antigravity::AntigravityCli::new(self.home.clone(), self.login_shell.clone())
+    }
+
     pub async fn locate(&self) -> Option<PathBuf> {
         if !self.override_path.is_empty() {
             let path = PathBuf::from(&self.override_path);

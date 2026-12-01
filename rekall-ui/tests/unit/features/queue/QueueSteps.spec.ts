@@ -24,6 +24,7 @@ function itemWith(state: RunQueueItemState, steps: RunQueueStep[], detail: strin
     provider: 'CLAUDE',
     claudeOptions: null,
     codexOptions: null,
+    antigravityOptions: null,
     taskId: asTaskId('t-a'),
     taskTitle: 'Report a',
     taskCode: 't-a',

@@ -28,7 +28,9 @@ fn slash_arguments(text: &str) -> Option<&str> {
         return Some(found.as_str());
     }
     let text = text.trim_start();
-    text.strip_prefix("/rk ").or_else(|| text.strip_prefix("Use the $rekall skill with this exact argument line: "))
+    text.strip_prefix("/rk ")
+        .or_else(|| text.strip_prefix("/rekall "))
+        .or_else(|| text.strip_prefix("Use the $rekall skill with this exact argument line: "))
 }
 
 #[derive(Default)]

@@ -68,7 +68,7 @@ async fn harness(world: &World) -> Harness {
     let runner = RunQueueRunner::start(
         queue.clone(),
         host.clone(),
-        RunQueueUsage { claude: usage.clone(), codex: world.codex() },
+        RunQueueUsage { claude: usage.clone(), codex: world.codex(), antigravity: world.antigravity() },
         world.services.task_work.clone(),
         world.services.steps.clone(),
         world.worktrees().0,
@@ -232,7 +232,7 @@ async fn the_shared_hosts_open_both_saved_providers_in_chat() {
     let runner = RunQueueRunner::start(
         queue.clone(),
         hosts.clone(),
-        RunQueueUsage { claude: Arc::new(CountedUsage::default()), codex: world.codex() },
+        RunQueueUsage { claude: Arc::new(CountedUsage::default()), codex: world.codex(), antigravity: world.antigravity() },
         world.services.task_work.clone(),
         world.services.steps.clone(),
         world.worktrees().0,

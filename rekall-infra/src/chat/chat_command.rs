@@ -23,6 +23,12 @@ pub fn chat_command(binary: &Path, options: &SessionOptions, environment: HashMa
         SessionProvider::Codex => {
             command.arg("app-server");
         }
+        SessionProvider::Antigravity => {
+            command.arg("acp");
+            if options.skip_permissions {
+                command.arg("--dangerously-skip-permissions");
+            }
+        }
     }
     command.env_clear().envs(environment).current_dir(directory);
     command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);

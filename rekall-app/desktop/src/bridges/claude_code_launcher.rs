@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use rekall_app::guard_command::{GuardScope, GUARD_PORT_ENV, GUARD_SCOPE_ENV};
+use rekall_infra::antigravity::AntigravityCli;
 use rekall_infra::codex::CodexCli;
 use rekall_infra::login_shell::LoginShellEnvironment;
 use rekall_infra::session::{session_command_prompt, SessionOptions, SessionProvider};
@@ -47,6 +48,7 @@ fn options_of(launch: &ClaudeCodeLaunch) -> Result<SessionOptions, String> {
     match launch.provider {
         SessionProvider::Claude => Ok(SessionOptions::chosen(launch.skip_permissions, model, effort)),
         SessionProvider::Codex => SessionOptions::codex(launch.skip_permissions, model, effort).map_err(|failure| failure.to_string()),
+        SessionProvider::Antigravity => SessionOptions::antigravity(launch.skip_permissions, model).map_err(|failure| failure.to_string()),
     }
 }
 
@@ -60,17 +62,27 @@ async fn terminal_binary(home: &Path, provider: SessionProvider) -> Result<Strin
                 .map(|path| path.to_string_lossy().into_owned())
                 .map_err(|failure| failure.to_string())
         }
+        SessionProvider::Antigravity => {
+            let shell = LoginShellEnvironment::new(None, std::time::Duration::from_secs(3));
+            shell.warm();
+            AntigravityCli::new(home.to_owned(), Arc::new(shell)).require().await
+                .map(|path| path.to_string_lossy().into_owned())
+                .map_err(|failure| failure.to_string())
+        }
     }
 }
 
 fn script(directory: &str, anchors: &str, options: &SessionOptions, binary: &str, scope: Option<GuardScope>, port: u16) -> String {
     let prompt = session_command_prompt(options.provider, &format!("/rk {}", anchors.trim_matches([' ', '\t'])));
     let arguments = options.arguments();
-    let command = std::iter::once(quote(binary))
+    let mut parts: Vec<String> = std::iter::once(quote(binary))
         .chain(arguments.iter().map(|argument| quote(&argument.to_string_lossy())))
-        .chain(std::iter::once(quote(&prompt)))
-        .collect::<Vec<_>>()
-        .join(" ");
+        .collect();
+    if options.provider == SessionProvider::Antigravity {
+        parts.push("-i".to_owned());
+    }
+    parts.push(quote(&prompt));
+    let command = parts.join(" ");
     let guard_scope = match scope {
         Some(scope) => format!("export {GUARD_SCOPE_ENV}={}\n", quote(&scope.to_string())),
         None => format!("unset {GUARD_SCOPE_ENV}\n"),

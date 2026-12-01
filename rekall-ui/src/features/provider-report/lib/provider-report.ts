@@ -81,11 +81,17 @@ function periodLabel(grouping: CalendarPeriod, start: string): string {
 }
 
 function emptyTokens(): TokenBuckets {
-  return { CLAUDE: NO_TOKENS, CODEX: NO_TOKENS }
+  return { CLAUDE: NO_TOKENS, CODEX: NO_TOKENS, ANTIGRAVITY: NO_TOKENS }
 }
 
 function emptyClosures(): ClosureBuckets {
-  return { CLAUDE: { tasks: 0, steps: 0 }, CODEX: { tasks: 0, steps: 0 }, BOTH: { tasks: 0, steps: 0 }, NOT_RECORDED: { tasks: 0, steps: 0 } }
+  return {
+    CLAUDE: { tasks: 0, steps: 0 },
+    CODEX: { tasks: 0, steps: 0 },
+    ANTIGRAVITY: { tasks: 0, steps: 0 },
+    BOTH: { tasks: 0, steps: 0 },
+    NOT_RECORDED: { tasks: 0, steps: 0 }
+  }
 }
 
 function totalClosed(closures: ClosureBuckets): ClosureCount {

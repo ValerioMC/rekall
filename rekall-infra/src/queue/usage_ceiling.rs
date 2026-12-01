@@ -4,6 +4,7 @@
 //! Without a reset time it checks again after fifteen minutes, and without a reading after five.
 
 use chrono::TimeDelta;
+use rekall_core::antigravity::AntigravityUsage;
 use rekall_core::claude::{ClaudeUsageView, SessionProvider, UsageStatus};
 use rekall_core::codex::CodexUsage;
 use rekall_kernel::Instant;
@@ -58,6 +59,42 @@ pub(super) fn check_codex(usage: CodexUsage, ceiling: i32, now: Instant) -> Verd
             percent: window.used_percent,
             resets_at: window.resets_at.and_then(Instant::from_epoch_seconds),
         }));
+    check_windows(windows, ceiling, now)
+}
+
+/// A missing CLI goes through the launcher's failure path so the item records the setup reason.
+pub(super) fn check_antigravity(
+    usage: AntigravityUsage,
+    ceiling: i32,
+    model: Option<&str>,
+    now: Instant,
+) -> Verdict {
+    let buckets = match usage {
+        AntigravityUsage::Ok { buckets, .. } if !buckets.is_empty() => buckets,
+        AntigravityUsage::CliMissing => return Verdict::go(),
+        _ => return unreadable(SessionProvider::Antigravity.label(), ceiling, now),
+    };
+    let partner = model.is_some_and(|name| {
+        let lower = name.to_ascii_lowercase();
+        lower.starts_with("claude") || lower.starts_with("gpt")
+    });
+    let matching: Vec<_> = buckets
+        .iter()
+        .filter(|bucket| {
+            let is_partner = bucket.id.starts_with("3p-");
+            if model.is_some() { is_partner == partner } else { !is_partner }
+        })
+        .collect();
+    let active = if matching.is_empty() { buckets.iter().collect::<Vec<_>>() } else { matching };
+    let labels: Vec<String> = active
+        .iter()
+        .map(|bucket| format!("Antigravity {} ({})", bucket.group, bucket.window))
+        .collect();
+    let windows = active.iter().zip(labels.iter()).map(|(bucket, label)| Window {
+        label: label.as_str(),
+        percent: bucket.used_percent,
+        resets_at: bucket.resets_at,
+    });
     check_windows(windows, ceiling, now)
 }
 

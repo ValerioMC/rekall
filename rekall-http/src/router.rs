@@ -22,6 +22,7 @@ pub fn routes() -> Router<ApiState> {
         .merge(chat::routes())
         .merge(claude::routes())
         .merge(crate::codex::routes())
+        .merge(crate::antigravity::routes())
         .merge(commit::routes())
         .merge(check::routes())
         .merge(dependency::routes())

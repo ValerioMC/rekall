@@ -7,6 +7,7 @@ import PaneHeadline from '@/components/ui/PaneHeadline.vue'
 import FormPanel from '@/components/ui/FormPanel.vue'
 import PictureCleanupPanel from '@/features/picture/components/PictureCleanupPanel.vue'
 import AppearanceSection from '@/features/settings/components/AppearanceSection.vue'
+import AntigravitySection from '@/features/settings/components/AntigravitySection.vue'
 import BackupsSection from '@/features/settings/components/BackupsSection.vue'
 import CodexSection from '@/features/settings/components/CodexSection.vue'
 import SharedSessionSection from '@/features/settings/components/SharedSessionSection.vue'
@@ -57,6 +58,7 @@ onUnmounted(() => void claudeConnection.load().catch(() => undefined))
         <div class="grid grid-cols-2 gap-4 @max-[940px]:grid-cols-1" data-testid="provider-columns">
           <ClaudeCodeSection />
           <CodexSection />
+          <AntigravitySection />
         </div>
         <GuardProtectionSection />
       </template>

@@ -74,6 +74,7 @@ describe('the run queue store', () => {
       provider: 'CLAUDE',
       claudeOptions: claude.claudeOptions,
       codexOptions: null,
+      antigravityOptions: null,
       taskId: asTaskId('task-1'),
       taskTitle: 'Task',
       taskCode: 'task',

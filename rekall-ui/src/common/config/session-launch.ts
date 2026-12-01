@@ -9,6 +9,8 @@ let lastStoredProvider: SessionProvider = 'CLAUDE'
 const CODEX_MODEL_KEY = 'rekall.codex.model'
 const CODEX_EFFORT_KEY = 'rekall.codex.effort'
 const CODEX_BYPASS_KEY = 'rekall.codex.bypass'
+const ANTIGRAVITY_MODEL_KEY = 'rekall.antigravity.model'
+const ANTIGRAVITY_SKIP_KEY = 'rekall.antigravity.skip-permissions'
 
 export interface LaunchChoices {
   readonly skipPermissions: boolean
@@ -21,6 +23,11 @@ export interface LaunchChoices {
 interface CodexPreferences {
   readonly model: string
   readonly effort: string
+  readonly skipPermissions: boolean
+}
+
+interface AntigravityPreferences {
+  readonly model: string
   readonly skipPermissions: boolean
 }
 
@@ -76,14 +83,33 @@ export function setCodexBypass(enabled: boolean): void {
   saveChoice(CODEX_BYPASS_KEY, String(enabled))
 }
 
+export function antigravityPreferences(): AntigravityPreferences {
+  return {
+    model: readChoice(ANTIGRAVITY_MODEL_KEY) ?? 'default',
+    skipPermissions: readChoice(ANTIGRAVITY_SKIP_KEY) === 'true'
+  }
+}
+
+export function setAntigravityModel(model: string): void {
+  saveChoice(ANTIGRAVITY_MODEL_KEY, model)
+}
+
+export function setAntigravitySkipPermissions(enabled: boolean): void {
+  saveChoice(ANTIGRAVITY_SKIP_KEY, String(enabled))
+}
+
 export function launchChoices(provider = preferredProvider()): LaunchChoices {
-  return provider === 'CODEX'
-    ? { ...codexPreferences(), provider, kind: preferredLaunchKind() }
-    : {
-        provider,
-        skipPermissions: skipsPermissions(),
-        model: preferredModel(),
-        effort: preferredEffort(),
-        kind: preferredLaunchKind()
-      }
+  if (provider === 'CODEX') {
+    return { ...codexPreferences(), provider, kind: preferredLaunchKind() }
+  }
+  if (provider === 'ANTIGRAVITY') {
+    return { ...antigravityPreferences(), effort: 'default', provider, kind: preferredLaunchKind() }
+  }
+  return {
+    provider,
+    skipPermissions: skipsPermissions(),
+    model: preferredModel(),
+    effort: preferredEffort(),
+    kind: preferredLaunchKind()
+  }
 }

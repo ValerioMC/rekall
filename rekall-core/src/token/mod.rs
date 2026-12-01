@@ -17,12 +17,23 @@ pub use model::unit_usage::UnitUsage;
 pub use model::work_unit::WorkUnit;
 
 const CODEX_SESSION_PREFIX: &str = "codex:";
+const ANTIGRAVITY_SESSION_PREFIX: &str = "antigravity:";
 
 pub fn codex_session_key(session_id: &str) -> String {
     format!("{CODEX_SESSION_PREFIX}{session_id}")
 }
 
+pub fn antigravity_session_key(session_id: &str) -> String {
+    format!("{ANTIGRAVITY_SESSION_PREFIX}{session_id}")
+}
+
 fn session_provider(session_id: &str) -> rekall_store::SessionProvider {
-    use rekall_store::SessionProvider::{Claude, Codex};
-    if session_id.starts_with(CODEX_SESSION_PREFIX) { Codex } else { Claude }
+    use rekall_store::SessionProvider::{Antigravity, Claude, Codex};
+    if session_id.starts_with(CODEX_SESSION_PREFIX) {
+        Codex
+    } else if session_id.starts_with(ANTIGRAVITY_SESSION_PREFIX) {
+        Antigravity
+    } else {
+        Claude
+    }
 }

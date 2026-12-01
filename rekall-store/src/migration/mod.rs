@@ -81,7 +81,8 @@ mod m102_knowledge_change;
 mod m103_knowledge_version;
 mod m104_project_knowledge_proposals;
 mod m105_project_review_session_writes;
-mod m106_knowledge_change_run;
+mod m106_antigravity_provider;
+mod m107_knowledge_change_run;
 mod migration_support;
 mod migrator;
 

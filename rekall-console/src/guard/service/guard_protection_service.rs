@@ -9,13 +9,19 @@ use tokio::sync::Mutex;
 pub struct GuardProtectionService {
     claude: Arc<Mutex<Arc<dyn GuardInstaller>>>,
     codex: Arc<Mutex<Arc<dyn GuardInstaller>>>,
+    antigravity: Arc<Mutex<Arc<dyn GuardInstaller>>>,
 }
 
 impl GuardProtectionService {
-    pub fn new(claude: Arc<dyn GuardInstaller>, codex: Arc<dyn GuardInstaller>) -> Self {
+    pub fn new(
+        claude: Arc<dyn GuardInstaller>,
+        codex: Arc<dyn GuardInstaller>,
+        antigravity: Arc<dyn GuardInstaller>,
+    ) -> Self {
         Self {
             claude: Arc::new(Mutex::new(claude)),
             codex: Arc::new(Mutex::new(codex)),
+            antigravity: Arc::new(Mutex::new(antigravity)),
         }
     }
 
@@ -35,6 +41,7 @@ impl GuardProtectionService {
         match provider {
             SessionProvider::Claude => &self.claude,
             SessionProvider::Codex => &self.codex,
+            SessionProvider::Antigravity => &self.antigravity,
         }
     }
 }

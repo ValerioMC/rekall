@@ -9,6 +9,7 @@ use tempfile::NamedTempFile;
 use tracing::info;
 
 const BACKUP_SUFFIX: &str = ".rekall-backup";
+const ANTIGRAVITY_HOOK_NAME: &str = "rekall-guard";
 
 const BEFORE_TOOL: Hook = Hook { event: "PreToolUse", matcher: Some("Bash|Read|Edit|Write"), subcommand: "before-tool" };
 const BEFORE_STOP: Hook = Hook { event: "Stop", matcher: None, subcommand: "before-stop" };
@@ -40,6 +41,7 @@ impl GuardHookFile {
         match self.provider {
             SessionProvider::Claude => format!(" guard {}", hook.subcommand),
             SessionProvider::Codex => format!(" guard codex {}", hook.subcommand),
+            SessionProvider::Antigravity => format!(" guard antigravity {}", hook.subcommand),
         }
     }
 
@@ -111,6 +113,9 @@ impl GuardHookFile {
     }
 
     fn status_in(&self, settings: &Map<String, Value>) -> Result<GuardProtection> {
+        if self.provider == SessionProvider::Antigravity {
+            return self.antigravity_status_in(settings);
+        }
         let mut installed = true;
         let mut configured = false;
         for hook in &HOOKS {
@@ -132,9 +137,13 @@ impl GuardHookFile {
         if protection.state == GuardProtectionState::Installed {
             return Ok(protection);
         }
-        for hook in &HOOKS {
-            let groups = groups_of(&mut settings, hook.event, &self.path)?;
-            self.replace_entries(groups, Some(self.group_of(hook)));
+        if self.provider == SessionProvider::Antigravity {
+            settings.insert(ANTIGRAVITY_HOOK_NAME.into(), self.antigravity_hook_entry());
+        } else {
+            for hook in &HOOKS {
+                let groups = groups_of(&mut settings, hook.event, &self.path)?;
+                self.replace_entries(groups, Some(self.group_of(hook)));
+            }
         }
         self.write_settings(settings)?;
         info!(settings = %self.path.display(), "Installed the guard hooks");
@@ -149,24 +158,59 @@ impl GuardHookFile {
         if !protection.configured {
             return Ok(protection);
         }
-        for hook in &HOOKS {
-            if settings.get("hooks").and_then(|hooks| hooks.get(hook.event)).is_none() {
-                continue;
+        if self.provider == SessionProvider::Antigravity {
+            settings.remove(ANTIGRAVITY_HOOK_NAME);
+        } else {
+            for hook in &HOOKS {
+                if settings.get("hooks").and_then(|hooks| hooks.get(hook.event)).is_none() {
+                    continue;
+                }
+                let groups = groups_of(&mut settings, hook.event, &self.path)?;
+                self.replace_entries(groups, None);
+                drop_event_if_empty(&mut settings, hook.event);
             }
-            let groups = groups_of(&mut settings, hook.event, &self.path)?;
-            self.replace_entries(groups, None);
-            drop_event_if_empty(&mut settings, hook.event);
         }
         self.write_settings(settings)?;
         info!(settings = %self.path.display(), "Removed the guard hooks");
         Ok(self.status())
     }
 
+    fn antigravity_hook_entry(&self) -> Value {
+        json!({
+            "PreToolUse": [{
+                "matcher": "*",
+                "hooks": [{ "type": "command", "command": self.command_of(&BEFORE_TOOL), "timeout": 3 }]
+            }],
+            "Stop": [{
+                "type": "command",
+                "command": self.command_of(&BEFORE_STOP),
+                "timeout": 3
+            }]
+        })
+    }
+
+    fn antigravity_status_in(&self, settings: &Map<String, Value>) -> Result<GuardProtection> {
+        let expected = self.antigravity_hook_entry();
+        match settings.get(ANTIGRAVITY_HOOK_NAME) {
+            Some(existing) if existing == &expected => Ok(self.protection(GuardProtectionState::Installed, true, None)),
+            Some(_) => Ok(self.protection(
+                GuardProtectionState::NeedsRepair,
+                true,
+                Some("Repair updates Rekall’s hook entries.".into()),
+            )),
+            None => Ok(self.protection(GuardProtectionState::NotInstalled, false, None)),
+        }
+    }
+
     fn group_of(&self, hook: &Hook) -> Value {
         let command = self.command_of(hook);
         match (self.provider, hook.matcher) {
-            (SessionProvider::Codex, Some(_)) => json!({ "matcher": "*", "hooks": [{ "type": "command", "command": command, "timeout": 3 }] }),
-            (SessionProvider::Codex, None) => json!({ "hooks": [{ "type": "command", "command": command, "timeout": 3 }] }),
+            (SessionProvider::Codex | SessionProvider::Antigravity, Some(_)) => {
+                json!({ "matcher": "*", "hooks": [{ "type": "command", "command": command, "timeout": 3 }] })
+            }
+            (SessionProvider::Codex | SessionProvider::Antigravity, None) => {
+                json!({ "hooks": [{ "type": "command", "command": command, "timeout": 3 }] })
+            }
             (SessionProvider::Claude, Some(matcher)) => json!({ "matcher": matcher, "hooks": [{ "type": "command", "command": command }] }),
             (SessionProvider::Claude, None) => json!({ "hooks": [{ "type": "command", "command": command }] }),
         }

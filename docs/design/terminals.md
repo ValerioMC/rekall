@@ -15,6 +15,12 @@ builder as the PTY.
 Codex model choices and ChatGPT account limits come from the local CLI’s App Server. The account
 reading is independent of the selected provider and of Claude’s run-queue ceiling.
 
+Antigravity receives the same anchors and mode arguments through `/rekall`, backed by the installed
+`~/.gemini/config/skills/rekall` skill and `~/.gemini/config/mcp_config.json` registration. Interactive
+terminals launch `agy` with `-i`, Chat sessions run `agy acp` over stdio (mapping tool updates, context
+usage and permission prompts onto the shared `ChatEvent` stream), models come from `agy models`, and
+account quota buckets come from `agy --print /usage --output-format json`.
+
 ## Opening a session from a button
 
 **Open in terminal**, on a task, hands the session to your own terminal app in that

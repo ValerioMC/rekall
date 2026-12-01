@@ -83,6 +83,7 @@ function queueItem(taskId: TaskId, position: number, state: RunQueueItem['state'
     provider: 'CLAUDE',
     claudeOptions: null,
     codexOptions: null,
+    antigravityOptions: null,
     taskId,
     taskTitle: 'Task',
     taskCode: 'task',

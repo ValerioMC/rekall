@@ -8,7 +8,8 @@ import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/
 
 const PROVIDER_TINT: Readonly<Record<SessionProvider, string>> = {
   CLAUDE: '[--provider-tint:var(--color-brand-claude)]',
-  CODEX: '[--provider-tint:var(--color-text)]'
+  CODEX: '[--provider-tint:var(--color-text)]',
+  ANTIGRAVITY: '[--provider-tint:var(--color-brand-antigravity)]'
 }
 
 const trigger = ref<HTMLButtonElement | null>(null)

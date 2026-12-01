@@ -59,7 +59,7 @@ async fn harness(world: &World, parallel: i32) -> Harness {
     let runner = RunQueueRunner::start(
         queue.clone(),
         Arc::new(rekall_infra::pty::PtyTerminals::new(terminals.clone())),
-        RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(reading(10.0)))), codex: world.codex() },
+        RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(reading(10.0)))), codex: world.codex(), antigravity: world.antigravity() },
         world.services.task_work.clone(),
         world.services.steps.clone(),
         worktrees,

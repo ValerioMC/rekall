@@ -34,6 +34,7 @@ impl SessionLauncher {
         match provider {
             SessionProvider::Claude => self.require_cli().await,
             SessionProvider::Codex => self.cli.codex().require().await,
+            SessionProvider::Antigravity => self.cli.antigravity().require().await,
         }
     }
 
@@ -48,6 +49,7 @@ impl SessionLauncher {
         let mut environment = match options.provider {
             SessionProvider::Claude => self.cli.environment().await,
             SessionProvider::Codex => self.cli.codex().environment().await,
+            SessionProvider::Antigravity => self.cli.antigravity().environment().await,
         };
         environment.insert(GUARD_SCOPE_ENV.into(), guard_scope(launch.task_id, mode).to_string());
         if let Some(port) = self.guard_port {
