@@ -7,6 +7,7 @@ use rekall_core::knowledge::{
     ProposedEdit,
 };
 use rekall_core::worktree::PullRequestFlowService;
+use rekall_core::ProjectRef;
 use rekall_core::{Ctx, EventBus};
 use rekall_kernel::{Id, Instant};
 use rekall_store::repository as repo;
@@ -16,7 +17,7 @@ use sea_orm::{ActiveModelTrait, IntoActiveModel};
 use crate::catalog::{ProjectCommand, ProjectService};
 use crate::component::{ProjectComponentCatalogService, ProjectComponentCommand};
 use crate::knowledge::{
-    KnowledgeChangeService, KnowledgeChangesView, KnowledgeDecisionService, KnowledgeVersionService, KnowledgeWriters,
+    KnowledgeChangeService, KnowledgeChangesView, KnowledgeDecisionService, KnowledgeTrialService, KnowledgeVersionService, KnowledgeWriters,
 };
 use crate::section::{
     CoordinateCommand, CoordinateService, ProjectSectionCatalogService, ProjectSectionCommand, SectionContextService,
@@ -32,6 +33,7 @@ pub struct World {
     pub proposals: KnowledgeProposalService,
     pub changes: KnowledgeChangeService,
     pub decisions: KnowledgeDecisionService,
+    pub trials: KnowledgeTrialService,
     pub versions: KnowledgeVersionService,
 }
 
@@ -72,6 +74,7 @@ pub async fn world() -> World {
     World {
         proposals: KnowledgeProposalService::new(ctx.clone()),
         decisions: KnowledgeDecisionService::new(ctx.clone(), changes.clone(), writers.clone()),
+        trials: KnowledgeTrialService::new(ctx.clone(), changes.clone(), writers.clone()),
         versions: KnowledgeVersionService::new(ctx, writers.clone()),
         changes,
         writers,
@@ -87,9 +90,18 @@ impl World {
     /// Records the edits from `VG-12` and answers the change ids in their order.
     pub async fn propose(&self, edits: Vec<ProposedEdit>) -> Vec<Id> {
         let changes = edits.into_iter().map(|edit| ProposedChange { edit, reason: Some("VG-12".into()), sources: vec![] }).collect();
-        let proposal = KnowledgeProposal { changes, covered: vec![], replace: false };
+        let proposal = KnowledgeProposal { changes, covered: vec![], replace: false, restructure: false };
         let proposed = self.proposals.propose(None, Some("VG-12"), proposal).await.unwrap();
         proposed.recorded.into_iter().map(|one| one.change.id).collect()
+    }
+
+    /// Records the edits as one restructure and answers its run id with the change ids in their order.
+    pub async fn propose_restructure(&self, edits: Vec<ProposedEdit>) -> (Id, Vec<Id>) {
+        let changes = edits.into_iter().map(|edit| ProposedChange { edit, reason: Some("Said twice.".into()), sources: vec![] }).collect();
+        let proposal = KnowledgeProposal { changes, covered: vec![], replace: false, restructure: true };
+        let proposed = self.proposals.propose(Some(&ProjectRef::bare("vega")), None, proposal).await.unwrap();
+        let run_id = proposed.recorded[0].change.run_id.expect("a restructure's changes share a run");
+        (run_id, proposed.recorded.into_iter().map(|one| one.change.id).collect())
     }
 
     pub async fn listed(&self) -> KnowledgeChangesView {

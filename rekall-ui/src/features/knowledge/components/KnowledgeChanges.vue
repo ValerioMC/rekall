@@ -3,11 +3,15 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import ChangeCard from '@/features/knowledge/components/ChangeCard.vue'
+import RunGroupCard from '@/features/knowledge/components/RunGroupCard.vue'
 import SettledChanges from '@/features/knowledge/components/SettledChanges.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useChangeDecisions } from '@/features/knowledge/composables/useChangeDecisions'
+import { useRunDecisions } from '@/features/knowledge/composables/useRunDecisions'
 import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
+import { countByStatus } from '@/features/knowledge/lib/restructure-runs'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
+import { useKnowledgeRunsStore } from '@/features/knowledge/store/runs.store'
 import type { CurrentKnowledge } from '@/features/knowledge/lib/change-detail'
 import type { KnowledgeChangeId, ProjectId } from '@/model/branded'
 
@@ -23,13 +27,17 @@ const { deciding, refusal, accept, reject, acceptAll, rejectAll, restore } = use
   () => props.projectId,
   () => emit('applied')
 )
+const runsStore = useKnowledgeRunsStore()
+const runDecisions = useRunDecisions(() => props.projectId, () => emit('applied'))
 const confirmingRejectAll = ref(false)
 const keepKey = ref<InstanceType<typeof AppButton> | null>(null)
 
 const changes = computed(() => store.changesOf(props.projectId))
 const pending = computed(() => changes.value?.pending ?? [])
+const alone = computed(() => pending.value.filter((change) => !change.runId))
+const waitingRuns = computed(() => runsStore.runsFor(props.projectId).filter((run) => countByStatus(run.changes, 'WAITING') > 0))
 const settled = computed(() => changes.value?.settled ?? [])
-const opened = computed(() => pending.value.find((change) => change.id === props.openId) ?? pending.value[0] ?? null)
+const opened = computed(() => alone.value.find((change) => change.id === props.openId) ?? alone.value[0] ?? null)
 
 function show(changeId: KnowledgeChangeId): void {
   void router.replace(knowledgePath(props.projectId, { view: 'changes', changeId }))
@@ -60,7 +68,6 @@ watch(
 <template>
   <section class="@container flex h-full min-h-0 flex-col gap-2 overflow-y-auto pb-6 pr-1" aria-label="Waiting changes" data-testid="knowledge-changes">
     <header class="flex min-h-9 shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
-      <h2 class="text-heading font-medium text-text">Waiting changes</h2>
       <span v-if="pending.length" class="text-small text-text-subtle" data-testid="changes-count">
         {{ pending.length }} waiting, nothing changes until you accept
       </span>
@@ -92,10 +99,28 @@ watch(
       <AppButton v-if="refusal.changeId" size="sm" data-testid="refusal-show" @click="show(refusal.changeId)">Show it</AppButton>
     </div>
 
+    <div
+      v-if="runDecisions.refusal.value"
+      class="shrink-0 rounded-card border border-warn/35 bg-warn-soft px-3.5 py-2 text-small text-text"
+      role="alert"
+      data-testid="run-group-refusal"
+    >
+      {{ runDecisions.refusal.value }}
+    </div>
+
     <div v-if="!changes" class="skeleton h-40 shrink-0 rounded-card" aria-hidden="true" />
     <template v-else>
+      <RunGroupCard
+        v-for="restructure in waitingRuns"
+        :key="restructure.id"
+        class="shrink-0"
+        :run="restructure"
+        :to="knowledgePath(projectId, { view: 'restructures', runId: restructure.id })"
+        :busy="deciding || runDecisions.deciding.value"
+        @apply="runDecisions.moveRun(restructure.id, 'apply')"
+      />
       <ChangeCard
-        v-for="change in pending"
+        v-for="change in alone"
         :key="change.id"
         class="shrink-0"
         :change="change"

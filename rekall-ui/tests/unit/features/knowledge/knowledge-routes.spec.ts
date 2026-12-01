@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { knowledgeAddressOf, knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import { router } from '@/router'
-import { asKnowledgeChangeId, asKnowledgeEntryId, asProjectComponentId, asProjectId, asProjectSectionId } from '@/model/branded'
+import { asKnowledgeChangeId, asKnowledgeEntryId, asKnowledgeRunId, asProjectComponentId, asProjectId, asProjectSectionId } from '@/model/branded'
 
 vi.mock('@/features/catalog/components/ProjectDetailPage.vue', () => ({ default: { template: '<div />' } }))
 
@@ -20,6 +20,8 @@ describe('the addresses of the Knowledge tab', () => {
     [{ view: 'places' } as const, '/projects/p-1/knowledge/places'],
     [{ view: 'changes', changeId: null } as const, '/projects/p-1/knowledge/changes'],
     [{ view: 'changes', changeId: asKnowledgeChangeId('c-1') } as const, '/projects/p-1/knowledge/changes/c-1'],
+    [{ view: 'restructures', runId: null } as const, '/projects/p-1/knowledge/changes/restructures'],
+    [{ view: 'restructures', runId: asKnowledgeRunId('r-1') } as const, '/projects/p-1/knowledge/changes/restructures/r-1'],
     [{ view: 'page', pageId: asProjectSectionId('s-1'), history: false } as const, '/projects/p-1/knowledge/page/s-1'],
     [{ view: 'component', componentId: asProjectComponentId('k-1'), history: true } as const, '/projects/p-1/knowledge/component/k-1/history'],
     [

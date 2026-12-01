@@ -6,6 +6,7 @@ import type { ProjectSection } from '@/features/project/model/project-section'
 import type { SectionContext } from '@/features/project/model/section-context'
 import {
   asKnowledgeChangeId,
+  asKnowledgeRunId,
   asKnowledgeEntryId,
   asKnowledgeVersionId,
   asProjectComponentId,
@@ -80,6 +81,8 @@ function proposedRewrite(id: string, title: string): KnowledgeChange {
     reason: 'Local metrics were missing.',
     sourceTaskCodes: ['VG-30'],
     state: 'PENDING',
+    status: 'WAITING',
+    runId: null,
     updatedAt: WHEN,
     decidedAt: null
   }
@@ -90,5 +93,16 @@ export function pageRewrite(id: string, title: string, over: Partial<PendingChan
 }
 
 export function settled(id: string, over: Partial<SettledChange> = {}): SettledChange {
-  return { ...proposedRewrite(id, 'Deployment'), state: 'ACCEPTED', decidedAt: WHEN, restorableVersionId: null, ...over }
+  return { ...proposedRewrite(id, 'Deployment'), state: 'ACCEPTED', status: 'ACCEPTED', decidedAt: WHEN, restorableVersionId: null, trial: null, ...over }
+}
+
+export const RUN = asKnowledgeRunId('run-1')
+
+/** A change a restructure proposed: waiting, or applied and on trial, kept or reverted. */
+export function runChange(id: string, title: string, status: SettledChange['status'], over: Partial<SettledChange> = {}): SettledChange {
+  return { ...settled(id, { title, status, runId: RUN, trial: { alsoReverts: [], editedSince: false, refusal: null } }), ...over }
+}
+
+export function waitingRunChange(id: string, title: string): PendingChange {
+  return pageRewrite(id, title, { runId: RUN })
 }

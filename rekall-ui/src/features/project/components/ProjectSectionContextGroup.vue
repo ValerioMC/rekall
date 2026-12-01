@@ -18,6 +18,8 @@ const props = defineProps<{
   sections: readonly ProjectSection[]
   selectedId: ProjectSectionId | null
   changedIds: ReadonlySet<ProjectSectionId>
+  /** The pages a restructure on trial wrote. */
+  trialIds?: ReadonlySet<ProjectSectionId>
   open: boolean
   composing: boolean
   canMoveUp: boolean
@@ -183,6 +185,7 @@ function overList(event: DragEvent): void {
             :section="section"
             :selected="selectedId === section.id"
             :changed="changedIds.has(section.id)"
+            :trial="trialIds?.has(section.id) ?? false"
             :dragged="draggedId === section.id"
             @drag-start="emit('dragStart', section.id, $event)"
             @drag-end="emit('dragEnd')"

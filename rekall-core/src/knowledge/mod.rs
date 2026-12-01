@@ -38,4 +38,4 @@ pub use view::source_note_view::SourceNoteView;
 pub use view::source_step_view::SourceStepView;
 pub use view::task_knowledge_view::TaskKnowledgeView;
 pub use view::task_sources_view::TaskSourcesView;
-pub use rekall_store::{KnowledgeAction, KnowledgeChangeState, KnowledgeSnapshot, KnowledgeSubject};
+pub use rekall_store::{KnowledgeAction, KnowledgeChangeState, KnowledgeChangeStatus, KnowledgeSnapshot, KnowledgeSubject};

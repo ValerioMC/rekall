@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import StatusPill from '@/components/ui/StatusPill.vue'
 import KnowledgeGlyph from '@/features/knowledge/components/KnowledgeGlyph.vue'
 import KnowledgeUpkeep from '@/features/knowledge/components/KnowledgeUpkeep.vue'
 import ProjectComponentRail from '@/features/project/components/ProjectComponentRail.vue'
@@ -22,6 +23,10 @@ defineProps<{
   waitingCount: number
   /** The pages a waiting change would rewrite or remove. */
   changedPageIds: ReadonlySet<ProjectSectionId>
+  /** The changes of a restructure that are applied and wait to be kept or reverted. */
+  onTrialCount: number
+  /** The pages a restructure on trial wrote. */
+  trialPageIds: ReadonlySet<ProjectSectionId>
   contexts: readonly SectionContext[]
   sections: readonly ProjectSection[]
   selectedPageId: ProjectSectionId | null
@@ -88,7 +93,8 @@ defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
             @click="navigate"
           >
             <KnowledgeGlyph shape="CHANGES" class="size-3.5" />
-            <span class="min-w-0 flex-1">Waiting changes</span>
+            <span class="min-w-0 flex-1">Changes</span>
+            <StatusPill v-if="onTrialCount" tone="running" data-testid="rail-on-trial">trial</StatusPill>
             <span
               class="text-caption tabular-nums"
               :class="waitingCount ? 'min-w-5 rounded-full bg-surface-hover px-1.5 text-center text-micro font-semibold text-text-muted' : 'text-text-subtle'"
@@ -105,6 +111,7 @@ defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
         :sections="sections"
         :selected-id="selectedPageId"
         :changed-ids="changedPageIds"
+        :trial-ids="trialPageIds"
         :loading="loadingPages"
         :creating="creatingPage"
         :session-refusal="sessionRefusal"

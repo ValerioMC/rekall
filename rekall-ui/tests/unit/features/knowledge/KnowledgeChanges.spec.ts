@@ -5,15 +5,17 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { ApiError } from '@/api/client'
 import KnowledgeChanges from '@/features/knowledge/components/KnowledgeChanges.vue'
 import * as changesApi from '@/features/knowledge/api/changes.api'
+import * as runsApi from '@/features/knowledge/api/runs.api'
 import * as versionsApi from '@/features/knowledge/api/versions.api'
 import { useToastStore } from '@/stores/toast.store'
 import type { PendingChange, SettledChange } from '@/features/knowledge/model/change'
 import type { CurrentKnowledge } from '@/features/knowledge/lib/change-detail'
 import { asKnowledgeChangeId, asKnowledgeVersionId } from '@/model/branded'
-import { component, entry, operations, page, pageRewrite, PROJECT, settled } from './knowledge-fixtures'
+import { component, entry, operations, page, pageRewrite, PROJECT, RUN, settled, waitingRunChange } from './knowledge-fixtures'
 
 vi.mock('@/features/knowledge/api/changes.api')
 vi.mock('@/features/knowledge/api/versions.api')
+vi.mock('@/features/knowledge/api/runs.api')
 
 const current: CurrentKnowledge = {
   sections: [page('s-1', 'Setup', 0, 'Text.')],
@@ -206,5 +208,19 @@ describe('the waiting changes', () => {
 
     expect(versionsApi.restoreVersion).toHaveBeenCalledWith('v-1')
     expect(view.emitted('applied')).toHaveLength(1)
+  })
+})
+
+describe('a restructure among the waiting changes', () => {
+  it('shows its changes as one card, and applies them all with one key', async () => {
+    answer([waitingRunChange('c-8', 'Setup'), waitingRunChange('c-9', 'Deployment'), rewrite])
+    const view = await render()
+
+    expect(view.get('[data-testid="run-group"]').text()).toContain('2 changes from one session')
+    expect(view.find('[data-testid="change-c-8"]').exists()).toBe(false)
+    expect(view.find('[data-testid="change-c-1"]').exists()).toBe(true)
+    await press(view, 'run-group-apply')
+
+    expect(runsApi.moveRun).toHaveBeenCalledWith(RUN, 'apply')
   })
 })

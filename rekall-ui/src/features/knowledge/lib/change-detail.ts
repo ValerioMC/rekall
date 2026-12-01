@@ -1,6 +1,6 @@
 import { proseOf, renamesOf } from '@/features/knowledge/lib/comparison'
 import { SUBJECT_WORD } from '@/features/knowledge/lib/change-words'
-import type { CoordinateSnapshot, KnowledgeSnapshot, PendingChange } from '@/features/knowledge/model/change'
+import type { CoordinateSnapshot, KnowledgeChange, KnowledgeSnapshot } from '@/features/knowledge/model/change'
 import type { Entry } from '@/features/knowledge/model/entry'
 import type { RecordState } from '@/features/knowledge/model/version'
 import type { ProjectComponent } from '@/features/project/model/project-component'
@@ -15,6 +15,9 @@ export interface CurrentKnowledge {
   readonly components: readonly ProjectComponent[]
   readonly blueprint: string
 }
+
+/** A change as it is read: its snapshots, and whether its record has moved on since it was proposed. */
+export type DetailedChange = KnowledgeChange & { readonly stale: boolean }
 
 export interface Fact {
   readonly label: string
@@ -39,31 +42,36 @@ export type ChangeDetail =
       readonly renames: readonly string[]
       readonly before: string
       readonly after: string
+      readonly beforeTitle: string
+      readonly afterTitle: string
     }
 
-export function detailOf(change: PendingChange, now: CurrentKnowledge): ChangeDetail {
-  if (change.action === 'ADD') return recordDetail(change.after, 'added')
+/** `applied` words a change already written: a record that was removed rather than one that would be. */
+export function detailOf(change: DetailedChange, now: CurrentKnowledge, applied = false): ChangeDetail {
+  if (change.action === 'ADD') return recordDetail(change.after, 'added', [], applied)
   const held = currentOf(change.before, now)
   if (change.action === 'REMOVE') {
-    return recordDetail((change.stale && held) || change.before, 'removed', entriesOnRemovedPage(change, now))
+    return recordDetail((change.stale && held) || change.before, 'removed', entriesOnRemovedPage(change, now), applied)
   }
-  return comparisonOf(change, held)
+  return comparisonOf(change, held, applied)
 }
 
-function comparisonOf(change: PendingChange, held: KnowledgeSnapshot | null): ChangeDetail {
+function comparisonOf(change: DetailedChange, held: KnowledgeSnapshot | null, applied: boolean): ChangeDetail {
   const from = (change.stale && held) || change.before
   const to = change.after
-  if (!from || !to) return recordDetail(to ?? from, 'added')
+  if (!from || !to) return recordDetail(to ?? from, 'added', [], applied)
   return {
     kind: 'comparison',
     lead: leadOf(change, held),
     renames: renames(from, to),
     before: textOf(from),
-    after: textOf(to)
+    after: textOf(to),
+    beforeTitle: applied ? 'Before the restructure' : 'Now',
+    afterTitle: applied ? 'After the restructure' : 'After you accept'
   }
 }
 
-function leadOf(change: PendingChange, held: KnowledgeSnapshot | null): string | null {
+function leadOf(change: DetailedChange, held: KnowledgeSnapshot | null): string | null {
   if (!change.stale) return null
   const word = SUBJECT_WORD[change.subject]
   return held
@@ -91,19 +99,19 @@ function textOf(snapshot: KnowledgeSnapshot): string {
     .join('\n')
 }
 
-function recordDetail(snapshot: KnowledgeSnapshot | null, tone: 'added' | 'removed', alsoRemoved: readonly Entry[] = []): ChangeDetail {
-  const verb = tone === 'added' ? 'added' : 'removed'
+function recordDetail(snapshot: KnowledgeSnapshot | null, tone: 'added' | 'removed', alsoRemoved: readonly Entry[], applied: boolean): ChangeDetail {
+  const verb = `${applied ? 'was' : 'would be'} ${tone === 'added' ? 'added' : 'removed'}`
   if (snapshot?.subject === 'COORDINATE') {
-    return { kind: 'facts', title: `Entry that would be ${verb}`, facts: entryFacts(snapshot), markdown: null }
+    return { kind: 'facts', title: `Entry that ${verb}`, facts: entryFacts(snapshot), markdown: null }
   }
   if (snapshot?.subject === 'COMPONENT') {
     const facts = [fact('Name', snapshot.name), fact('Folder', snapshot.folder, true), fact('Summary', snapshot.summary)]
-    return { kind: 'facts', title: `Component that would be ${verb}`, facts: facts.filter(hasValue), markdown: snapshot.description }
+    return { kind: 'facts', title: `Component that ${verb}`, facts: facts.filter(hasValue), markdown: snapshot.description }
   }
   const place = tone === 'added' && snapshot?.subject === 'PAGE' ? ` to ${snapshot.area}` : ''
   const word = snapshot?.subject === 'BLUEPRINT' ? 'Blueprint' : 'Page'
   const text = snapshot ? proseOf(recordStateOf(snapshot)) : ''
-  return { kind: 'block', title: `${word} that would be ${verb}${place}`, tone, text, alsoRemoved }
+  return { kind: 'block', title: `${word} that ${verb}${place}`, tone, text, alsoRemoved }
 }
 
 function entryFacts(entry: CoordinateSnapshot): Fact[] {
@@ -125,7 +133,7 @@ function hasValue(candidate: Fact): boolean {
   return candidate.value !== ''
 }
 
-function entriesOnRemovedPage(change: PendingChange, now: CurrentKnowledge): readonly Entry[] {
+function entriesOnRemovedPage(change: DetailedChange, now: CurrentKnowledge): readonly Entry[] {
   if (change.subject !== 'PAGE') return []
   const page = now.sections.find((section) => sameName(section.title, change.title))
   return page ? now.entries.filter((entry) => entry.sectionId === page.id) : []

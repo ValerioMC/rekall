@@ -94,7 +94,7 @@ fn because(edit: ProposedEdit) -> ProposedChange {
 }
 
 fn of(changes: Vec<ProposedEdit>) -> KnowledgeProposal {
-    KnowledgeProposal { changes: changes.into_iter().map(because).collect(), covered: vec![], replace: false }
+    KnowledgeProposal { changes: changes.into_iter().map(because).collect(), covered: vec![], replace: false, restructure: false }
 }
 
 fn dashboard_on(page: &str) -> ProposedEdit {
@@ -159,6 +159,7 @@ async fn a_second_change_to_a_waiting_record_is_refused_naming_it_until_it_repla
         changes: vec![ProposedChange { sources: vec!["VG-30".into()], ..because(page(KnowledgeAction::Rewrite, "SETUP", Some("Second."))) }],
         covered: vec![],
         replace: false,
+        restructure: false,
     };
 
     let refused = world.service.propose(Some(&ProjectRef::bare("vega")), None, again.clone()).await.unwrap_err();
@@ -207,7 +208,7 @@ async fn one_refused_change_records_nothing_of_the_call() {
 #[tokio::test]
 async fn tasks_can_be_marked_read_with_no_change_and_only_the_projects_own() {
     let world = world().await;
-    let read = |covered: &str| KnowledgeProposal { changes: vec![], covered: vec![covered.into()], replace: false };
+    let read = |covered: &str| KnowledgeProposal { changes: vec![], covered: vec![covered.into()], replace: false, restructure: false };
 
     let marked = world.service.propose(Some(&ProjectRef::bare("vega")), None, read(" VG-30 ")).await.unwrap();
     let again = world.service.propose(Some(&ProjectRef::bare("vega")), None, read("VG-30")).await;
@@ -229,7 +230,7 @@ async fn a_change_needs_a_reason_and_sources_the_project_has() {
     let foreign = ProposedChange { sources: vec!["OR-1".into()], ..because(page(KnowledgeAction::Remove, "Setup", None)) };
 
     for (change, expected) in [(silent, "needs a reason"), (long, "capped at 1000"), (foreign, "has no task 'OR-1'")] {
-        let refused = from_the_task(&world, KnowledgeProposal { changes: vec![change], covered: vec![], replace: false }).await.unwrap_err();
+        let refused = from_the_task(&world, KnowledgeProposal { changes: vec![change], covered: vec![], replace: false, restructure: false }).await.unwrap_err();
         assert!(refused.message().contains(expected), "{refused}");
     }
 }

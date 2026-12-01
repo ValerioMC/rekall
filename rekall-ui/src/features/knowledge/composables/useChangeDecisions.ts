@@ -3,7 +3,7 @@ import { ApiError } from '@/api/client'
 import { verbOf } from '@/features/knowledge/lib/change-words'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useToastStore } from '@/stores/toast.store'
-import type { PendingChange, SettledChange } from '@/features/knowledge/model/change'
+import type { KnowledgeChange, SettledChange } from '@/features/knowledge/model/change'
 import type { KnowledgeChangeId, ProjectId } from '@/model/branded'
 
 /** A decision the knowledge base refused, and the change to look at because of it. */
@@ -38,12 +38,12 @@ export function useChangeDecisions(projectId: () => ProjectId, applied: () => vo
     }
   }
 
-  async function accept(change: PendingChange): Promise<void> {
+  async function accept(change: KnowledgeChange): Promise<void> {
     const done = `${verbOf(change)} ${change.title}: applied`
     if (await attempt(() => store.decide(change, 'accept'), done, () => change.id)) applied()
   }
 
-  async function reject(change: PendingChange): Promise<void> {
+  async function reject(change: KnowledgeChange): Promise<void> {
     const done = `${verbOf(change)} ${change.title}: rejected, nothing changed`
     await attempt(() => store.decide(change, 'reject'), done, () => change.id)
   }

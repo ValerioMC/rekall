@@ -1,8 +1,11 @@
-import type { KnowledgeChangeId, KnowledgeVersionId, ProjectId, ProjectSectionId } from '@/model/branded'
+import type { KnowledgeChangeId, KnowledgeRunId, KnowledgeVersionId, ProjectId, ProjectSectionId } from '@/model/branded'
 
 export type ChangeSubject = 'PAGE' | 'COORDINATE' | 'BLUEPRINT' | 'COMPONENT'
 export type ChangeAction = 'ADD' | 'REWRITE' | 'REMOVE'
 export type ChangeState = 'PENDING' | 'ACCEPTED' | 'REJECTED'
+
+/** Where a change stands: a restructure's accepted change is on trial until a person keeps or reverts it. */
+export type ChangeStatus = 'WAITING' | 'ON_TRIAL' | 'KEPT' | 'REVERTED' | 'ACCEPTED' | 'REJECTED'
 
 export interface PageSnapshot {
   readonly subject: 'PAGE'
@@ -56,6 +59,9 @@ export interface KnowledgeChange {
   readonly reason: string
   readonly sourceTaskCodes: readonly string[]
   readonly state: ChangeState
+  readonly status: ChangeStatus
+  /** The restructure the change came from; the changes of one call share it. */
+  readonly runId: KnowledgeRunId | null
   readonly updatedAt: string
   readonly decidedAt: string | null
 }
@@ -66,9 +72,18 @@ export interface PendingChange extends KnowledgeChange {
   readonly blocker: ChangeBlocker | null
 }
 
+/** What a person can do with a restructure's applied or reverted change, and why not when they cannot. */
+export interface Trial {
+  /** The later changes of the run on the same record, which go back with it. */
+  readonly alsoReverts: readonly KnowledgeChangeId[]
+  readonly editedSince: boolean
+  readonly refusal: string | null
+}
+
 export interface SettledChange extends KnowledgeChange {
   /** The version that brings back what an accepted removal took, while the record is still gone. */
   readonly restorableVersionId: KnowledgeVersionId | null
+  readonly trial: Trial | null
 }
 
 export interface KnowledgeChanges {

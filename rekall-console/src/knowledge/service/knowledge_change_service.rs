@@ -5,11 +5,12 @@ use rekall_core::knowledge::KnowledgeChangeView;
 use rekall_core::{in_read, Ctx, Tx};
 use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::repository as repo;
-use rekall_store::{knowledge_change, project, KnowledgeAction, KnowledgeChangeState};
+use rekall_store::{knowledge_change, project, KnowledgeAction, KnowledgeChangeState, KnowledgeChangeStatus};
 use sea_orm::ConnectionTrait;
 
 use crate::knowledge::rule::standing_rules;
-use crate::knowledge::{KnowledgeChangesView, PendingChangeView, PendingCountView, SettledChangeView};
+use crate::knowledge::rule::trial_rules::{self, ReversalOutcome};
+use crate::knowledge::{KnowledgeChangesView, PendingChangeView, PendingCountView, SettledChangeView, TrialView};
 
 #[derive(Clone)]
 pub struct KnowledgeChangeService {
@@ -29,7 +30,7 @@ impl KnowledgeChangeService {
             let history: Vec<knowledge_change::Model> = waiting.iter().chain(&decided).cloned().collect();
             Ok::<_, RekallError>(KnowledgeChangesView {
                 pending: pending_views(tx.db(), &project, &waiting, &history).await?,
-                settled: settled_views(tx.db(), &decided).await?,
+                settled: settled_views(tx.db(), &project, &decided).await?,
             })
         })
     }
@@ -92,13 +93,47 @@ async fn pending_views(
     Ok(views)
 }
 
-async fn settled_views(db: &impl ConnectionTrait, decided: &[knowledge_change::Model]) -> Result<Vec<SettledChangeView>> {
+async fn settled_views(db: &impl ConnectionTrait, project: &project::Model, decided: &[knowledge_change::Model]) -> Result<Vec<SettledChangeView>> {
     let mut views = Vec::with_capacity(decided.len());
     for change in decided {
         let restorable_version_id = restorable_version(db, change).await?;
-        views.push(SettledChangeView { change: KnowledgeChangeView::of(change), restorable_version_id });
+        let trial = trial_view(db, project, change, decided).await?;
+        views.push(SettledChangeView { change: KnowledgeChangeView::of(change), restorable_version_id, trial });
     }
     Ok(views)
+}
+
+/// What a person can do with a restructure's applied or reverted change, and why not when they cannot.
+async fn trial_view(
+    db: &impl ConnectionTrait,
+    project: &project::Model,
+    change: &knowledge_change::Model,
+    decided: &[knowledge_change::Model],
+) -> Result<Option<TrialView>> {
+    let Some(run_id) = change.run_id else {
+        return Ok(None);
+    };
+    let run: Vec<knowledge_change::Model> = decided.iter().filter(|other| other.run_id == Some(run_id)).cloned().collect();
+    match change.status() {
+        KnowledgeChangeStatus::OnTrial | KnowledgeChangeStatus::Kept => {
+            let edited_since = trial_rules::edited_since(db, project, change).await?;
+            Ok(Some(match trial_rules::reversal(db, project, change, &run).await? {
+                ReversalOutcome::Ready(reversal) => TrialView {
+                    also_reverts: reversal.changes.iter().skip(1).map(|other| other.id).collect(),
+                    edited_since,
+                    refusal: None,
+                },
+                ReversalOutcome::Refused(why) => TrialView { also_reverts: Vec::new(), edited_since, refusal: Some(why) },
+            }))
+        }
+        KnowledgeChangeStatus::Reverted => {
+            let history: Vec<knowledge_change::Model> = decided.to_vec();
+            let stale = standing_rules::standing(db, project, change, &history).await?.stale;
+            let refusal = stale.then(|| "Its record is not as it was before the restructure. Apply the changes before it first.".to_string());
+            Ok(Some(TrialView { also_reverts: Vec::new(), edited_since: false, refusal }))
+        }
+        _ => Ok(None),
+    }
 }
 
 /// The version that brings back what an accepted removal took, while the record is still gone.

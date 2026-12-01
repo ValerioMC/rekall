@@ -6,7 +6,7 @@ import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import type { ProjectSection } from '@/features/project/model/project-section'
 
 /** One page in the rail, as a link to it. Draggable, so a person can move it within or between areas. */
-const props = defineProps<{ section: ProjectSection; selected: boolean; changed: boolean; dragged: boolean }>()
+const props = defineProps<{ section: ProjectSection; selected: boolean; changed: boolean; dragged: boolean; trial?: boolean }>()
 
 const emit = defineEmits<{ dragStart: [event: DragEvent]; dragEnd: [] }>()
 
@@ -33,6 +33,10 @@ const path = computed(() => knowledgePath(props.section.projectId, { view: 'page
       <span v-if="changed" class="text-text-muted" title="A change to this page is waiting" data-testid="rail-section-changed">
         <KnowledgeGlyph shape="CHANGES" class="size-3.5" />
         <span class="sr-only">A change to this page is waiting</span>
+      </span>
+      <span v-if="trial" class="text-session-strong" title="A restructure on trial changed this page" data-testid="rail-section-trial">
+        <KnowledgeGlyph shape="HISTORY" class="size-3.5" />
+        <span class="sr-only">A restructure on trial changed this page</span>
       </span>
     </a>
   </RouterLink>

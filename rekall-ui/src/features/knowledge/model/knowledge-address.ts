@@ -1,10 +1,11 @@
-import type { KnowledgeChangeId, KnowledgeEntryId, ProjectComponentId, ProjectSectionId } from '@/model/branded'
+import type { KnowledgeChangeId, KnowledgeEntryId, KnowledgeRunId, ProjectComponentId, ProjectSectionId } from '@/model/branded'
 
 /** What the Knowledge tab shows. `first` is the tab with nothing picked: its first page. */
 export type KnowledgeAddress =
   | { readonly view: 'first' }
   | { readonly view: 'places' }
   | { readonly view: 'changes'; readonly changeId: KnowledgeChangeId | null }
+  | { readonly view: 'restructures'; readonly runId: KnowledgeRunId | null }
   | {
       readonly view: 'page'
       readonly pageId: ProjectSectionId

@@ -4,6 +4,7 @@
 use rekall_core::knowledge::{KnowledgeChangeView, KnowledgeStreamEvent};
 use rekall_core::{in_write, Ctx, Tx};
 use rekall_kernel::{Id, RekallError, Result};
+use rekall_store::repository as repo;
 use rekall_store::{knowledge_change, project, KnowledgeChangeState};
 
 use crate::knowledge::rule::apply_order;
@@ -40,15 +41,33 @@ impl KnowledgeDecisionService {
     pub async fn accept_all(&self, project_id: Id) -> Result<Vec<KnowledgeChangeView>> {
         in_write!(&self.ctx, |tx| {
             let project = self.changes.project_in(&tx, project_id).await?;
-            let mut waiting = self.changes.pending_in(&tx, project_id).await?;
-            self.require_all_applicable(&tx, &project, &waiting).await?;
-            waiting.sort_by_key(apply_order::rank);
-            let mut accepted = Vec::with_capacity(waiting.len());
-            for change in &waiting {
-                accepted.push(self.apply_in(&mut tx, &project, change).await?);
-            }
+            let waiting = self.changes.pending_in(&tx, project_id).await?;
+            let accepted = self.accept_batch_in(&mut tx, &project, waiting).await?;
             tx.publish(KnowledgeStreamEvent { project_id });
             Ok::<_, RekallError>(accepted)
+        })
+    }
+
+    /// Every waiting change of one restructure, which then waits on trial for a person to keep or revert it.
+    pub async fn accept_run(&self, run_id: Id) -> Result<Vec<KnowledgeChangeView>> {
+        in_write!(&self.ctx, |tx| {
+            let waiting = self.waiting_of_run_in(&tx, run_id).await?;
+            let project = self.changes.project_in(&tx, waiting[0].project_id).await?;
+            let accepted = self.accept_batch_in(&mut tx, &project, waiting).await?;
+            tx.publish(KnowledgeStreamEvent { project_id: project.id });
+            Ok::<_, RekallError>(accepted)
+        })
+    }
+
+    pub async fn reject_run(&self, run_id: Id) -> Result<Vec<KnowledgeChangeView>> {
+        in_write!(&self.ctx, |tx| {
+            let waiting = self.waiting_of_run_in(&tx, run_id).await?;
+            let mut rejected = Vec::with_capacity(waiting.len());
+            for change in &waiting {
+                rejected.push(self.changes.settle_in(&tx, change, KnowledgeChangeState::Rejected).await?);
+            }
+            tx.publish(KnowledgeStreamEvent { project_id: waiting[0].project_id });
+            Ok::<_, RekallError>(rejected)
         })
     }
 
@@ -72,6 +91,25 @@ impl KnowledgeDecisionService {
             tx.publish(KnowledgeStreamEvent { project_id });
             Ok::<_, RekallError>(rejected)
         })
+    }
+
+    async fn accept_batch_in(&self, tx: &mut Tx, project: &project::Model, mut waiting: Vec<knowledge_change::Model>) -> Result<Vec<KnowledgeChangeView>> {
+        self.require_all_applicable(tx, project, &waiting).await?;
+        waiting.sort_by_key(apply_order::rank);
+        let mut accepted = Vec::with_capacity(waiting.len());
+        for change in &waiting {
+            accepted.push(self.apply_in(tx, project, change).await?);
+        }
+        Ok(accepted)
+    }
+
+    async fn waiting_of_run_in(&self, tx: &Tx, run_id: Id) -> Result<Vec<knowledge_change::Model>> {
+        let run = repo::knowledge_change::list_of_run(tx.db(), run_id).await?;
+        let waiting: Vec<_> = run.into_iter().filter(|change| change.state == KnowledgeChangeState::Pending).collect();
+        if waiting.is_empty() {
+            return Err(RekallError::conflict("Nothing of this restructure is waiting."));
+        }
+        Ok(waiting)
     }
 
     async fn apply_in(&self, tx: &mut Tx, project: &project::Model, change: &knowledge_change::Model) -> Result<KnowledgeChangeView> {

@@ -69,7 +69,7 @@ pub use flow::{entity::step_link, entity::step_visit};
 pub use graph::{entity::deployment_graph, entity::graph_route, entity::graph_step};
 pub use inventory::entity::project_dependency;
 pub use knowledge::entity::{knowledge_change, knowledge_coverage, knowledge_version};
-pub use knowledge::enums::{KnowledgeAction, KnowledgeChangeState, KnowledgeSubject};
+pub use knowledge::enums::{KnowledgeAction, KnowledgeChangeState, KnowledgeChangeStatus, KnowledgeSubject};
 pub use knowledge::{
     BlueprintSnapshot, ComponentSnapshot, CoordinateSnapshot, EntryVersion, KnowledgeSnapshot, PageSnapshot, PageVersion, SourceTasks, VersionSnapshot,
 };
