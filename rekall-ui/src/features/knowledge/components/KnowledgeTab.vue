@@ -251,6 +251,7 @@ watch(
       :loading-pages="sectionsStore.isLoading(project.id)"
       :creating-page="creatingPage"
       :components="components"
+      :project-folder="project.repoFolder"
       :selected-component-id="composing ? null : (component?.id ?? null)"
       :loading-components="componentsStore.isLoading(project.id)"
       :coverage="coverageStore.coverageOf(project.id)"
