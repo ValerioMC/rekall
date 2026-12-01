@@ -8,6 +8,7 @@ import { useOpenSession } from '@/features/claude/composables/useOpenSession'
 import { sessionTitle } from '@/common/format/session-title'
 import { recordLatestCommit } from '@/features/commits/api/commitReference.api'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
+import SessionProviderWatermark from '@/features/claude/components/SessionProviderWatermark.vue'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import DockEntry from './DockEntry.vue'
 import DockPanel from './DockPanel.vue'
@@ -78,6 +79,9 @@ async function logCommit(terminal: Terminal): Promise<void> {
         data-testid="terminal-dock-row"
         @jump="jumpTo(terminal)"
       >
+        <template #watermark>
+          <SessionProviderWatermark :provider="terminal.provider" />
+        </template>
         <p class="mt-0.5 truncate font-mono text-caption text-anchor">{{ terminal.anchors }}</p>
         <div class="mt-1.5 flex min-h-6 items-center gap-2 text-caption text-text-muted">
           <span class="flex items-center gap-1.5 whitespace-nowrap" data-testid="terminal-dock-provider">
