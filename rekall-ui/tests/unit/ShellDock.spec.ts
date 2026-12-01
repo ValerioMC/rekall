@@ -397,6 +397,27 @@ describe('ShellDock', () => {
   })
 
   describe('the sessions panel', () => {
+    it("draws each session's provider as a watermark that takes no press", async () => {
+      const { wrapper } = await mountDock([
+        terminal(),
+        terminal({ id: 'term-2' as TerminalId, provider: 'CODEX', kind: 'CHAT' })
+      ])
+
+      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+
+      const watermarks = wrapper.findAll('[data-testid="session-watermark"]')
+      expect(watermarks.map((mark) => mark.attributes('data-provider'))).toEqual(['CLAUDE', 'CODEX'])
+      expect(watermarks.every((mark) => mark.classes().includes('pointer-events-none'))).toBe(true)
+    })
+
+    it('draws no watermark on the running panel, whose entries have no provider', async () => {
+      const { wrapper } = await mountDock([], [running()])
+
+      await wrapper.get('[data-testid="running-dock-toggle"]').trigger('click')
+
+      expect(wrapper.find('[data-testid="session-watermark"]').exists()).toBe(false)
+    })
+
     it('opens a terminal session in a floating panel and closes the list', async () => {
       const { wrapper, console } = await mountDock([terminal()])
 
