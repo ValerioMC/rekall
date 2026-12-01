@@ -33,6 +33,7 @@ defineProps<{
   loadingPages: boolean
   creatingPage: boolean
   components: readonly ProjectComponent[]
+  projectFolder: string | null
   selectedComponentId: ProjectComponentId | null
   loadingComponents: boolean
   coverage: KnowledgeCoverage | null
@@ -65,7 +66,7 @@ defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
 
 <template>
   <nav class="flex min-h-0 flex-col pb-12" aria-label="Knowledge base" data-testid="knowledge-rail">
-    <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pb-3 pr-0.5">
+    <div class="flex min-h-0 flex-1 flex-col gap-3.5 pb-3">
       <div class="flex shrink-0 flex-col">
         <RouterLink v-slot="{ href, navigate }" :to="placesPath" custom>
           <a
@@ -105,6 +106,7 @@ defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
           </a>
         </RouterLink>
       </div>
+      <div class="min-h-40 shrink overflow-y-auto pr-0.5">
       <ProjectSectionRail
         ref="pagesRail"
         :contexts="contexts"
@@ -126,12 +128,16 @@ defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
         @scan-folder="emit('scanFolder')"
         @import="emit('import')"
       />
-      <ProjectComponentRail
-        :components="components"
-        :selected-id="selectedComponentId"
-        :loading="loadingComponents"
-        @add="emit('addComponent')"
-      />
+      </div>
+      <div class="min-h-30 shrink overflow-y-auto pr-0.5">
+        <ProjectComponentRail
+          :components="components"
+          :selected-id="selectedComponentId"
+          :loading="loadingComponents"
+          :project-folder="projectFolder"
+          @add="emit('addComponent')"
+        />
+      </div>
     </div>
     <KnowledgeUpkeep
       :coverage="coverage"

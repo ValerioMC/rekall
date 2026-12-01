@@ -174,7 +174,7 @@ defineExpose({ startNewPage })
 
 <template>
   <section class="flex flex-col gap-1" aria-label="Pages" data-testid="project-section-rail">
-    <div class="flex items-center justify-between gap-2 pl-2.5">
+    <div class="sticky top-0 z-10 flex items-center justify-between gap-2 bg-canvas pb-1 pl-2.5">
       <h2 class="text-small font-semibold text-text-muted">Pages</h2>
       <PopoverMenu v-model:open="menuOpen" :entries="menuEntries" label="Add to the knowledge base" align="right" @pick="choose">
         <template #trigger="{ toggle: toggleMenu }">

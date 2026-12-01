@@ -509,7 +509,14 @@ project-wide Where to find it list (`EntryLedger`), a record's versions (`Knowle
 `KnowledgeFirstRun`. The rail (`KnowledgeRail`, 264px, 232px under 1280px) stacks the Where to find it row,
 the Waiting changes row, `ProjectSectionRail` (a mark on each page a waiting change rewrites or removes),
 `ProjectComponentRail` and `KnowledgeUpkeep`, whose tube is muted at rest, gold while a
-scan session is live and green once every worked task is read. A page is prose beside a 372px margin column
+scan session is live and green once every worked task is read. Pages and Components each scroll on their own
+(at least 160px and 120px), with their headers pinned. `ProjectComponentRail` groups components by the folder that holds
+them (`lib/component-groups.ts`, mockup `.impeccable/mocks/component-groups/index.html`): the parent path below the project
+folder, `Project root` for the folder itself, the parent's name for a component outside it. A folder with one component makes
+no group and its component is listed after the groups with the folder as a hint; components that all share one folder stay a
+plain list. With fewer than 9 grouped components every group is open, with more only the one holding the open
+component; a folded group holding it is raised, and Fold all / Open all sits in the header. Filtering opens every group
+with a match and counts them as `N of M`. A page is prose beside a 372px margin column
 holding its entries (`EntryColumn`) and its outline; under a 920px pane the column moves above the text without
 the outline, the ledger drops its Page and From columns and a version comparison becomes one marked column. Deletes
 of a page, a component or an entry are asked in place (`KnowledgeConfirmBar`). The prose is left aligned
