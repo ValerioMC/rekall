@@ -108,6 +108,8 @@ mkdir -p ~/.claude/rk && cp .claude/rk/*.md ~/.claude/rk/
 /rk task:VG-12
 ```
 
+Open a task from its title or leading chevron in the project list. **Edit task** in the header and the row's pencil open the same editor. The row's trash button asks for confirmation before deleting.
+
 **Fix wording** and **Restructure**, a split button on the description pane beside the Write/Read toggle, have a session rewrite the task's description with `/rk … rewrite fix` or `rewrite restructure` (see the table below). It is disabled while the description is blank or has unsaved changes. When the new text arrives an **Undo** puts the old one back; Rekall keeps no history, so that text is held in the console window only and is gone once you edit, leave the task or close the console.
 
 **Open in terminal**, on a task, hands the selected provider to your own terminal app in the project’s folder with the task already loading. Set the folder in the **Folder** field of the project page's **Settings** tab, under **Repository**. The terminal is iTerm2 when installed, Terminal.app otherwise. The provider uses its saved permission settings from **Settings > Sessions and run queue**. This button works only inside the desktop app. **Run here** opens the configured provider and view inside the app. **More ways to run** and the Decisions tab’s **Refine** let you choose Claude Code or Codex for a single launch; see [Terminals](docs/guide/sessions.md) and its [Chat view](docs/guide/sessions.md#chat-view).

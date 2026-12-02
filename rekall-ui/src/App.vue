@@ -74,9 +74,9 @@ function onKeydown(event: KeyboardEvent): void {
   } else if (key === 't') {
     event.preventDefault()
     taskEditor.beginCreate()
-  } else if (key === 'e' && onTask.value) {
+  } else if (key === 'e' && onTask.value && selectedTask.value) {
     event.preventDefault()
-    taskEditor.editSelected()
+    taskEditor.editTask(selectedTask.value)
   }
 }
 

@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { taskDraft, type RecordDraft } from '@/features/catalog/model/record-draft'
+import type { Task } from '@/features/catalog/model/catalog'
 import { useConsoleStore } from '@/stores/console.store'
 import type { ProjectId } from '@/model/branded'
 
@@ -10,7 +11,7 @@ export interface TaskCreation {
 
 const editing = ref<RecordDraft | null>(null)
 
-/** The record dialog's draft for a new task, or for the task in view. One draft for the whole console, so any page can open the dialog it hosts. */
+/** The record dialog has one task draft for the whole console, so any page can open it. */
 export function useTaskEditor() {
   function beginCreate(creation: TaskCreation = {}): void {
     const store = useConsoleStore()
@@ -20,14 +21,13 @@ export function useTaskEditor() {
     editing.value = taskDraft(projectId, undefined, null, creation.title)
   }
 
-  function editSelected(): void {
-    const task = useConsoleStore().selectedTask
-    if (task) editing.value = taskDraft(task.projectId, task)
+  function editTask(task: Task): void {
+    editing.value = taskDraft(task.projectId, task)
   }
 
   function close(): void {
     editing.value = null
   }
 
-  return { editing, beginCreate, editSelected, close }
+  return { editing, beginCreate, editTask, close }
 }

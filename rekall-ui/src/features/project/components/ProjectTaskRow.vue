@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
+import { RouterLink } from 'vue-router'
 import CopyAnchorButton from '@/components/console/CopyAnchorButton.vue'
 import PlanTube from '@/components/ui/PlanTube.vue'
 import TagBadge from '@/components/ui/TagBadge.vue'
@@ -15,6 +16,7 @@ import type { TaskColumnId } from '@/features/project/lib/task-columns'
 import { useConsoleStore } from '@/stores/console.store'
 import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
 import TaskDeleteButton from '@/features/task/components/TaskDeleteButton.vue'
+import TaskEditButton from '@/features/task/components/TaskEditButton.vue'
 import TaskStatusMenu from '@/features/task/components/TaskStatusMenu.vue'
 import ProjectTaskDelivery from '@/features/project/components/ProjectTaskDelivery.vue'
 import ProjectTaskPeek from '@/features/project/components/ProjectTaskPeek.vue'
@@ -94,20 +96,20 @@ function activate(): void {
           <path d="m4.5 2.5 3.5 3.5-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </button>
-      <button
+      <RouterLink
         v-else
-        type="button"
-        class="focus-ring grid size-6 cursor-pointer place-items-center rounded-key text-text-subtle hover:bg-surface-hover hover:text-text"
-        :aria-label="`Preview ${task.code}`"
-        :aria-expanded="previewsBeside ? undefined : expanded"
-        data-testid="task-row-preview"
-        @click.stop="activate"
+        :to="`/task/${task.id}/description`"
+        class="focus-ring grid size-6 place-items-center rounded-key text-text hover:bg-surface-hover hover:text-accent-strong"
+        :aria-label="`Open task ${task.code}`"
+        :title="`Open task ${task.code}`"
+        data-testid="task-row-open"
+        @click.stop
         @keydown.enter.stop
       >
-        <svg class="size-3 transition-transform duration-(--motion-move)" :class="expanded && 'rotate-90'" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <svg class="size-3" viewBox="0 0 12 12" fill="none" aria-hidden="true">
           <path d="m4.5 2.5 3.5 3.5-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-      </button>
+      </RouterLink>
 
       <span class="relative grid size-3.5 place-items-center">
         <span v-if="nested" class="absolute -top-[22px] bottom-1/2 left-1/2 w-px bg-epic/35" aria-hidden="true" />
@@ -151,13 +153,13 @@ function activate(): void {
       <span class="text-right font-mono text-caption tabular-nums text-text-subtle">{{ ageLabel(task.updatedAt, now) }}</span>
 
       <span
-        class="flex justify-end opacity-0 transition-opacity duration-(--motion-quick) focus-within:opacity-100 group-hover/row:opacity-100 has-[[role=alertdialog]]:opacity-100"
-        :class="selected && 'opacity-100'"
+        class="flex items-center justify-end"
         data-testid="task-row-actions"
         @click.stop
         @keydown.stop
       >
         <CopyAnchorButton :anchor="task.anchor" />
+        <TaskEditButton :task="task" compact />
         <TaskDeleteButton :task="task" :leaves-to-project="false" />
       </span>
     </div>

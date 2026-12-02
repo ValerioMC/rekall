@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 import ProjectTasksSection from '@/features/project/components/ProjectTasksSection.vue'
+import { useTaskEditor } from '@/features/catalog/composables/useTaskEditor'
 import { router } from '@/router'
 import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
@@ -35,6 +36,7 @@ describe('the actions on a ledger row', () => {
   beforeEach(() => {
     Object.defineProperty(window, 'localStorage', { configurable: true, value: undefined })
     document.body.innerHTML = ''
+    useTaskEditor().close()
   })
 
   it('changes the status from the status column without opening the row', async () => {
@@ -74,15 +76,41 @@ describe('the actions on a ledger row', () => {
     expect(wrapper.find('[data-testid="task-peek"]').exists()).toBe(false)
   })
 
-  it('opens the preview from the arrow at the start of the row', async () => {
+  it('opens the task from the arrow at the start of the row without opening the preview', async () => {
+    seed()
+    const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
+    const wrapper = await mountTasks()
+    const row = rowOf(wrapper, 'Write the docs')
+    const arrow = row.get('[data-testid="task-row-open"]')
+    expect(row.element.firstElementChild).toBe(arrow.element)
+
+    await arrow.trigger('click', { button: 0 })
+
+    expect(push).toHaveBeenCalledWith('/task/PR-1/description')
+    expect(wrapper.find('[data-testid="task-peek"]').exists()).toBe(false)
+  })
+
+  it('still previews the task when the row itself is pressed', async () => {
     seed()
     const wrapper = await mountTasks()
     const row = rowOf(wrapper, 'Write the docs')
-    expect(row.element.firstElementChild).toBe(row.get('[data-testid="task-row-preview"]').element)
 
-    await row.get('[data-testid="task-row-preview"]').trigger('click')
+    await row.trigger('click')
 
     expect(wrapper.find('[data-testid="task-peek"]').exists()).toBe(true)
+  })
+
+  it('opens the clicked task in the editor even when another task is selected', async () => {
+    seed()
+    const store = useConsoleStore()
+    store.selectTask(store.tasks[0]!.id)
+    const wrapper = await mountTasks()
+
+    await rowOf(wrapper, 'Fix the login').get('[data-testid="task-edit"]').trigger('click')
+
+    expect(useTaskEditor().editing.value).toMatchObject({ kind: 'task', id: 'PR-2', title: 'Fix the login' })
+    expect(useProjectTasksStore().peekedTaskId).toBeNull()
+    expect(store.selectedTaskId).toBe('PR-1')
   })
 
   it('badges a quick task and no other', async () => {

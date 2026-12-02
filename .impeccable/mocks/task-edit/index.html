@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Rekall · Edit task mockup</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="mock.css">
+  <script src="mock.js" defer></script>
+</head>
+<body>
+  <svg class="symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="chevron" viewBox="0 0 16 16"><path d="m5.5 3.5 4.5 4.5-4.5 4.5"/></symbol>
+    <symbol id="back" viewBox="0 0 16 16"><path d="m10 4-4 4 4 4"/></symbol>
+    <symbol id="edit" viewBox="0 0 16 16"><path d="m3 10-.8 3.8 3.8-.8 7-7a1.2 1.2 0 0 0 0-1.7L11.7 3a1.2 1.2 0 0 0-1.7 0zM9 4l3 3"/></symbol>
+    <symbol id="copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1"/><path d="M10.5 5.5V4A1 1 0 0 0 9.5 3H4a1 1 0 0 0-1 1v5.5a1 1 0 0 0 1 1h1.5"/></symbol>
+    <symbol id="delete" viewBox="0 0 16 16"><path d="M3 4.5h10M6 4.5V3h4v1.5m1.7 0-.6 8.5H4.9l-.6-8.5M7 7v3.5M9 7v3.5"/></symbol>
+    <symbol id="close" viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8"/></symbol>
+    <symbol id="menu" viewBox="0 0 16 16"><path d="M2.5 4h11m-11 4h11m-11 4h11"/></symbol>
+    <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+    <symbol id="queue" viewBox="0 0 16 16"><path d="M2.5 4h11m-11 4h8m-8 4h5"/></symbol>
+    <symbol id="tag" viewBox="0 0 16 16"><path d="M9 2.5H13.5v4.6l-6.3 6.4L2.5 9z"/><path d="M11 5h.01"/></symbol>
+    <symbol id="log" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.3"/><path d="M2 8h3.5m5 0H14"/></symbol>
+    <symbol id="book" viewBox="0 0 16 16"><path d="M8 4.5C6 3.4 4 3.2 2.5 3.5v8c2-.2 3.8 0 5.5 1 1.7-1 3.5-1.2 5.5-1v-8c-1.5-.3-3.5-.1-5.5 1zm0 0v8"/></symbol>
+    <symbol id="play" viewBox="0 0 16 16"><path d="m5 3 8 5-8 5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="terminal" viewBox="0 0 16 16"><path d="m3 4 4 4-4 4m5 0h5"/></symbol>
+    <symbol id="stack" viewBox="0 0 16 16"><path d="m2 5 6-3 6 3-6 3zM2 8l6 3 6-3M2 11l6 3 6-3"/></symbol>
+    <symbol id="sliders" viewBox="0 0 16 16"><path d="M2 5h5m3 0h4M2 11h8m3 0h1M7 3v4m3 2v4"/></symbol>
+  </svg>
+
+  <header class="console-bar">
+    <div class="cluster">
+      <span class="chrome"><svg><use href="#back"/></svg><svg><use href="#chevron"/></svg></span>
+      <span class="chrome menu-label"><svg><use href="#menu"/></svg>Projects</span>
+      <span class="chrome project-label"><span class="project-mark" aria-hidden="true">R</span>Rekall vR</span>
+    </div>
+    <div class="command"><span>/rk <code id="command-anchor">project:rekall-vrust</code></span><kbd>⌘K</kbd></div>
+    <div class="cluster console-tools">
+      <span class="chrome"><svg><use href="#terminal"/></svg></span>
+      <span class="chrome capsule"><svg><use href="#queue"/></svg><span class="capsule-count">5</span><svg><use href="#book"/></svg></span>
+    </div>
+  </header>
+
+  <div class="project-strip"><span>VFORGE</span><span class="project-strip-current"><span class="project-mark" aria-hidden="true">R</span>Rekall vR</span></div>
+  <nav class="tabs open-tabs" aria-label="Open tasks">
+    <button class="tab current" type="button" id="list-tab" data-action="list" aria-current="page">All tasks <span id="tab-count" class="count">7</span></button>
+    <span class="tab background-tab"><span class="state-dot done"></span><code>RV-244</code> Page reference</span>
+    <span class="tab background-tab"><span class="state-dot done"></span><code>RV-243</code> Redesign of perception</span>
+    <button class="tab" type="button" id="task-tab" data-action="open" data-code="RV-245"><span class="state-dot"></span><code id="tab-code">RV-245</code><span id="tab-title">Edit task</span></button>
+  </nav>
+
+  <main class="project-page" id="project-view">
+    <div class="scope">
+      <span class="project-mark scope-mark" aria-hidden="true">R</span>
+      <h1><span>VFORGE</span><b aria-hidden="true">/</b>Rekall vR</h1>
+      <code class="anchor">/rk project:rekall-vrust</code>
+      <span class="status progress">Active</span>
+    </div>
+    <nav class="tabs page-tabs" aria-label="Project sections">
+      <span class="tab current">Tasks <span class="count" id="project-count">7</span></span>
+      <span class="tab">Blueprint</span><span class="tab">Knowledge <span class="count">4</span></span><span class="tab">Diagrams</span>
+      <span class="tab">Deployment</span><span class="tab">Connections <span class="count">1</span></span><span class="tab">Settings</span>
+    </nav>
+    <div class="quick-composer">
+      <span><svg><use href="#plus"/></svg>Describe a change, or a task to plan</span>
+      <span><code>…/Personal/rekall-rust</code><span class="chrome">Start quick task</span></span>
+    </div>
+    <div class="adherence">
+      <strong>Plan adherence</strong><span>Accepted first time <code>454 of 466</code></span><span>Sent back <code>13</code></span><span>Deviations <code>72</code></span>
+    </div>
+    <div class="ledger-toolbar">
+      <div class="tabs list-tabs"><span class="tab">Needs me</span><span class="tab">Running</span><span class="tab">Open</span><span class="tab">Filed</span><span class="tab current">All <span class="count" id="filter-count">7</span></span></div>
+      <div class="filters"><label class="sr-only" for="filter">Search title or code</label><input id="filter" type="search" placeholder="Search title or code"><span class="chrome">Status <svg class="down"><use href="#chevron"/></svg></span><span class="chrome"><svg><use href="#sliders"/></svg>View</span></div>
+    </div>
+    <div class="ledger" id="ledger">
+      <div class="table-wrap">
+        <table aria-label="Project tasks">
+          <colgroup><col class="open-col"><col class="code-col"><col><col class="tag-col"><col class="status-col"><col class="plan-col"><col class="updated-col"><col class="actions-col"></colgroup>
+          <thead><tr><th><span class="sr-only">Open task</span></th><th scope="col">Task</th><th scope="col">Title</th><th scope="col" class="tag-cell">Tag</th><th scope="col">Status</th><th scope="col" class="plan-cell">Plan</th><th scope="col" class="updated-cell">Updated</th><th scope="col" class="row-actions-heading">Actions</th></tr></thead>
+          <tbody id="task-rows"></tbody>
+        </table>
+        <div class="ledger-footer" id="result-count"></div>
+      </div>
+      <aside class="preview" id="preview" aria-label="Task preview"></aside>
+    </div>
+  </main>
+
+  <main id="task-view" hidden>
+    <header class="task-header">
+      <div class="task-identity"><span>VFORGE · Rekall vR</span><h1 id="page-title"></h1></div>
+      <div class="task-actions">
+        <button type="button" class="secondary page-edit" data-action="edit" id="page-edit"><svg><use href="#edit"/></svg>Edit task</button>
+        <span class="chrome task-context"><svg><use href="#log"/></svg>Log commit</span>
+        <span class="chrome task-context"><svg><use href="#book"/></svg>Add to knowledge</span>
+        <span class="chrome run-context"><svg><use href="#play"/></svg>Run here</span>
+        <span class="chrome task-context"><svg><use href="#stack"/></svg>Convert to epic</span>
+        <button type="button" class="icon-button danger-quiet" data-action="delete" id="page-delete" title="Delete task" aria-label="Delete task"><svg><use href="#delete"/></svg></button>
+      </div>
+    </header>
+    <div class="task-layout">
+      <aside class="properties">
+        <h2>Properties</h2>
+        <div id="task-properties"></div>
+        <div class="property-section"><h3><svg><use href="#tag"/></svg>Labels</h3><dl><dt>Tag</dt><dd id="page-tag"></dd><dt>Skills</dt><dd>No skills</dd><dt>Depends on</dt><dd>None</dd></dl></div>
+      </aside>
+      <section class="task-body" aria-label="Task description">
+        <nav class="tabs task-tabs" aria-label="Task sections"><span class="tab current">Description</span><span class="tab">Decisions</span><span class="tab">Plan</span><span class="tab">Changes</span><span class="tab">Wrapup</span><span class="tab">Notes</span><span class="tab">Time</span><span class="tab">Deviations</span></nav>
+        <div class="subtabs"><span class="tab current">Description</span><span class="tab">Revisions</span><div class="reading-mode"><span>Write</span><span>Read</span></div></div>
+        <article class="description" id="page-description"></article>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-heading">
+    <form id="edit-form">
+      <header class="dialog-header"><div><h2 id="edit-heading">Edit task</h2><code class="anchor" id="edit-code"></code></div>
+        <button type="button" class="icon-button" data-action="close-edit" aria-label="Close editor"><svg><use href="#close"/></svg></button>
+      </header>
+      <div class="dialog-body">
+        <label for="edit-project">Project</label>
+        <select id="edit-project" name="project" aria-describedby="project-hint"><option>VFORGE / Rekall vR</option></select>
+        <p class="field-hint" id="project-hint">Moving a task gives it the next code in its new project.</p>
+        <label for="edit-name">Name</label>
+        <input id="edit-name" name="title" required maxlength="200" aria-describedby="title-error" autofocus>
+        <p class="field-error" id="title-error" hidden>Enter a task name.</p>
+        <div class="field-grid">
+          <div><label for="edit-status">Status</label><select id="edit-status" name="status"><option>Backlog</option><option>To do</option><option>In progress</option><option>Blocked</option><option>Done</option></select></div>
+          <div><label for="edit-kind">Kind</label><select id="edit-kind" name="kind"><option>Task</option><option>Epic</option></select></div>
+          <div id="epic-field"><label for="edit-epic">Epic</label><select id="edit-epic" name="epic"><option>None</option><option>Console improvements</option></select></div>
+          <div><label for="edit-tag">Tag</label><select id="edit-tag" name="tag"><option>None</option><option>Frontend</option><option>Design</option><option>Documentation</option></select></div>
+        </div>
+      </div>
+      <footer class="dialog-footer"><button type="button" class="quiet" data-action="close-edit">Cancel</button><button type="submit" class="primary">Save changes</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" class="delete-dialog" role="alertdialog" aria-labelledby="delete-heading" aria-describedby="delete-impact">
+    <form id="delete-form">
+      <header class="dialog-header"><div><h2 id="delete-heading">Delete task?</h2><p class="delete-name" id="delete-name"></p></div>
+        <button type="button" class="icon-button" data-action="close-delete" aria-label="Close confirmation"><svg><use href="#close"/></svg></button>
+      </header>
+      <div class="dialog-body"><p id="delete-impact"></p></div>
+      <footer class="dialog-footer"><button type="button" class="secondary" data-action="close-delete" autofocus>Cancel</button><button type="submit" class="danger">Delete task</button></footer>
+    </form>
+  </dialog>
+
+  <footer class="mock-footer"><span>Mockup · Sample data</span><button type="button" class="quiet" data-action="reset">Reset demo</button></footer>
+  <div id="notification" class="notification" role="status" aria-live="polite"></div>
+</body>
+</html>

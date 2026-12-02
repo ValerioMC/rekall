@@ -232,14 +232,15 @@ the search text is not.
 project's tasks, so a count never promises rows the table does not list; the menu badge, the header
 review segment and the Review queue count every project, and the tests hold them to each other.
 
-A row's title opens the task page. The status pill is a menu (`TaskStatusMenu`, the same one the
+A task's title and leading chevron each open its Description. An epic's chevron folds its members
+and its title opens the epic. The status pill is a menu (`TaskStatusMenu`, the same one the
 task page's properties bar uses): the pill says what the work is doing now, or how many claimed
 steps wait for review, the menu marks the stored status, and a change keeps the row listed for a
-moment like an accept. At the end of the row, shown on hover or focus, are the copy-anchor button
-and the trash key, which deletes the task behind the same confirm the task page uses
-(`TaskDeleteButton`, which stays in the list). A quick task wears a `Quick` badge beside its title.
+moment like an accept. Copy anchor, Edit and Delete stay visible at the end of the row.
+Edit opens the existing task dialog for that row. Delete asks for confirmation in the list
+(`TaskDeleteButton`). A quick task wears a `Quick` badge beside its title.
 
-The arrow at the start of a row, or a press anywhere else on it, opens its **peek**: the task's
+A press on the rest of the row opens its **peek** with the task's
 `/rk` anchor with copy, up to three claimed steps each with Send back and Accept, a task handed in
 whole with Accept task and Send back, Open task, and the session key (`OpenTerminalButton`, which
 reads Run here, or Working while a session runs). A person can clear a task's claims without leaving
@@ -258,9 +259,9 @@ A task is a page at `/task/:id/:tab`, opened on its Description when no tab is n
 is as wide as the window. The page-width choice (Narrow, Standard, Wide or Full, from the key at
 the right of the tab strip; Wide at first) sets only how wide the description editor is, centred
 in the page; the choice is kept in the browser and holds for every task. The header is two lines: the breadcrumb (company
-and project) with the task's actions at its right (Log commit, Add to knowledge, Open in terminal and
-Run here, each offered once), and the title alone beneath. That **Run here** is the page's only run
-key, whatever step is selected: work is opened on the task, never on a step.
+and project) with the task's actions at its right. **Edit task** leads the actions and opens
+the same dialog as the row pencil and the `E` shortcut. The title sits alone beneath.
+**Run here** opens work on the task even when a step is selected.
 **Add to knowledge** (`AddToKnowledgeKey`) is on the header and on a step's panel: it opens an `ENRICH`
 session, the panel's one with the step's checklist number. It is offered on done tasks and steps too; without
 a project folder it is disabled, the header saying why in a line under the actions.

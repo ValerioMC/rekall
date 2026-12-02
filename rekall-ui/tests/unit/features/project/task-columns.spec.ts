@@ -49,7 +49,7 @@ describe('columnAbsence', () => {
 describe('gridTemplate', () => {
   it('joins the tracks of the columns drawn', () => {
     expect(gridTemplate(columnsFor({ width: 900, hidden: new Set(), rows: full }))).toBe(
-      '24px 16px 72px minmax(240px, 1fr) 136px 150px 66px 56px'
+      '24px 16px 72px minmax(240px, 1fr) 136px 150px 66px 84px'
     )
   })
 })

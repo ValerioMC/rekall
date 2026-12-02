@@ -3,6 +3,7 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import TaskPage from '@/features/task/components/TaskPage.vue'
+import { useTaskEditor } from '@/features/catalog/composables/useTaskEditor'
 import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
 import type { Terminal } from '@/features/claude/model/terminal'
 import { useConsoleStore } from '@/stores/console.store'
@@ -270,6 +271,20 @@ describe('TaskPage', () => {
 
     expect(page.findAll('[data-testid="task-actions"]')).toHaveLength(1)
     expect(page.get('[data-testid="task-header"]').find('[data-testid="task-actions"]').exists()).toBe(true)
+  })
+
+  it('opens the current task in the editor from the header', async () => {
+    seed()
+    const page = await mountAt('/task/rk-2')
+    const editor = useTaskEditor()
+
+    try {
+      await page.get('[data-testid="task-header"]').get('[data-testid="task-edit"]').trigger('click')
+
+      expect(editor.editing.value).toMatchObject({ kind: 'task', id: 'rk-2', title: 'Task rk-2' })
+    } finally {
+      editor.close()
+    }
   })
 
   it('shows the task manager issue and the pull request in the header when the task has them', async () => {

@@ -43,7 +43,7 @@ const COLUMNS_IN_ORDER: readonly (TaskColumn | OptionalColumn)[] = [
   TOKENS,
   TIME,
   { id: 'updated', label: 'Updated', track: '66px', sortKey: 'updated', alignEnd: true },
-  { id: 'actions', label: '', track: '56px' }
+  { id: 'actions', label: 'Actions', track: '84px' }
 ]
 
 function isOptional(column: TaskColumn): column is OptionalColumn {
