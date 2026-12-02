@@ -12,7 +12,7 @@ const summary = computed(
 </script>
 
 <template>
-  <span class="flex h-1 w-full gap-0.5 overflow-hidden rounded-full bg-surface-raised" role="img" :aria-label="summary" :title="summary" data-testid="project-composition">
+  <span class="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full border border-border bg-canvas" role="img" :aria-label="summary" :title="summary" data-testid="project-composition">
     <span
       v-for="segment in shown"
       :key="segment.key"

@@ -44,5 +44,14 @@ describe('workStrip', () => {
       ['Tracked this week', '1h 1m'],
       ['Tokens', '2k']
     ])
+    expect(strip[0]!.tone).toBe('review')
+    expect(strip[1]!.tone).toBe('running')
+  })
+
+  it('keeps To review and In progress untinted when their counts are zero', () => {
+    const strip = workStrip([figures('a', { reviewing: 0, composition: { filed: 1, review: 0, active: 0, todo: 2 } })])
+
+    expect(strip[0]!.tone).toBeUndefined()
+    expect(strip[1]!.tone).toBeUndefined()
   })
 })

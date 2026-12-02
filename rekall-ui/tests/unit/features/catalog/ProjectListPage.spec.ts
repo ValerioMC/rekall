@@ -155,6 +155,29 @@ describe('the All projects pane', () => {
 
     expect(bandNames(page)).toEqual(['Acme'])
     expect(titles(page)).toEqual(['Old'])
+    expect(page.get('[data-testid="project-title"]').classes()).toContain('text-filed')
+  })
+
+  it('applies Night Ledger company identity rails, amber review emphasis, and recessed composition tracks', async () => {
+    seed()
+    useConsoleStore().tasks.push(task('t-3', { projectId: 'orion' as ProjectId, status: 'DONE', acceptedAt: '2026-09-20T09:00:00Z' }))
+    const page = await render()
+
+    const headers = page.findAll('[data-testid="company-band-header"]')
+    expect(headers[0]!.classes()).toContain('bg-surface-raised')
+    expect(headers[0]!.get('[data-testid="company-band-rail"]').attributes('style')).toContain('var(--color-identity-')
+    expect(headers[1]!.get('[data-testid="company-band-rail"]').attributes('style')).toContain('var(--color-identity-')
+
+    const rows = page.findAll('[data-testid="project-row"]')
+    expect(rows[0]!.get('[data-testid="project-reviewing"] span').classes()).toContain('bg-accent-soft')
+    expect(rows[0]!.get('[data-testid="project-reviewing"] span').classes()).toContain('text-accent-strong')
+    expect(rows[1]!.get('[data-testid="project-reviewing"] span').classes()).toContain('text-text-subtle')
+
+    const bar = rows[0]!.get('[data-testid="project-composition"]')
+    expect(bar.classes()).toContain('bg-canvas')
+    expect(bar.classes()).toContain('border-border')
+    expect(bar.attributes('aria-label')).toContain('1 filed')
+    expect(bar.findAll('span')[0]!.attributes('style')).toContain('var(--color-filed)')
   })
 
   it('reorders projects inside bands and band order by the column pressed, and turns it round when pressed again', async () => {

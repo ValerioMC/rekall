@@ -32,13 +32,19 @@ defineEmits<{ delete: [] }>()
 const project = computed(() => props.figures.project)
 const showAnchor = computed(() => props.ofOneCompany || props.grouped)
 const columns = computed(() => (props.ofOneCompany ? COMPANY_PROJECTS_COLUMNS : ALL_PROJECTS_COLUMNS))
+const titleTone = computed(() => {
+  if (project.value.status === 'ARCHIVED') return 'text-filed'
+  if (project.value.status === 'PAUSED' || project.value.status === 'DONE') return 'text-text-muted'
+  return 'text-text'
+})
 </script>
 
 <template>
   <div
-    class="group/row relative min-h-(--spacing-row) border-b border-border py-1 transition-colors duration-(--motion-quick) last:border-b-0 focus-within:bg-surface-raised hover:bg-surface-raised"
+    class="group/row relative min-h-(--spacing-row) border-b border-border bg-surface py-1 transition-colors duration-(--motion-quick) last:border-b-0 focus-within:bg-surface-raised hover:bg-surface-raised"
     :class="columns"
     data-testid="project-row"
+    :data-status="project.status"
   >
     <RouterLink
       :to="{ name: 'project-summary', params: { id: project.id } }"
@@ -50,7 +56,7 @@ const columns = computed(() => (props.ofOneCompany ? COMPANY_PROJECTS_COLUMNS : 
       <ProjectMark :project-id="project.id" :icon="project.icon" :image-version="project.iconImageVersion" :size="20" />
       <span class="flex min-w-0 flex-1 flex-col">
         <span class="flex min-w-0 items-center gap-1.5">
-          <span class="truncate font-medium text-text">{{ project.title }}</span>
+          <span class="truncate font-medium" :class="titleTone" data-testid="project-title">{{ project.title }}</span>
           <span
             v-if="figures.sessionAtWork"
             class="size-2 shrink-0 rounded-full bg-session"
@@ -79,23 +85,29 @@ const columns = computed(() => (props.ofOneCompany ? COMPANY_PROJECTS_COLUMNS : 
       <CompanyMark :company-id="project.companyId" :name="project.companyName" :image-version="companyLogoVersion" :size="16" />
       <span class="truncate">{{ project.companyName }}</span>
     </span>
+    <span class="pointer-events-none justify-self-end tabular-nums" data-testid="project-reviewing">
+      <span
+        v-if="figures.reviewing"
+        class="inline-flex min-w-6 items-center justify-center rounded-full bg-accent-soft px-2 py-0.5 text-small font-semibold text-accent-strong"
+        :title="`${figures.reviewing} to review`"
+      >
+        {{ figures.reviewing }}
+      </span>
+      <span v-else class="text-text-subtle">–</span>
+    </span>
     <span
       class="pointer-events-none justify-self-end tabular-nums"
-      :class="figures.reviewing ? 'font-semibold text-accent-strong' : 'text-text-subtle'"
-      data-testid="project-reviewing"
+      :class="figures.composition.active ? 'font-medium text-session-strong' : 'text-text-subtle'"
     >
-      {{ figures.reviewing || '–' }}
-    </span>
-    <span class="pointer-events-none justify-self-end tabular-nums" :class="figures.composition.active ? 'text-session-strong' : 'text-text-subtle'">
       {{ figures.composition.active || '–' }}
     </span>
     <span class="pointer-events-none justify-self-end tabular-nums @max-[820px]:hidden" :class="figures.composition.todo ? 'text-text' : 'text-text-subtle'">
       {{ figures.composition.todo || '–' }}
     </span>
-    <span class="pointer-events-none justify-self-end tabular-nums @max-[1060px]:hidden" :class="figures.composition.filed ? 'text-text' : 'text-text-subtle'">
+    <span class="pointer-events-none justify-self-end tabular-nums @max-[1060px]:hidden" :class="figures.composition.filed ? 'text-filed' : 'text-text-subtle'">
       {{ figures.composition.filed || '–' }}
     </span>
-    <ProjectCompositionBar class="pointer-events-none" :composition="figures.composition" />
+    <ProjectCompositionBar class="pointer-events-auto relative" :composition="figures.composition" />
     <span class="pointer-events-none justify-self-end whitespace-nowrap tabular-nums @max-[820px]:hidden" :class="figures.weekSeconds ? 'text-text' : 'text-text-subtle'">
       {{ formatDuration(figures.weekSeconds) }}
     </span>
@@ -104,7 +116,7 @@ const columns = computed(() => (props.ofOneCompany ? COMPANY_PROJECTS_COLUMNS : 
     <button
       v-if="!ofOneCompany"
       type="button"
-      class="focus-ring relative grid size-7 place-items-center rounded-key text-text-subtle opacity-0 transition hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/row:opacity-100"
+      class="focus-ring relative grid size-7 place-items-center rounded-key text-text-subtle opacity-0 transition-[opacity,background-color,color] duration-(--motion-quick) hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"
       :aria-label="`Delete ${project.title}`"
       data-testid="delete-project"
       @click="$emit('delete')"

@@ -106,7 +106,7 @@ function pressSort(key: ProjectSortKey): void {
     </div>
 
     <div v-else-if="shown.length" class="overflow-x-auto">
-      <div class="min-h-8 border-b border-border text-caption text-text-subtle" :class="ofOneCompany ? COMPANY_PROJECTS_COLUMNS : ALL_PROJECTS_COLUMNS">
+      <div class="min-h-8 border-b border-border bg-canvas text-caption text-text-subtle" :class="ofOneCompany ? COMPANY_PROJECTS_COLUMNS : ALL_PROJECTS_COLUMNS">
         <span v-for="column in columns" :key="column.label" class="flex" :class="column.classes">
           <SortKey
             v-if="column.key"
@@ -125,7 +125,7 @@ function pressSort(key: ProjectSortKey): void {
         <div
           v-for="group in groups"
           :key="group.company.id"
-          class="border-b border-border last:border-b-0"
+          class="border-t border-border-strong first:border-t-0"
           data-testid="company-band"
         >
           <ProjectsCompanyHeader

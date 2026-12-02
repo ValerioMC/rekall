@@ -1,25 +1,38 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { identityHue } from '@/common/identity'
 import CompanyMark from '@/components/ui/CompanyMark.vue'
 import { plural } from '@/features/connection/lib/connection-impact'
 import type { ProjectCompanyGroup } from '@/features/catalog/lib/project-groups'
 
-/** A company band header over its projects: fold toggle, company link, project count and rolled-up signals. */
-defineProps<{
+/** A company band header over its projects: identity rail, fold toggle, company link, project count and rolled-up signals. */
+const props = defineProps<{
   group: ProjectCompanyGroup
   open: boolean
 }>()
 
 defineEmits<{ toggle: [] }>()
+
+const hue = computed(() => identityHue(props.group.company.id))
 </script>
 
 <template>
   <div
-    class="flex min-h-9 items-center gap-2 bg-canvas px-3 py-1.5"
-    :class="open && 'border-b border-border'"
+    class="relative flex min-h-9 items-center gap-2 bg-surface-raised px-3 py-1.5"
+    :class="open && 'border-b'"
+    :style="open ? { borderBottomColor: hue.line } : undefined"
     data-testid="company-band-header"
     :data-company-id="group.company.id"
+    :data-identity-index="hue.index"
   >
+    <span
+      class="pointer-events-none absolute inset-y-0 left-0 w-0.5"
+      :style="{ backgroundColor: hue.base }"
+      aria-hidden="true"
+      data-testid="company-band-rail"
+    />
+
     <button
       type="button"
       class="focus-ring grid size-6 shrink-0 place-items-center rounded-key text-text-subtle transition-colors duration-(--motion-quick) hover:bg-surface-hover hover:text-text"
@@ -58,10 +71,10 @@ defineEmits<{ toggle: [] }>()
       {{ plural(group.projectCount, 'project') }}
     </span>
 
-    <span class="ml-auto flex shrink-0 items-center gap-3">
+    <span class="ml-auto flex shrink-0 items-center gap-2.5">
       <span
         v-if="group.sessionAtWork"
-        class="inline-flex items-center gap-1.5 text-caption font-medium text-session-strong"
+        class="inline-flex items-center gap-1.5 rounded-full border border-session/30 bg-canvas px-2 py-0.5 text-caption font-medium text-session-strong"
         title="A session is working"
         data-testid="company-band-session"
       >
