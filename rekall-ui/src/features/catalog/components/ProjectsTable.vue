@@ -121,43 +121,52 @@ function pressSort(key: ProjectSortKey): void {
         <span v-if="!ofOneCompany" />
       </div>
 
-      <template v-if="grouped">
-        <div
-          v-for="group in groups"
-          :key="group.company.id"
-          class="border-t border-border-strong first:border-t-0"
-          data-testid="company-band"
-        >
-          <ProjectsCompanyHeader
-            :group="group"
-            :open="!isCollapsed(group.company.id)"
-            @toggle="toggleCompany(group.company.id)"
-          />
-          <div v-if="!isCollapsed(group.company.id)" data-testid="company-band-rows">
-            <ProjectsTableRow
-              v-for="one in group.projects"
-              :key="one.project.id"
-              :figures="one"
-              :of-one-company="false"
-              grouped
-              :show-status="choice === 'ALL'"
-              @delete="$emit('delete', one.project)"
+      <Transition name="projects-view" mode="out-in">
+        <TransitionGroup v-if="grouped" key="grouped" tag="div" name="project-list" data-testid="projects-grouped-body">
+          <div
+            v-for="group in groups"
+            :key="group.company.id"
+            class="border-t border-border-strong first:border-t-0"
+            data-testid="company-band"
+          >
+            <ProjectsCompanyHeader
+              :group="group"
+              :open="!isCollapsed(group.company.id)"
+              @toggle="toggleCompany(group.company.id)"
             />
+            <Transition name="company-band">
+              <TransitionGroup
+                v-if="!isCollapsed(group.company.id)"
+                tag="div"
+                name="project-list"
+                data-testid="company-band-rows"
+              >
+                <ProjectsTableRow
+                  v-for="one in group.projects"
+                  :key="one.project.id"
+                  :figures="one"
+                  :of-one-company="false"
+                  grouped
+                  :show-status="choice === 'ALL'"
+                  @delete="$emit('delete', one.project)"
+                />
+              </TransitionGroup>
+            </Transition>
           </div>
-        </div>
-      </template>
+        </TransitionGroup>
 
-      <template v-else>
-        <ProjectsTableRow
-          v-for="one in shown"
-          :key="one.project.id"
-          :figures="one"
-          :of-one-company="ofOneCompany"
-          :company-logo-version="companyLogos.get(one.project.companyId) ?? null"
-          :show-status="choice === 'ALL'"
-          @delete="$emit('delete', one.project)"
-        />
-      </template>
+        <TransitionGroup v-else key="flat" tag="div" name="project-list" data-testid="projects-flat-body">
+          <ProjectsTableRow
+            v-for="one in shown"
+            :key="one.project.id"
+            :figures="one"
+            :of-one-company="ofOneCompany"
+            :company-logo-version="companyLogos.get(one.project.companyId) ?? null"
+            :show-status="choice === 'ALL'"
+            @delete="$emit('delete', one.project)"
+          />
+        </TransitionGroup>
+      </Transition>
     </div>
 
     <div v-else class="flex flex-col items-center gap-2.5 px-5 py-9 text-center text-text-subtle" data-testid="projects-empty">

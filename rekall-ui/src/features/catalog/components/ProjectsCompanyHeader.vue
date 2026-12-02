@@ -19,7 +19,7 @@ const hue = computed(() => identityHue(props.group.company.id))
 
 <template>
   <div
-    class="relative flex min-h-9 items-center gap-2 bg-surface-raised px-3 py-1.5"
+    class="relative flex min-h-9 items-center gap-2 bg-surface-raised px-3 py-1.5 transition-[border-color] duration-(--motion-quick)"
     :class="open && 'border-b'"
     :style="open ? { borderBottomColor: hue.line } : undefined"
     data-testid="company-band-header"
@@ -78,7 +78,7 @@ const hue = computed(() => identityHue(props.group.company.id))
         title="A session is working"
         data-testid="company-band-session"
       >
-        <span class="size-2 shrink-0 rounded-full bg-session" aria-hidden="true" />
+        <span class="session-orb size-2 shrink-0 rounded-full bg-session" aria-hidden="true" data-testid="company-band-session-orb" />
         <span>Live session</span>
       </span>
 

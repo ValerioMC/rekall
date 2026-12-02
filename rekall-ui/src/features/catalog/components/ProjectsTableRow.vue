@@ -59,7 +59,7 @@ const titleTone = computed(() => {
           <span class="truncate font-medium" :class="titleTone" data-testid="project-title">{{ project.title }}</span>
           <span
             v-if="figures.sessionAtWork"
-            class="size-2 shrink-0 rounded-full bg-session"
+            class="session-orb size-2 shrink-0 rounded-full bg-session"
             title="A session is working"
             data-testid="project-session"
           >

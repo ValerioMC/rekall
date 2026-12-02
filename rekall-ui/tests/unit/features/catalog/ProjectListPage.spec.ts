@@ -137,14 +137,53 @@ describe('the All projects pane', () => {
     expect(bandNames(page)).toEqual(['Acme', 'Globex'])
   })
 
-  it('surfaces live session state on active project rows with screen-reader text', async () => {
+  it('surfaces live session state on active project rows with screen-reader text and pulsing session-orb', async () => {
     seed()
     const page = await render()
 
     const rows = page.findAll('[data-testid="project-row"]')
     expect(rows[0]!.find('[data-testid="project-session"]').exists()).toBe(false)
     expect(rows[1]!.get('[data-testid="project-session"]').text()).toContain('A session is working')
+    expect(rows[1]!.get('[data-testid="project-session"]').classes()).toContain('session-orb')
     expect(rows[2]!.find('[data-testid="project-session"]').exists()).toBe(false)
+
+    const acmeHeader = page.findAll('[data-testid="company-band-header"]')[0]!
+    expect(acmeHeader.get('[data-testid="company-band-session-orb"]').classes()).toContain('session-orb')
+  })
+
+  it('handles rapid fold/unfold, status filter switches and view-mode toggles without ghost rows', async () => {
+    seed()
+    const page = await render()
+
+    const acmeToggle = page.findAll('[data-testid="company-band-toggle"]')[0]!
+    await acmeToggle.trigger('click')
+    await acmeToggle.trigger('click')
+    await acmeToggle.trigger('click')
+    expect(acmeToggle.attributes('aria-expanded')).toBe('false')
+    expect(acmeToggle.get('svg').classes()).not.toContain('rotate-90')
+    expect(titles(page)).toEqual(['Nebula'])
+    expect(page.findAll('[data-testid="company-band-header"]')[0]!.get('[data-testid="company-band-session-orb"]').classes()).toContain('session-orb')
+
+    await acmeToggle.trigger('click')
+    expect(acmeToggle.attributes('aria-expanded')).toBe('true')
+    expect(acmeToggle.get('svg').classes()).toContain('rotate-90')
+    expect(titles(page)).toEqual(['Orion', 'Vega', 'Nebula'])
+
+    await page.get('[data-testid="segment-ARCHIVED"]').trigger('click')
+    await page.get('[data-testid="segment-PAUSED"]').trigger('click')
+    expect(page.get('[data-testid="projects-empty"]').text()).toContain('No paused project')
+    await page.get('[data-testid="segment-ALL"]').trigger('click')
+    expect(titles(page)).toEqual(['Orion', 'Vega', 'Nebula'])
+
+    await page.get('[data-testid="segment-flat"]').trigger('click')
+    await page.get('[data-testid="segment-grouped"]').trigger('click')
+    await page.get('[data-testid="segment-flat"]').trigger('click')
+    expect(page.findAll('[data-testid="company-band-header"]')).toHaveLength(0)
+    expect(titles(page)).toEqual(['Orion', 'Nebula', 'Vega'])
+
+    await page.get('[data-testid="segment-grouped"]').trigger('click')
+    expect(bandNames(page)).toEqual(['Acme', 'Globex'])
+    expect(titles(page)).toEqual(['Orion', 'Vega', 'Nebula'])
   })
 
   it('lists archived projects only under their own status', async () => {
