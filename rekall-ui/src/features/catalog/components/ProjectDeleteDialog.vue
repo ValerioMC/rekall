@@ -11,7 +11,7 @@ const props = defineProps<{ project: Project }>()
 const emit = defineEmits<{ cancel: []; deleted: [] }>()
 
 const store = useConsoleStore()
-const { run } = useAsyncAction()
+const { isRunning, run } = useAsyncAction()
 
 const blast = computed(() => `${plural(props.project.taskCount, 'task')} · every note left on nothing`)
 
@@ -28,9 +28,10 @@ async function confirm(): Promise<void> {
 <template>
   <AppConfirm
     :title="`Delete ${project.title}?`"
-    body="Everything underneath goes with it. This is not recoverable."
+    :body="`Under ${project.companyName}. Everything underneath goes with it. This is not recoverable.`"
     :blast="blast"
     confirm-label="Delete project"
+    :busy="isRunning"
     @cancel="emit('cancel')"
     @confirm="confirm"
   />

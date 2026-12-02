@@ -11,7 +11,8 @@ defineProps<{ provider: SessionProvider }>()
 
 const STRENGTH: Readonly<Record<SessionProvider, string>> = {
   CLAUDE: 'opacity-9 group-hover:opacity-14',
-  CODEX: 'opacity-6 group-hover:opacity-10'
+  CODEX: 'opacity-6 group-hover:opacity-10',
+  ANTIGRAVITY: 'opacity-9 group-hover:opacity-14'
 }
 </script>
 

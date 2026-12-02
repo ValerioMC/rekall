@@ -25,7 +25,9 @@ export function useProjectWork(): ProjectWork {
   const rowsByProject = computed(() => {
     const byProject = new Map<ProjectId, TaskRow[]>()
     for (const row of taskRows(store.tasks, store.steps, () => 0)) {
-      byProject.set(row.task.projectId, [...(byProject.get(row.task.projectId) ?? []), row])
+      const list = byProject.get(row.task.projectId)
+      if (list) list.push(row)
+      else byProject.set(row.task.projectId, [row])
     }
     return byProject
   })

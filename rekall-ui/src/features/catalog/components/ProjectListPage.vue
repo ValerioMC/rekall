@@ -56,7 +56,13 @@ function newProject(): void {
 
     <template v-else>
       <FigureStrip :figures="workStrip(listed)" />
-      <ProjectsTable :figures="figures" :of-one-company="false" @delete="deleting = $event" @new-project="newProject" />
+      <ProjectsTable
+        :figures="figures"
+        :companies="store.companies"
+        :of-one-company="false"
+        @delete="deleting = $event"
+        @new-project="newProject"
+      />
     </template>
 
     <Transition name="dialog">

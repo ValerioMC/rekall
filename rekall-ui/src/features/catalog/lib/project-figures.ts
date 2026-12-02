@@ -31,9 +31,11 @@ export function reviewingOf(figures: readonly ProjectFigures[]): number {
 
 /** The strip over a pane of projects: what waits, what moves, what is left, and what it took. */
 export function workStrip(figures: readonly ProjectFigures[]): Figure[] {
+  const reviewing = reviewingOf(figures)
+  const active = sumOf(figures, (one) => one.composition.active)
   return [
-    { label: 'To review', value: String(reviewingOf(figures)), tone: 'review' },
-    { label: 'In progress', value: String(sumOf(figures, (one) => one.composition.active)), tone: 'running' },
+    { label: 'To review', value: String(reviewing), ...(reviewing > 0 ? { tone: 'review' as const } : {}) },
+    { label: 'In progress', value: String(active), ...(active > 0 ? { tone: 'running' as const } : {}) },
     { label: 'Open', value: String(sumOf(figures, (one) => one.composition.todo)) },
     { label: 'Done', value: String(sumOf(figures, (one) => one.composition.filed)) },
     { label: 'Tracked this week', value: formatDuration(sumOf(figures, (one) => one.weekSeconds)) },

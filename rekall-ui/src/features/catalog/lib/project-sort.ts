@@ -36,10 +36,15 @@ const NATURAL_ORDER: Readonly<Record<ProjectSortKey, Comparison>> = {
   updated: newestFirst
 }
 
+/** Compares two projects under the chosen column, breaking ties newest first. */
+export function compareProjects(a: ProjectFigures, b: ProjectFigures, sort: ProjectSort): number {
+  const direction = sort.reversed ? -1 : 1
+  return direction * NATURAL_ORDER[sort.key](a, b) || newestFirst(a, b)
+}
+
 /** Ordered by the chosen column; projects that tie stay newest first. */
 export function sortProjects(figures: readonly ProjectFigures[], sort: ProjectSort): ProjectFigures[] {
-  const direction = sort.reversed ? -1 : 1
-  return [...figures].sort((a, b) => direction * NATURAL_ORDER[sort.key](a, b) || newestFirst(a, b))
+  return [...figures].sort((a, b) => compareProjects(a, b, sort))
 }
 
 /** Pressing the column in use turns its order round; another column starts in its own. */

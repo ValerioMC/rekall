@@ -16,7 +16,7 @@ async function copy(): Promise<void> {
 <template>
   <button
     type="button"
-    class="focus-ring anchor-chip max-w-full cursor-pointer truncate px-1.5 py-px text-caption transition-colors hover:text-anchor-strong"
+    class="focus-ring anchor-chip max-w-full cursor-pointer truncate px-1.5 py-px text-caption transition-colors duration-(--motion-quick) hover:text-anchor-strong"
     :title="`Copy ${rkCommand(anchor)}`"
     data-testid="anchor-chip"
     @click="copy"

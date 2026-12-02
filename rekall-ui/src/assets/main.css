@@ -388,6 +388,16 @@
   }
 }
 
+/* Full-bleed links inside overflow-clipped cards keep the amber focus ring inside their own box. */
+@utility focus-ring-inset {
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+}
+
 /*
  * A text field, a select, a textarea: one treatment, so a form reads as one instrument.
  *
@@ -1287,6 +1297,68 @@
   transform: translateY(-4px);
 }
 
+/*
+ * A company band folding or opening on All projects: settles in over quick and exits faster on
+ * press so rapid toggling never drags, using opacity and a small vertical shift rather than
+ * animating height.
+ */
+.company-band-enter-active {
+  transition:
+    opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1),
+    transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.company-band-leave-active {
+  transition:
+    opacity var(--motion-press) ease-in,
+    transform var(--motion-press) ease-in;
+}
+
+.company-band-enter-from,
+.company-band-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/*
+ * Reordering bands or project rows when sorting or changing status filters: remaining rows glide
+ * into place via FLIP transforms while entering rows settle without leaving absolute ghosts.
+ */
+.project-list-move {
+  transition: transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.project-list-enter-active {
+  transition:
+    opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1),
+    transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.project-list-enter-from {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+
+/* Swapping the Projects table between By company bands and Flat comparison. */
+.projects-view-enter-active {
+  transition:
+    opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1),
+    transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.projects-view-leave-active {
+  transition: opacity var(--motion-press) ease-in;
+}
+
+.projects-view-enter-from {
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.projects-view-leave-to {
+  opacity: 0;
+}
+
 /* Confirmation that something was copied, on the element that was copied from. */
 @utility flash {
   animation: flash 520ms ease-out;
@@ -1390,6 +1462,26 @@
   50% {
     transform: scaleX(2.8);
     opacity: 0.82;
+  }
+}
+
+/*
+ * Live session marker on a project row or company header: a quiet indigo pulse while a coding
+ * session is actively working, resting as a solid indigo dot under Reduced motion.
+ */
+@utility session-orb {
+  animation: session-pulse 2s ease-in-out infinite;
+}
+
+@keyframes session-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-session) 55%, transparent);
+  }
+  55% {
+    opacity: 0.72;
+    box-shadow: 0 0 0 4px transparent;
   }
 }
 
@@ -1558,6 +1650,19 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+
+    .session-orb {
+      animation: none !important;
+      opacity: 1;
+      box-shadow: none;
+    }
+
+    .company-band-enter-from,
+    .company-band-leave-to,
+    .project-list-enter-from,
+    .projects-view-enter-from {
+      transform: none;
+    }
   }
 
   /* Motion set to Reduced in Settings: the loops stop and every state change lands at once. */
@@ -1567,5 +1672,18 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  :root[data-motion='reduced'] .session-orb {
+    animation: none !important;
+    opacity: 1;
+    box-shadow: none;
+  }
+
+  :root[data-motion='reduced'] .company-band-enter-from,
+  :root[data-motion='reduced'] .company-band-leave-to,
+  :root[data-motion='reduced'] .project-list-enter-from,
+  :root[data-motion='reduced'] .projects-view-enter-from {
+    transform: none;
   }
 }
