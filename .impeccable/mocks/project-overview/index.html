@@ -1,0 +1,273 @@
+<!doctype html>
+<!--
+  Selected project overview (RV-241). Target for the implementation steps.
+  Screen: /summary/:id, the pane of a project picked in the catalog tree.
+  Open with #state=busy|quiet|before &w=wide|narrow.
+
+  Problem
+  - From a picked project, Knowledge is three moves: Open project, wait for the task ledger, then the
+    sub-navigation. The overview shows tasks and an About block and none of the seven pages the project has.
+
+  Choices
+  - The pane gains a Sections ledger: one 52px row per page of the project, in the order and with the
+    names of the project sub-navigation, so what you learn here is what you meet inside. A row says what
+    the page holds today (one Caption line), carries the page's own count, and is one link straight to it.
+  - Tasks keeps the left of the pane's second row; the work that waits (Waiting for you, In progress)
+    moves beside the ledger instead of under it, so the reader sees where to go and what needs them
+    without scrolling.
+  - Open project is no longer needed as a key: its job is the Tasks row. The page's one primary key is
+    Open tasks. Edit and Delete leave the headline: both live in the Settings page, and Settings is now
+    one row away, with Folder and Task key on its line.
+  - About is dissolved: Folder goes under the title (mono, the strings you copy), Task key and Connections
+    are the Settings and Connections rows, Updated is the headline's own line.
+  - Amber is the soft count of what waits on the reader, as in the tab bar: waiting claims on Tasks,
+    pending changes on Knowledge. A missing credential is the yellow dot of the tree. Nothing else is coloured.
+  - No new tokens, glyph set or colour. Counts come from stores the project page already loads.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project overview</title>
+<link rel="stylesheet" href="../redesign/shared.css">
+<style>
+  :root { --band: #11151d; --well: #0a0d13; --hue: #7f7fe3; --soft: #7f7fe31c; --line: #7f7fe340; }
+  body { overflow: hidden; }
+  a { color: inherit; text-decoration: none; }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  .mockbar { flex: none; min-height: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 16px; background: var(--well); border-bottom: 1px solid var(--border); font-size: var(--t-caption); color: var(--subtle); }
+  .mockbar b { color: var(--muted); font-weight: 500; margin: 0 6px 0 10px; }
+  .mockbar b:first-child { margin-left: 0; }
+  .mockbar button { height: 22px; padding: 0 9px; border-radius: var(--r-key); color: var(--muted); }
+  .mockbar button:hover { background: var(--raised); color: var(--text); }
+  .mockbar button[aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+  .frame { flex: 1; min-height: 0; width: 100%; margin: 0 auto; display: flex; flex-direction: column; container-type: inline-size; container-name: frame; }
+  .frame.narrow { max-width: 980px; border-inline: 1px solid var(--border); }
+  .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 296px minmax(0, 1fr); }
+  @container frame (max-width: 1280px) { .body { grid-template-columns: 248px minmax(0, 1fr); } }
+
+  /* tree */
+  .tree { border-right: 1px solid var(--border); background: var(--canvas); padding: 12px 8px 64px; overflow-y: auto; display: grid; gap: 2px; align-content: start; }
+  .find { height: 32px; margin: 0 4px 10px; border: 1px solid var(--border-field); border-radius: var(--r-control); padding: 0 10px; display: flex; align-items: center; color: var(--subtle); font-size: var(--t-small); }
+  .trow { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: var(--r-control); color: var(--muted); font-size: var(--t-body); }
+  .trow.sub { height: 30px; margin-left: 20px; }
+  .trow.on { background: var(--raised); color: var(--text); }
+  .trow .n { margin-left: auto; font: 500 var(--t-micro) var(--font-mono); color: var(--accent-strong); background: var(--accent-soft); border-radius: 9px; padding: 0 6px; line-height: 16px; }
+  .cm { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; font: 600 var(--t-micro) var(--font-sans); color: #0d1017; flex: none; }
+
+  /* pane */
+  .pane { overflow-y: auto; container-type: inline-size; container-name: pane; }
+  .pane-page { padding: 24px 32px 80px; display: grid; gap: 20px; align-content: start; }
+  .head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .pmark { flex: none; width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; background: var(--soft); color: var(--hue); box-shadow: inset 0 0 0 1px var(--line); }
+  .pmark svg { width: 20px; height: 20px; }
+  .head h1 { font-size: var(--t-heading); font-weight: 500; line-height: 1.25; }
+  .head .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; color: var(--subtle); font-size: var(--t-small); }
+  .head .meta .co { padding: 2px 8px; border-radius: var(--r-control); color: var(--muted); }
+  .head .meta .co:hover { background: var(--raised); color: var(--text); }
+  .head .folder { margin-top: 6px; font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head .acts { margin-left: auto; display: flex; gap: 8px; }
+  .copy { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-control); color: var(--subtle); }
+  .copy:hover { background: var(--raised); color: var(--text); }
+
+  .figs { display: flex; flex-wrap: wrap; gap: 14px 48px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); }
+  .figs dt { font-size: var(--t-caption); font-weight: 500; color: var(--subtle); }
+  .figs dd { font-size: var(--t-display); font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .figs .rv { color: var(--accent-strong); }
+  .figs .run { color: #b4b9ff; }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @container pane (max-width: 940px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+
+  .block { border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+  .block > h2 { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; background: var(--band); border-bottom: 1px solid var(--border); font-size: var(--t-body); font-weight: 600; }
+  .block > h2 small { margin-left: auto; font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+
+  /* sections ledger */
+  .sec { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 14px; align-items: center; column-gap: 14px; min-height: 52px; padding: 8px 16px; border-bottom: 1px solid var(--border); transition: background .14s; }
+  .sec:last-child { border-bottom: 0; }
+  .sec:hover, .sec:focus-within { background: var(--raised); }
+  .sec a.stretch { position: absolute; inset: 0; }
+  .sec a.stretch:focus-visible { outline-offset: -2px; }
+  .sec .ic { width: 18px; height: 18px; color: var(--subtle); transition: color .14s; }
+  .sec:hover .ic { color: var(--text); }
+  .sec .nm { display: block; font-size: var(--t-body); font-weight: 500; line-height: 1.3; }
+  .sec .ln { display: block; margin-top: 1px; font-size: var(--t-caption); color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sec .ct { display: inline-flex; align-items: center; gap: 8px; font: 400 var(--t-caption) var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sec .wait { font: 500 var(--t-micro) var(--font-mono); color: var(--accent-strong); background: var(--accent-soft); border-radius: 9px; padding: 0 7px; line-height: 18px; }
+  .sec .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+  .sec .go { width: 14px; height: 14px; color: var(--subtle); opacity: 0; transform: translateX(-4px); transition: opacity .14s, transform .22s var(--ease); }
+  .sec:hover .go, .sec:focus-within .go { opacity: 1; transform: none; }
+
+  /* waiting tasks */
+  .grp { padding: 8px 16px 6px; font-size: var(--t-caption); font-weight: 500; color: var(--subtle); border-bottom: 1px solid var(--border); background: var(--surface); }
+  .trw { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 36px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--border); }
+  .trw:last-child { border-bottom: 0; }
+  .trw:hover { background: var(--raised); }
+  .trw .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .empty { padding: 28px 16px; text-align: center; color: var(--subtle); font-size: var(--t-small); }
+  .empty b { display: block; color: var(--muted); font-size: var(--t-body); font-weight: 500; margin-bottom: 2px; }
+
+  /* before view */
+  .note { padding: 10px 14px; border: 1px dashed var(--border-strong); border-radius: var(--r-card); color: var(--muted); font-size: var(--t-small); }
+  .note b { color: var(--text); font-weight: 500; }
+  .about { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 24px; padding: 14px 16px; font-size: var(--t-small); }
+  .about dt { color: var(--subtle); }
+  .about dd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  ul { list-style: none; padding: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="mockbar" role="toolbar" aria-label="Mock controls">
+    <b>State</b>
+    <button data-state="busy" aria-pressed="true">Busy project</button>
+    <button data-state="quiet" aria-pressed="false">Quiet project</button>
+    <button data-state="before" aria-pressed="false">Before (today)</button>
+    <b>Width</b>
+    <button data-w="wide" aria-pressed="true">Wide</button>
+    <button data-w="narrow" aria-pressed="false">Narrow</button>
+  </div>
+
+  <div class="frame" id="frame">
+    <div class="top">
+      <div class="top-l"><span class="logo"></span><span class="tab on">Projects</span></div>
+      <div class="locbar"><span class="chip" id="loc">project:rekall-vrust</span><kbd>⌘K</kbd></div>
+      <div class="top-r"><div class="status-cap"><span>Usage 62%</span><span>Queue 1</span><span class="amber">Review <b>2</b></span></div></div>
+    </div>
+
+    <div class="body">
+      <nav class="tree" aria-label="Navigator">
+        <div class="find">Find a company or project</div>
+        <div class="trow"><span class="cm" style="background:#6c91da">V</span>VFORGE</div>
+        <div class="trow sub" id="t-rk"><span class="cm" style="background:#7f7fe3;width:16px;height:16px">R</span>Rekall vR<span class="n">2</span></div>
+        <div class="trow sub"><span class="cm" style="background:#9a78e0;width:16px;height:16px">A</span>Astro starter</div>
+        <div class="trow"><span class="cm" style="background:#da6cb6">N</span>Northwind</div>
+        <div class="trow sub" id="t-pa"><span class="cm" style="background:#b66cda;width:16px;height:16px">P</span>Pricing API</div>
+      </nav>
+
+      <main class="pane"><div class="pane-page" id="page"></div></main>
+    </div>
+  </div>
+</div>
+
+<script>
+const ICON = {
+  tasks: '<path d="M3 5h10M3 9h10M3 13h6"/><path d="m13 12 1.5 1.5L17.5 10" transform="translate(-1 1)"/>',
+  blueprint: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 8h14M8 8v9"/>',
+  knowledge: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H16v12H5.5A1.5 1.5 0 0 0 4 16.5z"/><path d="M4 16.5A1.5 1.5 0 0 0 5.5 18H16v-3"/><path d="M8 7h5"/>',
+  diagrams: '<rect x="3" y="3" width="6" height="5" rx="1"/><rect x="11" y="12" width="6" height="5" rx="1"/><path d="M6 8v4h5M11 14.5"/>',
+  deployment: '<rect x="3" y="4" width="14" height="5" rx="1"/><rect x="3" y="11" width="14" height="5" rx="1"/><path d="M6 6.5h.01M6 13.5h.01"/>',
+  connections: '<path d="M8 12 12 8"/><path d="M9.5 5.5 11 4a3 3 0 0 1 4.2 4.2L13.5 10M10.5 14.5 9 16a3 3 0 0 1-4.2-4.2L6.5 10"/>',
+  settings: '<circle cx="10" cy="10" r="2.5"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6 15 15M15 5l-1.4 1.4M6.4 13.6 5 15"/>'
+}
+const svg = (name, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`
+const go = '<svg class="go" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 4 4-4 4"/></svg>'
+const copyIc = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4.5" width="7" height="7" rx="1.5"/><path d="M9.5 4.5v-1A1.5 1.5 0 0 0 8 2H3.5A1.5 1.5 0 0 0 2 3.5V8a1.5 1.5 0 0 0 1.5 1.5h1"/></svg>'
+
+const DATA = {
+  busy: {
+    figs: [['To review', '2', 'rv'], ['In progress', '3', 'run'], ['Open', '14'], ['Done', '212'], ['Tracked this week', '11h 20m'], ['Tokens', '48.2M']],
+    sections: [
+      ['tasks', 'Tasks', 'RV-241 Redesign selected project section, and 2 more under way', '14 open', 2],
+      ['blueprint', 'Blueprint', 'What the project is, its stack and the rules a session starts from', 'edited yesterday'],
+      ['knowledge', 'Knowledge', '14 pages and 2 components, found by area', '16', 3],
+      ['diagrams', 'Diagrams', 'Architecture, flows and sequences as Mermaid', '9'],
+      ['deployment', 'Deployment', '1 graph: build, release and the cluster it lands on', '1'],
+      ['connections', 'Connections', 'GitHub (gitub) bound, credential stored', '1'],
+      ['settings', 'Settings', 'Folder set, task key RV, auto-commit on', '']
+    ],
+    waiting: [['RV-241', 'Redesign selected project section', 'prog', '2 claimed'], ['RV-238', 'Knowledge base: restructure history', 'prog', '1 claimed']],
+    under: [['RV-243', 'Run queue: pause between tasks', 'running', 'Running'], ['RV-236', 'Token report per provider', 'prog', 'In progress'], ['RV-229', 'Dock entry watermark', 'prog', 'In progress']]
+  },
+  quiet: {
+    figs: [['To review', '0'], ['In progress', '0'], ['Open', '3'], ['Done', '41'], ['Tracked this week', '0m'], ['Tokens', '2.1M']],
+    sections: [
+      ['tasks', 'Tasks', 'Nothing under way, 3 open, last done 12 days ago', '3 open'],
+      ['blueprint', 'Blueprint', 'Not written yet. A session cannot start from it', 'empty'],
+      ['knowledge', 'Knowledge', '4 pages and no components', '4'],
+      ['diagrams', 'Diagrams', 'None yet', ''],
+      ['deployment', 'Deployment', 'No graph set up', ''],
+      ['connections', 'Connections', 'GitLab (vforge) bound, no credential stored', '1', 0, true],
+      ['settings', 'Settings', 'Folder set, task key PA, auto-commit off', '']
+    ],
+    waiting: [], under: []
+  }
+}
+
+const tasks = (rows) => rows.map(([a, t, tone, label]) => `
+  <li class="trw"><span class="anchor">${a}</span><span class="tt"><a href="#">${t}</a></span>
+  <span class="pill ${tone === 'running' ? 'prog' : tone}">${label}</span></li>`).join('')
+
+function after(d) {
+  const secs = d.sections.map(([id, name, line, count, wait, missing]) => `
+    <li class="sec">
+      ${svg(id)}
+      <span><span class="nm">${name}</span><span class="ln">${line}</span></span>
+      <span class="ct">${missing ? '<span class="dot" title="No credential stored"></span>' : ''}${wait ? `<span class="wait">${wait} waiting</span>` : ''}${count}</span>
+      ${go}<a class="stretch" href="#/${id}" aria-label="Open ${name}"></a>
+    </li>`).join('')
+  const empty = !d.waiting.length && !d.under.length
+  const right = empty
+    ? '<div class="empty"><b>Nothing waits for you</b>No claimed steps and no task under way.</div>'
+    : `${d.waiting.length ? `<div class="grp">Waiting for you</div><ul>${tasks(d.waiting)}</ul>` : ''}
+       <div class="grp">In progress</div><ul>${tasks(d.under)}</ul>`
+  return `
+    <div class="cols">
+      <section class="block" aria-labelledby="h-sec"><h2 id="h-sec">Sections<small>7 pages</small></h2><ul>${secs}</ul></section>
+      <section class="block" aria-labelledby="h-work"><h2 id="h-work">Work now<small>${d.waiting.length + d.under.length} tasks</small></h2>${right}</section>
+    </div>`
+}
+
+function before() {
+  return `
+    <div class="note"><b>Today.</b> Open project, wait for the task ledger, then find Knowledge in the sub-navigation: three moves. The overview names none of the project's seven pages.</div>
+    <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <section class="block"><h2>Tasks<small>2 waiting</small></h2>
+        <div class="grp">Waiting for you</div><ul>${tasks(DATA.busy.waiting)}</ul><div class="grp">In progress</div><ul>${tasks(DATA.busy.under)}</ul></section>
+      <section class="block"><h2>About</h2>
+        <dl class="about"><dt>Folder</dt><dd class="mono">/Users/valeriomc/Projects/Personal/rekall-rust</dd><dt>Task key</dt><dd class="mono">RV</dd><dt>Connections</dt><dd><span class="btn sm">gitub</span></dd><dt>Updated</dt><dd>2 hours ago</dd></dl></section>
+    </div>`
+}
+
+function render(state) {
+  const isBefore = state === 'before'
+  const d = DATA[isBefore ? 'busy' : state]
+  const quiet = state === 'quiet'
+  const key = quiet ? 'project:vforge-pricing' : 'project:rekall-vrust'
+  const title = quiet ? 'Pricing API' : 'Rekall vR'
+  const folder = quiet ? '/Users/valeriomc/Projects/Work/pricing-api' : '/Users/valeriomc/Projects/Personal/rekall-rust'
+  document.getElementById('t-rk').classList.toggle('on', !quiet)
+  document.getElementById('t-pa').classList.toggle('on', quiet)
+  document.getElementById('loc').textContent = key
+  document.getElementById('page').innerHTML = `
+    <header class="head">
+      <span class="pmark"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5 17 6.5v7L10 17.5 3 13.5v-7z"/><path d="m3 6.5 7 4 7-4M10 10.5v7"/></svg></span>
+      <div style="min-width:0;flex:1 1 280px">
+        <h1>${title}</h1>
+        <div class="meta"><span class="anchor">${key}</span><button class="copy" aria-label="Copy /rk ${key}">${copyIc}</button><span class="pill ${quiet ? 'todo' : 'prog'}">${quiet ? 'Paused' : 'Active'}</span><a class="co" href="#">${quiet ? 'Northwind' : 'VFORGE'}</a><span>updated ${quiet ? '12 days' : '2 hours'} ago</span></div>
+        ${isBefore ? '' : `<div class="folder" title="${folder}">${folder}</div>`}
+      </div>
+      <div class="acts">${isBefore
+        ? '<button class="btn quiet">Edit</button><button class="btn quiet" style="color:var(--danger)">Delete</button><button class="btn primary">Open project</button>'
+        : '<button class="btn primary">Open tasks</button>'}</div>
+    </header>
+    <dl class="figs">${d.figs.map(([l, v, t]) => `<div><dt>${l}</dt><dd class="${t || ''}">${v}</dd></div>`).join('')}</dl>
+    ${isBefore ? before() : after(d)}`
+}
+
+let state = 'busy'
+function setState(s) { state = s; render(s); mark('[data-state]', 'state', s) }
+function setWidth(w) { document.getElementById('frame').classList.toggle('narrow', w === 'narrow'); mark('[data-w]', 'w', w) }
+function mark(sel, attr, value) { document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === value))) }
+document.querySelectorAll('[data-state]').forEach((b) => b.addEventListener('click', () => setState(b.dataset.state)))
+document.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => setWidth(b.dataset.w)))
+const hash = new URLSearchParams(location.hash.slice(1))
+setState(['busy', 'quiet', 'before'].includes(hash.get('state')) ? hash.get('state') : 'busy')
+setWidth(hash.get('w') === 'narrow' ? 'narrow' : 'wide')
+</script>
+</body>
+</html>

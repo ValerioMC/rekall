@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AnchorChip from '@/components/ui/AnchorChip.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -9,29 +9,25 @@ import PaneHeadline from '@/components/ui/PaneHeadline.vue'
 import ProjectMark from '@/components/ui/ProjectMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import CopyAnchorButton from '@/components/console/CopyAnchorButton.vue'
-import ProjectDeleteDialog from '@/features/catalog/components/ProjectDeleteDialog.vue'
-import ProjectFacts from '@/features/catalog/components/ProjectFacts.vue'
+import ProjectSectionsLedger from '@/features/catalog/components/ProjectSectionsLedger.vue'
 import ProjectTasksSummary from '@/features/catalog/components/ProjectTasksSummary.vue'
+import { useProjectSections } from '@/features/catalog/composables/useProjectSections'
 import { useProjectWork } from '@/features/catalog/composables/useProjectWork'
 import { workStrip } from '@/features/catalog/lib/project-figures'
 import { PROJECT_STATUS_LABEL, PROJECT_STATUS_TONE } from '@/features/catalog/model/project-status'
+import { relativeTime } from '@/common/format/relative-time'
 import { useConsoleStore } from '@/stores/console.store'
 
-/** The pane of a project picked in the tree: where it stands and what waits, with the way to its full page. */
+/** The pane of a project picked in the tree: where it stands and what waits, and one link to each of its pages. */
 const store = useConsoleStore()
 const route = useRoute()
 const router = useRouter()
 const { rowsOf, figuresOf } = useProjectWork()
 
-const deleting = ref(false)
-
 const project = computed(() => store.projects.find((candidate) => candidate.id === route.params.id) ?? null)
 const figures = computed(() => (project.value ? figuresOf([project.value]) : []))
-
-function leaveDeletedProject(): void {
-  deleting.value = false
-  void router.replace('/projects')
-}
+const rows = computed(() => (project.value ? rowsOf(project.value.id) : []))
+const sections = useProjectSections(project, rows)
 </script>
 
 <template>
@@ -54,18 +50,20 @@ function leaveDeletedProject(): void {
           >
             {{ project.companyName }}
           </RouterLink>
+          <span class="text-small">updated {{ relativeTime(project.updatedAt) }}</span>
         </div>
+        <p v-if="project.repoFolder" class="mt-1.5 truncate font-mono text-caption text-text-subtle" :title="project.repoFolder" data-testid="summary-folder">
+          {{ project.repoFolder }}
+        </p>
         <template #actions>
-          <AppButton variant="ghost" data-testid="edit-project" @click="router.push(`/projects/${project.id}/settings`)">Edit</AppButton>
-          <AppButton variant="danger-quiet" data-testid="delete-project" @click="deleting = true">Delete</AppButton>
-          <AppButton variant="primary" data-testid="open-project" @click="router.push(`/projects/${project.id}`)">Open project</AppButton>
+          <AppButton variant="primary" data-testid="open-tasks" @click="router.push(`/projects/${project.id}/tasks`)">Open tasks</AppButton>
         </template>
       </PaneHeadline>
 
       <FigureStrip :figures="workStrip(figures)" />
-      <div class="grid grid-cols-2 items-start gap-4 @max-[940px]:grid-cols-1">
-        <ProjectTasksSummary :rows="rowsOf(project.id)" />
-        <ProjectFacts :project="project" />
+      <div class="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-start gap-4 @max-[940px]:grid-cols-1">
+        <ProjectSectionsLedger :project-id="project.id" :rows="sections" />
+        <ProjectTasksSummary :rows="rows" />
       </div>
     </template>
 
@@ -77,9 +75,5 @@ function leaveDeletedProject(): void {
     >
       <AppButton size="sm" @click="router.replace('/projects')">Back to projects</AppButton>
     </AppEmptyState>
-
-    <Transition name="dialog">
-      <ProjectDeleteDialog v-if="deleting && project" :project="project" @cancel="deleting = false" @deleted="leaveDeletedProject" />
-    </Transition>
   </div>
 </template>

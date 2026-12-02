@@ -480,8 +480,9 @@ All projects and a company show a figure strip (to review, in progress, open, do
 that sort when pressed, the most claims first until one is (`lib/project-sort.ts`), a composition bar, and a delete
 key on All projects. A company adds Edit, Delete, New project and **Shared connections** (`CompanyConnections`:
 kind, name, address, credential, who uses it, and **Share a connection**). A project node opens its summary
-(`ProjectSummaryPage`): the tasks waiting for a decision, the ones in progress, folder, task key and bindings, with
-**Open project** to the page. `/connections` is a table under three filters (company, kind, status);
+(`ProjectSummaryPage`): the figure strip, the folder, a Sections ledger (`ProjectSectionsLedger`, rows from
+`lib/project-sections.ts`) with a link to each of the project's pages, and the tasks waiting for a decision and the
+ones in progress, with **Open tasks** to the task list. `/connections` is a table under three filters (company, kind, status);
 `/connections/:id` shows the credential, who it is shared with and the access log. The sheet and the companies
 dialog are opened through `useConnectionSheetStore` and drawn once by `ConnectionSheetHost`.
 

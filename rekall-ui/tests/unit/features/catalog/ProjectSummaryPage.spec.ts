@@ -4,11 +4,21 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import ProjectSummaryPage from '@/features/catalog/components/ProjectSummaryPage.vue'
 import * as connectionsApi from '@/features/connection/api/connections.api'
+import * as sectionsApi from '@/features/project/api/project-sections.api'
+import * as componentsApi from '@/features/project/api/project-components.api'
+import * as graphsApi from '@/features/graph/api/deployment-graphs.api'
+import * as diagramApi from '@/features/diagram/api/diagrams.api'
+import * as changesApi from '@/features/knowledge/api/changes.api'
 import { useConsoleStore } from '@/stores/console.store'
 import { project, task } from '../project/project-task-fixtures'
 import type { ProjectId } from '@/model/branded'
 
 vi.mock('@/features/connection/api/connections.api')
+vi.mock('@/features/project/api/project-sections.api')
+vi.mock('@/features/project/api/project-components.api')
+vi.mock('@/features/graph/api/deployment-graphs.api')
+vi.mock('@/features/diagram/api/diagrams.api')
+vi.mock('@/features/knowledge/api/changes.api')
 
 let pinia: Pinia
 let router: Router
@@ -35,6 +45,12 @@ beforeEach(() => {
   setActivePinia(pinia)
   vi.resetAllMocks()
   vi.mocked(connectionsApi.fetchProjectConnections).mockResolvedValue([])
+  vi.mocked(sectionsApi.fetchProjectSections).mockResolvedValue([])
+  vi.mocked(sectionsApi.fetchSectionContexts).mockResolvedValue([])
+  vi.mocked(componentsApi.fetchProjectComponents).mockResolvedValue([])
+  vi.mocked(graphsApi.fetchDeploymentGraphs).mockResolvedValue([])
+  vi.mocked(diagramApi.fetchDiagrams).mockResolvedValue([])
+  vi.mocked(changesApi.fetchPendingCounts).mockResolvedValue([])
   const store = useConsoleStore()
   store.isLoading = false
   store.projects = [project('vega', 'Vega', { repoFolder: '/work/vega' })]
@@ -68,24 +84,47 @@ describe('the project summary', () => {
     ])
   })
 
-  it('says where the project lives', async () => {
+  it('says where the project lives and when it last moved', async () => {
     const page = await render()
 
-    expect(page.text()).toContain('/work/vega')
-    expect(page.get('[data-testid="project-bindings"]').text()).toBe('None bound')
+    expect(page.get('[data-testid="summary-folder"]').text()).toBe('/work/vega')
+    expect(page.text()).toContain('updated')
   })
 
-  it('leads to the project page and to its settings', async () => {
+  it('leads to every page of the project with one link each, in the order of its tabs', async () => {
     const page = await render()
 
-    await page.get('[data-testid="open-project"]').trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.fullPath).toBe('/projects/vega')
+    const links = page.findAll('[data-testid="project-sections"] li a').map((link) => link.attributes('href'))
+    expect(links).toEqual(
+      ['tasks', 'blueprint', 'knowledge', 'diagrams', 'deployment', 'connections', 'settings'].map((tab) => `/projects/vega/${tab}`)
+    )
+  })
 
-    await router.push('/summary/vega')
-    await page.get('[data-testid="edit-project"]').trigger('click')
+  it('says what waits in the tasks row', async () => {
+    const page = await render()
+
+    const row = page.get('[data-testid="section-tasks"]')
+    expect(row.get('[data-testid="section-waiting"]').text()).toBe('1 waiting')
+    expect(row.text()).toContain('1 task waiting for you, 1 under way')
+  })
+
+  it('flags a connection whose credential is missing', async () => {
+    vi.mocked(connectionsApi.fetchProjectConnections).mockResolvedValue([
+      { id: 'b1', connectionId: 'c1', label: 'gitlab', credentialSetAt: null } as never
+    ])
+    const page = await render()
+
+    const row = page.get('[data-testid="section-connections"]')
+    expect(row.text()).toContain('gitlab, 1 credential missing')
+    expect(row.find('[aria-label="Needs attention"]').exists()).toBe(true)
+  })
+
+  it('opens the tasks from the headline', async () => {
+    const page = await render()
+
+    await page.get('[data-testid="open-tasks"]').trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.fullPath).toBe('/projects/vega/settings')
+    expect(router.currentRoute.value.fullPath).toBe('/projects/vega/tasks')
   })
 
   it('says a project that is gone no longer exists', async () => {

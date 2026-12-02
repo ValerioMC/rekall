@@ -10,7 +10,7 @@ Projects, companies and connections are one screen: a tree on the left and a pan
 
 A **company** (`/companies/:id`, the first one when the address names none) shows the same numbers and table for its own projects, with **Edit**, **Delete** and **+ New project**, and **Shared connections**: each connection shared with it, its address, whether a credential is stored and the projects that use it, with **Share a connection** to start a new one already shared with the company.
 
-A **project's summary** (`/summary/:id`) shows its numbers, the tasks waiting for your decision and the ones in progress, its folder, task key and connections, with **Edit** (the page's Settings tab), **Delete** and **Open project**, which goes to the project page.
+A **project's summary** (`/summary/:id`) shows its numbers, its folder and when it last moved, a **Sections** list with one row for each page of the project (Tasks, Blueprint, Knowledge, Diagrams, Deployment, Connections, Settings), each saying what the page holds today with its count and linking straight to it, and the tasks waiting for your decision beside the ones in progress. Tasks and Knowledge show a gold *N waiting* count and Connections a yellow dot while a credential is missing. **Open tasks** goes to the project's task list; editing and deleting the project are on its Settings page.
 
 ## Project page
 
