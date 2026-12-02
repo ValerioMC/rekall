@@ -37,26 +37,34 @@ const titleTone = computed(() => {
   if (project.value.status === 'PAUSED' || project.value.status === 'DONE') return 'text-text-muted'
   return 'text-text'
 })
+const rowAriaLabel = computed(() => {
+  const parts = [`Open ${project.value.title}`]
+  if (!showAnchor.value) parts.push(project.value.companyName)
+  if (props.figures.reviewing > 0) parts.push(`${props.figures.reviewing} to review`)
+  if (props.figures.sessionAtWork) parts.push('session working')
+  return parts.join(', ')
+})
 </script>
 
 <template>
   <div
+    role="row"
     class="group/row relative min-h-(--spacing-row) border-b border-border bg-surface py-1 transition-colors duration-(--motion-quick) last:border-b-0 focus-within:bg-surface-raised hover:bg-surface-raised"
     :class="columns"
     data-testid="project-row"
     :data-status="project.status"
   >
-    <RouterLink
-      :to="{ name: 'project-summary', params: { id: project.id } }"
-      class="focus-ring absolute inset-0"
-      :aria-label="`Open ${project.title}`"
-      data-testid="project-link"
-    />
-    <span class="pointer-events-none flex min-w-0 items-center gap-2">
-      <ProjectMark :project-id="project.id" :icon="project.icon" :image-version="project.iconImageVersion" :size="20" />
-      <span class="flex min-w-0 flex-1 flex-col">
+    <span role="cell" class="flex min-w-0 items-center gap-2">
+      <RouterLink
+        :to="{ name: 'project-summary', params: { id: project.id } }"
+        class="focus-ring-inset absolute inset-0"
+        :aria-label="rowAriaLabel"
+        data-testid="project-link"
+      />
+      <ProjectMark class="pointer-events-none shrink-0" :project-id="project.id" :icon="project.icon" :image-version="project.iconImageVersion" :size="20" />
+      <span class="pointer-events-none flex min-w-0 flex-1 flex-col">
         <span class="flex min-w-0 items-center gap-1.5">
-          <span class="truncate font-medium" :class="titleTone" data-testid="project-title">{{ project.title }}</span>
+          <span class="min-w-0 truncate font-medium" :class="titleTone" :title="project.title" data-testid="project-title">{{ project.title }}</span>
           <span
             v-if="figures.sessionAtWork"
             class="session-orb size-2 shrink-0 rounded-full bg-session"
@@ -65,27 +73,28 @@ const titleTone = computed(() => {
           >
             <span class="sr-only">A session is working</span>
           </span>
-          <StatusPill v-if="showStatus && project.status !== 'ACTIVE'" :tone="PROJECT_STATUS_TONE[project.status]">
+          <StatusPill v-if="showStatus && project.status !== 'ACTIVE'" class="shrink-0" :tone="PROJECT_STATUS_TONE[project.status]">
             {{ PROJECT_STATUS_LABEL[project.status] }}
           </StatusPill>
         </span>
         <span
           v-if="!showAnchor"
-          class="hidden truncate text-caption text-text-subtle @max-[820px]:block"
+          class="hidden min-w-0 truncate text-caption text-text-subtle @max-[820px]:block"
+          :title="project.companyName"
           data-testid="project-company-caption"
         >
           {{ project.companyName }}
         </span>
       </span>
     </span>
-    <span v-if="showAnchor" class="pointer-events-none flex min-w-0 @max-[820px]:hidden">
+    <span v-if="showAnchor" role="cell" class="pointer-events-none flex min-w-0 @max-[820px]:hidden">
       <AnchorChip class="pointer-events-auto relative" :anchor="project.anchor" />
     </span>
-    <span v-else class="pointer-events-none flex min-w-0 items-center gap-1.5 text-text-muted @max-[820px]:hidden" data-testid="project-company">
-      <CompanyMark :company-id="project.companyId" :name="project.companyName" :image-version="companyLogoVersion" :size="16" />
-      <span class="truncate">{{ project.companyName }}</span>
+    <span v-else role="cell" class="pointer-events-none flex min-w-0 items-center gap-1.5 text-text-muted @max-[820px]:hidden" data-testid="project-company">
+      <CompanyMark class="shrink-0" :company-id="project.companyId" :name="project.companyName" :image-version="companyLogoVersion" :size="16" />
+      <span class="min-w-0 truncate" :title="project.companyName">{{ project.companyName }}</span>
     </span>
-    <span class="pointer-events-none justify-self-end tabular-nums" data-testid="project-reviewing">
+    <span role="cell" class="pointer-events-none justify-self-end tabular-nums" data-testid="project-reviewing">
       <span
         v-if="figures.reviewing"
         class="inline-flex min-w-6 items-center justify-center rounded-full bg-accent-soft px-2 py-0.5 text-small font-semibold text-accent-strong"
@@ -96,34 +105,38 @@ const titleTone = computed(() => {
       <span v-else class="text-text-subtle">–</span>
     </span>
     <span
+      role="cell"
       class="pointer-events-none justify-self-end tabular-nums"
       :class="figures.composition.active ? 'font-medium text-session-strong' : 'text-text-subtle'"
     >
       {{ figures.composition.active || '–' }}
     </span>
-    <span class="pointer-events-none justify-self-end tabular-nums @max-[820px]:hidden" :class="figures.composition.todo ? 'text-text' : 'text-text-subtle'">
+    <span role="cell" class="pointer-events-none justify-self-end tabular-nums @max-[820px]:hidden" :class="figures.composition.todo ? 'text-text' : 'text-text-subtle'">
       {{ figures.composition.todo || '–' }}
     </span>
-    <span class="pointer-events-none justify-self-end tabular-nums @max-[1060px]:hidden" :class="figures.composition.filed ? 'text-filed' : 'text-text-subtle'">
+    <span role="cell" class="pointer-events-none justify-self-end tabular-nums @max-[1060px]:hidden" :class="figures.composition.filed ? 'text-filed' : 'text-text-subtle'">
       {{ figures.composition.filed || '–' }}
     </span>
-    <ProjectCompositionBar class="pointer-events-auto relative" :composition="figures.composition" />
-    <span class="pointer-events-none justify-self-end whitespace-nowrap tabular-nums @max-[820px]:hidden" :class="figures.weekSeconds ? 'text-text' : 'text-text-subtle'">
+    <span role="cell" class="flex min-w-0 items-center">
+      <ProjectCompositionBar class="pointer-events-auto relative" :composition="figures.composition" />
+    </span>
+    <span role="cell" class="pointer-events-none justify-self-end whitespace-nowrap tabular-nums @max-[820px]:hidden" :class="figures.weekSeconds ? 'text-text' : 'text-text-subtle'">
       {{ formatDuration(figures.weekSeconds) }}
     </span>
-    <span class="pointer-events-none justify-self-end tabular-nums text-text-subtle @max-[1060px]:hidden">{{ formatTokens(figures.tokens) }}</span>
-    <span class="pointer-events-none min-w-0 justify-self-end truncate text-text-subtle">{{ relativeTime(project.updatedAt) }}</span>
-    <button
-      v-if="!ofOneCompany"
-      type="button"
-      class="focus-ring relative grid size-7 place-items-center rounded-key text-text-subtle opacity-0 transition-[opacity,background-color,color] duration-(--motion-quick) hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"
-      :aria-label="`Delete ${project.title}`"
-      data-testid="delete-project"
-      @click="$emit('delete')"
-    >
-      <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5 5 13h6l.5-8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-    </button>
+    <span role="cell" class="pointer-events-none justify-self-end whitespace-nowrap tabular-nums text-text-subtle @max-[1060px]:hidden">{{ formatTokens(figures.tokens) }}</span>
+    <span role="cell" class="pointer-events-none min-w-0 justify-self-end truncate whitespace-nowrap text-text-subtle">{{ relativeTime(project.updatedAt) }}</span>
+    <span v-if="!ofOneCompany" role="cell" class="flex justify-end">
+      <button
+        type="button"
+        class="focus-ring relative grid size-7 place-items-center rounded-key text-text-subtle opacity-0 transition-[opacity,background-color,color] duration-(--motion-quick) hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"
+        :aria-label="`Delete ${project.title} (${project.companyName})`"
+        data-testid="delete-project"
+        @click="$emit('delete')"
+      >
+        <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5 5 13h6l.5-8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </span>
   </div>
 </template>

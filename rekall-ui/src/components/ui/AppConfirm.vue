@@ -3,12 +3,16 @@ import { nextTick, onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 
-defineProps<{
-  title: string
-  body: string
-  blast: string
-  confirmLabel: string
-}>()
+withDefaults(
+  defineProps<{
+    title: string
+    body: string
+    blast: string
+    confirmLabel: string
+    busy?: boolean
+  }>(),
+  { busy: false }
+)
 
 const emit = defineEmits<{ cancel: []; confirm: [] }>()
 
@@ -41,7 +45,7 @@ onMounted(async () => {
       <AppButton ref="cancelButton" variant="ghost" size="sm" @click="emit('cancel')">
         Keep it
       </AppButton>
-      <AppButton variant="danger" size="sm" @click="emit('confirm')">
+      <AppButton variant="danger" size="sm" :disabled="busy" @click="emit('confirm')">
         {{ confirmLabel }}
       </AppButton>
     </div>

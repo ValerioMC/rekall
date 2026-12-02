@@ -51,7 +51,7 @@ function seed(): void {
 }
 
 function titles(page: VueWrapper): string[] {
-  return page.findAll('[data-testid="project-link"]').map((link) => link.attributes('aria-label')!.replace('Open ', ''))
+  return page.findAll('[data-testid="project-title"]').map((el) => el.text())
 }
 
 function bandNames(page: VueWrapper): string[] {
@@ -242,13 +242,75 @@ describe('the All projects pane', () => {
     expect(router.currentRoute.value.fullPath).toBe('/summary/orion')
   })
 
-  it('asks before deleting a project', async () => {
+  it('asks before deleting a project with its owning company', async () => {
     seed()
     const page = await render()
 
-    await page.get('[data-testid="delete-project"]').trigger('click')
+    const deleteButton = page.get('[data-testid="delete-project"]')
+    expect(deleteButton.attributes('aria-label')).toBe('Delete Orion (Acme)')
+    await deleteButton.trigger('click')
 
     expect(document.body.textContent).toContain('Delete Orion?')
+    expect(document.body.textContent).toContain('Under Acme.')
+  })
+
+  it('exposes semantic table roles, aria-sort, inset focus rings, enriched row labels and accessible loading', async () => {
+    const store = useConsoleStore()
+    store.isLoading = true
+    store.companies = [{ id: ACME, name: 'Acme', logoImageVersion: null } as unknown as Company]
+    const loadingPage = await render()
+    const loading = loadingPage.get('[data-testid="projects-loading"]')
+    expect(loading.attributes('role')).toBe('status')
+    expect(loading.attributes('aria-busy')).toBe('true')
+    loadingPage.unmount()
+
+    seed()
+    const page = await render()
+    expect(page.find('[role="table"][aria-label="Projects"]').exists()).toBe(true)
+    expect(page.findAll('[role="rowgroup"][aria-label="Acme"]')).toHaveLength(1)
+
+    const reviewHeader = page.get('[data-testid="sort-review"]').element.parentElement!
+    const titleHeader = page.get('[data-testid="sort-title"]').element.parentElement!
+    expect(reviewHeader.getAttribute('aria-sort')).toBe('descending')
+    expect(titleHeader.getAttribute('aria-sort')).toBe('none')
+
+    await page.get('[data-testid="sort-title"]').trigger('click')
+    expect(titleHeader.getAttribute('aria-sort')).toBe('ascending')
+    expect(reviewHeader.getAttribute('aria-sort')).toBe('none')
+
+    const links = page.findAll('[data-testid="project-link"]')
+    expect(links.every((link) => link.classes().includes('focus-ring-inset'))).toBe(true)
+    expect(links.map((link) => link.attributes('aria-label'))).toEqual([
+      'Open Nebula',
+      'Open Orion, 1 to review',
+      'Open Vega, session working'
+    ])
+  })
+
+  it('truncates long company and project names cleanly and lets filtered empty states reset to All', async () => {
+    const store = useConsoleStore()
+    const longCompany = 'A Very Long Enterprise Holding Company Name Beyond Sixty Characters'
+    const longProject = 'A Very Long Cross-Company Platform Redesign Project Title Beyond Sixty Characters'
+    store.isLoading = false
+    store.companies = [{ id: ACME, name: longCompany, logoImageVersion: null } as unknown as Company]
+    store.projects = [project('long', longProject, { companyId: ACME, companyName: longCompany, updatedAt: '2026-09-20T10:00:00Z' })]
+    store.tasks = []
+    store.steps = []
+    store.timeEntries = []
+
+    const page = await render()
+    const companyLink = page.get('[data-testid="company-band-link"]')
+    expect(companyLink.classes()).toContain('truncate')
+    expect(companyLink.attributes('title')).toBe(longCompany)
+
+    const projectTitle = page.get('[data-testid="project-title"]')
+    expect(projectTitle.classes()).toContain('truncate')
+    expect(projectTitle.attributes('title')).toBe(longProject)
+
+    await page.get('[data-testid="segment-ARCHIVED"]').trigger('click')
+    expect(page.get('[data-testid="projects-empty"]').text()).toContain('No archived project')
+    await page.get('[data-testid="reset-status-filter"]').trigger('click')
+    expect(titles(page)).toEqual([longProject])
   })
 
   it('offers a company first where there is none to hold a project', async () => {

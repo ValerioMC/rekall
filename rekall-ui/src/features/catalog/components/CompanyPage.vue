@@ -42,7 +42,10 @@ function leaveDeletedCompany(): void {
 
 <template>
   <div class="pane-page">
-    <div v-if="store.isLoading" class="skeleton h-40 rounded-card" aria-hidden="true" />
+    <div v-if="store.isLoading" role="status" aria-busy="true" aria-label="Loading company">
+      <span class="sr-only">Loading company…</span>
+      <div class="skeleton h-40 rounded-card" aria-hidden="true" />
+    </div>
 
     <template v-else-if="company">
       <PaneHeadline :title="company.name">

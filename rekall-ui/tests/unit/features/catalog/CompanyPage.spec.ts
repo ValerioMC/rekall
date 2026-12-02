@@ -72,12 +72,15 @@ describe('the company pane', () => {
     expect(page.find('[data-testid="company-mark-image"] img').attributes('src')).toContain(`/api/companies/${ACME}/logo-image`)
   })
 
-  it('lists only the company\'s projects, with their anchor and no delete key', async () => {
+  it('lists only the company\'s projects, with their anchor, semantic table roles and no delete key', async () => {
     const page = await render(`/companies/${GLOBEX}`)
 
+    expect(page.find('[role="table"][aria-label="Projects"]').exists()).toBe(true)
+    expect(page.findAll('[data-testid="company-band-header"]')).toHaveLength(0)
     expect(page.findAll('[data-testid="project-row"]')).toHaveLength(1)
     expect(page.get('[data-testid="project-row"]').text()).toContain('Orion')
     expect(page.get('[data-testid="project-row"] [data-testid="anchor-chip"]').text()).toBe('project:orion')
+    expect(page.get('[data-testid="project-link"]').classes()).toContain('focus-ring-inset')
     expect(page.find('[data-testid="delete-project"]').exists()).toBe(false)
   })
 

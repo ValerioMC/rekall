@@ -6,9 +6,8 @@ defineProps<{ label: string; active: boolean; ascending: boolean }>()
 <template>
   <button
     type="button"
-    class="focus-ring inline-flex items-center gap-1 whitespace-nowrap rounded-key text-caption transition-colors duration-(--motion-quick) hover:text-text"
+    class="focus-ring inline-flex min-h-6 items-center gap-1 whitespace-nowrap rounded-key py-1 text-caption transition-colors duration-(--motion-quick) hover:text-text"
     :class="active ? 'text-text' : 'text-text-subtle'"
-    :aria-pressed="active"
   >
     {{ label }}
     <svg

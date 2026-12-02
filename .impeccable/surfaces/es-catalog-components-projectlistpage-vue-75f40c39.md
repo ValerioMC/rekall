@@ -15,6 +15,8 @@ Approved mockup: `.impeccable/mocks/company-tree/index.html`, including sortable
 
 The project summary is at `/summary/:id`, since `/projects/:id` is the project page.
 
+**All projects table (`/projects`):** Defaults to collapsible company bands (**By company**) ordered by waiting reviews and column sort, paired with a **Flat** toggle and status filter. Company headers step onto Raised Slate with a 2px `identityHue` left rail and bottom hairline, company mark, link, project count, pulsing indigo live-session pill and soft-amber review roll-up; rows keep Slate Surface, inset keyboard focus rings, copyable cyan `AnchorChip`s (or company mark + name with a narrow-width caption in Flat view), soft-amber review pills, pulsing indigo session orbs, recessed canvas-well composition bars (`--color-filed` for done tasks), and verdigris archived titles above the Subtle Floor. Single-company panes (`/companies/:id`) share the same table ungrouped without band headers or delete actions.
+
 ## Direction contract
 
 THESIS: The six screens are one shell, a tree that says what you can look at and a pane that shows it. Refuses per-screen headers, sub-tabs and a different layout on each screen.

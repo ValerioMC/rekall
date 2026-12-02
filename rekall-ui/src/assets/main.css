@@ -388,6 +388,16 @@
   }
 }
 
+/* Full-bleed links inside overflow-clipped cards keep the amber focus ring inside their own box. */
+@utility focus-ring-inset {
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+}
+
 /*
  * A text field, a select, a textarea: one treatment, so a form reads as one instrument.
  *

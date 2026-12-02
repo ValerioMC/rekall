@@ -189,7 +189,7 @@ Three corners and a pill: 3px for a keycap or chip, 5px for a control or a row, 
 - **Shape:** 5px corners, 32px high (28px small), Fira Sans 13.5px.
 - **Primary:** the gold key (flat accent fill with a one-pixel darker edge, ink text, semibold); one per screen.
 - **Secondary:** flat Raised Slate key with a hairline edge; **Quiet** and **Ghost** have no fill until hover; **Danger** turns rose and **Danger-quiet** stays ghost until hovered, for a delete repeated down a list.
-- **Hover / Focus:** colour changes at 140ms; a 2px amber outline with a 2px offset on keyboard focus (`focus-ring`).
+- **Hover / Focus:** colour changes at 140ms; a 2px amber outline with a 2px offset on keyboard focus (`focus-ring`), or inset inside full-bleed rows of overflow-clipped cards (`focus-ring-inset`).
 
 ### Status Pill
 A 22px full-radius pill with one word, the state of a record: neutral, progress (soft gold), review (solid gold), done (green), filed (verdigris), running (indigo with a pulsing orb) or danger.
@@ -207,7 +207,10 @@ The dropdown under the menu key is 308px with one row per page: Review, Projects
 Rows of 32px (30px for what sits under another), 5px corners, a raised slate fill on the address in view. A branch folds from its chevron and opens from the rest of its row. A review count is soft gold, a session at work an indigo dot, a missing credential a yellow dot.
 
 ### Figure Strip
-A pane's numbers side by side in one hairline card, the label in Caption over a Display figure; only the review count (soft gold) and the work in progress (indigo) are coloured.
+A pane's numbers side by side in one hairline card, the label in Caption over a Display figure; only the review count (soft gold) and the work in progress (indigo) are coloured, and zero counts stay untinted.
+
+### Projects Table
+**All projects** groups rows into collapsible company bands by default (**By company**), with a **Flat** toggle beside the status filter for cross-company comparison; single-company panes keep the ungrouped table without band headers or row delete keys. Each company band header sits on Raised Slate anchored by a 2px left rail and bottom hairline from `identityHue`, showing the company mark, link, project count, a pulsing Session Indigo live-session pill and a soft-amber review roll-up. Project rows sit on Slate Surface with an inset focus ring, a copyable cyan anchor chip (in grouped and single-company views, or company mark + name with a narrow-width caption in Flat view), a soft-amber review pill, a pulsing indigo session orb, a recessed canvas-well task composition bar using Filed Verdigris for done tasks, and Filed Verdigris titles for archived projects that stay above the Subtle Floor. Band disclosure, sort/filter reorders and view switches run on `--motion-*` tokens and drop spatial movement and loops under Reduced motion while keeping every state visible.
 
 ### Fields
 Flat: a 1px Field Edge border over the canvas tone. Focus swaps the edge for amber and adds a one-pixel ring of it, two pixels in all and no halo. Invalid turns the edge rose.
