@@ -82,7 +82,7 @@ const label = computed(() => {
 <template>
   <button
     type="button"
-    class="status-segment focus-ring group min-w-0 max-w-[340px] pl-1.5 @max-[24rem]:px-1.5"
+    class="status-segment focus-ring group min-w-0 max-w-[340px] pl-1.5 @max-[30rem]:w-7 @max-[30rem]:shrink-0 @max-[30rem]:justify-center @max-[30rem]:px-0"
     :class="
       queue.state === 'HOLDING'
         ? 'bg-warn-soft text-warn'
@@ -105,7 +105,7 @@ const label = computed(() => {
       :steps="progress.steps"
     />
 
-    <span class="flex min-w-0 items-baseline gap-1.5 @max-[26rem]:hidden" data-testid="queue-beacon-line">
+    <span class="flex min-w-0 items-baseline gap-1.5 @max-[30rem]:hidden" data-testid="queue-beacon-line">
       <template v-if="queue.state === 'SCHEDULED'">
         <span class="sr-only">Starts</span>
         <span class="font-mono tabular-nums text-accent">{{ clockLabel(queue.startAt, now) }}</span>
@@ -140,7 +140,7 @@ const label = computed(() => {
 
     <span
       v-if="beads.length"
-      class="flex min-w-0 shrink-[1000] items-center gap-[3px] overflow-hidden @max-[26rem]:hidden"
+      class="flex min-w-0 shrink-[1000] items-center gap-[3px] overflow-hidden @max-[30rem]:hidden"
       data-testid="queue-beacon-strand"
     >
       <QueueBead

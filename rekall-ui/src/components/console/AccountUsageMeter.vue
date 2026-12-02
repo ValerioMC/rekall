@@ -12,7 +12,6 @@ import type { UsageLimit, UsageSeverity } from '@/model/account-usage'
 const props = defineProps<{
   provider: SessionProvider
   reading: AccountUsageReading
-  showProvider?: boolean
 }>()
 
 const providers = {
@@ -39,10 +38,7 @@ const providers = {
 const account = computed(() => providers[props.provider])
 const title = computed(() => account.value.name + ' usage')
 
-const RING_RADIUS = 8
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
-/** How much of the ring the sweep draws while a reading is in flight. */
-const SWEEP_ARC = RING_CIRCUMFERENCE * 0.28
+const DIAL_ARC = 'M 3.9 23 A 14 14 0 1 1 28.1 23'
 
 const open = ref(false)
 const trigger = ref<HTMLButtonElement | null>(null)
@@ -64,7 +60,7 @@ const FILL: Readonly<Record<UsageSeverity, string>> = {
   CRITICAL: 'bg-danger'
 }
 const STROKE: Readonly<Record<UsageSeverity, string>> = {
-  NORMAL: 'stroke-anchor',
+  NORMAL: 'stroke-text-muted',
   WARNING: 'stroke-warn',
   CRITICAL: 'stroke-danger'
 }
@@ -76,10 +72,8 @@ const severity = computed<UsageSeverity>(() => {
   return reading.severity === 'NORMAL' && reading.percent >= preferences.usageWarningPercent ? 'WARNING' : reading.severity
 })
 
-const ringOffset = computed(() => {
-  const percent = session.value ? Math.min(100, Math.max(0, session.value.percent)) : 0
-  return RING_CIRCUMFERENCE * (1 - percent / 100)
-})
+const dialLimit = computed(() => (state.value === 'ok' ? session.value : null))
+const dialPercent = computed(() => Math.min(100, Math.max(0, dialLimit.value?.percent ?? 0)))
 
 function percentLabel(limit: UsageLimit): string {
   return `${Math.round(limit.percent)}%`
@@ -143,7 +137,7 @@ function dismiss(): void {
 
 <template>
   <div
-    class="relative"
+    class="account-usage-meter relative"
     :data-testid="`${provider.toLowerCase()}-usage`"
     :data-state="state"
     @mouseenter="open = true"
@@ -155,97 +149,47 @@ function dismiss(): void {
     <button
       ref="trigger"
       type="button"
-      class="status-segment focus-ring group whitespace-nowrap text-text-muted hover:text-text @max-[24rem]:gap-1 @max-[24rem]:px-1"
+      class="focus-ring flex h-8 w-10 cursor-pointer items-center justify-center rounded-control transition-colors duration-(--motion-quick) hover:bg-surface-hover @max-[30rem]:w-9"
       :aria-label="triggerLabel"
       :aria-expanded="open"
       :aria-busy="reading"
       @click="onTrigger"
     >
-      <span
-        class="relative grid size-[22px] place-items-center"
-        :class="showProvider && '@max-[20rem]:hidden @min-[24rem]:@max-[30rem]:hidden'"
-        aria-hidden="true"
-      >
-        <svg class="size-[22px] -rotate-90" viewBox="0 0 22 22" fill="none">
-          <circle
-            cx="11"
-            cy="11"
-            :r="RING_RADIUS"
-            :class="blank && !reading ? 'stroke-text-subtle' : 'stroke-border'"
-            stroke-width="2.5"
-            :stroke-dasharray="blank && !reading ? '1.5 3.2' : undefined"
-            stroke-linecap="round"
+      <span class="relative flex size-8 justify-center pt-1.5" aria-hidden="true">
+        <svg class="absolute inset-0 size-full" viewBox="0 0 32 32" fill="none" stroke-width="1.75" stroke-linecap="round">
+          <path
+            :d="DIAL_ARC"
+            pathLength="100"
+            :class="!dialLimit && !reading ? 'stroke-text-subtle' : 'stroke-border'"
+            :stroke-dasharray="!dialLimit && !reading ? '1 8' : undefined"
           />
-          <circle
-            v-if="state === 'ok' && session && !reading"
-            cx="11"
-            cy="11"
-            :r="RING_RADIUS"
+          <path
+            v-if="dialPercent > 0 && !reading"
+            :d="DIAL_ARC"
+            pathLength="100"
             class="transition-[stroke-dashoffset] duration-(--motion-slow)"
             :class="STROKE[severity]"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            :stroke-dasharray="RING_CIRCUMFERENCE"
-            :stroke-dashoffset="ringOffset"
+            data-testid="usage-progress"
+            stroke-dasharray="100"
+            :stroke-dashoffset="100 - dialPercent"
           />
-          <circle
+          <path
             v-else-if="reading"
-            cx="11"
-            cy="11"
-            :r="RING_RADIUS"
-            class="ring-sweep stroke-anchor"
+            :d="DIAL_ARC"
+            pathLength="100"
+            class="ring-sweep stroke-text-muted"
             data-testid="usage-sweep"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            :stroke-dasharray="`${SWEEP_ARC} ${RING_CIRCUMFERENCE}`"
+            stroke-dasharray="24 76"
           />
         </svg>
-      </span>
-
-      <SessionProviderMark v-if="showProvider" :provider="provider" />
-
-      <template v-if="state === 'ok' && session">
-        <span class="font-mono tabular-nums @max-[24rem]:sr-only" :class="TEXT[severity]">
-          {{ percentLabel(session) }}
-        </span>
-        <span v-if="!showProvider" class="hidden font-mono text-caption text-text-subtle @min-[37rem]:inline">
-          {{ formatResetIn(session.resetsAt, now) }}
-        </span>
-      </template>
-
-      <template v-else-if="state === 'reading'">
-        <span class="@max-[24rem]:sr-only">Reading usage</span>
-      </template>
-
-      <template v-else>
-        <span v-if="state === 'signed-out'" class="@max-[24rem]:sr-only">Sign in</span>
-        <span v-else-if="state === 'rate-limited'" class="font-mono tabular-nums @max-[24rem]:sr-only">
-          Wait {{ waitLabel }}
-        </span>
-        <span v-else class="@max-[24rem]:sr-only">No reading</span>
-        <svg
-          v-if="state !== 'rate-limited'"
-          class="size-3 text-text-subtle transition-colors group-hover:text-accent @max-[24rem]:hidden"
-          :class="{ 'opacity-0': reading }"
-          viewBox="0 0 12 12"
-          fill="none"
-          aria-hidden="true"
+        <SessionProviderMark :provider="provider" :size="13" />
+        <span
+          class="absolute inset-x-0 bottom-0 text-center text-micro leading-none font-medium tabular-nums"
+          :class="dialLimit ? (severity === 'NORMAL' ? 'text-text' : TEXT[severity]) : 'text-text-subtle'"
         >
-          <path
-            d="M10 6A4 4 0 1 1 8.6 2.95"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-          />
-          <path
-            d="M8.2 1.4 9.4 3.1 7.5 3.9"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </template>
+          {{ dialLimit ? percentLabel(dialLimit) : '—' }}
+        </span>
+      </span>
     </button>
 
     <div v-if="open" class="absolute right-0 top-full z-(--z-overlay) w-[264px] pt-2">
@@ -337,18 +281,22 @@ function dismiss(): void {
 </template>
 
 <style scoped>
-/* A reading in flight: a short arc going round the ring once a second and a bit. */
 .ring-sweep {
-  transform-origin: 11px 11px;
-  animation: ring-sweep 1.2s linear infinite;
+  stroke-dashoffset: -38;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .ring-sweep {
+    animation: ring-sweep 1.2s linear infinite;
+  }
 }
 
 @keyframes ring-sweep {
   from {
-    transform: rotate(0deg);
+    stroke-dashoffset: 24;
   }
   to {
-    transform: rotate(360deg);
+    stroke-dashoffset: -76;
   }
 }
 </style>

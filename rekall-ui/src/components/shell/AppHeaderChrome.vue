@@ -26,7 +26,7 @@ const clearsTrafficLights = platform === 'macos'
       <div id="app-header-extra" class="contents"></div>
 
       <div class="@container col-start-3 row-start-1 flex min-w-0 items-center gap-4">
-        <div class="flex min-w-10 flex-1 items-center justify-center gap-2" data-testid="header-session">
+        <div class="flex min-w-10 flex-1 items-center justify-center gap-2 @max-[30rem]:gap-1" data-testid="header-session">
           <HeaderSessionProvider />
           <div
             id="app-header-status"

@@ -76,14 +76,13 @@ describe('ClaudeUsageMeter', () => {
     vi.useRealTimers()
   })
 
-  it('shows the session percentage and its countdown once usage loads', async () => {
+  it('shows the session percentage below the provider mark and names the reset time', async () => {
     fetchClaudeUsage.mockResolvedValue(OK)
     const wrapper = mount(ClaudeUsageMeter)
     await flushPromises()
 
     const trigger = wrapper.get('[data-testid="claude-usage"] button')
-    expect(trigger.text()).toContain('80%')
-    expect(trigger.text()).toContain('3h 24m')
+    expect(trigger.get('svg[data-provider="CLAUDE"]').element.nextElementSibling?.textContent?.trim()).toBe('80%')
     expect(trigger.attributes('aria-label')).toBe('Claude session at 80%, resets in 3h 24m')
     expect(fetchClaudeUsage).toHaveBeenCalledWith(false)
   })
@@ -109,7 +108,8 @@ describe('ClaudeUsageMeter', () => {
 
     expect(wrapper.get('[data-testid="claude-usage"]').attributes('data-state')).toBe('reading')
     expect(wrapper.find('[data-testid="usage-sweep"]').exists()).toBe(true)
-    expect(wrapper.get('button').text()).toContain('Reading usage')
+    expect(wrapper.get('button').attributes('aria-label')).toContain('taking a reading')
+    expect(wrapper.get('button').attributes('aria-busy')).toBe('true')
   })
 
   it('opens a row per limit on hover, each with its own reset', async () => {
@@ -131,7 +131,8 @@ describe('ClaudeUsageMeter', () => {
     const wrapper = mount(ClaudeUsageMeter)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Sign in')
+    expect(wrapper.get('button').attributes('aria-label')).toContain('sign in to Claude Code')
+    expect(wrapper.get('button').text()).toBe('—')
     expect(wrapper.get('[data-testid="claude-usage"]').attributes('data-state')).toBe('signed-out')
   })
 
@@ -140,7 +141,7 @@ describe('ClaudeUsageMeter', () => {
     const wrapper = mount(ClaudeUsageMeter)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('No reading')
+    expect(wrapper.get('button').attributes('aria-label')).toContain('no reading')
     await wrapper.get('[data-testid="claude-usage"]').trigger('mouseenter')
     expect(wrapper.get('[role="group"]').text()).toContain('could not be reached')
   })
@@ -155,7 +156,7 @@ describe('ClaudeUsageMeter', () => {
 
     await wrapper.get('[data-testid="claude-usage"] button').trigger('click')
     expect(wrapper.find('[data-testid="usage-sweep"]').exists()).toBe(true)
-    expect(wrapper.get('button').text()).toContain('Sign in')
+    expect(wrapper.get('button').attributes('aria-busy')).toBe('true')
     deliver(OK)
     await flushPromises()
 
@@ -236,7 +237,7 @@ describe('ClaudeUsageMeter', () => {
 
     const root = wrapper.get('[data-testid="claude-usage"]')
     expect(root.attributes('data-state')).toBe('rate-limited')
-    expect(root.get('button').text()).toContain('Wait 47m')
+    expect(root.get('button').attributes('aria-label')).toContain('next reading in 47m')
 
     await root.trigger('mouseenter')
     expect(wrapper.get('[role="group"]').text()).toContain('next reading in 47m')

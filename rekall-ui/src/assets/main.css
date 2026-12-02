@@ -973,11 +973,8 @@
 }
 
 /*
- * The header's three columns: a side, the search, a side. The sides are equal, so the search sits
- * at exactly half the window; its width is what is left once each side has the room its content
- * needs (`--header-side-min`), between 240px and 620px. What a side holds compresses to the room
- * its cell has (container queries), never to the window: the tabs fold into a menu, and the right
- * side drops its labels, before either could run under the search.
+ * The header centers search when the side columns have room. Narrow headers reserve enough
+ * space for the visible usage dials and their neighboring controls.
  */
 @utility app-header-grid {
   --header-side-min: 30rem;
@@ -988,6 +985,26 @@
 
   @media (min-width: 1536px) {
     --header-side-min: 38rem;
+  }
+
+  @container (max-width: 75rem) {
+    &:has(.account-usage-meter) {
+      --header-status-side-min: 19rem;
+      --header-search-min: 15rem;
+      grid-template-columns:
+        minmax(0, 1fr)
+        clamp(var(--header-search-min), calc(100% - 2 * (var(--header-side-min) + 1rem)), 38.75rem)
+        minmax(var(--header-status-side-min), 1fr);
+
+      &:has(.account-usage-meter ~ .account-usage-meter) {
+        --header-status-side-min: 21rem;
+      }
+
+      &:has(.account-usage-meter ~ .account-usage-meter ~ .account-usage-meter) {
+        --header-status-side-min: 23rem;
+        --header-search-min: 13rem;
+      }
+    }
   }
 }
 
@@ -1040,7 +1057,9 @@
   border-bottom-width: 3px;
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--provider-tint) 16%, var(--color-surface));
-  transition: background-color var(--motion-quick) ease;
+  transition:
+    background-color var(--motion-quick) ease,
+    border-color var(--motion-quick) ease;
 
   &:hover:not(:disabled) {
     background: color-mix(in srgb, var(--provider-tint) 26%, var(--color-surface));

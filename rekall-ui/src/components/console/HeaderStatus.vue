@@ -36,14 +36,14 @@ onUnmounted(queue.closePanel)
 </script>
 
 <template>
-  <AccountUsageMeter provider="CLAUDE" :reading="claude" :show-provider="codexInstalled || antigravityInstalled" />
+  <AccountUsageMeter provider="CLAUDE" :reading="claude" />
   <template v-if="codexInstalled">
     <span class="h-4 w-px bg-border" aria-hidden="true" />
-    <AccountUsageMeter provider="CODEX" :reading="codex" show-provider />
+    <AccountUsageMeter provider="CODEX" :reading="codex" />
   </template>
   <template v-if="antigravityInstalled">
     <span class="h-4 w-px bg-border" aria-hidden="true" />
-    <AccountUsageMeter provider="ANTIGRAVITY" :reading="antigravity" show-provider />
+    <AccountUsageMeter provider="ANTIGRAVITY" :reading="antigravity" />
   </template>
   <span class="h-4 w-px bg-border" aria-hidden="true" />
   <QueueBeacon />

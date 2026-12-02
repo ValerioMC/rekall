@@ -35,9 +35,9 @@ describe('account usage in the header', () => {
     for (const [provider, name, percent] of [['claude', 'Claude', 61], ['codex', 'Codex', 27]] as const) {
       const meter = header.get(`[data-testid="${provider}-usage"]`)
       const trigger = meter.get('button')
-      const arcs = trigger.findAll('circle')
-      expect(arcs).toHaveLength(2)
-      expect(Number(arcs[1]?.attributes('stroke-dashoffset'))).toBeCloseTo(2 * Math.PI * 8 * (1 - percent / 100))
+      const arc = trigger.get('[data-testid="usage-progress"]')
+      expect(arc.attributes('pathLength')).toBe('100')
+      expect(arc.attributes('stroke-dashoffset')).toBe(String(100 - percent))
       expect(trigger.attributes('aria-label')).toBe(`${name} session at ${percent}%`)
 
       await meter.trigger('mouseenter')
@@ -77,6 +77,33 @@ describe('account usage in the header', () => {
       expect(trigger.find(`svg[data-provider="${provider.toUpperCase()}"]`).exists()).toBe(true)
       expect(trigger.text()).not.toMatch(/Claude|Codex/)
     }
+  })
+
+  it('shows a real zero on an empty track and fills the track at 100 percent', async () => {
+    vi.mocked(fetchCodexUsage).mockResolvedValue({
+      status: 'OK',
+      primary: { usedPercent: 0, resetsAt: null, windowDurationMins: 300 },
+      secondary: null
+    })
+    const header = mountHeader()
+    await flushPromises()
+
+    const codex = header.get('[data-testid="codex-usage"]')
+    const trigger = codex.get('button')
+    expect(trigger.text()).toBe('0%')
+    expect(trigger.find('[data-testid="usage-progress"]').exists()).toBe(false)
+
+    vi.mocked(fetchCodexUsage).mockResolvedValue({
+      status: 'OK',
+      primary: { usedPercent: 100, resetsAt: null, windowDurationMins: 300 },
+      secondary: null
+    })
+    await codex.trigger('mouseenter')
+    await codex.get('[data-testid="usage-check-again"]').trigger('click')
+    await flushPromises()
+
+    expect(trigger.text()).toBe('100%')
+    expect(trigger.get('[data-testid="usage-progress"]').attributes('stroke-dashoffset')).toBe('0')
   })
 
   it('joins the queue to the usage meters with a separator', async () => {

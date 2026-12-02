@@ -706,11 +706,11 @@ the capsule empty, which hides it, and show the selector alone. At the right edg
 dot, Tags and Settings (`header-key`). The save state is a dot whose word is for screen readers and the tooltip. Each side
 keeps at least 30rem (38rem from 1536px) before the `/rk` field grows past 240px. As its cells
 narrow, the bar keeps the last anchor, shows the menu as an icon and truncates the project
-name to fit. Status controls shorten their readings as space runs out: the queue strand gives way
-first, the usage rings leave a right cell between 24rem and 30rem when both providers show, and
-under 24rem the visible percentages give way to the usage detail. The `⌘K` hint disappears under
-1100px. A usage segment opens the usage detail and the queue segment opens the list of queued and
-running tasks.
+name to fit. Each usage dial keeps its provider mark and percentage in a 40px segment, with reset
+times and individual windows in its popover. In tight headers the dials narrow to 36px and the
+queue, review and knowledge segments show only their icons. The right cell can take space from
+the left to keep the dials visible, and three dials can also shorten the search field. The `⌘K`
+hint disappears under 1100px. The queue segment opens the list of queued and running tasks.
 
 The run queue shows a task's steps in two places, from one value (`runProgress(queue).steps`: the
 steps that count, how many are settled, the current one; a claim settles a step because the queue

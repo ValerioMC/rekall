@@ -30,9 +30,9 @@ onMounted(reload)
   <template v-if="store.total">
     <span class="h-4 w-px bg-border" aria-hidden="true" />
     <RouterLink v-slot="{ href, navigate }" :to="destination()" custom>
-      <a :href="href" class="status-segment focus-ring shrink-0 text-text-muted hover:text-text" :title="label" :aria-label="label" data-testid="knowledge-count" @click="navigate">
+      <a :href="href" class="status-segment focus-ring shrink-0 text-text-muted hover:text-text @max-[30rem]:w-7 @max-[30rem]:justify-center @max-[30rem]:px-0" :title="label" :aria-label="label" data-testid="knowledge-count" @click="navigate">
         <KnowledgeGlyph shape="BOOK" class="size-3.5" />
-        <span class="font-mono tabular-nums">{{ store.total }}</span>
+        <span class="font-mono tabular-nums @max-[30rem]:sr-only">{{ store.total }}</span>
       </a>
     </RouterLink>
   </template>

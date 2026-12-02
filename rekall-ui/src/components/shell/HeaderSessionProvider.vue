@@ -43,7 +43,9 @@ function choose(candidate: SessionProvider): void {
     @keydown.down.prevent="show"
     @keydown.up.prevent="show"
   >
-    <SessionProviderMark :provider="provider" :size="18" />
+    <Transition name="provider-mark">
+      <SessionProviderMark :key="provider" :provider="provider" :size="18" />
+    </Transition>
   </button>
 
   <Teleport to="body">
@@ -95,3 +97,22 @@ function choose(candidate: SessionProvider): void {
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.provider-mark-leave-active {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .provider-mark-enter-active {
+    transition:
+      transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
+      opacity var(--motion-quick) ease-out;
+  }
+
+  :root:not([data-motion='reduced']) .provider-mark-enter-from {
+    opacity: 0.65;
+    transform: translateY(3px) scale(0.9);
+  }
+}
+</style>

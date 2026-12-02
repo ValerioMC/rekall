@@ -19,10 +19,11 @@ and install the `$rekall` skill. **Model** and **Reasoning effort** use the CLIâ
 **Bypass approvals and sandbox** starts off and adds
 `--dangerously-bypass-approvals-and-sandbox` when enabled.
 
-The console shows separate **Claude** and **Codex** account usage rings when the Codex CLI is detected.
-Hover or focus either meter to see its available usage windows and reset times. The warning
-percentage in **Settings > Time and usage** applies to both rings. Codex limits require a ChatGPT
-login that reports account limits.
+The console shows account usage dials for **Claude** and for **Codex** and **Antigravity** when their
+CLIs are detected. Each dial shows the provider mark with its usage percentage below it. Hover or
+focus a dial to see its available usage windows and reset times. The warning percentage in
+**Settings > Time and usage** applies to the dials. Codex limits require a ChatGPT login that reports
+account limits.
 
 Rekall offers guard hooks and task usage attribution for both providers.
 
@@ -55,7 +56,21 @@ All three are stored on the machine, not in the database.
 
 The models are read from the CLI each time the section opens, apart from the connection status. While no read has succeeded the field offers the family names (`Sonnet`, `Fable`, `Opus`, `Haiku`); after a failed read it keeps the last list and shows **Retry**. A read never changes a saved choice: a model or level the CLI no longer reports stays selected, with a line saying so, and new sessions still receive it.
 
-The header menu key shows the active page and opens one row per page. Review and Security show their alert counts in the list. The key carries their total. The console keeps search centred and shows its live readings (usage, queue, review) on the right. The top bar carries a usage meter: the current 5-hour session as a ring with its percentage and time to reset, and, on hover, a bar per window including the weekly per-model limits. The figures are the ones Claude Code's own `/usage` shows, read with the OAuth token Claude Code stores (every `Claude Code-credentials` item in the macOS keychain, else `~/.claude/.credentials.json`; the token expiring last wins, and an expired one counts as no token). With no valid token the meter asks you to open a Claude Code terminal, which signs in or refreshes the token; when Anthropic cannot be reached it holds the last figures. Readings are not real time: one when the console opens, one every five minutes while it is on screen, one when the window comes back to the front after a minute away, and one whenever you click the blank meter or **Check again** in its popover (`GET /api/claude/usage?refresh=true`, past the server's cache). If Anthropic answers 429 the meter shows **Wait** with the time left and takes nothing, not even a manual check, until that `Retry-After` has passed: asking again is what extends the block.
+The header menu key shows the active page and opens one row per page. Review and Security show
+their alert counts in the list. The key carries their total. The console shows live readings for
+usage, queue and review on the right. The Claude usage dial shows the current 5-hour session
+percentage. Hover or focus it to see the reset times and each window, including weekly per-model
+limits. The figures come from the same source as Claude Code's `/usage`. Rekall uses the OAuth
+token stored by Claude Code (the `Claude Code-credentials` items in the macOS keychain, or
+`~/.claude/.credentials.json`). Of the valid stored tokens, Rekall uses the one that expires last.
+If the reading is unavailable, the dial displays a dash and its detail explains why. Opening a
+Claude Code terminal can sign in or refresh the token.
+
+The meter reads when the console opens, every five minutes while it is on screen, when the window
+comes back to the front after a minute away, and when you click the blank meter or **Check again**
+in its popover. A manual check bypasses the server cache (`GET /api/claude/usage?refresh=true`).
+If Anthropic returns 429, the detail shows the wait time. Manual checks are unavailable during
+the wait because asking sooner can extend it.
 
 | Property | Default | Meaning |
 |---|---|---|
