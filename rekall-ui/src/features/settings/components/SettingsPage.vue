@@ -47,33 +47,35 @@ onUnmounted(() => void claudeConnection.load().catch(() => undefined))
       <SettingsTree :needle="needle" :section="section" :topic="helpTopic" />
     </template>
 
-    <div class="pane-page max-w-[1040px]" data-testid="settings-page">
-      <PaneHeadline :title="SETTINGS_SECTION_LABEL[section]" />
-      <HelpSection v-if="section === 'help'" :context-id="helpTopic" />
-      <DatabaseSection v-else-if="section === 'general'" />
-      <AppearanceSection v-else-if="section === 'appearance'" />
-      <ReviewSection v-else-if="section === 'review'" />
-      <template v-else-if="section === 'sessions'">
-        <SharedSessionSection />
-        <div class="grid grid-cols-2 gap-4 @max-[940px]:grid-cols-1" data-testid="provider-columns">
-          <ClaudeCodeSection />
-          <CodexSection />
-          <AntigravitySection />
-        </div>
-        <GuardProtectionSection />
-      </template>
-      <NotificationsSection v-else-if="section === 'notifications'" />
-      <TimeUsageSection v-else-if="section === 'time'" />
-      <ConnectionsSection v-else-if="section === 'connections'" />
-      <template v-else-if="section === 'data'">
-        <PictureCleanupPanel />
-        <div class="grid grid-cols-2 items-start gap-4 @max-[940px]:grid-cols-1">
-          <FormPanel title="Backups"><BackupsSection class="p-5" /></FormPanel>
-          <FormPanel title="Langfuse"><LangfuseSection class="p-5" /></FormPanel>
-        </div>
-      </template>
-      <KeyboardSection v-else-if="section === 'keyboard'" />
-      <VersionSection v-else />
-    </div>
+    <Transition name="pane" mode="out-in">
+      <div :key="section" class="pane-page max-w-[1040px]" data-testid="settings-page">
+        <PaneHeadline :title="SETTINGS_SECTION_LABEL[section]" />
+        <HelpSection v-if="section === 'help'" :context-id="helpTopic" />
+        <DatabaseSection v-else-if="section === 'general'" />
+        <AppearanceSection v-else-if="section === 'appearance'" />
+        <ReviewSection v-else-if="section === 'review'" />
+        <template v-else-if="section === 'sessions'">
+          <SharedSessionSection />
+          <div class="grid grid-cols-2 gap-4 @max-[940px]:grid-cols-1" data-testid="provider-columns">
+            <ClaudeCodeSection />
+            <CodexSection />
+            <AntigravitySection />
+          </div>
+          <GuardProtectionSection />
+        </template>
+        <NotificationsSection v-else-if="section === 'notifications'" />
+        <TimeUsageSection v-else-if="section === 'time'" />
+        <ConnectionsSection v-else-if="section === 'connections'" />
+        <template v-else-if="section === 'data'">
+          <PictureCleanupPanel />
+          <div class="grid grid-cols-2 items-start gap-4 @max-[940px]:grid-cols-1">
+            <FormPanel title="Backups"><BackupsSection class="p-5" /></FormPanel>
+            <FormPanel title="Langfuse"><LangfuseSection class="p-5" /></FormPanel>
+          </div>
+        </template>
+        <KeyboardSection v-else-if="section === 'keyboard'" />
+        <VersionSection v-else />
+      </div>
+    </Transition>
   </TreeShell>
 </template>

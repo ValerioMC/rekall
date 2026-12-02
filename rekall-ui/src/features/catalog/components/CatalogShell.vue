@@ -49,7 +49,11 @@ useConnectionStream(reloadForOtherPanes)
       <template #tree-foot>
         <CatalogTreeFoot />
       </template>
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <Transition name="pane" mode="out-in">
+          <component :is="Component" />
+        </Transition>
+      </router-view>
     </TreeShell>
     <ConnectionSheetHost />
   </div>

@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { claimCustomHeader } from '@/composables/useHeaderAnchor'
+
 withDefaults(defineProps<{ title: string; compact?: boolean }>(), { compact: false })
+claimCustomHeader()
 </script>
 
 <template>

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useHeaderAnchor } from '@/composables/useHeaderAnchor'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
@@ -139,12 +140,11 @@ describe('the project page', () => {
     expect(page.find('[data-testid="launch-claude-code"]').exists()).toBe(false)
   })
 
-  it('names the project in its first row and shows the same search and status as every working screen', async () => {
+  it('names the project in its first row and hands the persistent header its anchor', async () => {
     const page = await render()
 
     expect(page.get('[data-testid="scope-trigger-title"]').text()).toBe('Vega')
-    expect(page.get('[data-testid="anchor-location"]').text()).toContain('project:vega')
-    expect(page.find('[data-testid="save-state"]').exists()).toBe(true)
+    expect(useHeaderAnchor().value).toBe('project:vega')
   })
 
   it('moves to another project from the switcher and stays on the tab that is open', async () => {

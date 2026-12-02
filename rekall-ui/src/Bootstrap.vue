@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import FirstRunSetup from '@/features/settings/components/FirstRunSetup.vue'
 import DatabaseUnreachable from '@/features/settings/components/DatabaseUnreachable.vue'
 import ShellDock from '@/components/shell/ShellDock.vue'
+import ConsoleHeaderHost from '@/components/console/ConsoleHeaderHost.vue'
 import AppHeaderChrome from '@/components/shell/AppHeaderChrome.vue'
 import LeaveDialog from '@/components/shell/LeaveDialog.vue'
 import SendBackConfirm from '@/features/review/components/SendBackConfirm.vue'
@@ -103,6 +104,7 @@ onUnmounted(() => {
     <template v-if="status.status === 'READY'">
       <div class="flex h-full flex-col">
         <AppHeaderChrome />
+        <ConsoleHeaderHost />
         <WorkingSetBar />
         <div class="relative flex min-h-0 flex-1 flex-col">
           <router-view v-slot="{ Component }">

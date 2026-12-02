@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
 import App from '@/App.vue'
+import ConsoleHeaderHost from '@/components/console/ConsoleHeaderHost.vue'
 import { router } from '@/router'
 import { useConsoleStore } from '@/stores/console.store'
 import { mountWithHeaderChrome } from './support/mountWithHeaderChrome'
@@ -344,13 +346,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** The shell mounts the header once beside the screen; a console on its own would have none. */
+const ConsoleWithHeader = defineComponent({ render: () => [h(ConsoleHeaderHost), h(App)] })
+
 async function mountConsole(path = '/console') {
   setActivePinia(createPinia())
   await router.push(path)
   // App itself no longer loads the catalog on mount — that moved to Bootstrap, the one place
   // guaranteed to run regardless of which route is entered — so the test stands in for it.
   await useConsoleStore().load()
-  const wrapper = mountWithHeaderChrome(App, { global: { plugins: [router] } })
+  const wrapper = mountWithHeaderChrome(ConsoleWithHeader, { global: { plugins: [router] } })
   mounted.push(wrapper)
   await flushPromises()
   return wrapper

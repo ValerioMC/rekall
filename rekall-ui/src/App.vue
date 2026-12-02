@@ -99,16 +99,18 @@ onUnmounted(() => {
 
     <ConsoleHeader :anchor="chatOnNoTaskAnchor" />
     <div class="flex min-h-0 flex-1">
-      <TaskPage v-if="onTask" />
-      <ReviewPage v-else-if="onReview" />
-      <div v-else class="flex min-h-0 min-w-0 flex-1" data-testid="console-terminal">
-        <!-- A place focus is sent to (the skip link), never a control, so it draws no ring: the pane
-             that appears in it is what says where you are. -->
-        <div id="note" class="flex min-h-0 min-w-0 flex-1 outline-none" tabindex="-1">
-          <TerminalPane v-if="showsTerminal" />
-          <ChatPane v-else-if="chatInPane" />
+      <Transition name="pane" mode="out-in">
+        <TaskPage v-if="onTask" key="task" />
+        <ReviewPage v-else-if="onReview" key="review" />
+        <div v-else key="console" class="flex min-h-0 min-w-0 flex-1" data-testid="console-terminal">
+          <!-- A place focus is sent to (the skip link), never a control, so it draws no ring: the pane
+               that appears in it is what says where you are. -->
+          <div id="note" class="flex min-h-0 min-w-0 flex-1 outline-none" tabindex="-1">
+            <TerminalPane v-if="showsTerminal" />
+            <ChatPane v-else-if="chatInPane" />
+          </div>
         </div>
-      </div>
+      </Transition>
     </div>
 
     <Transition name="dialog">

@@ -65,21 +65,25 @@ export const router = createRouter({
     {
       path: '/diagrams',
       name: 'diagrams',
+      meta: { customHeader: true },
       component: () => import('@/features/diagram/components/DiagramsPage.vue')
     },
     {
       path: '/exports',
       name: 'exports',
+      meta: { customHeader: true },
       component: () => import('@/features/export/components/ExportsPage.vue')
     },
     {
       path: '/security',
       name: 'security',
+      meta: { customHeader: true },
       component: () => import('@/features/vulnerability/components/SecurityPage.vue')
     },
     {
       path: '/claude',
       name: 'claude',
+      meta: { customHeader: true },
       component: () => import('@/features/claude-resources/components/ClaudeResourcesPage.vue')
     },
     {

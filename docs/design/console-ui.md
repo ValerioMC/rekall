@@ -467,7 +467,7 @@ open, and are listed in Settings under Keyboard.
 ## The other sections
 
 **The tree screens.** Projects, a project's summary, Companies, Connections, Time and Settings are one shell
-(`TreeShell`): the console header (`ConsoleHeader`) over a tree and a pane, kept current by `useConsoleLiveUpdates`.
+(`TreeShell`): the console header (`ConsoleHeader`, the screen's say in it) over a tree and a pane, kept current by `useConsoleLiveUpdates`.
 The approved composition is `.impeccable/mocks/company-tree/index.html`. The four catalog addresses are children of
 one route (`CatalogShell`), so the tree, its search and its folds stay while the pane changes, and the `/rk` field
 reads the anchor of the company or project in view. `CatalogTree` lists **All projects**, each company with the
@@ -485,6 +485,14 @@ kind, name, address, credential, who uses it, and **Share a connection**). A pro
 ones in progress, with **Open tasks** to the task list. `/connections` is a table under three filters (company, kind, status);
 `/connections/:id` shows the credential, who it is shared with and the access log. The sheet and the companies
 dialog are opened through `useConnectionSheetStore` and drawn once by `ConnectionSheetHost`.
+
+**The header stays, the screen changes.** The `/rk` search, the status capsule and the tools are built once by
+`ConsoleHeaderHost`, beside `AppHeaderChrome` in `Bootstrap`, and no change between working screens rebuilds them. A
+screen only says where it is: `ConsoleHeader` renders nothing and hands the host its anchors (`useHeaderAnchor`).
+Screens that draw their own header (`AppCatalogHeader`, routes marked `customHeader: true`) hold the header slots
+until they finish leaving so the two headers never collide. Every change of screen animates only what reloads, with
+`<Transition name="pane" mode="out-in">`: the page behind the router view, the catalog pane inside `CatalogShell`,
+the settings pane inside `SettingsPage`, and the task, review or session pane inside `App.vue`.
 
 **The project page** opens with a scope bar and a header that is the same on every working
 screen, the `/rk` search and the status capsule (`ConsoleHeader`). The title is the project switcher

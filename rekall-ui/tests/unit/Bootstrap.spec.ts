@@ -67,7 +67,7 @@ const mounted: ReturnType<typeof mount>[] = []
 async function mountBootstrap() {
   setActivePinia(createPinia())
   await router.push('/console')
-  const wrapper = mount(Bootstrap, { global: { plugins: [router] } })
+  const wrapper = mount(Bootstrap, { global: { plugins: [router] }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
   return wrapper

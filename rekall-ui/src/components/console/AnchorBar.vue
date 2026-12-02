@@ -43,7 +43,7 @@ watch(saveState, (value, previous) => {
 </script>
 
 <template>
-  <Teleport to="#app-header-extra">
+  <Teleport defer to="#app-header-extra">
     <div data-header-search class="relative min-w-0">
       <button
         type="button"
@@ -80,10 +80,10 @@ watch(saveState, (value, previous) => {
       </button>
     </div>
   </Teleport>
-  <Teleport to="#app-header-status">
+  <Teleport defer to="#app-header-status">
     <HeaderStatus />
   </Teleport>
-  <Teleport to="#app-header-actions">
+  <Teleport defer to="#app-header-actions">
     <div class="header-capsule" role="group" aria-label="Tools">
       <!-- The dot's colour carries the save state; the word stays for screen readers and as the tooltip. -->
       <p
