@@ -1,54 +1,80 @@
 <script setup lang="ts">
-import { RouterLink, useRoute } from 'vue-router'
-import ConnectionCredentialState from '@/features/connection/components/ConnectionCredentialState.vue'
-import ConnectionKindIcon from '@/features/connection/components/ConnectionKindIcon.vue'
-import { scopeOf } from '@/features/connection/lib/connection-scope'
-import { CONNECTION_KIND_LABEL, type Connection } from '@/features/connection/model/connection'
+import { computed, ref } from 'vue'
+import ConnectionsBandHeader from '@/features/connection/components/ConnectionsBandHeader.vue'
+import ConnectionsTableRow from '@/features/connection/components/ConnectionsTableRow.vue'
+import { bandsByKind } from '@/features/connection/lib/connection-bands'
+import { CONNECTION_COLUMNS } from '@/features/connection/lib/connection-table-columns'
+import { CONNECTION_KIND_LABEL, type Connection, type ConnectionCompanyMark, type ConnectionKind } from '@/features/connection/model/connection'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
-import type { CompanyId } from '@/model/branded'
+import type { ConnectionId } from '@/model/branded'
 
-/** Connections as a table, each row a link to its pane. */
+/** Connections as a table in one band per kind, each band foldable, each row a link to its pane. */
 const props = defineProps<{
   connections: readonly Connection[]
-  companies: readonly { readonly id: CompanyId; readonly name: string }[]
+  companies: readonly ConnectionCompanyMark[]
 }>()
 
-const route = useRoute()
 const store = useConnectionsStore()
+const collapsed = ref<ReadonlySet<ConnectionKind>>(new Set())
 
-const COLUMNS =
-  'ledger-columns [--ledger-template:120px_minmax(130px,1fr)_minmax(180px,1.5fr)_110px_minmax(120px,1fr)_64px] @max-[820px]:[--ledger-template:104px_minmax(110px,1fr)_minmax(130px,1.3fr)_110px]'
+const companyById = computed(() => new Map(props.companies.map((company) => [company.id, company])))
+const failedChecks = computed<ReadonlySet<ConnectionId>>(
+  () => new Set(props.connections.filter((connection) => store.checkOf(connection.id)?.ok === false).map((connection) => connection.id))
+)
+const bands = computed(() => bandsByKind(props.connections, failedChecks.value))
 
-function sharedWith(connection: Connection): string {
-  return props.companies
-    .filter((company) => connection.companyIds.includes(company.id))
-    .map((company) => company.name)
-    .join(', ')
+function sharedWith(connection: Connection): ConnectionCompanyMark[] {
+  return connection.companyIds.flatMap((id) => companyById.value.get(id) ?? [])
+}
+
+function isOpen(kind: ConnectionKind): boolean {
+  return !collapsed.value.has(kind)
+}
+
+function toggleBand(kind: ConnectionKind): void {
+  const next = new Set(collapsed.value)
+  if (next.has(kind)) next.delete(kind)
+  else next.add(kind)
+  collapsed.value = next
 }
 </script>
 
 <template>
-  <div class="min-h-8 border-b border-border text-caption text-text-subtle" :class="COLUMNS">
-    <span>Kind</span><span>Name</span><span>Address</span><span>Credential</span>
-    <span class="@max-[820px]:hidden">Companies</span><span class="justify-self-end @max-[820px]:hidden">Projects</span>
+  <div class="overflow-x-auto">
+    <div role="table" aria-label="Connections" data-testid="connections-table">
+      <div role="rowgroup">
+        <div role="row" class="min-h-8 border-b border-border bg-canvas text-caption text-text-subtle" :class="CONNECTION_COLUMNS">
+          <span role="columnheader">Name</span>
+          <span role="columnheader">Address</span>
+          <span role="columnheader">Credential</span>
+          <span role="columnheader" class="@max-[820px]:hidden">Shared with</span>
+          <span role="columnheader" class="justify-self-end @max-[820px]:hidden">Projects</span>
+        </div>
+      </div>
+
+      <TransitionGroup tag="div" role="presentation" name="connection-list" data-testid="connection-bands">
+        <div
+          v-for="band in bands"
+          :key="band.kind"
+          role="rowgroup"
+          :aria-label="CONNECTION_KIND_LABEL[band.kind]"
+          class="border-t border-border-strong first:border-t-0"
+          :data-testid="`connection-band-${band.kind}`"
+        >
+          <ConnectionsBandHeader :band="band" :open="isOpen(band.kind)" @toggle="toggleBand(band.kind)" />
+          <Transition name="connection-band">
+            <TransitionGroup v-if="isOpen(band.kind)" tag="div" role="presentation" name="connection-list" data-testid="connection-band-rows">
+              <ConnectionsTableRow
+                v-for="connection in band.connections"
+                :key="connection.id"
+                :connection="connection"
+                :shared-with="sharedWith(connection)"
+                :check-failed="failedChecks.has(connection.id)"
+              />
+            </TransitionGroup>
+          </Transition>
+        </div>
+      </TransitionGroup>
+    </div>
   </div>
-  <RouterLink
-    v-for="connection in connections"
-    :key="connection.id"
-    :to="{ name: 'connections', params: { id: connection.id }, query: route.query }"
-    class="focus-ring min-h-(--spacing-row) border-b border-border -outline-offset-2 transition-colors last:border-b-0 hover:bg-surface-raised"
-    :class="COLUMNS"
-    data-testid="connection-row"
-  >
-    <span class="flex items-center gap-2 text-text-muted">
-      <ConnectionKindIcon :kind="connection.kind" :size="14" />
-      {{ CONNECTION_KIND_LABEL[connection.kind] }}
-    </span>
-    <span class="truncate font-medium text-text" data-testid="connection-name">{{ connection.title }}</span>
-    <span class="truncate font-mono text-caption text-text-subtle" data-testid="connection-scope">{{ scopeOf(connection) }}</span>
-    <ConnectionCredentialState :credential-set-at="connection.credentialSetAt" :check-failed="store.checkOf(connection.id)?.ok === false" />
-    <span v-if="connection.companyIds.length" class="truncate text-text-muted @max-[820px]:hidden">{{ sharedWith(connection) }}</span>
-    <span v-else class="truncate text-warn @max-[820px]:hidden" data-testid="connection-unshared">Not shared with any company</span>
-    <span class="justify-self-end tabular-nums text-text-muted @max-[820px]:hidden">{{ connection.projectCount || '–' }}</span>
-  </RouterLink>
 </template>

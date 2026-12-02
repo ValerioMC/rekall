@@ -4,11 +4,13 @@ import { relativeTime } from '@/common/format/relative-time'
 
 /**
  * A credential's state as a shape and a word, never colour alone: a filled tick when stored, a
- * warning triangle when a check failed, an empty ring when there is none.
+ * warning triangle when a check failed, an empty ring when there is none. `quiet` keeps the
+ * stored case at the Subtle tone so a list shows only what waits on a person in a state colour.
  */
-const props = withDefaults(defineProps<{ credentialSetAt: string | null; checkFailed?: boolean; detailed?: boolean }>(), {
+const props = withDefaults(defineProps<{ credentialSetAt: string | null; checkFailed?: boolean; detailed?: boolean; quiet?: boolean }>(), {
   checkFailed: false,
-  detailed: false
+  detailed: false,
+  quiet: false
 })
 
 type State = 'failed' | 'stored' | 'missing'
@@ -24,7 +26,7 @@ const text = computed(() => {
   return props.detailed && props.credentialSetAt ? `Stored ${relativeTime(props.credentialSetAt)}` : 'Stored'
 })
 
-const tone = computed(() => ({ failed: 'text-danger', stored: 'text-safe', missing: 'text-warn' })[state.value])
+const tone = computed(() => ({ failed: 'text-danger', stored: props.quiet ? 'text-text-subtle' : 'text-safe', missing: 'text-warn' })[state.value])
 </script>
 
 <template>

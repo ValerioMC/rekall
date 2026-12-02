@@ -53,6 +53,11 @@ export interface ConnectionCompany {
   readonly name: string
 }
 
+/** A company a connection is shared with, as the table draws it: its name and its logo. */
+export interface ConnectionCompanyMark extends ConnectionCompany {
+  readonly logoImageVersion: string | null
+}
+
 /** A project that binds a connection, and what it uses it for: one per binding. */
 export interface ConnectionProject {
   readonly projectId: ProjectId

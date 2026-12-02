@@ -50,7 +50,9 @@ const selected = computed(() => (selectedId.value ? store.connectionById(selecte
 const notFound = computed(() => store.loaded && selectedId.value !== null && selected.value === null)
 const showSkeleton = computed(() => !store.loaded && !loadFailed.value)
 const filtered = computed(() => activeFilterCount(filter.value) > 0)
-const companies = computed(() => consoleStore.companies.map((company) => ({ id: company.id, name: company.name })))
+const companies = computed(() =>
+  consoleStore.companies.map((company) => ({ id: company.id, name: company.name, logoImageVersion: company.logoImageVersion ?? null }))
+)
 const newConnectionCompanies = computed(() => (filter.value.companyId ? [filter.value.companyId] : []))
 const backLabel = computed(() =>
   returnTo.value
@@ -185,8 +187,16 @@ async function confirmDelete(): Promise<void> {
           </p>
         </template>
 
-        <div v-if="showSkeleton" class="flex flex-col gap-2 p-3" aria-hidden="true" data-testid="connections-loading">
-          <div v-for="row in 5" :key="row" class="skeleton h-9 rounded-control" />
+        <div
+          v-if="showSkeleton"
+          class="flex flex-col gap-2 p-3"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading connections"
+          data-testid="connections-loading"
+        >
+          <span class="sr-only">Loading connections…</span>
+          <div v-for="row in 5" :key="row" class="skeleton h-9 rounded-control" aria-hidden="true" />
         </div>
 
         <AppEmptyState
