@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import AnchorChip from '@/components/ui/AnchorChip.vue'
+import CompanyMark from '@/components/ui/CompanyMark.vue'
 import ProjectMark from '@/components/ui/ProjectMark.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import ProjectCompositionBar from '@/features/catalog/components/ProjectCompositionBar.vue'
@@ -13,16 +14,23 @@ import { PROJECT_STATUS_LABEL, PROJECT_STATUS_TONE } from '@/features/catalog/mo
 import type { ProjectFigures } from '@/features/catalog/model/project-figures'
 
 /** One project of a table. The row opens its summary; the anchor and the delete key sit above that. */
-const props = defineProps<{
-  figures: ProjectFigures
-  /** Under one company the row shows the anchor where the company would be, and no delete key. */
-  ofOneCompany: boolean
-  showStatus: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    figures: ProjectFigures
+    /** Under one company the row shows the anchor where the company would be, and no delete key. */
+    ofOneCompany: boolean
+    /** Inside a company band on All projects, column 2 shows the anchor while the band header owns the company. */
+    grouped?: boolean
+    companyLogoVersion?: string | null
+    showStatus: boolean
+  }>(),
+  { grouped: false, companyLogoVersion: null }
+)
 
 defineEmits<{ delete: [] }>()
 
 const project = computed(() => props.figures.project)
+const showAnchor = computed(() => props.ofOneCompany || props.grouped)
 const columns = computed(() => (props.ofOneCompany ? COMPANY_PROJECTS_COLUMNS : ALL_PROJECTS_COLUMNS))
 </script>
 
@@ -40,15 +48,37 @@ const columns = computed(() => (props.ofOneCompany ? COMPANY_PROJECTS_COLUMNS : 
     />
     <span class="pointer-events-none flex min-w-0 items-center gap-2">
       <ProjectMark :project-id="project.id" :icon="project.icon" :image-version="project.iconImageVersion" :size="20" />
-      <span class="truncate font-medium text-text">{{ project.title }}</span>
-      <StatusPill v-if="showStatus && project.status !== 'ACTIVE'" :tone="PROJECT_STATUS_TONE[project.status]">
-        {{ PROJECT_STATUS_LABEL[project.status] }}
-      </StatusPill>
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="flex min-w-0 items-center gap-1.5">
+          <span class="truncate font-medium text-text">{{ project.title }}</span>
+          <span
+            v-if="figures.sessionAtWork"
+            class="size-2 shrink-0 rounded-full bg-session"
+            title="A session is working"
+            data-testid="project-session"
+          >
+            <span class="sr-only">A session is working</span>
+          </span>
+          <StatusPill v-if="showStatus && project.status !== 'ACTIVE'" :tone="PROJECT_STATUS_TONE[project.status]">
+            {{ PROJECT_STATUS_LABEL[project.status] }}
+          </StatusPill>
+        </span>
+        <span
+          v-if="!showAnchor"
+          class="hidden truncate text-caption text-text-subtle @max-[820px]:block"
+          data-testid="project-company-caption"
+        >
+          {{ project.companyName }}
+        </span>
+      </span>
     </span>
-    <span v-if="ofOneCompany" class="pointer-events-none flex min-w-0 @max-[820px]:hidden">
+    <span v-if="showAnchor" class="pointer-events-none flex min-w-0 @max-[820px]:hidden">
       <AnchorChip class="pointer-events-auto relative" :anchor="project.anchor" />
     </span>
-    <span v-else class="pointer-events-none truncate text-text-muted @max-[820px]:hidden">{{ project.companyName }}</span>
+    <span v-else class="pointer-events-none flex min-w-0 items-center gap-1.5 text-text-muted @max-[820px]:hidden" data-testid="project-company">
+      <CompanyMark :company-id="project.companyId" :name="project.companyName" :image-version="companyLogoVersion" :size="16" />
+      <span class="truncate">{{ project.companyName }}</span>
+    </span>
     <span
       class="pointer-events-none justify-self-end tabular-nums"
       :class="figures.reviewing ? 'font-semibold text-accent-strong' : 'text-text-subtle'"

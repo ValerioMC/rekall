@@ -4,11 +4,12 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import ProjectListPage from '@/features/catalog/components/ProjectListPage.vue'
 import { useConsoleStore } from '@/stores/console.store'
-import { project, task } from '../project/project-task-fixtures'
+import { project, step, task } from '../project/project-task-fixtures'
 import type { Company } from '@/features/catalog/model/catalog'
 import type { CompanyId, ProjectId } from '@/model/branded'
 
-const COMPANY = 'c-1' as CompanyId
+const ACME = 'c-1' as CompanyId
+const GLOBEX = 'c-2' as CompanyId
 
 let pinia: Pinia
 let router: Router
@@ -18,6 +19,7 @@ async function render(): Promise<VueWrapper> {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
+      { path: '/companies/:id?', name: 'companies', component: { template: '<div />' } },
       { path: '/summary/:id', name: 'project-summary', component: { template: '<div />' } },
       { path: '/:p(.*)*', component: { template: '<div />' } }
     ]
@@ -30,19 +32,30 @@ async function render(): Promise<VueWrapper> {
 function seed(): void {
   const store = useConsoleStore()
   store.isLoading = false
-  store.companies = [{ id: COMPANY, name: 'Acme' } as unknown as Company]
-  store.projects = [
-    project('vega', 'Vega', { companyId: COMPANY, companyName: 'Acme' }),
-    project('orion', 'Orion', { companyId: COMPANY, companyName: 'Acme' }),
-    project('old', 'Old', { companyId: COMPANY, companyName: 'Acme', status: 'ARCHIVED' })
+  store.companies = [
+    { id: ACME, name: 'Acme', logoImageVersion: null } as unknown as Company,
+    { id: GLOBEX, name: 'Globex', logoImageVersion: null } as unknown as Company
   ]
-  store.tasks = [task('t-1', { projectId: 'orion' as ProjectId, reviewActive: true, reviewState: 'CLAIMED' })]
-  store.steps = []
+  store.projects = [
+    project('vega', 'Vega', { companyId: ACME, companyName: 'Acme', updatedAt: '2026-09-20T09:00:00Z' }),
+    project('orion', 'Orion', { companyId: ACME, companyName: 'Acme', updatedAt: '2026-09-20T10:00:00Z' }),
+    project('old', 'Old', { companyId: ACME, companyName: 'Acme', status: 'ARCHIVED', updatedAt: '2026-09-19T10:00:00Z' }),
+    project('nebula', 'Nebula', { companyId: GLOBEX, companyName: 'Globex', updatedAt: '2026-09-20T11:00:00Z' })
+  ]
+  store.tasks = [
+    task('t-1', { projectId: 'orion' as ProjectId, reviewActive: true, reviewState: 'CLAIMED' }),
+    task('t-2', { projectId: 'vega' as ProjectId, status: 'IN_PROGRESS', stepCount: 1 })
+  ]
+  store.steps = [step('s-1', 't-2', 'RUNNING')]
   store.timeEntries = []
 }
 
 function titles(page: VueWrapper): string[] {
   return page.findAll('[data-testid="project-link"]').map((link) => link.attributes('aria-label')!.replace('Open ', ''))
+}
+
+function bandNames(page: VueWrapper): string[] {
+  return page.findAll('[data-testid="company-band-link"]').map((link) => link.text())
 }
 
 beforeEach(() => {
@@ -57,13 +70,81 @@ afterEach(() => {
 })
 
 describe('the All projects pane', () => {
-  it('counts the unarchived projects and lists them, the one waiting for review first', async () => {
+  it('groups unarchived projects into company bands by default, with review-waiting companies first and anchor chips', async () => {
     seed()
     const page = await render()
 
-    expect(page.text()).toContain('2 projects in 1 company')
+    expect(page.text()).toContain('3 projects in 2 companies')
     expect(page.get('[data-testid="figure-strip"]').text()).toContain('To review1')
-    expect(titles(page)).toEqual(['Orion', 'Vega'])
+    expect(bandNames(page)).toEqual(['Acme', 'Globex'])
+    expect(titles(page)).toEqual(['Orion', 'Vega', 'Nebula'])
+
+    const headers = page.findAll('[data-testid="company-band-header"]')
+    expect(headers[0]!.get('[data-testid="company-band-count"]').text()).toBe('2 projects')
+    expect(headers[0]!.get('[data-testid="company-band-reviewing"]').text()).toContain('1 to review')
+    expect(headers[0]!.find('[data-testid="company-band-session"]').exists()).toBe(true)
+    expect(headers[1]!.get('[data-testid="company-band-count"]').text()).toBe('1 project')
+    expect(headers[1]!.find('[data-testid="company-band-reviewing"]').exists()).toBe(false)
+
+    const anchors = page.findAll('[data-testid="project-row"] [data-testid="anchor-chip"]').map((chip) => chip.text())
+    expect(anchors).toEqual(['project:orion', 'project:vega', 'project:nebula'])
+  })
+
+  it('links each company band header to that company pane', async () => {
+    seed()
+    const page = await render()
+
+    await page.findAll('[data-testid="company-band-link"]')[1]!.trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe(`/companies/${GLOBEX}`)
+  })
+
+  it('collapses and expands a company band while keeping its header signals visible', async () => {
+    seed()
+    const page = await render()
+
+    const acmeToggle = page.findAll('[data-testid="company-band-toggle"]')[0]!
+    expect(acmeToggle.attributes('aria-expanded')).toBe('true')
+
+    await acmeToggle.trigger('click')
+    expect(acmeToggle.attributes('aria-expanded')).toBe('false')
+    expect(titles(page)).toEqual(['Nebula'])
+    expect(page.findAll('[data-testid="company-band-header"]')[0]!.find('[data-testid="company-band-session"]').exists()).toBe(true)
+
+    await acmeToggle.trigger('click')
+    expect(acmeToggle.attributes('aria-expanded')).toBe('true')
+    expect(titles(page)).toEqual(['Orion', 'Vega', 'Nebula'])
+  })
+
+  it('switches between By company and Flat views without losing company ownership at narrow widths', async () => {
+    seed()
+    const page = await render()
+
+    await page.get('[data-testid="segment-flat"]').trigger('click')
+
+    expect(page.findAll('[data-testid="company-band-header"]')).toHaveLength(0)
+    expect(titles(page)).toEqual(['Orion', 'Nebula', 'Vega'])
+    const companyCells = page.findAll('[data-testid="project-company"]')
+    expect(companyCells.every((el) => el.find('[data-testid="company-mark-initial"]').exists())).toBe(true)
+    expect(companyCells.map((el) => el.get('.truncate').text())).toEqual(['Acme', 'Globex', 'Acme'])
+    expect(page.findAll('[data-testid="project-company-caption"]').map((el) => el.text())).toEqual(['Acme', 'Globex', 'Acme'])
+
+    await page.get('[data-testid="sort-company"]').trigger('click')
+    expect(page.findAll('[data-testid="project-company"] .truncate').map((el) => el.text())).toEqual(['Acme', 'Acme', 'Globex'])
+
+    await page.get('[data-testid="segment-grouped"]').trigger('click')
+    expect(bandNames(page)).toEqual(['Acme', 'Globex'])
+  })
+
+  it('surfaces live session state on active project rows with screen-reader text', async () => {
+    seed()
+    const page = await render()
+
+    const rows = page.findAll('[data-testid="project-row"]')
+    expect(rows[0]!.find('[data-testid="project-session"]').exists()).toBe(false)
+    expect(rows[1]!.get('[data-testid="project-session"]').text()).toContain('A session is working')
+    expect(rows[2]!.find('[data-testid="project-session"]').exists()).toBe(false)
   })
 
   it('lists archived projects only under their own status', async () => {
@@ -72,17 +153,21 @@ describe('the All projects pane', () => {
 
     await page.get('[data-testid="segment-ARCHIVED"]').trigger('click')
 
+    expect(bandNames(page)).toEqual(['Acme'])
     expect(titles(page)).toEqual(['Old'])
   })
 
-  it('reorders the table by the column pressed, and turns it round when pressed again', async () => {
+  it('reorders projects inside bands and band order by the column pressed, and turns it round when pressed again', async () => {
     seed()
     const page = await render()
 
     await page.get('[data-testid="sort-title"]').trigger('click')
-    expect(titles(page)).toEqual(['Orion', 'Vega'])
+    expect(bandNames(page)).toEqual(['Globex', 'Acme'])
+    expect(titles(page)).toEqual(['Nebula', 'Orion', 'Vega'])
+
     await page.get('[data-testid="sort-title"]').trigger('click')
-    expect(titles(page)).toEqual(['Vega', 'Orion'])
+    expect(bandNames(page)).toEqual(['Acme', 'Globex'])
+    expect(titles(page)).toEqual(['Vega', 'Orion', 'Nebula'])
   })
 
   it('opens a project\'s summary from its row', async () => {
