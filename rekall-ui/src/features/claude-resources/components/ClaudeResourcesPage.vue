@@ -131,7 +131,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           @rename-group="renameGroup"
         />
 
-        <Transition name="pane" mode="out-in">
+        <Transition name="route-pane" @leave="(_element, done) => done()">
           <MemoryReviewPanel
             v-if="reviewing"
             key="review"
@@ -156,7 +156,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             @reload="run(() => store.reloadFromDisk())"
             @overwrite="run(() => store.overwrite(), 'Overwritten.')"
           />
-          <div v-else class="grid min-w-0 flex-1 place-items-center p-8" data-testid="resource-empty">
+          <div v-else key="empty" class="grid min-w-0 flex-1 place-items-center p-8" data-testid="resource-empty">
             <AppEmptyState
               :title="loaded ? 'Pick a file to read or edit' : 'Reading the Claude folder'"
               description="Instructions, memories, skills, commands and agents are plain markdown files. Changes are written straight to disk, where your next session reads them."

@@ -32,7 +32,7 @@ const insideCount = computed(() => total.value - props.node.memories.length)
       :aria-controls="bodyId"
       @click="$emit('toggle')"
     >
-      <svg class="size-3 shrink-0 text-text-subtle transition-transform motion-reduce:transition-none" :class="expanded ? 'rotate-90' : ''" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <svg class="size-3 shrink-0 text-text-subtle transition-transform duration-(--motion-quick) motion-reduce:transition-none" :class="expanded ? 'rotate-90' : ''" viewBox="0 0 12 12" fill="none" aria-hidden="true">
         <path d="m4.5 2.5 3.5 3.5-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
       <ProjectMark v-if="node.project" :project-id="node.project.id" :icon="node.project.icon" :image-version="node.project.iconImageVersion" :size="nested ? 16 : 20" />
@@ -58,15 +58,17 @@ const insideCount = computed(() => total.value - props.node.memories.length)
       </span>
     </button>
 
-    <div v-show="expanded" :id="bodyId" class="ml-3 border-l border-border pl-1.5">
-      <ResourceRow
-        v-if="group.index"
-        :summary="{ ...group.index, name: 'MEMORY.md', description: 'The index Claude loads first' }"
-        :selected="selectedPath === group.index.path"
-        @select="$emit('select', group.index.path)"
-      />
-      <ResourceRow v-for="memory in node.memories" :key="memory.path" :summary="memory" :selected="selectedPath === memory.path" @select="$emit('select', memory.path)" />
-      <slot />
-    </div>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <div v-show="expanded" :id="bodyId" class="ml-3 border-l border-border pl-1.5">
+        <ResourceRow
+          v-if="group.index"
+          :summary="{ ...group.index, name: 'MEMORY.md', description: 'The index Claude loads first' }"
+          :selected="selectedPath === group.index.path"
+          @select="$emit('select', group.index.path)"
+        />
+        <ResourceRow v-for="memory in node.memories" :key="memory.path" :summary="memory" :selected="selectedPath === memory.path" @select="$emit('select', memory.path)" />
+        <slot />
+      </div>
+    </Transition>
   </section>
 </template>

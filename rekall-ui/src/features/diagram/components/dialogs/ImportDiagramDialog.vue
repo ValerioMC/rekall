@@ -92,7 +92,9 @@ onMounted(async () => {
           data-testid="import-mermaid"
         />
       </label>
-      <p v-if="refusal" class="whitespace-pre-line rounded-control border border-danger/40 bg-danger-soft px-3 py-2 font-mono text-caption leading-relaxed text-danger" role="alert">{{ refusal }}</p>
+      <Transition name="disclosure" @leave="(_element, done) => done()">
+        <p v-if="refusal" class="whitespace-pre-line rounded-control border border-danger/40 bg-danger-soft px-3 py-2 font-mono text-caption leading-relaxed text-danger" role="alert">{{ refusal }}</p>
+      </Transition>
     </div>
 
     <footer class="flex justify-end gap-2 border-t border-border bg-canvas px-5 py-3">

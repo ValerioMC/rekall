@@ -283,4 +283,23 @@ describe('the Claude resources page', () => {
 
     expect(wrapper.find('[data-testid="review-empty"]').exists()).toBe(true)
   })
+
+  it('keeps unsaved text across write/read toggle and rail tab switches', async () => {
+    api.fetchResourceFile.mockResolvedValue(file('projects/-work-vega/memory/lean.md', 'old', { name: 'Lean visual' }))
+    const wrapper = await page()
+
+    await wrapper.findAll('[data-testid="memory-group"] > button')[0]!.trigger('click')
+    await wrapper.find('[data-testid="resource-row"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-testid="editor"]').setValue('draft text')
+
+    await wrapper.find('[data-testid="resource-tab-skills"]').trigger('click')
+    expect(wrapper.find('[data-testid="resource-title"]').text()).toBe('Lean visual')
+    expect(wrapper.find('[data-testid="resource-dirty"]').exists()).toBe(true)
+
+    const readButton = wrapper.findAll('[role="group"][aria-label="Mode"] button').find((button) => button.text().trim() === 'read')!
+    await readButton.trigger('click')
+    expect((wrapper.find('[data-testid="editor"]').element as HTMLTextAreaElement).value).toBe('draft text')
+    expect(wrapper.find('[data-testid="editor"]').attributes('readonly')).toBeDefined()
+  })
 })

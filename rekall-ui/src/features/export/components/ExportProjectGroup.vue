@@ -37,8 +37,10 @@ const expanded = computed(() => props.forceOpen || open.value)
       <span v-if="group.failedCount > 0" class="shrink-0 text-caption tabular-nums text-danger" data-testid="export-project-failed">{{ group.failedCount }} failed</span>
       <AppButton variant="danger-quiet" size="sm" data-testid="export-project-clear" @click="emit('clear')">Delete all</AppButton>
     </div>
-    <ul v-if="expanded" class="m-0 list-none rounded-control border border-border bg-surface p-0">
-      <ExportRow v-for="entry in group.entries" :key="entry.id" :entry="entry" @delete="emit('delete', entry.id)" />
-    </ul>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <ul v-if="expanded" class="m-0 list-none rounded-control border border-border bg-surface p-0">
+        <ExportRow v-for="entry in group.entries" :key="entry.id" :entry="entry" @delete="emit('delete', entry.id)" />
+      </ul>
+    </Transition>
   </section>
 </template>

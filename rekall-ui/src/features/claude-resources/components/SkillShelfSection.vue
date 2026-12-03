@@ -43,7 +43,7 @@ function select(skill: ResourceSummary): void {
       :aria-controls="bodyId"
       @click="emit('toggle')"
     >
-      <svg class="size-3 shrink-0 text-text-subtle transition-transform motion-reduce:transition-none" :class="expanded ? 'rotate-90' : ''" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <svg class="size-3 shrink-0 text-text-subtle transition-transform duration-(--motion-quick) motion-reduce:transition-none" :class="expanded ? 'rotate-90' : ''" viewBox="0 0 12 12" fill="none" aria-hidden="true">
         <path d="m4.5 2.5 3.5 3.5-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
       <svg v-if="shelf.locked" class="size-3.5 shrink-0 text-filed" viewBox="0 0 16 16" fill="none" role="img" aria-label="Read only">
@@ -61,34 +61,38 @@ function select(skill: ResourceSummary): void {
       <span class="shrink-0 font-mono text-micro tabular-nums text-text-subtle">{{ shelf.count }}</span>
     </button>
 
-    <div v-show="expanded" :id="bodyId" class="ml-3 border-l border-border pl-1.5">
-      <template v-for="bucket in shelf.buckets" :key="bucket.id">
-        <template v-if="bucket.label !== null">
-          <SkillBucketHeader
-            :label="bucket.label"
-            :count="bucket.skills.length"
-            :expanded="isBucketOpen(bucket.id)"
-            :body-id="`${bodyId}-${bucket.id.replace(/[^a-z0-9]+/gi, '-')}`"
-            @toggle="emit('toggle-bucket', bucket.id)"
-            @rename="emit('rename', bucket.label!, $event)"
-          />
-          <div v-show="isBucketOpen(bucket.id)" :id="`${bodyId}-${bucket.id.replace(/[^a-z0-9]+/gi, '-')}`" class="ml-3 border-l border-border pl-1.5">
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <div v-show="expanded" :id="bodyId" class="ml-3 border-l border-border pl-1.5">
+        <template v-for="bucket in shelf.buckets" :key="bucket.id">
+          <template v-if="bucket.label !== null">
+            <SkillBucketHeader
+              :label="bucket.label"
+              :count="bucket.skills.length"
+              :expanded="isBucketOpen(bucket.id)"
+              :body-id="`${bodyId}-${bucket.id.replace(/[^a-z0-9]+/gi, '-')}`"
+              @toggle="emit('toggle-bucket', bucket.id)"
+              @rename="emit('rename', bucket.label!, $event)"
+            />
+            <Transition name="disclosure" @leave="(_element, done) => done()">
+              <div v-show="isBucketOpen(bucket.id)" :id="`${bodyId}-${bucket.id.replace(/[^a-z0-9]+/gi, '-')}`" class="ml-3 border-l border-border pl-1.5">
+                <ResourceRow v-for="skill in bucket.skills" :key="skill.path" :summary="skill" :selected="selectedPath === skill.path" @select="select(skill)">
+                  <template #actions>
+                    <SkillGroupMenu :skill-name="skill.name" :current="currentGroup(bucket)" :groups="groups" @move="emit('move', skill.path, $event)" />
+                  </template>
+                </ResourceRow>
+              </div>
+            </Transition>
+          </template>
+          <template v-else>
+            <p v-if="shelf.buckets.length > 1" class="px-2 pb-0.5 pt-1.5 text-micro font-medium uppercase tracking-wider text-text-subtle">Not in a group</p>
             <ResourceRow v-for="skill in bucket.skills" :key="skill.path" :summary="skill" :selected="selectedPath === skill.path" @select="select(skill)">
-              <template #actions>
-                <SkillGroupMenu :skill-name="skill.name" :current="currentGroup(bucket)" :groups="groups" @move="emit('move', skill.path, $event)" />
+              <template v-if="!shelf.locked" #actions>
+                <SkillGroupMenu :skill-name="skill.name" :current="null" :groups="groups" @move="emit('move', skill.path, $event)" />
               </template>
             </ResourceRow>
-          </div>
+          </template>
         </template>
-        <template v-else>
-          <p v-if="shelf.buckets.length > 1" class="px-2 pb-0.5 pt-1.5 text-micro font-medium uppercase tracking-wider text-text-subtle">Not in a group</p>
-          <ResourceRow v-for="skill in bucket.skills" :key="skill.path" :summary="skill" :selected="selectedPath === skill.path" @select="select(skill)">
-            <template v-if="!shelf.locked" #actions>
-              <SkillGroupMenu :skill-name="skill.name" :current="null" :groups="groups" @move="emit('move', skill.path, $event)" />
-            </template>
-          </ResourceRow>
-        </template>
-      </template>
-    </div>
+      </div>
+    </Transition>
   </section>
 </template>

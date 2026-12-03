@@ -146,38 +146,42 @@ function moveTab(event: KeyboardEvent): void {
       role="tabpanel"
       :aria-labelledby="`resource-tab-${section}`"
     >
-      <AppSkeleton v-if="!catalog" variant="list" :rows="6" />
+      <Transition name="route-pane" @leave="(_element, done) => done()">
+        <div :key="catalog ? section : 'loading'">
+          <AppSkeleton v-if="!catalog" variant="list" :rows="6" />
 
-      <MemoryTree
-        v-else-if="section === 'memories'"
-        :nodes="memoryTree"
-        :expanded="isOpen"
-        :selected-path="selectedPath"
-        @toggle="toggle"
-        @select="emit('select', $event)"
-      />
+          <MemoryTree
+            v-else-if="section === 'memories'"
+            :nodes="memoryTree"
+            :expanded="isOpen"
+            :selected-path="selectedPath"
+            @toggle="toggle"
+            @select="emit('select', $event)"
+          />
 
-      <SkillShelves
-        v-else-if="section === 'skills'"
-        :shelves="shelves"
-        :placements="placements"
-        :selected-path="selectedPath"
-        :searching="searching"
-        @select="emit('select', $event)"
-        @move="(path, group) => emit('move-skill', path, group)"
-        @rename="(from, to) => emit('rename-group', from, to)"
-      />
+          <SkillShelves
+            v-else-if="section === 'skills'"
+            :shelves="shelves"
+            :placements="placements"
+            :selected-path="selectedPath"
+            :searching="searching"
+            @select="emit('select', $event)"
+            @move="(path, group) => emit('move-skill', path, group)"
+            @rename="(from, to) => emit('rename-group', from, to)"
+          />
 
-      <template v-else>
-        <ResourceRow v-for="entry in flat" :key="entry.path" :summary="entry" :selected="selectedPath === entry.path" @select="emit('select', entry.path)" />
-      </template>
+          <template v-else>
+            <ResourceRow v-for="entry in flat" :key="entry.path" :summary="entry" :selected="selectedPath === entry.path" @select="emit('select', entry.path)" />
+          </template>
 
-      <AppEmptyState
-        v-if="catalog && nothingShown"
-        class="mt-2 py-8"
-        :title="searching ? 'Nothing matches' : `No ${SECTION_LABEL[section].toLowerCase()} yet`"
-        :description="searching ? 'Try a shorter filter.' : 'Create one with New.'"
-      />
+          <AppEmptyState
+            v-if="catalog && nothingShown"
+            class="mt-2 py-8"
+            :title="searching ? 'Nothing matches' : `No ${SECTION_LABEL[section].toLowerCase()} yet`"
+            :description="searching ? 'Try a shorter filter.' : 'Create one with New.'"
+          />
+        </div>
+      </Transition>
     </div>
   </aside>
 </template>

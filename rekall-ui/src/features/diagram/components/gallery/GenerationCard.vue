@@ -20,7 +20,7 @@ const elapsed = computed(() => formatDuration(Math.max(0, (now.value - props.gen
 
 <template>
   <article
-    class="flex min-w-0 flex-col gap-2 rounded-card border border-dashed px-3.5 py-3"
+    class="flex min-w-0 flex-col gap-2 rounded-card border border-dashed px-3.5 py-3 transition-colors duration-(--motion-quick)"
     :class="ended ? 'border-border bg-surface' : 'border-accent/40 bg-accent-soft/40'"
     :aria-busy="!ended"
     data-testid="generation-card"
@@ -74,5 +74,11 @@ const elapsed = computed(() => formatDuration(Math.max(0, (now.value - props.gen
     width: 100%;
     opacity: 0.6;
   }
+}
+
+:global(:root[data-motion='reduced']) .drawing-progress::after {
+  animation: none;
+  width: 100%;
+  opacity: 0.6;
 }
 </style>

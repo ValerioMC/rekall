@@ -52,10 +52,12 @@ const deletable = computed(() => summary.value.editable && summary.value.kind !=
       </div>
 
       <div class="flex shrink-0 items-center gap-2">
-        <span v-if="dirty" class="flex items-center gap-1.5 text-caption text-warn" role="status" data-testid="resource-dirty">
-          <span class="size-1.5 rounded-full bg-warn" aria-hidden="true" />
-          Unsaved
-        </span>
+        <Transition name="fade-quick" @leave="(_element, done) => done()">
+          <span v-if="dirty" class="flex items-center gap-1.5 text-caption text-warn" role="status" data-testid="resource-dirty">
+            <span class="size-1.5 rounded-full bg-warn" aria-hidden="true" />
+            Unsaved
+          </span>
+        </Transition>
         <AppButton v-if="dirty" size="md" variant="ghost" data-testid="resource-revert" @click="emit('revert')">Revert</AppButton>
         <AppButton
           size="md"
@@ -77,16 +79,18 @@ const deletable = computed(() => summary.value.editable && summary.value.kind !=
       </div>
     </header>
 
-    <div
-      v-if="conflict"
-      class="flex shrink-0 items-center gap-3 border-b border-warn/40 bg-warn-soft px-5 py-2.5 text-small text-warn"
-      role="alert"
-      data-testid="resource-conflict"
-    >
-      <span class="min-w-0 flex-1">This file changed on disk while you were editing it, most likely a session. Your text is still here.</span>
-      <AppButton size="sm" variant="secondary" data-testid="resource-conflict-reload" @click="emit('reload')">Load the disk version</AppButton>
-      <AppButton size="sm" variant="danger" data-testid="resource-conflict-overwrite" @click="emit('overwrite')">Overwrite it</AppButton>
-    </div>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <div
+        v-if="conflict"
+        class="flex shrink-0 items-center gap-3 border-b border-warn/40 bg-warn-soft px-5 py-2.5 text-small text-warn"
+        role="alert"
+        data-testid="resource-conflict"
+      >
+        <span class="min-w-0 flex-1">This file changed on disk while you were editing it, most likely a session. Your text is still here.</span>
+        <AppButton size="sm" variant="secondary" data-testid="resource-conflict-reload" @click="emit('reload')">Load the disk version</AppButton>
+        <AppButton size="sm" variant="danger" data-testid="resource-conflict-overwrite" @click="emit('overwrite')">Overwrite it</AppButton>
+      </div>
+    </Transition>
 
     <div class="flex shrink-0 items-center gap-2 border-b border-border px-5 py-1.5">
       <p v-if="summary.description" class="min-w-0 flex-1 truncate text-small text-text-subtle">{{ summary.description }}</p>
@@ -94,14 +98,16 @@ const deletable = computed(() => summary.value.editable && summary.value.kind !=
     </div>
 
     <div class="min-h-0 flex-1 overflow-y-auto p-4">
-      <AppMarkdownEditor
-        v-if="mode === 'write' && !readOnly"
-        :key="`write-${summary.path}`"
-        :model-value="draft"
-        height="100%"
-        @update:model-value="emit('update:draft', $event)"
-      />
-      <AppMarkdownEditor v-else :key="`read-${summary.path}`" :model-value="draft" readonly />
+      <Transition name="fade-quick" @leave="(_element, done) => done()">
+        <AppMarkdownEditor
+          v-if="mode === 'write' && !readOnly"
+          :key="`write-${summary.path}`"
+          :model-value="draft"
+          height="100%"
+          @update:model-value="emit('update:draft', $event)"
+        />
+        <AppMarkdownEditor v-else :key="`read-${summary.path}`" :model-value="draft" readonly />
+      </Transition>
     </div>
   </section>
 </template>

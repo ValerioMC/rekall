@@ -68,23 +68,25 @@ async function askOrDelete(): Promise<void> {
     <span class="mt-0.5 text-right text-small tabular-nums text-text-muted">{{ failed ? '—' : formatFileSize(entry.sizeBytes) }}</span>
 
     <div class="flex items-center justify-end gap-1">
-      <template v-if="asking">
-        <span class="mr-1 text-small text-text-muted">Delete this file?</span>
-        <AppButton ref="keepButton" variant="ghost" size="sm" data-testid="export-keep" @click="asking = false">Keep</AppButton>
-        <AppButton variant="danger" size="sm" data-testid="export-delete-confirm" @click="emit('delete')">Delete</AppButton>
-      </template>
-      <template v-else>
-        <a
-          v-if="!failed"
-          :href="exportFileUrl(entry.id)"
-          :download="entry.fileName"
-          class="focus-ring key-slate inline-flex h-7 items-center rounded-control px-3 text-caption font-medium"
-          data-testid="export-download"
-        >
-          Download
-        </a>
-        <AppButton variant="danger-quiet" size="sm" data-testid="export-delete" @click="askOrDelete">Delete</AppButton>
-      </template>
+      <Transition name="route-pane" @leave="(_element, done) => done()">
+        <div v-if="asking" key="confirm" class="flex items-center justify-end gap-1">
+          <span class="mr-1 text-small text-text-muted">Delete this file?</span>
+          <AppButton ref="keepButton" variant="ghost" size="sm" data-testid="export-keep" @click="asking = false">Keep</AppButton>
+          <AppButton variant="danger" size="sm" data-testid="export-delete-confirm" @click="emit('delete')">Delete</AppButton>
+        </div>
+        <div v-else key="actions" class="flex items-center justify-end gap-1">
+          <a
+            v-if="!failed"
+            :href="exportFileUrl(entry.id)"
+            :download="entry.fileName"
+            class="focus-ring key-slate inline-flex h-7 items-center rounded-control px-3 text-caption font-medium"
+            data-testid="export-download"
+          >
+            Download
+          </a>
+          <AppButton variant="danger-quiet" size="sm" data-testid="export-delete" @click="askOrDelete">Delete</AppButton>
+        </div>
+      </Transition>
     </div>
   </li>
 </template>

@@ -18,6 +18,7 @@ const firstKind = computed(() => props.summary.kinds[0] ?? 'flowchart')
   <button
     class="diagram-card focus-ring group flex min-w-0 flex-col overflow-hidden rounded-card border border-border bg-surface text-left shadow-(--shadow-raised) transition-[border-color,transform] duration-(--motion-quick) hover:-translate-y-px hover:border-border-strong"
     :class="{ 'is-arrived': arrived }"
+    :data-diagram-id="summary.id"
     data-testid="diagram-card"
     @click="emit('open')"
   >
@@ -65,5 +66,17 @@ const firstKind = computed(() => props.summary.kinds[0] ?? 'flowchart')
   .is-arrived {
     animation: none;
   }
+
+  .diagram-card:hover {
+    transform: none;
+  }
+}
+
+:global(:root[data-motion='reduced']) .is-arrived {
+  animation: none;
+}
+
+:global(:root[data-motion='reduced']) .diagram-card:hover {
+  transform: none;
 }
 </style>

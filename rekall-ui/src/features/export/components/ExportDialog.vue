@@ -80,32 +80,36 @@ onMounted(() => {
       </button>
     </header>
 
-    <template v-if="!finished">
-      <div class="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
-        <SegmentedControl v-model="format" :options="FORMATS" label="File format" :class="busy && 'pointer-events-none opacity-60'" />
-        <span class="text-small tabular-nums text-text-muted" data-testid="export-count">{{ ticked }} ticked</span>
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <div v-if="!finished" key="picker">
+        <div class="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
+          <SegmentedControl v-model="format" :options="FORMATS" label="File format" :class="busy && 'pointer-events-none opacity-60'" />
+          <span class="text-small tabular-nums text-text-muted" data-testid="export-count">{{ ticked }} ticked</span>
+        </div>
+        <div class="max-h-[60vh] overflow-y-auto px-5 py-4">
+          <ExportItemPicker
+            :selection="selection"
+            :blueprint-empty="blueprintEmpty"
+            :page-groups="pageGroups"
+            :components="projectComponents"
+            :disabled="busy"
+            @blueprint="exporting.setBlueprint($event)"
+            @page="exporting.toggleSection($event)"
+            @component="exporting.toggleComponent($event)"
+            @pages="(ids, on) => exporting.setSections(ids, on)"
+            @components="(ids, on) => exporting.setComponents(ids, on)"
+          />
+        </div>
+        <Transition name="disclosure" @leave="(_element, done) => done()">
+          <div v-if="failure" class="px-5 pb-4">
+            <ExportOutcome :entry="null" :failure="failure" />
+          </div>
+        </Transition>
       </div>
-      <div class="max-h-[60vh] overflow-y-auto px-5 py-4">
-        <ExportItemPicker
-          :selection="selection"
-          :blueprint-empty="blueprintEmpty"
-          :page-groups="pageGroups"
-          :components="projectComponents"
-          :disabled="busy"
-          @blueprint="exporting.setBlueprint($event)"
-          @page="exporting.toggleSection($event)"
-          @component="exporting.toggleComponent($event)"
-          @pages="(ids, on) => exporting.setSections(ids, on)"
-          @components="(ids, on) => exporting.setComponents(ids, on)"
-        />
+      <div v-else key="done" class="px-5 py-5">
+        <ExportOutcome :entry="doneEntry" :failure="null" />
       </div>
-      <div v-if="failure" class="px-5 pb-4">
-        <ExportOutcome :entry="null" :failure="failure" />
-      </div>
-    </template>
-    <div v-else class="px-5 py-5">
-      <ExportOutcome :entry="doneEntry" :failure="null" />
-    </div>
+    </Transition>
 
     <footer class="flex items-center gap-3 border-t border-border bg-canvas px-5 py-3">
       <p class="min-w-0 flex-1 truncate text-small text-text-subtle" role="status" data-testid="export-status">{{ statusLine }}</p>

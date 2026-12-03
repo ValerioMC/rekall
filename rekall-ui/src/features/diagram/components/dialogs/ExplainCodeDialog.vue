@@ -131,9 +131,11 @@ onUnmounted(() => window.removeEventListener('keydown', submitOnModEnter, true))
         <AppSelect v-model="taskId" :options="taskOptions" />
       </label>
 
-      <p v-if="missingFolder" class="rounded-control border border-warn/40 bg-warn-soft px-3 py-2 text-small leading-relaxed text-warn" role="alert">
-        {{ project?.title }} has no folder yet. Set it on the project page: the session reads the code there.
-      </p>
+      <Transition name="disclosure" @leave="(_element, done) => done()">
+        <p v-if="missingFolder" class="rounded-control border border-warn/40 bg-warn-soft px-3 py-2 text-small leading-relaxed text-warn" role="alert">
+          {{ project?.title }} has no folder yet. Set it on the project page: the session reads the code there.
+        </p>
+      </Transition>
 
       <p class="anchor-chip flex items-center gap-2 truncate px-2.5 py-1.5 text-caption" data-testid="explain-preview">
         <span class="shrink-0 opacity-80">&gt;</span>

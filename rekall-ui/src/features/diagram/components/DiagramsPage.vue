@@ -46,6 +46,8 @@ const generating = ref(false)
 const importing = ref(false)
 const importRefusal = ref<string | null>(null)
 const confirmingDelete = ref(false)
+const galleryScrollTop = ref(0)
+const returnFocusId = ref<DiagramId | null>(null)
 
 const diagram = computed(() => store.current)
 const projectOf = computed(() => console_.projects.find((project) => project.id === diagram.value?.projectId) ?? null)
@@ -70,6 +72,7 @@ function watchSession(id: TerminalId | null): void {
 }
 
 function show(id: DiagramId | null): void {
+  if (id !== null) returnFocusId.value = id
   void router.push({ query: { ...route.query, diagram: id ?? undefined } })
 }
 
@@ -140,56 +143,61 @@ const blast = computed(() =>
 
 <template>
   <div class="relative flex min-h-0 flex-1 flex-col bg-canvas">
-    <template v-if="!store.selectedId">
-      <AppCatalogHeader title="Library">
-        <template #actions>
-          <AppButton size="sm" variant="secondary" data-testid="diagram-import-open" @click="showImport = true">Import</AppButton>
-          <AppButton size="sm" variant="secondary" data-testid="diagram-explain-open" @click="showExplain = true">
-            <svg viewBox="0 0 16 16" class="size-3.5" fill="currentColor" aria-hidden="true"><path d="M5 3.3v9.4c0 .5.5.8.9.5l7-4.7c.4-.3.4-.8 0-1.1l-7-4.6c-.4-.3-.9 0-.9.5Z" /></svg>
-            Explain code
-          </AppButton>
-          <AppButton size="sm" variant="primary" data-testid="diagram-generate-open" @click="showGenerate = true">
-            <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 9.5 6.5 13.8 8 9.5 9.5 8 13.8 6.5 9.5 2.2 8 6.5 6.5Z" /></svg>
-            Generate
-          </AppButton>
-        </template>
-      </AppCatalogHeader>
-      <div class="page-column pt-4"><LibrarySubNav active="diagrams" /></div>
-      <DiagramGallery
-        :summaries="store.summaries"
-        :projects="console_.scopedProjects"
-        :tasks="console_.tasks"
-        :pending="store.pending"
-        :ended-terminals="finished"
-        :arrived-id="store.arrivedId"
-        :loaded="store.loaded"
-        @open="show"
-        @generate="showGenerate = true"
-        @import="showImport = true"
-        @watch="watchGeneration"
-        @dismiss="store.dismissPending"
-      />
-    </template>
-
-    <main v-else class="relative flex min-h-0 flex-1" aria-label="Diagram">
-      <Transition name="pane" mode="out-in">
-        <DiagramViewer
-          v-if="diagram"
-          :key="diagram.id"
-          :diagram="diagram"
-          :siblings="siblings"
-          :project-anchor="projectOf ? `project:${projectOf.label}` : null"
-          :task-anchor="taskOf ? `task:${taskOf.code}` : null"
-          @back="show(null)"
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <div v-if="!store.selectedId" key="gallery" class="flex min-h-0 flex-1 flex-col">
+        <AppCatalogHeader title="Library">
+          <template #actions>
+            <AppButton size="sm" variant="secondary" data-testid="diagram-import-open" @click="showImport = true">Import</AppButton>
+            <AppButton size="sm" variant="secondary" data-testid="diagram-explain-open" @click="showExplain = true">
+              <svg viewBox="0 0 16 16" class="size-3.5" fill="currentColor" aria-hidden="true"><path d="M5 3.3v9.4c0 .5.5.8.9.5l7-4.7c.4-.3.4-.8 0-1.1l-7-4.6c-.4-.3-.9 0-.9.5Z" /></svg>
+              Explain code
+            </AppButton>
+            <AppButton size="sm" variant="primary" data-testid="diagram-generate-open" @click="showGenerate = true">
+              <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 9.5 6.5 13.8 8 9.5 9.5 8 13.8 6.5 9.5 2.2 8 6.5 6.5Z" /></svg>
+              Generate
+            </AppButton>
+          </template>
+        </AppCatalogHeader>
+        <div class="page-column pt-4"><LibrarySubNav active="diagrams" /></div>
+        <DiagramGallery
+          :summaries="store.summaries"
+          :projects="console_.scopedProjects"
+          :tasks="console_.tasks"
+          :pending="store.pending"
+          :ended-terminals="finished"
+          :arrived-id="store.arrivedId"
+          :loaded="store.loaded"
+          :saved-scroll-top="galleryScrollTop"
+          :focus-diagram-id="returnFocusId"
+          @scroll-change="galleryScrollTop = $event"
           @open="show"
-          @remove="confirmingDelete = true"
+          @generate="showGenerate = true"
+          @import="showImport = true"
+          @watch="watchGeneration"
+          @dismiss="store.dismissPending"
         />
-        <div v-else key="opening" class="grid flex-1 place-items-center" role="status" aria-busy="true">
-          <span class="sr-only">Opening the diagram</span>
-          <span class="skeleton h-40 w-[min(520px,70%)] rounded-card" />
-        </div>
-      </Transition>
-    </main>
+      </div>
+
+      <main v-else key="viewer" class="relative flex min-h-0 flex-1" aria-label="Diagram">
+        <Transition name="route-pane" @leave="(_element, done) => done()">
+          <DiagramViewer
+            v-if="diagram"
+            :key="diagram.id"
+            :diagram="diagram"
+            :siblings="siblings"
+            :project-anchor="projectOf ? `project:${projectOf.label}` : null"
+            :task-anchor="taskOf ? `task:${taskOf.code}` : null"
+            @back="show(null)"
+            @open="show"
+            @remove="confirmingDelete = true"
+          />
+          <div v-else key="opening" class="grid flex-1 place-items-center" role="status" aria-busy="true">
+            <span class="sr-only">Opening the diagram</span>
+            <span class="skeleton h-40 w-[min(520px,70%)] rounded-card" />
+          </div>
+        </Transition>
+      </main>
+    </Transition>
 
     <Transition name="fade-quick">
       <SessionDrawer v-if="watched" :key="watched.id" :terminal="watched" @close="watchSession(null)" @stop="stopWatched" />

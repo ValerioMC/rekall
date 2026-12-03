@@ -29,8 +29,8 @@ function place(): void {
   const left = Math.max(EDGE, Math.min(box.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - EDGE))
   const below = box.bottom + 4 + height <= window.innerHeight
   placement.value = below
-    ? { left: `${left}px`, top: `${box.bottom + 4}px`, width: `${MENU_WIDTH}px` }
-    : { left: `${left}px`, bottom: `${window.innerHeight - box.top + 4}px`, width: `${MENU_WIDTH}px` }
+    ? { left: `${left}px`, top: `${box.bottom + 4}px`, width: `${MENU_WIDTH}px`, transformOrigin: 'top right' }
+    : { left: `${left}px`, bottom: `${window.innerHeight - box.top + 4}px`, width: `${MENU_WIDTH}px`, transformOrigin: 'bottom right' }
 }
 
 function close(returnFocus: boolean): void {
@@ -109,71 +109,73 @@ onUnmounted(() => document.removeEventListener('pointerdown', onOutside, true))
   </button>
 
   <Teleport to="body">
-    <div
-      v-if="open"
-      :id="menuId"
-      role="menu"
-      aria-label="Move to a group"
-      class="fixed z-50 rounded-card border border-border-strong bg-surface-raised p-1 shadow-lift"
-      :style="placement"
-      data-testid="skill-group-menu"
-      @keydown="onKeydown"
-    >
-      <p class="px-2 pb-1 pt-0.5 text-micro text-text-subtle">Rekall groups only. {{ skillName }} stays where it is on disk.</p>
-      <button
-        v-for="group in groups"
-        :key="group"
-        type="button"
-        role="menuitem"
-        class="focus-ring flex h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 text-left text-small text-text transition-colors hover:bg-surface"
-        @click="choose(group)"
+    <Transition name="popover">
+      <div
+        v-if="open"
+        :id="menuId"
+        role="menu"
+        aria-label="Move to a group"
+        class="fixed z-50 rounded-card border border-border-strong bg-surface-raised p-1 shadow-lift"
+        :style="placement"
+        data-testid="skill-group-menu"
+        @keydown="onKeydown"
       >
-        <svg class="size-3 shrink-0" :class="group === current ? 'text-accent' : 'opacity-0'" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-          <path d="m2.5 6.5 2.2 2.2 4.8-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        <span class="min-w-0 flex-1 truncate">{{ group }}</span>
-      </button>
-      <button
-        v-if="current !== null"
-        type="button"
-        role="menuitem"
-        class="focus-ring flex h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 text-left text-small text-text-muted transition-colors hover:bg-surface hover:text-text"
-        @click="choose(null)"
-      >
-        <span class="size-3 shrink-0" aria-hidden="true" />
-        Take out of {{ current }}
-      </button>
-      <div class="my-1 border-t border-border" aria-hidden="true" />
-      <form v-if="naming" class="flex items-center gap-1 px-1 py-0.5" @submit.prevent="createGroup">
-        <label class="sr-only" :for="`${menuId}-name`">New group name</label>
-        <input
-          :id="`${menuId}-name`"
-          ref="nameField"
-          v-model="newName"
-          maxlength="60"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="Group name"
-          class="field h-7 min-w-0 flex-1 rounded-control px-2 text-small text-text"
-          data-testid="skill-group-name"
-        />
-        <button type="submit" class="focus-ring h-7 cursor-pointer rounded-control px-2 text-small font-medium text-accent hover:bg-surface disabled:cursor-default disabled:opacity-40" :disabled="newName.trim() === ''">
-          Add
+        <p class="px-2 pb-1 pt-0.5 text-micro text-text-subtle">Rekall groups only. {{ skillName }} stays where it is on disk.</p>
+        <button
+          v-for="group in groups"
+          :key="group"
+          type="button"
+          role="menuitem"
+          class="focus-ring flex h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 text-left text-small text-text transition-colors hover:bg-surface"
+          @click="choose(group)"
+        >
+          <svg class="size-3 shrink-0" :class="group === current ? 'text-accent' : 'opacity-0'" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="m2.5 6.5 2.2 2.2 4.8-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="min-w-0 flex-1 truncate">{{ group }}</span>
         </button>
-      </form>
-      <button
-        v-else
-        type="button"
-        role="menuitem"
-        class="focus-ring flex h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 text-left text-small text-accent transition-colors hover:bg-surface"
-        data-testid="skill-group-new"
-        @click="startNaming"
-      >
-        <svg class="size-3 shrink-0" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-          <path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-        </svg>
-        New group
-      </button>
-    </div>
+        <button
+          v-if="current !== null"
+          type="button"
+          role="menuitem"
+          class="focus-ring flex h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 text-left text-small text-text-muted transition-colors hover:bg-surface hover:text-text"
+          @click="choose(null)"
+        >
+          <span class="size-3 shrink-0" aria-hidden="true" />
+          Take out of {{ current }}
+        </button>
+        <div class="my-1 border-t border-border" aria-hidden="true" />
+        <form v-if="naming" class="flex items-center gap-1 px-1 py-0.5" @submit.prevent="createGroup">
+          <label class="sr-only" :for="`${menuId}-name`">New group name</label>
+          <input
+            :id="`${menuId}-name`"
+            ref="nameField"
+            v-model="newName"
+            maxlength="60"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Group name"
+            class="field h-7 min-w-0 flex-1 rounded-control px-2 text-small text-text"
+            data-testid="skill-group-name"
+          />
+          <button type="submit" class="focus-ring h-7 cursor-pointer rounded-control px-2 text-small font-medium text-accent hover:bg-surface disabled:cursor-default disabled:opacity-40" :disabled="newName.trim() === ''">
+            Add
+          </button>
+        </form>
+        <button
+          v-else
+          type="button"
+          role="menuitem"
+          class="focus-ring flex h-8 w-full cursor-pointer items-center gap-2 rounded-control px-2 text-left text-small text-accent transition-colors hover:bg-surface"
+          data-testid="skill-group-new"
+          @click="startNaming"
+        >
+          <svg class="size-3 shrink-0" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          New group
+        </button>
+      </div>
+    </Transition>
   </Teleport>
 </template>

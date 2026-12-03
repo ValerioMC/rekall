@@ -112,7 +112,9 @@ onUnmounted(() => window.removeEventListener('keydown', submitOnModEnter, true))
           <span class="font-normal normal-case tracking-normal text-text-subtle">one sheet per type</span>
         </legend>
         <KindPicker v-model="kinds" />
-        <p v-if="kinds.length === 0" class="mt-1.5 text-caption text-warn" role="alert">Pick at least one type.</p>
+        <Transition name="disclosure" @leave="(_element, done) => done()">
+          <p v-if="kinds.length === 0" class="mt-1.5 text-caption text-warn" role="alert">Pick at least one type.</p>
+        </Transition>
       </fieldset>
 
       <div class="grid grid-cols-2 gap-3">
@@ -126,9 +128,11 @@ onUnmounted(() => window.removeEventListener('keydown', submitOnModEnter, true))
         </label>
       </div>
 
-      <p v-if="missingFolder" class="rounded-control border border-warn/40 bg-warn-soft px-3 py-2 text-small leading-relaxed text-warn" role="alert">
-        {{ project?.title }} has no folder yet. Set it on the project page: the session reads the code there.
-      </p>
+      <Transition name="disclosure" @leave="(_element, done) => done()">
+        <p v-if="missingFolder" class="rounded-control border border-warn/40 bg-warn-soft px-3 py-2 text-small leading-relaxed text-warn" role="alert">
+          {{ project?.title }} has no folder yet. Set it on the project page: the session reads the code there.
+        </p>
+      </Transition>
 
       <p class="anchor-chip flex items-center gap-2 truncate px-2.5 py-1.5 text-caption" data-testid="generate-preview">
         <span class="shrink-0 opacity-80">&gt;</span>

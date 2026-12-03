@@ -165,10 +165,33 @@ describe('the Exports page', () => {
   })
 
   it('keeps the message of a list that could not be loaded, with a way to try again', async () => {
-    vi.mocked(fetchExports).mockRejectedValue(new Error('The server did not answer'))
-    wrapper = mount(ExportsPage, { global: { stubs: { AppCatalogHeader: true, LibrarySubNav: true } } })
+    vi.mocked(fetchExports).mockRejectedValueOnce(new Error('The server did not answer')).mockResolvedValueOnce([DONE])
+    wrapper = mount(ExportsPage, {
+      global: { stubs: { AppCatalogHeader: true, LibrarySubNav: true, RouterLink: { template: '<a><slot /></a>' }, CopyAnchorButton: true, CompanyMark: true } }
+    })
     await flushPromises()
 
     expect(wrapper.get('[data-testid="exports-load-failed"]').text()).toContain('The server did not answer')
+
+    await wrapper.get('[data-testid="exports-load-failed"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="exports-load-failed"]').exists()).toBe(false)
+    expect(wrapper.findAll('li[data-testid^="export-row-"]')).toHaveLength(1)
+  })
+
+  it('folds company groups locally and returns focus to Keep when confirming delete', async () => {
+    const page = await openPage()
+    const companyToggle = page.get(`[data-testid="export-company-toggle-${DONE.companyId}"]`)
+
+    await companyToggle.trigger('click')
+    expect(companyToggle.attributes('aria-expanded')).toBe('false')
+    expect(page.find(`[data-testid="export-row-${DONE.id}"]`).exists()).toBe(false)
+
+    await companyToggle.trigger('click')
+    expect(companyToggle.attributes('aria-expanded')).toBe('true')
+    const row = page.get(`[data-testid="export-row-${DONE.id}"]`)
+    await row.get('[data-testid="export-delete"]').trigger('click')
+    expect(document.activeElement).toBe(row.get('[data-testid="export-keep"]').element)
   })
 })

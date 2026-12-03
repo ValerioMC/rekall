@@ -38,6 +38,12 @@ const counts = computed(() => ({
   failed: entries.value.filter((entry) => entry.status === 'FAILED').length
 }))
 const firstLoad = computed(() => loading.value && !store.exportsLoaded)
+const bodyState = computed<'loading' | 'empty' | 'no-match' | 'list' | 'idle'>(() => {
+  if (firstLoad.value) return 'loading'
+  if (store.exportsLoaded && counts.value.all === 0) return 'empty'
+  if (counts.value.all > 0) return shown.value.length === 0 ? 'no-match' : 'list'
+  return 'idle'
+})
 
 async function load(): Promise<void> {
   loading.value = true
@@ -108,55 +114,66 @@ onMounted(load)
       <div class="page-column flex flex-col gap-5 pb-16 pt-5">
         <ExportsToolbar v-if="counts.all > 0" v-model="filter" :counts="counts" :loaded-at="store.exportsLoadedAt" @clear-failed="askClearFailed" />
 
-        <div v-if="loadFailure" class="flex items-start gap-3 rounded-control border border-danger/40 bg-danger-soft px-3 py-2" role="alert" data-testid="exports-load-failed">
-          <p class="min-w-0 flex-1 text-small text-danger">
-            <span class="font-semibold">The exports could not be loaded.</span>
-            <span class="ml-1 font-mono text-caption">{{ loadFailure }}</span>
-          </p>
-          <AppButton size="sm" variant="secondary" @click="load">Try again</AppButton>
-        </div>
+        <Transition name="disclosure" @leave="(_element, done) => done()">
+          <div v-if="loadFailure" class="flex items-start gap-3 rounded-control border border-danger/40 bg-danger-soft px-3 py-2" role="alert" data-testid="exports-load-failed">
+            <p class="min-w-0 flex-1 text-small text-danger">
+              <span class="font-semibold">The exports could not be loaded.</span>
+              <span class="ml-1 font-mono text-caption">{{ loadFailure }}</span>
+            </p>
+            <AppButton size="sm" variant="secondary" @click="load">Try again</AppButton>
+          </div>
+        </Transition>
 
-        <div v-if="firstLoad" class="flex flex-col gap-3" role="status" aria-busy="true" data-testid="exports-loading">
-          <span class="sr-only">Loading the exports</span>
-          <span class="skeleton h-8 w-64 rounded-control" />
-          <span v-for="index in 3" :key="index" class="skeleton h-12 rounded-control" />
-        </div>
+        <Transition name="route-pane" @leave="(_element, done) => done()">
+          <div v-if="bodyState === 'loading'" key="loading" class="flex flex-col gap-3" role="status" aria-busy="true" data-testid="exports-loading">
+            <span class="sr-only">Loading the exports</span>
+            <span class="skeleton h-8 w-64 rounded-control" />
+            <span v-for="index in 3" :key="index" class="skeleton h-12 rounded-control" />
+          </div>
 
-        <AppEmptyState
-          v-else-if="store.exportsLoaded && counts.all === 0"
-          class="mx-auto max-w-[540px]"
-          title="Nothing exported yet"
-          description="Open a blueprint, a page or a component and use Export. The PDF and Word files you make are kept here until you delete them."
-        >
-          <RouterLink to="/projects" class="focus-ring key-slate inline-flex h-8 items-center rounded-control px-3.5 text-body">Go to projects</RouterLink>
-        </AppEmptyState>
-
-        <template v-else-if="counts.all > 0">
-          <p v-if="narrowing" class="text-caption text-text-subtle" data-testid="exports-showing">Showing {{ shown.length }} of {{ counts.all }}</p>
-          <AppEmptyState v-if="shown.length === 0" class="mx-auto max-w-[540px]" title="No export matches" description="Nothing exported fits this search and these filters.">
-            <AppButton size="sm" variant="secondary" data-testid="exports-clear-filters" @click="filter = NO_EXPORT_FILTER">Clear filters</AppButton>
+          <AppEmptyState
+            v-else-if="bodyState === 'empty'"
+            key="empty"
+            class="mx-auto max-w-[540px]"
+            title="Nothing exported yet"
+            description="Open a blueprint, a page or a component and use Export. The PDF and Word files you make are kept here until you delete them."
+          >
+            <RouterLink to="/projects" class="focus-ring key-slate inline-flex h-8 items-center rounded-control px-3.5 text-body">Go to projects</RouterLink>
           </AppEmptyState>
-          <ExportCompanyGroup
-            v-for="company in groups"
-            :key="company.companyId"
-            :group="company"
-            :force-open="narrowing"
-            @delete="remove"
-            @clear-company="askClearCompany(company)"
-            @clear-project="askClearProject"
-          />
-        </template>
+
+          <div v-else-if="bodyState === 'no-match'" key="no-match" class="flex flex-col gap-5">
+            <p v-if="narrowing" class="text-caption text-text-subtle" data-testid="exports-showing">Showing {{ shown.length }} of {{ counts.all }}</p>
+            <AppEmptyState class="mx-auto max-w-[540px]" title="No export matches" description="Nothing exported fits this search and these filters.">
+              <AppButton size="sm" variant="secondary" data-testid="exports-clear-filters" @click="filter = NO_EXPORT_FILTER">Clear filters</AppButton>
+            </AppEmptyState>
+          </div>
+
+          <div v-else-if="bodyState === 'list'" key="list" class="flex flex-col gap-5">
+            <p v-if="narrowing" class="text-caption text-text-subtle" data-testid="exports-showing">Showing {{ shown.length }} of {{ counts.all }}</p>
+            <ExportCompanyGroup
+              v-for="company in groups"
+              :key="company.companyId"
+              :group="company"
+              :force-open="narrowing"
+              @delete="remove"
+              @clear-company="askClearCompany(company)"
+              @clear-project="askClearProject"
+            />
+          </div>
+        </Transition>
       </div>
     </div>
 
-    <AppConfirm
-      v-if="asking"
-      :title="asking.title"
-      :body="asking.body"
-      blast="The projects and their pages are not touched."
-      :confirm-label="asking.confirmLabel"
-      @cancel="asking = null"
-      @confirm="confirmClear"
-    />
+    <Transition name="dialog">
+      <AppConfirm
+        v-if="asking"
+        :title="asking.title"
+        :body="asking.body"
+        blast="The projects and their pages are not touched."
+        :confirm-label="asking.confirmLabel"
+        @cancel="asking = null"
+        @confirm="confirmClear"
+      />
+    </Transition>
   </div>
 </template>
