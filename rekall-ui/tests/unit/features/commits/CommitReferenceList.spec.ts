@@ -58,6 +58,7 @@ describe('CommitReferenceList', () => {
 
     await wrapper.get('[data-testid="commit-reference-open"]').trigger('click')
 
+    expect(wrapper.get('[data-testid="commit-reference-open"]').attributes('aria-label')).toBe('Read commit abc1234 in the Changes tab')
     expect(push).toHaveBeenCalledWith({ name: 'task', params: { id: taskId, tab: 'changes' }, query: { commit: 'c1' } })
   })
 
@@ -84,12 +85,12 @@ describe('CommitReferenceList', () => {
     expect(groups[1]!.findAll('[data-testid="commit-rail-below"]')).toHaveLength(1)
   })
 
-  it('lets a long step title truncate so the context key never sits over the time ago', () => {
+  it('wraps the meta line and truncates a long step title so the context key never sits over the time ago', () => {
     const wrapper = mount(CommitReferenceList, {
       props: { references: [reference({ stepId, stepTitle: 'A step whose title is far longer than the rail can show' })], showStepTag: true }
     })
 
-    expect(wrapper.get('[data-testid="commit-reference-open"]').classes()).toContain('min-w-0')
+    expect(wrapper.get('[data-testid="commit-reference-hash"]').element.parentElement?.classList).toContain('flex-wrap')
     expect(wrapper.get('[data-testid="commit-reference-step-tag"]').classes()).toEqual(
       expect.arrayContaining(['shrink', 'truncate', 'max-w-28'])
     )

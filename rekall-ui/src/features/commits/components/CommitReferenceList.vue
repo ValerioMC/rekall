@@ -109,75 +109,76 @@ async function confirmDelete(): Promise<void> {
           aria-hidden="true"
           data-testid="commit-rail-below"
         />
-        <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_22px] gap-x-2 @min-[30rem]:grid-rows-1 @min-[30rem]:items-center">
-          <button
-            type="button"
-            class="focus-ring col-start-1 row-span-2 row-start-1 grid min-w-0 grid-cols-[14px_minmax(0,1fr)] grid-rows-[auto_22px] gap-x-2 gap-y-[3px] rounded-key text-left @min-[30rem]:row-span-1 @min-[30rem]:h-[26px] @min-[30rem]:grid-cols-[14px_auto_minmax(0,1fr)_auto] @min-[30rem]:grid-rows-1 @min-[30rem]:items-center"
-            title="Read this commit in the Changes tab"
-            data-testid="commit-reference-open"
-            @click="openInChanges(reference)"
+        <button
+          type="button"
+          class="focus-ring absolute inset-0 rounded-control"
+          :title="reference.comment"
+          :aria-label="`Read commit ${reference.commitHash.slice(0, 7)} in the Changes tab`"
+          data-testid="commit-reference-open"
+          @click="openInChanges(reference)"
+        />
+        <div
+          class="pointer-events-none relative grid min-w-0 grid-cols-[14px_minmax(0,1fr)] gap-x-2 gap-y-[3px] @min-[30rem]:min-h-[26px] @min-[30rem]:grid-cols-[14px_auto_minmax(0,1fr)_auto_auto_20px] @min-[30rem]:items-center"
+        >
+          <span
+            class="col-start-1 row-start-1 mt-[3px] size-[11px] justify-self-center rounded-full border-[1.5px] transition-colors @min-[30rem]:mt-0 @min-[30rem]:self-center"
+            :class="
+              reference.inContext
+                ? 'border-anchor bg-anchor'
+                : 'border-border-strong bg-canvas group-hover/commit:border-accent'
+            "
+            aria-hidden="true"
+            data-testid="commit-reference-dot"
+          />
+
+          <span
+            class="col-start-2 row-start-1 line-clamp-2 min-w-0 text-small leading-[17px] text-text @min-[30rem]:col-start-3 @min-[30rem]:block @min-[30rem]:truncate @min-[30rem]:[-webkit-line-clamp:unset]"
+            data-testid="commit-reference-message"
           >
-            <span
-              class="relative z-10 col-start-1 row-start-1 mt-[3px] size-[11px] justify-self-center rounded-full border-[1.5px] transition-colors @min-[30rem]:mt-0 @min-[30rem]:self-center"
-              :class="
-                reference.inContext
-                  ? 'border-anchor bg-anchor'
-                  : 'border-border-strong bg-canvas group-hover/commit:border-accent'
-              "
-              aria-hidden="true"
-              data-testid="commit-reference-dot"
-            />
+            {{ reference.comment }}
+          </span>
 
+          <span class="col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @min-[30rem]:contents">
             <span
-              class="col-start-2 row-start-1 line-clamp-2 min-w-0 text-small leading-[17px] text-text @min-[30rem]:col-start-3 @min-[30rem]:block @min-[30rem]:truncate @min-[30rem]:[-webkit-line-clamp:unset]"
-              :title="reference.comment"
-              data-testid="commit-reference-message"
+              class="shrink-0 rounded-control border border-border-strong bg-surface px-1.5 font-mono text-micro leading-[18px] text-accent @min-[30rem]:col-start-2 @min-[30rem]:row-start-1"
+              data-testid="commit-reference-hash"
             >
-              {{ reference.comment }}
+              {{ reference.commitHash.slice(0, 7) }}
             </span>
 
-            <span class="col-start-2 row-start-2 flex min-w-0 items-center gap-2 @min-[30rem]:contents">
-              <span
-                class="shrink-0 rounded-control border border-border-strong bg-surface px-1.5 font-mono text-micro leading-[18px] text-accent @min-[30rem]:col-start-2 @min-[30rem]:row-start-1"
-                data-testid="commit-reference-hash"
-              >
-                {{ reference.commitHash.slice(0, 7) }}
-              </span>
-
-              <span
-                v-if="showStepTag && reference.stepTitle"
-                class="min-w-0 max-w-28 shrink truncate rounded-key border border-border-strong px-1.5 text-micro leading-4 text-text-muted @min-[30rem]:hidden"
-                :title="reference.stepTitle"
-                data-testid="commit-reference-step-tag"
-              >
-                {{ reference.stepTitle }}
-              </span>
-              <span
-                v-else-if="showStepTag"
-                class="shrink-0 rounded-key border border-dashed border-border-strong px-1.5 text-micro leading-4 text-text-subtle @min-[30rem]:hidden"
-                data-testid="commit-reference-step-tag"
-              >
-                task
-              </span>
-
-              <span class="shrink-0 whitespace-nowrap text-micro text-text-subtle @min-[30rem]:col-start-4 @min-[30rem]:row-start-1">
-                {{ relativeTime(reference.createdAt) }}
-              </span>
-            </span>
-          </button>
-
-          <span class="col-start-2 row-start-2 flex items-center gap-1 @min-[30rem]:row-start-1">
-            <CommitContextToggle :reference="reference" />
-
-            <button
-              type="button"
-              class="focus-ring hit-target relative grid size-5 shrink-0 place-items-center rounded-full text-text-subtle opacity-0 transition-colors hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-focus-within/commit:opacity-100 group-hover/commit:opacity-100"
-              aria-label="Delete this commit reference"
-              data-testid="commit-reference-delete"
-              @click.stop="beginDelete(reference)"
+            <span
+              v-if="showStepTag && reference.stepTitle"
+              class="min-w-0 max-w-28 shrink truncate rounded-key border border-border-strong px-1.5 text-micro leading-4 text-text-muted @min-[30rem]:hidden"
+              :title="reference.stepTitle"
+              data-testid="commit-reference-step-tag"
             >
-              <CloseGlyph small />
-            </button>
+              {{ reference.stepTitle }}
+            </span>
+            <span
+              v-else-if="showStepTag"
+              class="shrink-0 rounded-key border border-dashed border-border-strong px-1.5 text-micro leading-4 text-text-subtle @min-[30rem]:hidden"
+              data-testid="commit-reference-step-tag"
+            >
+              task
+            </span>
+
+            <span class="shrink-0 whitespace-nowrap text-micro text-text-subtle @min-[30rem]:col-start-4 @min-[30rem]:row-start-1">
+              {{ relativeTime(reference.createdAt) }}
+            </span>
+
+            <span class="pointer-events-auto relative ml-auto flex items-center gap-1 @min-[30rem]:contents">
+              <CommitContextToggle class="@min-[30rem]:col-start-5 @min-[30rem]:row-start-1" :reference="reference" />
+
+              <button
+                type="button"
+                class="focus-ring hit-target relative grid size-5 shrink-0 place-items-center rounded-full text-text-subtle opacity-0 transition-colors hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-focus-within/commit:opacity-100 group-hover/commit:opacity-100 @min-[30rem]:col-start-6 @min-[30rem]:row-start-1"
+                aria-label="Delete this commit reference"
+                data-testid="commit-reference-delete"
+                @click.stop="beginDelete(reference)"
+              >
+                <CloseGlyph small />
+              </button>
+            </span>
           </span>
         </div>
       </li>
