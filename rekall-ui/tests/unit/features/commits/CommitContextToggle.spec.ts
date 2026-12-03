@@ -34,6 +34,16 @@ describe('CommitContextToggle', () => {
     expect(on.attributes('aria-pressed')).toBe('true')
   })
 
+  it('reads "context" in both states on the compact key, so it never moves', () => {
+    const off = mount(CommitContextToggle, { props: { reference: reference(false) } })
+    const on = mount(CommitContextToggle, { props: { reference: reference(true) } })
+
+    expect(off.text()).toBe('context')
+    expect(on.text()).toBe('context')
+    expect(off.attributes('aria-pressed')).toBe('false')
+    expect(on.attributes('aria-pressed')).toBe('true')
+  })
+
   it('flips the choice through the store on the labelled variant', async () => {
     const store = useConsoleStore()
     store.setCommitReferenceInContext = vi.fn().mockResolvedValue(undefined)

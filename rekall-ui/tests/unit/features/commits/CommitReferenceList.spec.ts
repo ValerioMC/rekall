@@ -84,14 +84,15 @@ describe('CommitReferenceList', () => {
     expect(groups[1]!.findAll('[data-testid="commit-rail-below"]')).toHaveLength(1)
   })
 
-  it('lets a long step title shrink so the context toggle never sits over the time ago', () => {
+  it('lets a long step title truncate so the context key never sits over the time ago', () => {
     const wrapper = mount(CommitReferenceList, {
       props: { references: [reference({ stepId, stepTitle: 'A step whose title is far longer than the rail can show' })], showStepTag: true }
     })
 
-    expect(wrapper.get('[data-testid="commit-reference-open"]').classes()).toContain('flex-1')
-    expect(wrapper.get('[data-testid="commit-reference-open"]').classes()).not.toContain('w-full')
-    expect(wrapper.get('[data-testid="commit-reference-step-tag"]').classes()).toContain('shrink')
+    expect(wrapper.get('[data-testid="commit-reference-open"]').classes()).toContain('min-w-0')
+    expect(wrapper.get('[data-testid="commit-reference-step-tag"]').classes()).toEqual(
+      expect.arrayContaining(['shrink', 'truncate', 'max-w-28'])
+    )
   })
 
   it('joins the commits with one rail that starts at the first and ends at the last', () => {
@@ -124,12 +125,14 @@ describe('CommitReferenceList', () => {
     const offToggle = off.get('[data-testid="commit-reference-context-toggle"]')
     expect(offToggle.attributes('aria-label')).toBe('Add this commit to the /rk context')
     expect(offToggle.attributes('aria-pressed')).toBe('false')
+    expect(offToggle.text()).toBe('context')
 
     const on = render([reference({ inContext: true })])
     const onToggle = on.get('[data-testid="commit-reference-context-toggle"]')
     expect(onToggle.attributes('aria-label')).toBe('Remove this commit from the /rk context')
     expect(onToggle.attributes('aria-pressed')).toBe('true')
     expect(onToggle.attributes('data-in-context')).toBe('true')
+    expect(onToggle.text()).toBe('context')
   })
 
   it('chooses the commit for the context through the store', async () => {

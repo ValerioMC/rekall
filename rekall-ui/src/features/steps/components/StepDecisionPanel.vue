@@ -293,7 +293,7 @@ const FACT_BUTTON =
     <template #drawer="{ railed }">
       <Transition name="disclosure" @leave="(_element, done) => done()">
         <div v-if="evidenceOpen && !railed && hasEvidence" class="border-b border-border bg-canvas" data-testid="step-evidence">
-          <div class="grid w-full grid-cols-[repeat(auto-fit,minmax(22rem,1fr))] items-start gap-x-10 gap-y-4 px-7 pb-2 pt-4">
+          <div class="w-full px-7 pb-3 pt-4">
             <StepEvidence :step="step" />
           </div>
         </div>
