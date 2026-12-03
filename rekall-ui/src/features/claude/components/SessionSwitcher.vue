@@ -40,37 +40,39 @@ function onKeydown(event: KeyboardEvent): void {
       Other {{ sessions.length }} {{ sessions.length === 1 ? 'session' : 'sessions' }}
     </button>
 
-    <div
-      v-if="open"
-      class="rise absolute right-0 top-[calc(100%+6px)] z-(--z-overlay) w-[300px] overflow-hidden rounded-card border border-border-strong bg-surface-raised shadow-modal"
-      data-testid="other-sessions-list"
-    >
-      <ul class="max-h-[280px] overflow-y-auto p-1.5">
-        <li v-for="session in sessions" :key="session.id">
-          <button
-            type="button"
-            class="focus-ring flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-control px-2 py-2 text-left transition-colors hover:bg-surface"
-            :title="`Switch to ${sessionSubject(session)}`"
-            data-testid="other-sessions-row"
-            @click="switchTo(session)"
-          >
-            <SessionProviderMark :provider="session.provider" :size="14" />
-            <span class="min-w-0 flex-1">
-              <span class="block truncate text-small font-medium text-text">{{ sessionSubject(session) }}</span>
-              <span class="mt-0.5 flex items-center gap-1.5 truncate font-mono text-micro text-anchor/80">
-                <span
-                  class="size-1 shrink-0 rounded-full"
-                  :style="{ backgroundColor: identityHue(session.projectId).base }"
-                  aria-hidden="true"
-                />
-                <span class="min-w-0 truncate">{{ session.anchors }}</span>
-                <span class="shrink-0 font-sans text-caption text-text-muted">{{ SESSION_PROVIDER_LABEL[session.provider] }}</span>
+    <Transition name="popover" @before-leave="(element) => element.setAttribute('inert', '')">
+      <div
+        v-if="open"
+        class="absolute right-0 top-[calc(100%+6px)] z-(--z-overlay) w-[300px] origin-top-right overflow-hidden rounded-card border border-border-strong bg-surface-raised shadow-modal"
+        data-testid="other-sessions-list"
+      >
+        <ul class="max-h-[280px] overflow-y-auto p-1.5">
+          <li v-for="session in sessions" :key="session.id">
+            <button
+              type="button"
+              class="focus-ring flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-control px-2 py-2 text-left transition-colors hover:bg-surface"
+              :title="`Switch to ${sessionSubject(session)}`"
+              data-testid="other-sessions-row"
+              @click="switchTo(session)"
+            >
+              <SessionProviderMark :provider="session.provider" :size="14" />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-small font-medium text-text">{{ sessionSubject(session) }}</span>
+                <span class="mt-0.5 flex items-center gap-1.5 truncate font-mono text-micro text-anchor/80">
+                  <span
+                    class="size-1 shrink-0 rounded-full"
+                    :style="{ backgroundColor: identityHue(session.projectId).base }"
+                    aria-hidden="true"
+                  />
+                  <span class="min-w-0 truncate">{{ session.anchors }}</span>
+                  <span class="shrink-0 font-sans text-caption text-text-muted">{{ SESSION_PROVIDER_LABEL[session.provider] }}</span>
+                </span>
               </span>
-            </span>
-          </button>
-        </li>
-      </ul>
-    </div>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </Transition>
 
     <button
       v-if="open"

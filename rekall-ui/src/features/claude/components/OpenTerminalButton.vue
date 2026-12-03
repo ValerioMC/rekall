@@ -305,13 +305,15 @@ onBeforeUnmount(() => {
     </Transition>
   </Teleport>
 
-  <ReplanConfirm
-    v-if="planTask.isConfirmingReplan.value"
-    v-model:message="planTask.missedMessage.value"
-    :replaceable-steps="replaceableSteps"
-    @cancel="planTask.cancelReplan"
-    @confirm="planTask.confirmReplan"
-  />
+  <Transition name="dialog">
+    <ReplanConfirm
+      v-if="planTask.isConfirmingReplan.value"
+      v-model:message="planTask.missedMessage.value"
+      :replaceable-steps="replaceableSteps"
+      @cancel="planTask.cancelReplan"
+      @confirm="planTask.confirmReplan"
+    />
+  </Transition>
 </template>
 
 <style scoped>
@@ -378,5 +380,27 @@ onBeforeUnmount(() => {
     opacity: 0;
     transform: translateX(6px);
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-play-away,
+  .run-label-away {
+    animation: none;
+    opacity: 0;
+  }
+
+  .run-ring-open {
+    animation: none;
+  }
+}
+
+:root[data-motion='reduced'] .run-play-away,
+:root[data-motion='reduced'] .run-label-away {
+  animation: none;
+  opacity: 0;
+}
+
+:root[data-motion='reduced'] .run-ring-open {
+  animation: none;
 }
 </style>

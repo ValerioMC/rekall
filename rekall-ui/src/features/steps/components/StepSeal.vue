@@ -295,7 +295,8 @@ onUnmounted(() => {
   opacity: 0.18;
 }
 
-:is([data-seal-host]:hover, [data-seal-host]:focus-visible) > .seal[data-state='CLAIMED'] .seal-gloss {
+:is([data-seal-host]:hover, [data-seal-host]:focus-visible) > .seal[data-state='CLAIMED'] .seal-gloss,
+[data-outcome='accept'] .seal[data-state='CLAIMED'] .seal-gloss {
   opacity: 0.8;
 }
 
@@ -426,16 +427,23 @@ onUnmounted(() => {
   stroke-width: 1.7;
 }
 
-/* The stamp, previewed: the ring closes, the seal fills, the check turns to ink. */
-:is([data-seal-host]:hover, [data-seal-host]:focus-visible) > .seal[data-state='CLAIMED'] .seal-ring {
+/* The stamp, previewed or confirmed on a leaving review claim: ring closes, seal fills, check turns to ink. */
+:is([data-seal-host]:hover, [data-seal-host]:focus-visible) > .seal[data-state='CLAIMED'] .seal-ring,
+[data-outcome='accept'] .seal[data-state='CLAIMED'] .seal-ring {
   stroke-dasharray: 100 0;
 }
 
-:is([data-seal-host]:hover, [data-seal-host]:focus-visible) > .seal[data-state='CLAIMED'] .seal-disc {
+:is([data-seal-host]:hover, [data-seal-host]:focus-visible) > .seal[data-state='CLAIMED'] .seal-disc,
+[data-outcome='accept'] .seal[data-state='CLAIMED'] .seal-disc {
   fill: var(--seal-metal);
 }
 
-:is([data-seal-host]:hover, [data-seal-host]:focus-visible) > .seal[data-state='CLAIMED'] .seal-check {
+[data-outcome='accept'] .seal[data-state='CLAIMED'] .seal-disc {
+  animation: seal-stamp var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:is([data-seal-host]:hover, [data-seal-host]:focus-visible) > .seal[data-state='CLAIMED'] .seal-check,
+[data-outcome='accept'] .seal[data-state='CLAIMED'] .seal-check {
   stroke: var(--seal-ink);
   stroke-width: 2.1;
 }
@@ -560,5 +568,27 @@ onUnmounted(() => {
   to {
     stroke-dasharray: 78 22;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seal[data-state='RUNNING'] .seal-ticks path,
+  .seal-comet,
+  .seal[data-state='RUNNING'] .seal-core {
+    animation: none;
+  }
+
+  .seal[data-state='RUNNING'] .seal-ticks path {
+    opacity: 0.6;
+  }
+}
+
+:root[data-motion='reduced'] .seal[data-state='RUNNING'] .seal-ticks path,
+:root[data-motion='reduced'] .seal-comet,
+:root[data-motion='reduced'] .seal[data-state='RUNNING'] .seal-core {
+  animation: none;
+}
+
+:root[data-motion='reduced'] .seal[data-state='RUNNING'] .seal-ticks path {
+  opacity: 0.6;
 }
 </style>

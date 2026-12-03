@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useConsoleStore } from '@/stores/console.store'
@@ -31,8 +31,16 @@ function projectIdOf(entry: TimeEntry): ProjectId | null {
   return store.tasks.find((t) => t.id === entry.taskId)?.projectId ?? null
 }
 
+const stoppingTaskId = ref<TaskId | null>(null)
+
 async function stop(taskId: TaskId): Promise<void> {
-  await run(() => store.pauseTimer(taskId))
+  if (stoppingTaskId.value === taskId) return
+  stoppingTaskId.value = taskId
+  try {
+    await run(() => store.pauseTimer(taskId))
+  } finally {
+    if (stoppingTaskId.value === taskId) stoppingTaskId.value = null
+  }
 }
 
 function jumpTo(taskId: TaskId): void {
@@ -64,8 +72,10 @@ function jumpTo(taskId: TaskId): void {
           {{ formatClock(liveSeconds(entry)) }}
         </span>
         <button
-          class="focus-ring relative grid size-6 shrink-0 place-items-center rounded-full text-text-subtle transition-colors hover:bg-danger-soft hover:text-danger"
+          class="flat-control-feedback focus-ring relative grid size-6 shrink-0 place-items-center rounded-full text-text-subtle hover:bg-danger-soft hover:text-danger disabled:opacity-50"
           :aria-label="`Stop tracking ${entry.taskTitle}`"
+          :aria-busy="stoppingTaskId === entry.taskId"
+          :disabled="stoppingTaskId === entry.taskId"
           data-testid="running-dock-stop"
           @click="stop(entry.taskId)"
         >

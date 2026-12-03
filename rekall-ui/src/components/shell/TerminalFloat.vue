@@ -46,7 +46,7 @@ function openTask(): void {
         {{ SESSION_PROVIDER_LABEL[terminal.provider] }}
       </span>
       <span
-        class="shrink-0 rounded-key bg-surface-raised px-2 py-0.5 text-micro font-semibold"
+        class="shrink-0 rounded-key bg-surface-raised px-2 py-0.5 text-micro font-semibold transition-colors duration-(--motion-quick)"
         :class="status === 'connected' ? 'text-safe' : status === 'ended' ? 'text-text-subtle' : 'text-accent'"
         data-testid="terminal-float-status"
       >

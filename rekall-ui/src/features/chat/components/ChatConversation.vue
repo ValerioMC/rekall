@@ -20,6 +20,7 @@ const composer = ref<InstanceType<typeof ChatComposer> | null>(null)
 const sendError = ref<string | null>(null)
 const answerError = ref<string | null>(null)
 const answeredRequestId = ref<string | null>(null)
+const answeredDecision = ref<'allow' | 'deny' | null>(null)
 const stopRequested = ref(false)
 
 const timeline = computed(() => chat.timelineOf(props.session.id))
@@ -54,11 +55,13 @@ async function answer(allowed: boolean): Promise<void> {
   const request = pending.value
   if (!request) return
   answerError.value = null
+  answeredDecision.value = allowed ? 'allow' : 'deny'
   try {
     if (allowed) await chat.allow(props.session.id)
     else await chat.deny(props.session.id)
     answeredRequestId.value = request.requestId
   } catch (error) {
+    answeredDecision.value = null
     answerError.value = failureMessage(error)
   }
 }
@@ -68,6 +71,7 @@ watch(
   () => {
     sendError.value = null
     answerError.value = null
+    answeredDecision.value = null
     stopRequested.value = false
   }
 )
@@ -81,6 +85,7 @@ watch(
 
 watch(pending, async (request, previous) => {
   answerError.value = null
+  if (!request || request.requestId !== previous?.requestId) answeredDecision.value = null
   if (request || !previous) return
   await nextTick()
   composer.value?.focus()
@@ -94,30 +99,35 @@ onMounted(async () => {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <p
-      v-if="status === 'reconnecting'"
-      class="shrink-0 border-b border-warn/40 bg-warn-soft px-4 py-1.5 text-caption text-warn"
-      role="status"
-      data-testid="chat-reconnecting"
-    >
-      Reconnecting…
-    </p>
+    <Transition name="fade-quick">
+      <p
+        v-if="status === 'reconnecting'"
+        class="shrink-0 border-b border-warn/40 bg-warn-soft px-4 py-1.5 text-caption text-warn"
+        role="status"
+        data-testid="chat-reconnecting"
+      >
+        Reconnecting…
+      </p>
+    </Transition>
 
     <ChatTimeline :items="timeline.items" :following-next="followingNext" />
 
     <div class="shrink-0 border-t border-border">
       <div class="mx-auto w-full max-w-[748px] px-4 pt-3 pb-2 @min-[560px]/talk:px-6 @max-[1100px]/talk:pb-3">
-        <ChatApprovalCard
-          v-if="pending"
-          :key="pending.requestId"
-          class="mb-3"
-          :request="pending"
-          :provider="session.provider"
-          :busy="answering"
-          :error="answerError"
-          @allow="answer(true)"
-          @deny="answer(false)"
-        />
+        <Transition name="disclosure" @before-leave="(element) => element.setAttribute('inert', '')">
+          <ChatApprovalCard
+            v-if="pending"
+            :key="pending.requestId"
+            class="mb-3"
+            :request="pending"
+            :provider="session.provider"
+            :busy="answering"
+            :decision="answeredDecision"
+            :error="answerError"
+            @allow="answer(true)"
+            @deny="answer(false)"
+          />
+        </Transition>
 
         <ChatComposer
           ref="composer"

@@ -453,6 +453,46 @@ describe('ShellDock', () => {
       expect(terminalApi.closeTerminal).toHaveBeenCalledWith('term-1')
     })
 
+    it('marks the dock segment when a live session waits for approval and returns to session count when cleared', async () => {
+      const { wrapper, terminals } = await mountDock([terminal({ kind: 'CHAT', awaitingPermission: true })])
+
+      const toggle = wrapper.get('[data-testid="terminal-dock-toggle"]')
+      expect(toggle.text()).toContain('approve')
+      expect(toggle.classes()).toContain('text-warn')
+
+      terminals.terminals = [terminal({ kind: 'CHAT', awaitingPermission: false })]
+      await flushPromises()
+      expect(toggle.text()).toContain('1 session')
+      expect(toggle.classes()).not.toContain('text-warn')
+    })
+
+    it('marks the stop button busy while closing and avoids duplicate stop requests', async () => {
+      let finishClose: (() => void) | null = null
+      terminalApi.closeTerminal.mockImplementationOnce(
+        () => new Promise<void>((resolve) => (finishClose = resolve))
+      )
+      const { wrapper } = await mountDock([
+        terminal(),
+        terminal({ id: 'term-2' as TerminalId, taskTitle: 'Retry policy' })
+      ])
+
+      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      const stopButton = wrapper.findAll('[data-testid="terminal-dock-stop"]')[0]!
+      await stopButton.trigger('click')
+      await flushPromises()
+
+      expect(stopButton.attributes('aria-busy')).toBe('true')
+      expect(stopButton.attributes('disabled')).toBeDefined()
+
+      await stopButton.trigger('click')
+      expect(terminalApi.closeTerminal).toHaveBeenCalledTimes(1)
+
+      finishClose!()
+      await flushPromises()
+
+      expect(wrapper.findAll('[data-testid="terminal-dock-row"]')).toHaveLength(1)
+    })
+
     it('logs the latest commit for a session against its task alone', async () => {
       recordLatestCommit.mockResolvedValue({ comment: 'Wire up the button' })
       const { wrapper } = await mountDock([terminal()])
@@ -571,6 +611,21 @@ describe('ShellDock', () => {
 
       expect(stopTimeEntry).toHaveBeenCalledWith(TASK)
       expect(wrapper.find('[data-testid="shell-dock"]').exists()).toBe(false)
+    })
+
+    it('keeps a timer row actionable when stopping fails', async () => {
+      stopTimeEntry.mockRejectedValueOnce(new Error('Timer store busy'))
+      const { wrapper } = await mountDock([], [running()])
+
+      await wrapper.get('[data-testid="running-dock-toggle"]').trigger('click')
+      const stopButton = wrapper.get('[data-testid="running-dock-stop"]')
+      await stopButton.trigger('click')
+      await flushPromises()
+
+      expect(stopButton.attributes('aria-busy')).toBe('false')
+      expect(stopButton.attributes('disabled')).toBeUndefined()
+      expect(wrapper.find('[data-testid="running-dock-row"]').exists()).toBe(true)
+      expect(useToastStore().toasts[0]?.message).toBe('Timer store busy')
     })
   })
 })

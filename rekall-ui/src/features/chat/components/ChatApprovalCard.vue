@@ -11,7 +11,16 @@ import type { PendingPermission } from '@/features/chat/model/timeline'
  * only the resolution event removes it. Focus lands on the card, not on a key, so Enter cannot
  * answer by accident; Y and N answer while focus is inside it.
  */
-const props = defineProps<{ request: PendingPermission; busy: boolean; error: string | null; provider?: SessionProvider }>()
+const props = withDefaults(
+  defineProps<{
+    request: PendingPermission
+    busy: boolean
+    decision?: 'allow' | 'deny' | null
+    error: string | null
+    provider?: SessionProvider
+  }>(),
+  { decision: null, provider: undefined }
+)
 
 const emit = defineEmits<{ allow: []; deny: [] }>()
 
@@ -66,7 +75,7 @@ defineExpose({ focus })
     <div class="flex flex-wrap gap-2 max-[420px]:flex-col">
       <AppButton
         variant="primary"
-        :loading="busy"
+        :loading="busy && decision !== 'deny'"
         :disabled="busy"
         aria-keyshortcuts="Y"
         data-testid="chat-allow"
@@ -76,6 +85,7 @@ defineExpose({ focus })
       </AppButton>
       <AppButton
         variant="danger"
+        :loading="busy && decision === 'deny'"
         :disabled="busy"
         aria-keyshortcuts="N"
         data-testid="chat-deny"

@@ -71,7 +71,7 @@ const MOVE_BUTTON =
 
 <template>
   <li
-    class="group relative grid grid-cols-[22px_16px_minmax(0,1fr)_auto] items-start gap-x-2.5 rounded-control py-2 pr-1"
+    class="group relative grid grid-cols-[22px_16px_minmax(0,1fr)_auto] items-start gap-x-2.5 rounded-control py-2 pr-1 transition-colors duration-(--motion-quick)"
     :class="item.state === 'RUNNING' ? 'bg-accent-soft' : ''"
     :data-state="item.state"
     data-testid="run-queue-item"
@@ -101,7 +101,7 @@ const MOVE_BUTTON =
       </button>
       <span class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-caption">
         <span class="truncate font-mono text-anchor">{{ item.anchor }}</span>
-        <span class="shrink-0" :class="STATE_TONE[item.state]">{{ STATE_WORD[item.state] }}</span>
+        <span class="shrink-0 transition-colors duration-(--motion-quick)" :class="STATE_TONE[item.state]">{{ STATE_WORD[item.state] }}</span>
       </span>
       <span class="mt-1 flex min-w-0 flex-wrap gap-1" role="group" aria-label="Saved launch settings">
         <span :class="TAG_CLASS" data-testid="run-queue-provider">
@@ -211,5 +211,10 @@ const MOVE_BUTTON =
   .step-list-leave-active {
     transition: none;
   }
+}
+
+:root[data-motion='reduced'] .step-list-enter-active,
+:root[data-motion='reduced'] .step-list-leave-active {
+  transition: none;
 }
 </style>

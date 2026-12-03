@@ -35,6 +35,7 @@ const { session, others, status } = useShownChat()
 const { run } = useAsyncAction()
 
 const listRead = ref(false)
+const stopping = ref(false)
 
 const title = computed(() => (session.value ? sessionSubject(session.value) : (selectedTask.value?.title ?? null)))
 const taskId = computed(() => (session.value ? session.value.taskId : (selectedTask.value?.id ?? null)))
@@ -58,9 +59,15 @@ async function readSessions(): Promise<void> {
 }
 
 async function stopSession(stopped: Terminal): Promise<void> {
-  await run(() => terminals.close(stopped.id))
-  chat.select(null)
-  if (!stopped.taskId) await router.push(`/projects/${stopped.projectId}`)
+  if (stopping.value) return
+  stopping.value = true
+  try {
+    await run(() => terminals.close(stopped.id))
+    chat.select(null)
+    if (!stopped.taskId) await router.push(`/projects/${stopped.projectId}`)
+  } finally {
+    stopping.value = false
+  }
 }
 
 watch([() => selectedTask.value?.id ?? null, projectChatId], readSessions, { immediate: true })
@@ -86,28 +93,30 @@ watch([() => selectedTask.value?.id ?? null, projectChatId], readSessions, { imm
       </template>
       <template v-if="session" #actions>
         <SessionSwitcher v-if="others.length > 0" :sessions="others" @switch="openInPane" />
-        <ChatStopButton :session="session" @stop="stopSession(session)" />
+        <ChatStopButton :session="session" :stopping="stopping" @stop="stopSession(session)" />
       </template>
     </ChatPaneHeader>
 
-    <div v-if="session" class="flex min-h-0 flex-1 flex-col @min-[1060px]/chat:flex-row">
-      <ChatSessionFacts
-        :session="session"
-        :context="activeTimeline.context"
-        :cost="activeTimeline.cost"
-      />
-      <div class="@container/talk flex min-h-0 min-w-0 flex-1 flex-col">
-        <ChatConversation :session="session" :status="status" />
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <div v-if="session" :key="session.id" class="flex min-h-0 flex-1 flex-col @min-[1060px]/chat:flex-row">
+        <ChatSessionFacts
+          :session="session"
+          :context="activeTimeline.context"
+          :cost="activeTimeline.cost"
+        />
+        <div class="@container/talk flex min-h-0 min-w-0 flex-1 flex-col">
+          <ChatConversation :session="session" :status="status" />
+        </div>
       </div>
-    </div>
 
-    <ChatRunHere v-else-if="listRead && selectedTask" @opened="openInPane" />
+      <ChatRunHere v-else-if="listRead && selectedTask" key="empty" @opened="openInPane" />
 
-    <div v-else-if="listRead" class="grid min-h-0 flex-1 place-items-center px-6 text-center" data-testid="chat-closed">
-      <div class="flex flex-col items-center gap-4">
-        <h2 class="text-title font-semibold text-text">This chat session has closed</h2>
-        <AppButton data-testid="chat-closed-projects" @click="router.push('/projects')">Go to projects</AppButton>
+      <div v-else-if="listRead" key="closed" class="grid min-h-0 flex-1 place-items-center px-6 text-center" data-testid="chat-closed">
+        <div class="flex flex-col items-center gap-4">
+          <h2 class="text-title font-semibold text-text">This chat session has closed</h2>
+          <AppButton data-testid="chat-closed-projects" @click="router.push('/projects')">Go to projects</AppButton>
+        </div>
       </div>
-    </div>
+    </Transition>
   </section>
 </template>

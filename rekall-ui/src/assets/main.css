@@ -1262,12 +1262,68 @@
 
 .dialog-leave-active,
 .slide-over-leave-active,
-.popover-leave-active {
+.popover-leave-active,
+.review-claim-leave-active {
   pointer-events: none;
+}
+
+.review-claim-leave-active {
+  position: absolute;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion='reduced']) {
+    .review-claim-move {
+      transition: transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .review-claim-enter-active {
+      transition:
+        opacity var(--motion-quick) ease-out,
+        transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .review-claim-enter-from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+
+    .review-claim-leave-active {
+      transition: opacity var(--motion-quick) ease-in;
+    }
+
+    .review-claim-leave-to {
+      opacity: 0;
+    }
+
+    /* Focal moment: a confirmed acceptance stamps the seal in gold, then glides out above the rising list. */
+    .review-claim-leave-active[data-outcome='accept'] {
+      z-index: 1;
+      border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border-strong));
+      transition:
+        border-color var(--motion-press) ease-out,
+        opacity var(--motion-move) ease-in var(--motion-press),
+        transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-press);
+    }
+
+    .review-claim-leave-to[data-outcome='accept'] {
+      opacity: 0;
+      transform: translateX(14px);
+    }
+
+    /* Quieter outcome cue: sending a claim back recedes softly beneath the rising list. */
+    .review-claim-leave-active[data-outcome='send-back'] {
+      z-index: 0;
+      transition:
+        opacity var(--motion-quick) ease-in,
+        transform var(--motion-quick) ease-in;
+    }
+
+    .review-claim-leave-to[data-outcome='send-back'] {
+      opacity: 0;
+      transform: translateX(-6px);
+    }
+
     .dialog-enter-active {
       transition: opacity var(--motion-quick) ease-out;
     }
@@ -1737,10 +1793,25 @@
       transition-duration: 0.01ms !important;
     }
 
-    .session-orb {
+    #app,
+    .session-orb,
+    .time-dial::before,
+    .time-dial::after,
+    .session-caret,
+    .session-caret-busy,
+    .ledger-running,
+    .step-node-running {
       animation: none !important;
+    }
+
+    .session-orb {
       opacity: 1;
       box-shadow: none;
+    }
+
+    .animate-ping {
+      animation: none !important;
+      opacity: 0;
     }
 
     .company-band-enter-from,
@@ -1749,7 +1820,16 @@
     .connection-band-leave-to,
     .project-list-enter-from,
     .connection-list-enter-from,
-    .projects-view-enter-from {
+    .projects-view-enter-from,
+    .review-claim-enter-from,
+    .review-claim-leave-to,
+    .step-list-enter-from,
+    .step-list-leave-to,
+    .nav-row-enter-from,
+    .pane-enter-from,
+    .pane-leave-to,
+    .detail-enter-from,
+    .detail-leave-to {
       transform: none;
     }
   }
@@ -1763,10 +1843,25 @@
     transition-duration: 0.01ms !important;
   }
 
-  :root[data-motion='reduced'] .session-orb {
+  :root[data-motion='reduced'] #app,
+  :root[data-motion='reduced'] .session-orb,
+  :root[data-motion='reduced'] .time-dial::before,
+  :root[data-motion='reduced'] .time-dial::after,
+  :root[data-motion='reduced'] .session-caret,
+  :root[data-motion='reduced'] .session-caret-busy,
+  :root[data-motion='reduced'] .ledger-running,
+  :root[data-motion='reduced'] .step-node-running {
     animation: none !important;
+  }
+
+  :root[data-motion='reduced'] .session-orb {
     opacity: 1;
     box-shadow: none;
+  }
+
+  :root[data-motion='reduced'] .animate-ping {
+    animation: none !important;
+    opacity: 0;
   }
 
   :root[data-motion='reduced'] .company-band-enter-from,
@@ -1775,7 +1870,16 @@
   :root[data-motion='reduced'] .connection-band-leave-to,
   :root[data-motion='reduced'] .project-list-enter-from,
   :root[data-motion='reduced'] .connection-list-enter-from,
-  :root[data-motion='reduced'] .projects-view-enter-from {
+  :root[data-motion='reduced'] .projects-view-enter-from,
+  :root[data-motion='reduced'] .review-claim-enter-from,
+  :root[data-motion='reduced'] .review-claim-leave-to,
+  :root[data-motion='reduced'] .step-list-enter-from,
+  :root[data-motion='reduced'] .step-list-leave-to,
+  :root[data-motion='reduced'] .nav-row-enter-from,
+  :root[data-motion='reduced'] .pane-enter-from,
+  :root[data-motion='reduced'] .pane-leave-to,
+  :root[data-motion='reduced'] .detail-enter-from,
+  :root[data-motion='reduced'] .detail-leave-to {
     transform: none;
   }
 }

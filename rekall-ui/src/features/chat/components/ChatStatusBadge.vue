@@ -25,7 +25,7 @@ const look = computed(() => STATUS_LOOKS[props.status])
 
 <template>
   <span
-    class="inline-flex shrink-0 items-center gap-1.5 rounded-key bg-surface-raised px-2 py-0.5 text-micro font-semibold tracking-[0.02em]"
+    class="inline-flex shrink-0 items-center gap-1.5 rounded-key bg-surface-raised px-2 py-0.5 text-micro font-semibold tracking-[0.02em] transition-colors duration-(--motion-quick)"
     :class="look.tone"
     data-testid="chat-status"
     :data-status="status"

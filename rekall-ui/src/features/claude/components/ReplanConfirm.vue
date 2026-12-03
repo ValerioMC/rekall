@@ -16,29 +16,27 @@ function blast(count: number): string {
 </script>
 
 <template>
-  <Transition name="dialog">
-    <AppConfirm
-      title="Replan this task?"
-      body="A session redesigns the steps, taking in what you add. Its draft and open steps are replaced; running, claimed and done steps stay."
-      :blast="blast(replaceableSteps)"
-      confirm-label="Replan"
-      @cancel="$emit('cancel')"
-      @confirm="$emit('confirm')"
-    >
-      <label class="mt-3.5 block">
-        <span class="eyebrow mb-1.5 block text-caption">
-          What did the plan miss?
-          <span class="font-normal normal-case tracking-normal text-text-subtle">optional</span>
-        </span>
-        <textarea
-          v-model="missedMessage"
-          rows="3"
-          :maxlength="MISSED_MESSAGE_MAX_CHARACTERS"
-          class="field w-full resize-y rounded-control px-3 py-2.5 text-body leading-relaxed text-text"
-          placeholder="Something to add, or a step that should change"
-          data-testid="replan-message"
-        />
-      </label>
-    </AppConfirm>
-  </Transition>
+  <AppConfirm
+    title="Replan this task?"
+    body="A session redesigns the steps, taking in what you add. Its draft and open steps are replaced; running, claimed and done steps stay."
+    :blast="blast(replaceableSteps)"
+    confirm-label="Replan"
+    @cancel="$emit('cancel')"
+    @confirm="$emit('confirm')"
+  >
+    <label class="mt-3.5 block">
+      <span class="eyebrow mb-1.5 block text-caption">
+        What did the plan miss?
+        <span class="font-normal normal-case tracking-normal text-text-subtle">optional</span>
+      </span>
+      <textarea
+        v-model="missedMessage"
+        rows="3"
+        :maxlength="MISSED_MESSAGE_MAX_CHARACTERS"
+        class="field w-full resize-y rounded-control px-3 py-2.5 text-body leading-relaxed text-text"
+        placeholder="Something to add, or a step that should change"
+        data-testid="replan-message"
+      />
+    </label>
+  </AppConfirm>
 </template>

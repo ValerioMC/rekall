@@ -120,28 +120,30 @@ defineExpose({ focus, clear })
 
 <template>
   <div class="relative">
-    <ul
-      v-if="commands.length > 0"
-      :id="listId"
-      class="absolute inset-x-0 bottom-[calc(100%+4px)] z-(--z-overlay) overflow-hidden rounded-card border border-border-strong bg-surface-raised p-1 shadow-modal"
-      role="listbox"
-      aria-label="Commands"
-      data-testid="chat-commands"
-    >
-      <li
-        v-for="(command, index) in commands"
-        :id="`${listId}-${index}`"
-        :key="command.name"
-        class="flex cursor-pointer items-baseline gap-3 rounded-control px-2 py-1.5"
-        :class="index === highlighted ? 'bg-surface text-text' : 'text-text-muted'"
-        role="option"
-        :aria-selected="index === highlighted"
-        @mousedown.prevent="choose(command)"
+    <Transition name="popover" @before-leave="(element) => element.setAttribute('inert', '')">
+      <ul
+        v-if="commands.length > 0"
+        :id="listId"
+        class="absolute inset-x-0 bottom-[calc(100%+4px)] z-(--z-overlay) origin-bottom overflow-hidden rounded-card border border-border-strong bg-surface-raised p-1 shadow-modal"
+        role="listbox"
+        aria-label="Commands"
+        data-testid="chat-commands"
       >
-        <span class="font-mono text-small">{{ command.name }}</span>
-        <span class="text-caption text-text-subtle">{{ command.hint }}</span>
-      </li>
-    </ul>
+        <li
+          v-for="(command, index) in commands"
+          :id="`${listId}-${index}`"
+          :key="command.name"
+          class="flex cursor-pointer items-baseline gap-3 rounded-control px-2 py-1.5"
+          :class="index === highlighted ? 'bg-surface text-text' : 'text-text-muted'"
+          role="option"
+          :aria-selected="index === highlighted"
+          @mousedown.prevent="choose(command)"
+        >
+          <span class="font-mono text-small">{{ command.name }}</span>
+          <span class="text-caption text-text-subtle">{{ command.hint }}</span>
+        </li>
+      </ul>
+    </Transition>
 
     <div class="flex items-end gap-2">
       <textarea

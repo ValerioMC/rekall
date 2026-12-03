@@ -277,6 +277,27 @@ describe('the full-size chat', () => {
     expect(router.currentRoute.value.fullPath).toBe('/projects/p-1')
   })
 
+  it('marks Stop session busy while closing and moves to the empty state once finished', async () => {
+    let finishClose: (() => void) | null = null
+    terminalApi.closeTerminal.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finishClose = resolve))
+    )
+    sessions(chatSession())
+    showChatOf(TASK)
+    const view = await mountPane()
+
+    await confirmStop(view)
+
+    const stopButton = view.get('[data-testid=chat-stop-session]')
+    expect(stopButton.attributes('aria-busy')).toBe('true')
+    expect(stopButton.attributes('disabled')).toBeDefined()
+
+    finishClose!()
+    await flushPromises()
+
+    expect(view.find('[data-testid=chat-empty]').exists()).toBe(true)
+  })
+
   describe('its conversation', () => {
     const BASH = { tool: 'bash', command: 'ls', description: null } as const
 

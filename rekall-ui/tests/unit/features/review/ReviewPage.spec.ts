@@ -6,6 +6,7 @@ import { usePreferencesStore } from '@/features/settings/store/preferences.store
 import { useSendBackGuardStore } from '@/features/review/store/sendBackGuard.store'
 import ReviewPage from '@/features/review/components/ReviewPage.vue'
 import { useConsoleStore } from '@/stores/console.store'
+import { useToastStore } from '@/stores/toast.store'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import * as changesApi from '@/features/knowledge/api/changes.api'
 import type { Task } from '@/features/catalog/model/catalog'
@@ -302,6 +303,122 @@ describe('ReviewPage', () => {
 
     expect(page.get('[data-testid="review-empty"]').text()).toContain('Nothing waits for you.')
     expect(router.currentRoute.value.params.key).toBeUndefined()
+  })
+
+  it('tracks pending acceptance, announces the confirmed exit and moves focus to the next claim', async () => {
+    const store = seed()
+    let finishAccept: (() => void) | null = null
+    store.acceptStep = vi.fn().mockImplementation(
+      (id: string) =>
+        new Promise<void>((resolve) => {
+          finishAccept = () => {
+            store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'DONE', done: true } : step))
+            resolve()
+          }
+        })
+    )
+    const page = await mountAt('/review/s1')
+    const acceptButton = page.get<HTMLButtonElement>('[data-testid="review-accept"]')
+    acceptButton.element.focus()
+
+    await acceptButton.trigger('click')
+    await flushPromises()
+
+    const firstCard = page.findAll('[data-testid="review-item"]')[0]!
+    expect(firstCard.attributes('data-deciding')).toBe('accept')
+    expect(acceptButton.attributes('disabled')).toBeDefined()
+    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(3)
+
+    // A second press while saving does not fire a duplicate write.
+    await acceptButton.trigger('click')
+    expect(store.acceptStep).toHaveBeenCalledTimes(1)
+
+    finishAccept!()
+    await flushPromises()
+
+    expect(router.currentRoute.value.params.key).toBe('s2')
+    expect(page.get('[data-testid="review-announcement"]').text()).toBe('Accepted Step s1')
+    expect(document.activeElement).toBe(page.findAll('[data-testid="review-item-title"]')[0]!.element)
+  })
+
+  it('keeps a failed acceptance in place and actionable for retry', async () => {
+    const store = seed()
+    store.acceptStep = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Database busy'))
+      .mockImplementationOnce(async (id: string) => {
+        store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'DONE', done: true } : step))
+      })
+    const page = await mountAt('/review/s1')
+
+    await page.get('[data-testid="review-accept"]').trigger('click')
+    await flushPromises()
+
+    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(3)
+    expect(page.findAll('[data-testid="review-item"]')[0]!.attributes('data-deciding')).toBeUndefined()
+    expect(page.get('[data-testid="review-accept"]').attributes('disabled')).toBeUndefined()
+    expect(page.get('[data-testid="review-announcement"]').text()).toBe('')
+    expect(useToastStore().toasts[0]?.message).toBe('Database busy')
+
+    await page.get('[data-testid="review-accept"]').trigger('click')
+    await flushPromises()
+
+    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(2)
+    expect(router.currentRoute.value.params.key).toBe('s2')
+  })
+
+  it('keeps a failed send-back in place and actionable', async () => {
+    const store = seed()
+    store.sendBackStep = vi.fn().mockRejectedValueOnce(new Error('Could not reach Rekall'))
+    const page = await mountAt('/review/s1')
+
+    await page.get('[data-testid="review-send-back"]').trigger('click')
+    await flushPromises()
+
+    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(3)
+    expect(page.get('[data-testid="review-send-back"]').attributes('disabled')).toBeUndefined()
+    expect(page.get('[data-testid="review-announcement"]').text()).toBe('')
+    expect(useToastStore().toasts[0]?.message).toBe('Could not reach Rekall')
+  })
+
+  it('moves focus to the next claim without opening it when auto-advance is off', async () => {
+    seed()
+    usePreferencesStore().reviewAutoAdvance = false
+    const page = await mountAt('/review/s1')
+    const acceptButton = page.get<HTMLButtonElement>('[data-testid="review-accept"]')
+    acceptButton.element.focus()
+
+    await acceptButton.trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.params.key).toBeUndefined()
+    expect(page.findAll('[data-testid="review-claim-body"]')).toHaveLength(0)
+    expect(document.activeElement).toBe(page.findAll('[data-testid="review-item-title"]')[0]!.element)
+  })
+
+  it('clears guarded send-back state on cancel and announces after confirmed send-back', async () => {
+    const store = seed()
+    store.sendBackStep = vi.fn().mockImplementation(async (id: string) => {
+      store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'OPEN' } : step))
+    })
+    usePreferencesStore().reviewConfirmSendBack = true
+    const page = await mountAt('/review/s2')
+
+    await page.findAll('[data-testid="review-send-back"]')[1]!.trigger('click')
+    await flushPromises()
+    useSendBackGuardStore().cancel()
+    await flushPromises()
+
+    expect(store.sendBackStep).not.toHaveBeenCalled()
+    expect(page.findAll('[data-testid="review-item"]')[1]!.attributes('data-deciding')).toBeUndefined()
+
+    await page.findAll('[data-testid="review-send-back"]')[1]!.trigger('click')
+    await flushPromises()
+    await useSendBackGuardStore().confirm()
+    await flushPromises()
+
+    expect(router.currentRoute.value.params.key).toBe('rk-3')
+    expect(page.get('[data-testid="review-announcement"]').text()).toBe('Sent back Step s2')
   })
 
   describe('keys', () => {

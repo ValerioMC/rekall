@@ -75,4 +75,24 @@ describe('the order of the run queue', () => {
 
     expect(section.emitted('clear')).toHaveLength(1)
   })
+
+  it('preserves row identities across queue state transitions and reorders', async () => {
+    const initial = [item('a', 'QUEUED'), item('b', 'QUEUED'), item('c', 'FAILED')]
+    const section = mountSection(...initial)
+    const firstRowBefore = section.findAll('[data-testid="run-queue-item"]')[0]!.element
+    const secondRowBefore = section.findAll('[data-testid="run-queue-item"]')[1]!.element
+
+    const reordered: RunQueue = {
+      ...EMPTY_RUN_QUEUE,
+      state: 'RUNNING',
+      items: [item('b', 'RUNNING'), item('a', 'QUEUED'), item('c', 'FAILED')]
+    }
+    await section.setProps({ queue: reordered, progress: runProgress(reordered) })
+
+    const rowsAfter = section.findAll('[data-testid="run-queue-item"]')
+    expect(rowsAfter[0]!.element).toBe(secondRowBefore)
+    expect(rowsAfter[0]!.attributes('data-state')).toBe('RUNNING')
+    expect(rowsAfter[1]!.element).toBe(firstRowBefore)
+    expect(rowsAfter[2]!.attributes('data-state')).toBe('FAILED')
+  })
 })

@@ -149,7 +149,7 @@ function dismiss(): void {
     <button
       ref="trigger"
       type="button"
-      class="focus-ring flex h-8 w-10 cursor-pointer items-center justify-center rounded-control transition-colors duration-(--motion-quick) hover:bg-surface-hover @max-[30rem]:w-9"
+      class="flat-control-feedback focus-ring flex h-8 w-10 cursor-pointer items-center justify-center rounded-control hover:bg-surface-hover @max-[30rem]:w-9"
       :aria-label="triggerLabel"
       :aria-expanded="open"
       :aria-busy="reading"
@@ -192,12 +192,13 @@ function dismiss(): void {
       </span>
     </button>
 
-    <div v-if="open" class="absolute right-0 top-full z-(--z-overlay) w-[264px] pt-2">
-      <div
-        class="rise rounded-card border border-border-strong bg-surface-raised p-3 shadow-modal"
-        role="group"
-        :aria-label="title"
-      >
+    <Transition name="popover" @before-leave="(element) => element.setAttribute('inert', '')">
+      <div v-if="open" class="absolute right-0 top-full z-(--z-overlay) w-[264px] origin-top-right pt-2">
+        <div
+          class="rounded-card border border-border-strong bg-surface-raised p-3 shadow-modal"
+          role="group"
+          :aria-label="title"
+        >
         <div class="mb-2.5 flex items-center justify-between gap-2">
           <p class="eyebrow flex items-center gap-1.5">
             <span class="h-2.5 w-[3px] shrink-0 rounded-full bg-anchor" aria-hidden="true" />
@@ -275,8 +276,9 @@ function dismiss(): void {
             </button>
           </div>
         </template>
+        </div>
       </div>
-    </div>
+    </Transition>
   </div>
 </template>
 

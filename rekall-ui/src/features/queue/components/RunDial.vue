@@ -233,9 +233,19 @@ onUnmounted(() => clearTimeout(arrivalTimer))
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dial-comet,
+  .dial-core,
   .dial-slice[data-slice='current'] {
     animation: none;
+    opacity: 1;
   }
+}
+
+:root[data-motion='reduced'] .dial-comet,
+:root[data-motion='reduced'] .dial-core,
+:root[data-motion='reduced'] .dial-slice[data-slice='current'] {
+  animation: none;
+  opacity: 1;
 }
 
 @keyframes dial-orbit {

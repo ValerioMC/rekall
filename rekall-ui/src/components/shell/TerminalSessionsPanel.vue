@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useToastStore } from '@/stores/toast.store'
@@ -41,8 +41,16 @@ function jumpTo(terminal: Terminal): void {
   emit('close')
 }
 
+const stoppingId = ref<TerminalId | null>(null)
+
 async function stop(id: TerminalId): Promise<void> {
-  await run(() => terminals.close(id))
+  if (stoppingId.value === id) return
+  stoppingId.value = id
+  try {
+    await run(() => terminals.close(id))
+  } finally {
+    if (stoppingId.value === id) stoppingId.value = null
+  }
 }
 
 // The commit's own subject line is the comment: same lookup `rekall_record_commit` uses from
@@ -125,8 +133,10 @@ async function logCommit(terminal: Terminal): Promise<void> {
             </svg>
           </button>
           <button
-            class="focus-ring relative grid size-6 shrink-0 place-items-center rounded-full text-text-subtle transition-colors hover:bg-danger-soft hover:text-danger"
+            class="flat-control-feedback focus-ring relative grid size-6 shrink-0 place-items-center rounded-full text-text-subtle hover:bg-danger-soft hover:text-danger disabled:opacity-50"
             :aria-label="`Stop ${sessionTitle(terminal)}`"
+            :aria-busy="stoppingId === terminal.id"
+            :disabled="stoppingId === terminal.id"
             data-testid="terminal-dock-stop"
             @click="stop(terminal.id)"
           >

@@ -432,7 +432,7 @@ onMounted(revealCurrent)
   }
 }
 
-:global(:root[data-motion='reduced']) .flow-route-run {
+:root[data-motion='reduced'] .flow-route-run {
   display: none;
 }
 

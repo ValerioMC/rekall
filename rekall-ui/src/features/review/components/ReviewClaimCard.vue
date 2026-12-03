@@ -6,6 +6,7 @@ import StepSeal from '@/features/steps/components/StepSeal.vue'
 import { useReviewClaim } from '@/features/review/composables/useReviewClaim'
 import { ageLabel } from '@/features/task/lib/age-label'
 import { useNow } from '@/composables/useNow'
+import type { ReviewDecisionKind } from '@/features/review/composables/useReviewDecisions'
 import type { ReviewItem } from '@/features/catalog/model/review'
 import type { ClaimFactTone } from '@/features/review/lib/review-claim-facts'
 
@@ -13,7 +14,9 @@ import type { ClaimFactTone } from '@/features/review/lib/review-claim-facts'
  * One claim in the feed: what is waiting, what was found on it, and the keys to decide it. The
  * open claim also carries the evidence; the others say it in a line, so no decision needs a second screen.
  */
-const props = defineProps<{ item: ReviewItem; open: boolean }>()
+const props = withDefaults(defineProps<{ item: ReviewItem; open: boolean; deciding?: ReviewDecisionKind | null }>(), {
+  deciding: null
+})
 
 defineEmits<{ open: []; accept: []; 'send-back': [] }>()
 
@@ -41,7 +44,9 @@ const FACT_DOT: Readonly<Record<ClaimFactTone, string>> = {
     v-if="claim.task.value"
     class="rounded-card border px-4 py-3 transition-colors duration-(--motion-quick)"
     :class="open ? 'border-border-strong bg-surface-raised shadow-raised' : 'border-border bg-surface hover:border-border-strong'"
+    :data-claim-key="item.key"
     :data-open="open"
+    :data-deciding="deciding ?? undefined"
     data-testid="review-item"
   >
     <div class="grid grid-cols-[22px_minmax(0,1fr)_auto] items-start gap-x-3.5">
@@ -73,16 +78,30 @@ const FACT_DOT: Readonly<Record<ClaimFactTone, string>> = {
         </ul>
       </div>
       <div class="flex items-center gap-2">
-        <AppButton :variant="open ? 'secondary' : 'quiet'" data-testid="review-send-back" @click="$emit('send-back')">
+        <AppButton
+          :variant="open ? 'secondary' : 'quiet'"
+          :disabled="deciding !== null"
+          :loading="deciding === 'send-back'"
+          data-testid="review-send-back"
+          @click="$emit('send-back')"
+        >
           Send back
           <kbd v-if="open" class="font-mono text-micro text-text-subtle">S</kbd>
         </AppButton>
-        <AppButton :variant="open ? 'primary' : 'quiet'" data-testid="review-accept" @click="$emit('accept')">
+        <AppButton
+          :variant="open ? 'primary' : 'quiet'"
+          :disabled="deciding !== null"
+          :loading="deciding === 'accept'"
+          data-testid="review-accept"
+          @click="$emit('accept')"
+        >
           {{ item.stepId ? 'Accept' : 'Accept task' }}
           <kbd v-if="open" class="font-mono text-micro">A</kbd>
         </AppButton>
       </div>
     </div>
-    <ReviewClaimBody v-if="open" :task="claim.task.value" :claim="claim" />
+    <Transition name="disclosure">
+      <ReviewClaimBody v-if="open" :task="claim.task.value" :claim="claim" />
+    </Transition>
   </article>
 </template>

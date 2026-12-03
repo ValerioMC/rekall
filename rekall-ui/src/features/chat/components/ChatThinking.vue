@@ -31,12 +31,14 @@ const preview = computed(() => {
       <span v-if="!open" class="min-w-0 truncate">{{ preview }}</span>
       <span v-if="!complete" class="sr-only">still thinking</span>
     </button>
-    <p
-      v-if="open"
-      :id="bodyId"
-      class="mt-1 border-l border-border-strong pl-3 font-mono text-small whitespace-pre-wrap break-words text-text-muted"
-    >
-      {{ text }}
-    </p>
+    <Transition name="disclosure">
+      <p
+        v-if="open"
+        :id="bodyId"
+        class="mt-1 border-l border-border-strong pl-3 font-mono text-small whitespace-pre-wrap break-words text-text-muted"
+      >
+        {{ text }}
+      </p>
+    </Transition>
   </div>
 </template>

@@ -109,7 +109,9 @@ onUnmounted(() => {
       <TerminalSessionsPanel v-else-if="open === 'sessions'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" @float="float" />
     </Transition>
 
-    <TerminalFloat v-if="floating" :terminal="floating" />
+    <Transition name="fade-quick" @before-leave="(element) => element.setAttribute('inert', '')">
+      <TerminalFloat v-if="floating" :terminal="floating" />
+    </Transition>
 
     <div
       class="dock-bar glass flex h-10 items-stretch overflow-hidden rounded-full border border-border-strong shadow-lift"
@@ -144,14 +146,22 @@ onUnmounted(() => {
 
       <button
         v-if="showsSessions"
-        class="dock-segment dock-segment-session"
-        :class="awaitingApproval && 'text-warn'"
+        class="dock-segment dock-segment-session transition-colors duration-(--motion-quick)"
+        :class="awaitingApproval && 'bg-warn-soft text-warn'"
         :aria-expanded="open === 'sessions'"
         aria-controls="dock-panel-sessions"
         data-testid="terminal-dock-toggle"
         @click="toggle('sessions')"
       >
-        <span class="session-caret shrink-0" aria-hidden="true" />
+        <span
+          v-if="awaitingApproval"
+          class="relative grid size-2.5 shrink-0 place-items-center"
+          aria-hidden="true"
+        >
+          <span class="absolute inline-flex size-2.5 animate-ping rounded-full bg-warn/50" />
+          <span class="relative inline-flex size-2 rounded-full bg-warn" />
+        </span>
+        <span v-else class="session-caret shrink-0" aria-hidden="true" />
         <span class="whitespace-nowrap">{{ sessionsLabel }}</span>
       </button>
     </div>

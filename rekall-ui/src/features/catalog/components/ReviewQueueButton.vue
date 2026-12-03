@@ -11,7 +11,7 @@ const { reviewQueue } = storeToRefs(useConsoleStore())
   <RouterLink
     v-if="reviewQueue.length"
     :to="{ name: 'review' }"
-    class="focus-ring inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control bg-accent-soft px-2.5 text-small font-medium text-accent-strong transition-colors duration-(--motion-quick) hover:bg-accent/25 @max-[30rem]:w-7 @max-[30rem]:justify-center @max-[30rem]:px-0"
+    class="flat-control-feedback focus-ring inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control bg-accent-soft px-2.5 text-small font-medium text-accent-strong hover:bg-accent/25 @max-[30rem]:w-7 @max-[30rem]:justify-center @max-[30rem]:px-0"
     :title="`Review: ${reviewQueue.length} waiting for you, across every task`"
     :aria-label="`Review, ${reviewQueue.length} waiting`"
     data-testid="review-queue-open"

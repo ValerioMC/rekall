@@ -14,6 +14,7 @@ interface PendingSendBack {
 export const useSendBackGuardStore = defineStore('sendBackGuard', () => {
   const preferences = usePreferencesStore()
   const pending = ref<PendingSendBack | null>(null)
+  const confirming = ref(false)
 
   async function guard(subject: string, run: () => void | Promise<void>): Promise<void> {
     if (!preferences.reviewConfirmSendBack) {
@@ -26,12 +27,18 @@ export const useSendBackGuardStore = defineStore('sendBackGuard', () => {
   async function confirm(): Promise<void> {
     const waiting = pending.value
     pending.value = null
-    await waiting?.run()
+    if (!waiting) return
+    confirming.value = true
+    try {
+      await waiting.run()
+    } finally {
+      confirming.value = false
+    }
   }
 
   function cancel(): void {
     pending.value = null
   }
 
-  return { pending, guard, confirm, cancel }
+  return { pending, confirming, guard, confirm, cancel }
 })

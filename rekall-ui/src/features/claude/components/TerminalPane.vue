@@ -138,7 +138,7 @@ watch(
               <template #flags>
               <span
                 v-if="activeTerminal"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-key bg-surface-raised px-2 py-0.5 text-micro font-semibold tracking-[0.02em]"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-key bg-surface-raised px-2 py-0.5 text-micro font-semibold tracking-[0.02em] transition-colors duration-(--motion-quick)"
                 :class="connected ? 'text-safe' : ended ? 'text-text-subtle' : 'text-accent'"
                 data-testid="terminal-status"
               >
@@ -215,10 +215,11 @@ watch(
       </div>
 
       <div class="relative min-h-0 flex-1 bg-[#0b0b0d]">
-        <div
-          v-if="!activeTerminal"
-          class="absolute inset-0 grid place-items-center px-9 text-center"
-        >
+        <Transition name="fade-quick">
+          <div
+            v-if="!activeTerminal"
+            class="absolute inset-0 grid place-items-center px-9 text-center"
+          >
           <div class="flex max-w-[460px] flex-col items-center">
             <!-- A window with a prompt and a caret at rest: what will open here, drawn still,
                  because nothing is running yet and a mark that moved would say otherwise. -->
@@ -255,7 +256,8 @@ watch(
               <span aria-hidden="true">&rarr;</span>
             </RouterLink>
           </div>
-        </div>
+          </div>
+        </Transition>
         <div class="absolute inset-0 px-3 py-2">
           <TerminalScreen :terminal-id="activeTerminalId" @ended="onEnded" @connection="connected = $event" />
         </div>

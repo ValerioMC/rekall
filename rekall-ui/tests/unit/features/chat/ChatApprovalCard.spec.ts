@@ -10,9 +10,9 @@ const BASH: PendingPermission = {
   input: { tool: 'bash', command: 'rm -rf target', description: null }
 }
 
-function mountCard(over: { request?: PendingPermission; busy?: boolean; error?: string | null } = {}) {
+function mountCard(over: { request?: PendingPermission; busy?: boolean; decision?: 'allow' | 'deny' | null; error?: string | null } = {}) {
   return mount(ChatApprovalCard, {
-    props: { request: BASH, busy: false, error: null, ...over },
+    props: { request: BASH, busy: false, decision: null, error: null, ...over },
     attachTo: document.body
   })
 }
@@ -71,6 +71,16 @@ describe('ChatApprovalCard', () => {
     const card = mountCard({ error: 'Could not reach Rekall' })
 
     expect(card.get('[role=alert]').text()).toBe('Could not reach Rekall')
+    card.unmount()
+  })
+
+  it('shows loading feedback on Deny when Deny is the active decision', () => {
+    const card = mountCard({ busy: true, decision: 'deny' })
+
+    expect(card.get('[data-testid=chat-allow]').attributes('aria-busy')).not.toBe('true')
+    expect(card.get('[data-testid=chat-deny]').attributes('aria-busy')).toBe('true')
+    expect(card.get('[data-testid=chat-allow]').attributes('disabled')).toBeDefined()
+    expect(card.get('[data-testid=chat-deny]').attributes('disabled')).toBeDefined()
     card.unmount()
   })
 })
