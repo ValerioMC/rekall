@@ -252,6 +252,15 @@
         ],
         "createdAt": "2026-11-29T18:58:45.488Z",
         "reason": "DESIGN.md sanctions the session orb pulse as state made visible; in this mockup it marks only a running scan or session. Decided by the model from DESIGN.md, not user confirmed."
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/task-commits-and-evidence/index.html"
+        ],
+        "createdAt": "2026-12-03T19:06:57.298Z",
+        "reason": "DESIGN.md sets Caption 11.5px and Micro 11px as the console's type floor; the mock uses the product's own tokens"
       }
     ]
   }
