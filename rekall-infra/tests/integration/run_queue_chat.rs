@@ -263,6 +263,7 @@ async fn the_shared_hosts_open_both_saved_providers_in_chat() {
     eventually("the Codex chat prompt", || async {
         std::fs::read_to_string(&received).is_ok_and(|lines| lines.contains("Use the $rekall skill with this exact argument line: task:AL-2"))
     }).await;
+    eventually("the Codex session is listed", || async { !hosts.list().is_empty() }).await;
     let second = hosts.list().pop().unwrap();
     assert_eq!((second.provider, second.kind), (SessionProvider::Codex, SessionKind::Chat));
     assert_eq!((second.model.as_deref(), second.effort.as_deref(), second.skip_permissions), (Some("gpt-test"), Some("high"), false));

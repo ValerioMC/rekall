@@ -72,7 +72,7 @@ const CORE: LayeredCrate = LayeredCrate {
         ("antigravity", &[]),
         ("backup", &[]),
         ("chat", &["claude"]),
-        ("claude", &["catalog", "connection", "flow", "task"]),
+        ("claude", &["catalog", "connection", "flow", "step", "task"]),
         ("check", &[]),
         ("codex", &[]),
         ("commit", &["catalog", "component", "flow", "step", "task"]),

@@ -195,7 +195,7 @@ because SeaORM declares a relation from both ends. A dash means the crate has no
 | `catalog` | `task` | - | `commit`, `feedback`, `note`, `review`, `step`, `tag`, `task`, `timeentry`, `tracker`, `wrapup` | nothing | - |
 | `check` | `catalog`, `step`, `task` | nothing | `catalog`, `step`, `task` | nothing | - |
 | `chat` | - | `claude` | `claude` | nothing | - |
-| `claude` | - | `catalog`, `connection`, `flow`, `task` | nothing | `skill` | - |
+| `claude` | - | `catalog`, `connection`, `flow`, `step`, `task` | nothing | `skill` | - |
 | `codex` | - | nothing | nothing | nothing | - |
 | `commit` | `component`, `step`, `task` | `catalog`, `component`, `flow`, `step`, `task` | - | nothing | nothing |
 | `component` | `catalog`, `knowledge` | `catalog`, `connection`, `task` | nothing | nothing | `context`, `knowledge` |
