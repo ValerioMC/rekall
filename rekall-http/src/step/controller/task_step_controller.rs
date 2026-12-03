@@ -5,7 +5,7 @@ use axum::{Json, Router};
 use rekall_core::step::{NewStep, StepEdit, TaskStepView};
 
 use crate::shared::{created, no_content};
-use crate::step::{TaskStepMoveRequest, TaskStepPatchRequest, TaskStepRequest, TaskStepSessionRequest};
+use crate::step::{TaskStepMoveRequest, TaskStepPatchRequest, TaskStepProviderRequest, TaskStepRequest, TaskStepSessionRequest};
 use crate::shared::error::ApiResult;
 use crate::shared::extract::{present, uuid, JsonBody, Validator};
 use crate::ApiState;
@@ -17,6 +17,7 @@ pub fn routes() -> Router<ApiState> {
         .route("/api/steps/{id}", patch(edit).delete(delete))
         .route("/api/steps/{id}/move", post(move_step))
         .route("/api/steps/{id}/session", patch(begin_session))
+        .route("/api/steps/{id}/session-provider", patch(choose_session_provider))
         .route("/api/steps/{id}/send-back", post(send_back))
 }
 
@@ -65,6 +66,16 @@ async fn begin_session(
     let id = uuid("id", &id)?;
     let starts_session = present("startsSession", request.starts_session)?;
     Ok(Json(state.step_bindings.begin_session(id, starts_session).await?))
+}
+
+async fn choose_session_provider(
+    State(state): State<ApiState>,
+    Path(id): Path<String>,
+    JsonBody(request): JsonBody<TaskStepProviderRequest>,
+) -> ApiResult<Json<Vec<TaskStepView>>> {
+    let id = uuid("id", &id)?;
+    let provider = present("provider", request.provider)?;
+    Ok(Json(state.step_bindings.choose_session_provider(id, provider).await?))
 }
 
 async fn delete(State(state): State<ApiState>, Path(id): Path<String>) -> ApiResult<Response> {

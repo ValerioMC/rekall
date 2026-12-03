@@ -534,3 +534,25 @@ async fn a_wrapup_written_and_then_deleted_reaches_an_open_console_over_the_even
     assert_eq!(lines.await_line("event:wrapup", 5).await, "event:wrapup");
     assert_contains!(lines.await_line("data:", 5).await, &task_id, "\"deleted\":true");
 }
+
+#[tokio::test]
+async fn the_provider_of_a_session_is_saved_on_the_step_that_opens_it_and_refused_anywhere_else() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
+    let task_id = app.a_task(&project_id, "report-builder").await;
+    app.a_step(&task_id, "Aggregate the rows", None).await;
+    let opener = app.a_step(&task_id, "Write the tests", None).await;
+    let joiner = app.a_step(&task_id, "Document it", None).await;
+    app.patch(&format!("/api/steps/{opener}/session"), json!({ "startsSession": true })).await;
+
+    let chosen = app.patch(&format!("/api/steps/{opener}/session-provider"), json!({ "provider": "CLAUDE" })).await;
+    let refused = app.patch(&format!("/api/steps/{joiner}/session-provider"), json!({ "provider": "CLAUDE" })).await;
+    let missing = app.patch(&format!("/api/steps/{opener}/session-provider"), json!({})).await;
+
+    assert_eq!(chosen.status, 200);
+    assert_eq!(chosen.list().iter().map(|step| step["sessionProvider"].clone()).collect::<Vec<_>>(), [json!(null), json!("CLAUDE"), json!(null)]);
+    assert_eq!(refused.status, 400);
+    assert_contains!(refused.detail(), "joins the session above");
+    assert_eq!(missing.status, 400);
+}

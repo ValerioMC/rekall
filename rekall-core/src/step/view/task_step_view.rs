@@ -1,7 +1,7 @@
 use rekall_kernel::{Id, Instant, Result};
 use rekall_store::step_pass::StepPass;
 use rekall_store::task_step;
-use rekall_store::TaskStepState;
+use rekall_store::{SessionProvider, TaskStepState};
 use serde::Serialize;
 
 use crate::step::{StepFlowRows, StepLinkView, StepVisitView};
@@ -26,6 +26,8 @@ pub struct TaskStepView {
     pub max_visits: Option<i32>,
     /// Whether the step opens a fresh session; false joins the one the step before it ran in.
     pub starts_session: bool,
+    /// The provider of the session this step opens; empty on a step that only joins one.
+    pub session_provider: Option<SessionProvider>,
     /// The company connection the step reaches, carried over from a deployment graph.
     pub connection_id: Option<Id>,
     /// The passes it was sent back from, oldest first; empty for a step on its first pass.
@@ -55,6 +57,7 @@ impl TaskStepView {
             flow_y: step.flow_y,
             max_visits: step.max_visits,
             starts_session: step.starts_session,
+            session_provider: step.session_provider,
             connection_id: step.connection_id,
             passes: step.passes()?,
             links: flow.links_from(step.id).map(StepLinkView::of).collect(),

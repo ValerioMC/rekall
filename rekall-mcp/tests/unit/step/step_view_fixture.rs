@@ -18,6 +18,7 @@ pub fn step(position: i32, title: &str, state: TaskStepState, detail: Option<&st
         flow_y: None,
         max_visits: None,
         starts_session: false,
+        session_provider: None,
         connection_id: None,
         passes: Vec::new(),
         links: Vec::new(),

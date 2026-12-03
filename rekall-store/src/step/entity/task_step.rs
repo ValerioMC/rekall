@@ -5,7 +5,7 @@ use rekall_kernel::{Id, Instant, RekallError};
 use sea_orm::entity::prelude::*;
 
 use crate::constraints::Violations;
-use crate::enums::TaskStepState;
+use crate::enums::{SessionProvider, TaskStepState};
 use crate::step_pass::StepPass;
 
 pub const MAX_CHARACTERS: usize = 20_000;
@@ -34,6 +34,8 @@ pub struct Model {
     pub max_visits: Option<i32>,
     /// Whether the step opens a fresh session; false joins the one the step before it ran in.
     pub starts_session: bool,
+    /// The provider the session this step opens runs on; empty on every step that only joins one.
+    pub session_provider: Option<SessionProvider>,
     /// The company connection the step reaches, carried over from the deployment graph it came from.
     pub connection_id: Option<Id>,
     pub created_at: Instant,
@@ -77,6 +79,7 @@ impl Model {
             flow_y: None,
             max_visits: None,
             starts_session: false,
+            session_provider: None,
             connection_id: None,
             created_at: now,
             updated_at: now,
@@ -86,6 +89,11 @@ impl Model {
     /// Whether the flow may enter the step again after `entered` visits.
     pub fn admits_visit(&self, entered: usize) -> bool {
         self.max_visits.is_none_or(|max| entered < max as usize)
+    }
+
+    /// Whether the step is the first of a session: the first of the checklist, or one that starts a fresh one.
+    pub fn opens_session(&self) -> bool {
+        self.position == 0 || self.starts_session
     }
 
     pub fn is_done(&self) -> bool {
