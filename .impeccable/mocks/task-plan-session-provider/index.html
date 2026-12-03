@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider per session</title>
+<style>
+  @font-face { font-family: 'Fira Sans'; font-weight: 400; src: url('../../../rekall-ui/node_modules/@fontsource/fira-sans/files/fira-sans-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Sans'; font-weight: 500; src: url('../../../rekall-ui/node_modules/@fontsource/fira-sans/files/fira-sans-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Sans'; font-weight: 600; src: url('../../../rekall-ui/node_modules/@fontsource/fira-sans/files/fira-sans-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Code'; font-weight: 300 700; src: url('../../../rekall-ui/node_modules/@fontsource-variable/fira-code/files/fira-code-latin-wght-normal.woff2') format('woff2'); }
+
+  :root {
+    --canvas: #0d1017; --surface: #151922; --raised: #1d2330; --hover: #262d3c;
+    --border: #2a3243; --border-strong: #3b4558; --border-field: #5e6a82;
+    --text: #f2f5f9; --muted: #a3acba; --subtle: #8c96a6;
+    --accent: #eaa43c; --accent-strong: #ffd88e; --accent-deep: #a8651a; --accent-soft: #eaa43c24; --accent-ink: #2b1804;
+    --anchor: #55c9ea;
+    --session: #7c83f7; --session-strong: #b4b9ff; --session-soft: #7c83f71f;
+    --safe: #3ddc97; --warn: #f3c04a;
+    --brand-claude: #d97757; --brand-antigravity: #5e97f6;
+    --font-sans: 'Fira Sans', ui-sans-serif, -apple-system, sans-serif;
+    --font-mono: 'Fira Code', ui-monospace, Menlo, monospace;
+    --t-micro: 11px; --t-caption: 11.5px; --t-small: 12.5px; --t-body: 13.5px; --t-title: 15px; --t-heading: 19px; --t-display: 26px;
+    --r-key: 3px; --r-control: 5px; --r-card: 8px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --quick: 140ms;
+    --seal: 22px; --pad: 10px;
+    --lift: 0 1px 2px rgb(0 0 0 / .55), 0 10px 22px -8px rgb(0 0 0 / .65);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--canvas); color: var(--text); font: 400 var(--t-body)/1.4 var(--font-sans); -webkit-font-smoothing: antialiased; padding: 32px 32px 64px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+  button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--accent-soft); color: var(--accent-strong); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; border: 2px solid var(--canvas); }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  main { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px; }
+  .intro h1 { font-size: var(--t-display); font-weight: 500; letter-spacing: -0.015em; text-wrap: balance; }
+  .intro p { margin-top: 8px; max-width: 74ch; color: var(--muted); }
+  .launch { margin-top: 16px; padding: 10px 14px; max-width: 88ch; display: flex; gap: 10px; align-items: baseline; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); color: var(--muted); font-size: var(--t-small); }
+  .launch b { color: var(--text); font-weight: 500; }
+
+  .state { display: grid; grid-template-columns: 470px 340px minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  .state > header { grid-column: 1 / -1; margin-bottom: 14px; display: flex; align-items: baseline; gap: 10px; }
+  .state > header h2 { font-size: var(--t-heading); font-weight: 500; letter-spacing: -0.01em; }
+  .state > header .tag { font: 500 var(--t-caption) var(--font-mono); color: var(--subtle); border: 1px solid var(--border-strong); border-radius: var(--r-key); padding: 0 6px; line-height: 18px; }
+  .frame > figcaption { margin-bottom: 6px; font-size: var(--t-caption); color: var(--subtle); }
+  .note { font-size: var(--t-small); color: var(--muted); max-width: 46ch; display: flex; flex-direction: column; gap: 10px; }
+  .note b { color: var(--text); font-weight: 500; }
+  .note .aside { color: var(--subtle); }
+
+  .pane { container-type: inline-size; container-name: plan; position: relative; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--canvas); padding: 0 var(--pad) 18px; min-height: 120px; }
+  .pane-h { height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 6px; }
+  .pane-h h3 { font-size: var(--t-title); font-weight: 600; }
+  .pane-h .n { font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+
+  .session { position: relative; margin-top: 2px; }
+  .seam + .session { margin-top: 4px; }
+  .s-head { position: relative; display: grid; grid-template-columns: var(--seal) minmax(0, 1fr) auto; align-items: center; gap: 0 10px; min-height: 36px; padding: 0 var(--pad); border-radius: var(--r-control); }
+  .orb { position: relative; z-index: 1; width: var(--seal); height: var(--seal); display: grid; place-items: center; border-radius: 50%; background: var(--canvas); border: 1.5px solid var(--border-field); color: var(--subtle); }
+  .orb svg { width: 12px; height: 12px; }
+  .orb i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  [data-standing="working"] .orb { border-color: var(--session); color: var(--session); }
+  [data-standing="working"] .orb i { animation: pulse 1.6s ease-in-out infinite; }
+  [data-standing="working"] .orb::after { content: ""; position: absolute; inset: -1.5px; border-radius: 50%; border: 1.5px solid transparent; border-top-color: var(--session); animation: spin 1.1s linear infinite; }
+  [data-standing="waiting"] .orb { border-color: var(--session); border-style: dashed; color: var(--session-strong); background: var(--session-soft); }
+  [data-standing="accepted"] .orb { border-color: var(--border-strong); color: var(--safe); }
+  .s-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .s-title b { font-size: var(--t-body); font-weight: 600; white-space: nowrap; }
+  .s-title span { font-size: var(--t-caption); color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  [data-standing="working"] .s-title span, [data-standing="waiting"] .s-title span { color: var(--session-strong); }
+  .s-act { display: flex; align-items: center; gap: 6px; }
+
+  .join { height: 24px; max-width: 0; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0; border-radius: var(--r-key); font-size: var(--t-small); font-weight: 500; color: var(--muted); white-space: nowrap; opacity: 0; transition: opacity var(--quick), background-color var(--quick), color var(--quick); }
+  .join svg { width: 12px; height: 12px; display: none; }
+  .join:hover { background: var(--raised); color: var(--text); }
+  .session:hover:not(.menu-open) .join, .join:focus-visible { max-width: 140px; padding: 0 10px; opacity: 1; }
+
+  .prov { position: relative; display: inline-flex; }
+  .chip { height: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 0 6px 0 7px; border: 1px solid var(--border); border-radius: var(--r-key); background: var(--surface); color: var(--muted); font-size: var(--t-small); font-weight: 500; white-space: nowrap; transition: background-color var(--quick), color var(--quick), border-color var(--quick); }
+  .chip:hover { background: var(--raised); color: var(--text); border-color: var(--border-strong); }
+  .chip[aria-expanded="true"] { background: var(--raised); color: var(--text); border-color: var(--border-field); }
+  .chip .caret { width: 10px; height: 10px; color: var(--subtle); transition: transform var(--quick) var(--ease); }
+  .chip[aria-expanded="true"] .caret { transform: rotate(180deg); }
+  .chip.ro { padding: 0 4px; border-color: transparent; background: transparent; color: var(--subtle); cursor: default; }
+  .chip.ro:hover { background: transparent; color: var(--subtle); border-color: transparent; }
+  .chip.ro .lock { width: 12px; height: 12px; }
+  .mark { flex: none; }
+  .mark.claude { color: var(--brand-claude); }
+  .mark.codex { color: var(--text); }
+  .mark.antigravity { color: var(--brand-antigravity); }
+  .ink .mark { color: inherit; }
+  .settle .mark { animation: settle 220ms var(--ease); }
+  @keyframes settle { from { transform: scale(.7); opacity: .4; } to { transform: none; opacity: 1; } }
+
+  .tip { position: absolute; top: calc(100% + 6px); right: 0; z-index: 25; width: 232px; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: var(--r-key); background: var(--raised); box-shadow: var(--lift); font-size: var(--t-caption); line-height: 1.45; color: var(--muted); white-space: normal; opacity: 0; pointer-events: none; transition: opacity var(--quick); }
+  .prov:hover .tip, .prov:focus-within .tip, .tip.on { opacity: 1; }
+  .prov:hover .tip { transition-delay: 280ms; }
+
+  .menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 252px; padding: 4px; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--raised); box-shadow: var(--lift); animation: pop var(--quick) var(--ease) both; transform-origin: top right; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+  .m-with { display: flex; align-items: center; gap: 6px; padding: 6px 10px 4px; font-size: var(--t-caption); color: var(--muted); }
+  .m-why { padding: 0 10px 6px; font-size: var(--t-caption); line-height: 1.4; color: var(--subtle); }
+  .m-row { width: 100%; min-height: 36px; display: grid; grid-template-columns: 16px minmax(0, 1fr) 12px; align-items: center; gap: 0 10px; padding: 4px 10px; border-radius: var(--r-control); transition: background-color var(--quick); }
+  .m-row:hover, .m-row:focus-visible { background: var(--surface); }
+  .m-row:focus-visible { outline-offset: -2px; }
+  .m-row .nm { font-size: var(--t-small); font-weight: 500; color: var(--text); }
+  .m-row .sub { display: block; font-size: var(--t-caption); font-weight: 400; color: var(--subtle); line-height: 1.3; }
+  .m-row .tick { width: 12px; height: 12px; color: var(--text); opacity: 0; }
+  .m-row[aria-checked="true"] { background: var(--surface); }
+  .m-row[aria-checked="true"] .tick { opacity: 1; }
+  .m-row[aria-disabled="true"] { cursor: default; }
+  .m-row[aria-disabled="true"] .nm { color: var(--muted); }
+  .m-row[aria-disabled="true"] .mark { opacity: .45; }
+  .m-rule { height: 1px; margin: 4px; background: var(--border); }
+  .m-link { display: block; padding: 7px 10px; border-radius: var(--r-control); font-size: var(--t-small); color: var(--muted); }
+  .m-link:hover { background: var(--surface); color: var(--text); }
+  .m-foot { padding: 6px 10px 6px; font-size: var(--t-caption); line-height: 1.45; color: var(--muted); }
+  .m-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: var(--r-control); font-size: var(--t-small); font-weight: 500; transition: background-color var(--quick); }
+  .m-item:hover { background: var(--surface); }
+  .m-item svg { width: 16px; height: 16px; color: var(--subtle); }
+
+  .thread { position: absolute; left: calc(var(--pad) + 10px); top: 30px; width: 2px; bottom: 24px; border-radius: 2px; background: var(--session); opacity: .55; }
+  [data-standing="accepted"] .thread { background: var(--border-strong); opacity: 1; }
+  [data-standing="idle"] .thread { background: repeating-linear-gradient(180deg, var(--border-field) 0 4px, transparent 4px 8px); opacity: .7; }
+  [data-standing="working"] .thread { opacity: .9; }
+
+  .steps { list-style: none; padding: 0; display: flex; flex-direction: column; margin-top: 2px; }
+  .gap { position: relative; height: 6px; margin-left: calc(var(--pad) + var(--seal) + 10px); margin-right: var(--pad); }
+  .gap button { position: absolute; left: 0; right: 0; top: -9px; height: 24px; display: flex; align-items: center; gap: 10px; opacity: 0; z-index: 2; color: var(--session-strong); font-size: var(--t-caption); font-weight: 500; transition: opacity var(--quick); }
+  .gap button::before { content: ""; flex: none; width: 12px; border-top: 1px dashed var(--session); }
+  .gap button::after { content: ""; flex: 1; border-top: 1px dashed #7c83f766; }
+  .gap button .lbl { display: inline-flex; align-items: center; gap: 6px; background: var(--canvas); padding: 0 2px; white-space: nowrap; }
+  .gap button .lbl svg.plus { width: 11px; height: 11px; }
+  .gap button .on { color: var(--muted); font-weight: 400; display: inline-flex; align-items: center; gap: 5px; }
+  .gap:hover button, .gap button:focus-visible, .gap.show button { opacity: 1; }
+
+  .step { position: relative; display: grid; grid-template-columns: var(--seal) 18px minmax(0, 1fr); align-items: start; gap: 0 10px; padding: 8px var(--pad); border-radius: var(--r-control); }
+  .step:hover { background: var(--hover); }
+  .step .no { font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); padding-top: 3px; text-align: right; }
+  .step .ti { font-size: var(--t-body); color: var(--text); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .step[data-state="DONE"] .ti { color: var(--subtle); text-decoration: line-through; text-decoration-color: #8c96a680; }
+  .step .meta { margin-top: 2px; font-size: var(--t-caption); color: var(--subtle); }
+  .step[data-state="CLAIMED"] .meta, .step[data-state="RUNNING"] .meta { color: var(--session-strong); }
+  .seal { position: relative; z-index: 1; width: var(--seal); height: var(--seal); display: grid; place-items: center; border-radius: 50%; background: var(--canvas); border: 1.5px solid var(--border-field); color: transparent; }
+  .seal svg { width: 12px; height: 12px; }
+  .seal.DONE { background: var(--safe); border-color: var(--safe); color: #06281b; }
+  .seal.CLAIMED { border-color: var(--session); border-style: dashed; color: var(--session-strong); background: #1a1f3d; }
+  .seal.RUNNING { border-color: #7c83f755; }
+  .seal.RUNNING::after { content: ""; position: absolute; inset: -1.5px; border-radius: 50%; border: 1.5px solid transparent; border-top-color: var(--session); animation: spin 1.1s linear infinite; }
+  .seal.RUNNING i { width: 7px; height: 7px; border-radius: 50%; background: var(--session); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  .seam { position: relative; display: flex; align-items: center; gap: 10px; height: 26px; margin: 12px var(--pad) 0 calc(var(--pad) + var(--seal) + 10px); color: var(--session-strong); font-size: var(--t-caption); font-weight: 500; animation: seam-in 360ms var(--ease) both; }
+  .seam::before { content: ""; flex: none; width: 12px; border-top: 1px dashed var(--session); }
+  .seam::after { content: ""; flex: 1; border-top: 1px dashed #7c83f766; }
+  .seam .lbl { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .seam .arrow { width: 12px; height: 12px; color: var(--subtle); }
+  .seam .short { display: none; }
+  @keyframes seam-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+  @container plan (max-width: 400px) {
+    .chip .nm { display: none; }
+    .chip { padding: 0 5px 0 6px; gap: 5px; }
+    .chip.ro { padding: 0 3px; }
+    .session:hover:not(.menu-open) .join, .join:focus-visible { max-width: 24px; padding: 0; }
+    .join .txt { display: none; }
+    .join svg { display: block; }
+    .seam .long { display: none; }
+    .seam .short { display: inline; }
+    .m-foot { font-size: var(--t-caption); }
+  }
+
+  /* Run here (e) */
+  .strip { height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 6px; border-bottom: 1px solid var(--border); margin: 0 calc(var(--pad) * -1); padding-inline: 16px; }
+  .strip .sp { flex: 1; }
+  .anchor { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--r-key); background: var(--surface); color: var(--anchor); font: 400 var(--t-caption) var(--font-mono); }
+  .keycap { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: #f2f5f90f; border: 1px solid #f2f5f933; border-bottom-width: 3px; }
+  .run { display: inline-flex; align-items: stretch; gap: 1px; }
+  .rkey { height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; background: var(--accent); color: var(--accent-ink); font-size: var(--t-small); font-weight: 600; box-shadow: inset 0 0 0 1px #c27a22, 0 1px 2px rgb(0 0 0 / .5); white-space: nowrap; transition: filter var(--quick), transform 80ms; }
+  .rkey:hover { filter: brightness(1.06); }
+  .rkey:active { transform: translateY(1px); }
+  .rkey.main { border-radius: var(--r-key) 0 0 var(--r-key); }
+  .rkey.arrow { border-radius: 0 var(--r-key) var(--r-key) 0; padding: 0 6px; }
+  .rkey svg { width: 13px; height: 13px; }
+  .rkey .sep { width: 1px; align-self: stretch; margin: 6px 1px; background: #2b180440; }
+  .rkey .arrow-glyph { transition: transform var(--quick) var(--ease); }
+  .rkey[aria-expanded="true"] .arrow-glyph { transform: rotate(180deg); }
+  .menu-zone { position: relative; height: 262px; }
+  .menu-zone .menu { top: 6px; right: 6px; width: 232px; }
+
+  .dialog { width: 100%; max-width: 420px; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--surface); box-shadow: 0 40px 80px -24px rgb(0 0 0 / .9); overflow: hidden; }
+  .dialog header { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .dialog h4 { font-size: var(--t-title); font-weight: 600; }
+  .dialog header p { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: var(--t-small); color: var(--muted); }
+  .dialog .body { padding: 16px; display: grid; gap: 14px; }
+  .dialog legend, .dialog label.l { display: block; margin-bottom: 4px; font-size: var(--t-small); font-weight: 500; color: var(--text); }
+  .dialog fieldset { border: 0; padding: 0; min-width: 0; }
+  .radios { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .radio { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: 0 8px; min-height: 36px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: var(--r-control); background: var(--raised); font-size: var(--t-small); }
+  .radio .nm { display: flex; align-items: center; gap: 6px; }
+  .radio .dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--border-field); background: var(--canvas); display: grid; place-items: center; }
+  .radio[aria-checked="true"] { border-color: var(--border-field); background: var(--hover); }
+  .radio[aria-checked="true"] .dot { border-color: var(--text); }
+  .radio[aria-checked="true"] .dot::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+  .radio[aria-disabled="true"] { color: var(--muted); }
+  .radio[aria-disabled="true"] .mark { opacity: .45; }
+  .radio .sub { grid-column: 2; font-size: var(--t-caption); color: var(--subtle); }
+  .hint { margin-top: 6px; font-size: var(--t-caption); line-height: 1.45; color: var(--muted); }
+  .hint b { color: var(--text); font-weight: 500; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .select { height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border: 1px solid var(--border-field); border-radius: var(--r-control); background: var(--canvas); font-size: var(--t-body); color: var(--text); }
+  .select svg { width: 12px; height: 12px; color: var(--subtle); }
+  .dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+  .btn { height: 32px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--r-control); font-size: var(--t-body); font-weight: 500; }
+  .btn.secondary { background: var(--raised); border: 1px solid var(--border-strong); box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 1px 1px rgb(0 0 0 / .35); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; box-shadow: inset 0 0 0 1px #c27a22, 0 1px 2px rgb(0 0 0 / .5); }
+
+  @media (max-width: 1280px) { .state { grid-template-columns: 470px 340px; } .note { grid-column: 1 / -1; margin-top: 14px; max-width: 80ch; } }
+  @media (max-width: 860px) { .state { grid-template-columns: minmax(0, 470px); gap: 18px 0; } .pane { max-width: 100%; } }
+  .still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .menu, .seam, .settle .mark { animation: none; }
+    .orb i, .orb::after, .seal.RUNNING::after, .seal.RUNNING i { animation: none; }
+    .chip .caret, .rkey .arrow-glyph { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <h1>A provider for each session of a plan</h1>
+    <p>RV-300 was planned from Codex, so its three sessions start on Codex. Session 1 will spend most of Codex&rsquo;s five-hour window, so Session 2 is moved to Claude Code. Every control below works: press the provider on a header that has not started, or the arrow beside Run here.</p>
+    <p class="launch" id="launchLine"><span><b>What a session on another provider launches with:</b> that provider&rsquo;s account-default model and effort, with the permission stance of the session it replaces.</span></p>
+  </header>
+
+  <section class="state" id="a"></section>
+  <section class="state" id="b"></section>
+  <section class="state" id="c"></section>
+  <section class="state" id="d"></section>
+  <section class="state" id="e"></section>
+</main>
+
+<script>
+if (location.hash === '#still') document.documentElement.classList.add('still');
+const PATH = { CLAUDE: 'm4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z', CODEX: 'M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z', ANTIGRAVITY: 'M12 2.4c1.65 0 2.9 1 3.7 2.75l5.3 11.9c.7 1.56.08 3.38-1.4 4.05-1.42.65-3.08.02-3.78-1.38-.92-1.84-2.18-4.42-3.82-4.42s-2.9 2.58-3.82 4.42c-.7 1.4-2.36 2.03-3.78 1.38-1.48-.67-2.1-2.49-1.4-4.05l5.3-11.9C9.1 3.4 10.35 2.4 12 2.4Z' };
+const NAME = { CLAUDE: 'Claude Code', CODEX: 'Codex', ANTIGRAVITY: 'Antigravity' };
+const ORDER = ['CLAUDE', 'CODEX', 'ANTIGRAVITY'];
+const INSTALLED = { CLAUDE: true, CODEX: true, ANTIGRAVITY: false };
+const PLANNER = 'CODEX';
+
+const mark = (p, size = 14) => `<svg class="mark ${p.toLowerCase()}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-provider="${p}"><path d="${PATH[p]}"/></svg>`;
+const I = {
+  check: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.3l2.4 2.4 4.6-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  tick: '<svg class="tick" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.3l2.4 2.4 4.6-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  caret: '<svg class="caret" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lock: '<svg class="lock" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="2.5" y="5.5" width="7" height="5" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M4 5.5V4a2 2 0 014 0v1.5" stroke="currentColor" stroke-width="1.2"/></svg>',
+  join: '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1.5v9M3.5 3.5L6 6l2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  plus: '<svg class="plus" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.5v7M2.5 6h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  arrow: '<svg class="arrow" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  play: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.4 1.9c0-.6.66-.97 1.17-.65l5.9 3.75c.47.3.47.99 0 1.29l-5.9 3.76c-.51.32-1.17-.05-1.17-.65Z" fill="currentColor"/></svg>',
+  down: '<svg class="arrow-glyph" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  redo: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7m1.6-1.5v2.7h-2.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  select: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
+const TITLES = {
+  1: 'Add the Worker trait and a Clock seam to rekall-core',
+  2: 'Move queue storage into a repository module',
+  3: 'Port the claim loop to a bounded worker pool',
+  4: 'Cover retry and backoff with tests',
+  5: 'Expose the pool size in Settings',
+  6: 'Describe the worker pool in docs/DESIGN.md'
+};
+const STATUS = { OPEN: 'Open', RUNNING: 'Working now', CLAIMED: 'Claimed · waiting for you', DONE: 'Accepted' };
+
+const session = (n, provider, nos, states = []) => ({ n, provider, steps: nos.map((no, i) => ({ no, state: states[i] || 'OPEN' })) });
+const plan = (providers) => [session(1, providers[0], [1, 2]), session(2, providers[1], [3, 4]), session(3, providers[2], [5, 6])];
+
+function standing(steps) {
+  if (steps.every((s) => s.state === 'DONE')) return 'accepted';
+  if (steps.some((s) => s.state === 'RUNNING')) return 'working';
+  if (steps.some((s) => s.state === 'CLAIMED')) return 'waiting';
+  return 'idle';
+}
+function sessionNote(steps) {
+  const claimed = steps.filter((s) => s.state === 'CLAIMED').length;
+  const count = `${steps.length} steps`;
+  const st = standing(steps);
+  if (st === 'accepted') return `Accepted · ${count}`;
+  if (st === 'working') return `Working now · ${claimed} of ${steps.length} claimed`;
+  if (st === 'waiting') return `Waiting for you · ${claimed} claimed`;
+  return `Not started · ${count}`;
+}
+const hasStarted = (s) => s.steps.some((step) => step.state !== 'OPEN');
+
+function footFor(s, before) {
+  if (!before) return `Starts with the model, effort and permissions you launch it with.`;
+  if (s.provider === before.provider) return `Same provider as Session ${before.n}: it keeps that session&rsquo;s model, effort and permissions.`;
+  return `Opens on ${NAME[s.provider]}&rsquo;s default model and effort, with the permissions of Session ${before.n}.`;
+}
+
+function menuHtml(f, s, before) {
+  const rows = ORDER.map((p) => {
+    const off = !INSTALLED[p];
+    const sub = off ? 'CLI is not installed' : p === PLANNER ? 'Wrote this plan' : '';
+    return `<button type="button" role="menuitemradio" class="m-row" aria-checked="${s.provider === p}" ${off ? 'aria-disabled="true"' : ''} data-pick="${p}" data-session="${s.n}" data-frame="${f.id}">
+      ${mark(p, 16)}<span class="nm">${NAME[p]}${sub ? `<span class="sub">${sub}</span>` : ''}</span>${I.tick}</button>`;
+  }).join('');
+  const link = ORDER.some((p) => !INSTALLED[p]) ? `<div class="m-rule"></div><a class="m-link" href="#" onclick="return false">Agent setup in Settings</a>` : '';
+  return `<div class="menu" role="menu" aria-label="Provider for Session ${s.n}">
+    <p class="m-with">Run Session ${s.n} in</p>${rows}${link}<div class="m-rule"></div><p class="m-foot">${footFor(s, before)}</p></div>`;
+}
+
+function chipHtml(f, s) {
+  const open = f.menu === s.n;
+  if (hasStarted(s)) {
+    return `<span class="prov"><span class="chip ro" tabindex="0" aria-label="Session ${s.n} runs in ${NAME[s.provider]}. It has started, so the provider is fixed.">${mark(s.provider)}<span class="nm">${NAME[s.provider]}</span>${I.lock}</span>
+      <span class="tip ${f.tip === s.n ? 'on' : ''}" role="tooltip">Started in ${NAME[s.provider]}. A session keeps its provider once one of its steps has run.</span></span>`;
+  }
+  return `<span class="prov ${f.flash === s.n ? 'settle' : ''}">
+    <button type="button" class="chip" aria-haspopup="menu" aria-expanded="${open}" aria-label="Session ${s.n} provider: ${NAME[s.provider]}. Change" data-chip="${s.n}" data-frame="${f.id}">${mark(s.provider)}<span class="nm">${NAME[s.provider]}</span>${I.caret}</button>
+    ${open ? menuHtml(f, s, f.sessions[s.n - 2]) : ''}</span>`;
+}
+
+function stepHtml(step) {
+  const inner = step.state === 'RUNNING' ? '<i></i>' : step.state === 'OPEN' ? '' : I.check;
+  return `<li class="step" data-state="${step.state}"><span class="seal ${step.state}" aria-hidden="true">${inner}</span><span class="no">${step.no}</span>
+    <div><div class="ti">${TITLES[step.no]}</div><div class="meta">${STATUS[step.state]}</div></div></li>`;
+}
+
+function gapHtml(f, s, step) {
+  const show = f.gap && f.gap.n === s.n && f.gap.before === step.no;
+  return `<li class="gap ${show ? 'show' : ''}" role="presentation"><button type="button" tabindex="-1" aria-label="Start a new session at ${TITLES[step.no]} on ${NAME[s.provider]}"><span class="lbl">${I.plus}New session from here<span class="on">· ${mark(s.provider, 12)}${NAME[s.provider]}</span></span></button></li>`;
+}
+
+function sessionHtml(f, s, i) {
+  const prev = f.sessions[i - 1];
+  const st = standing(s.steps);
+  const seam = prev && prev.provider !== s.provider
+    ? `<div class="seam" role="separator" aria-label="A new session opens on ${NAME[s.provider]} here"><span class="lbl">${mark(prev.provider, 12)}${I.arrow}${mark(s.provider, 12)}<span class="long">Fresh session opens on ${NAME[s.provider]}</span><span class="short">${NAME[s.provider]}</span></span></div>`
+    : '';
+  const canJoin = s.n > 1 && !hasStarted(s);
+  const steps = s.steps.map((step, k) => (k > 0 && step.state === 'OPEN' ? gapHtml(f, s, step) : k > 0 ? '<li class="gap" role="presentation"></li>' : '') + stepHtml(step)).join('');
+  return `${seam}<section class="session ${f.menu === s.n ? 'menu-open' : ''}" data-standing="${st}" aria-label="Session ${s.n}">
+    <div class="thread" aria-hidden="true"></div>
+    <div class="s-head">
+      <span class="orb" aria-hidden="true">${st === 'accepted' ? I.check : '<i></i>'}</span>
+      <span class="s-title"><b>Session ${s.n}</b><span>${sessionNote(s.steps)}</span></span>
+      <span class="s-act">
+        ${canJoin ? `<button type="button" class="join" aria-label="Run session ${s.n} in session ${s.n - 1}">${I.join}<span class="txt">Join session above</span></button>` : ''}
+        ${chipHtml(f, s)}
+      </span>
+    </div>
+    <ol class="steps" style="list-style:none">${steps}</ol>
+  </section>`;
+}
+
+function planPane(f, width) {
+  return `<div class="pane" style="width:${width}px" data-pane="${f.id}"><div class="pane-h"><h3>Steps</h3><span class="n tnum">6</span></div>${f.sessions.map((s, i) => sessionHtml(f, s, i)).join('')}</div>`;
+}
+
+const frames = {};
+function frame(id, init) {
+  frames[id] = { id, menu: null, tip: null, gap: null, flash: null, ...init };
+  return frames[id];
+}
+
+function stateShell(host, letter, title, notes, cols) {
+  document.getElementById(host).innerHTML = `<header><h2>${title}</h2><span class="tag">${letter}</span></header>${cols}<div class="note">${notes}</div>`;
+}
+
+function drawPlan(id) {
+  const f = frames[id];
+  const wrap = document.getElementById(`pane-${id}`);
+  wrap.innerHTML = planPane(f, f.width);
+  f.flash = null;
+}
+
+function planFrame(host, letter, title, notes, initD, initN) {
+  const d = frame(`${host}-d`, { ...initD, width: 470 });
+  const n = frame(`${host}-n`, { ...initN, width: 340 });
+  const cols = `<figure class="frame"><figcaption>Desktop · steps column 470px</figcaption><div id="pane-${d.id}"></div></figure>
+    <figure class="frame"><figcaption>Narrow · 340px</figcaption><div id="pane-${n.id}"></div></figure>`;
+  stateShell(host, letter, title, notes, cols);
+  drawPlan(d.id); drawPlan(n.id);
+}
+
+planFrame('a', '(a)', 'Every session carries the planner’s provider',
+  `<p><b>Planned from Codex, so every header starts on Codex.</b> The mark and the name sit at the right edge of the header, where the eye already goes for what to do with the session.</p>
+   <p class="aside">No seam shows between sessions of the same provider; the dashed line only appears where a provider changes.</p>`,
+  { sessions: plan(['CODEX', 'CODEX', 'CODEX']) }, { sessions: plan(['CODEX', 'CODEX', 'CODEX']) });
+
+planFrame('b', '(b)', 'Session 2 moved to Claude Code, control open',
+  `<p><b>Three providers, one checked.</b> Antigravity is listed but dimmed, with its reason and a way to fix it. Codex says it wrote the plan.</p>
+   <p>The footer says what the choice launches with, and changes with the choice: another provider opens on its default model and effort; the same provider keeps the last session&rsquo;s.</p>
+   <p class="aside">Choosing writes at once, the mark settles into the new provider, and the seams above and below Session 2 appear. Narrow keeps the mark and the caret; the name stays in the menu and the accessible label. &ldquo;Join session above&rdquo; becomes an icon at this width and gives its room back to the note while the menu is closed.</p>`,
+  { sessions: plan(['CODEX', 'CLAUDE', 'CODEX']), menu: 2 }, { sessions: plan(['CODEX', 'CLAUDE', 'CODEX']), menu: 2 });
+
+planFrame('c', '(c)', 'A started session shows its provider and cannot change it',
+  `<p><b>Session 1 has a claimed step.</b> Its provider reads as a fixed fact: no border, no caret, a lock, and a tooltip on hover or focus that says why.</p>
+   <p>Sessions 2 and 3 have not started and keep their control.</p>`,
+  { sessions: [session(1, 'CODEX', [1, 2], ['CLAIMED', 'RUNNING']), session(2, 'CLAUDE', [3, 4]), session(3, 'CODEX', [5, 6])], tip: 1 },
+  { sessions: [session(1, 'CODEX', [1, 2], ['CLAIMED', 'RUNNING']), session(2, 'CLAUDE', [3, 4]), session(3, 'CODEX', [5, 6])] });
+
+planFrame('d', '(d)', 'The seam where the provider changes',
+  `<p><b>A dashed line, two marks and an arrow.</b> It says a fresh session opens on another provider, not that the same one carries on. It matches the existing &ldquo;New session from here&rdquo; line, in the same session colour.</p>
+   <p>Cutting a session from a step starts it on the provider of the session it was cut from; the hovered line between steps 3 and 4 says so.</p>`,
+  { sessions: plan(['CODEX', 'CLAUDE', 'CODEX']), gap: { n: 2, before: 4 } }, { sessions: plan(['CODEX', 'CLAUDE', 'CODEX']), gap: { n: 2, before: 4 } });
+
+/* (e) Run here and the queue dialog */
+const runFrames = {};
+function runMenu() {
+  return `<div class="menu" role="menu" aria-label="More ways to run with Claude Code">
+    <p class="m-with">${mark('CLAUDE', 12)}With Claude Code</p>
+    <p class="m-why">Session 2 is set to Claude Code. The top bar says Codex.</p>
+    <button class="m-item" role="menuitem">Run in queue</button>
+    <div class="m-rule"></div>
+    <button class="m-item" role="menuitem">Discuss</button>
+    <button class="m-item" role="menuitem">Plan here</button>
+    <button class="m-item" role="menuitem">Plan a flow</button>
+    <div class="m-rule"></div>
+    <button class="m-item" role="menuitem">Replan${I.redo}</button></div>`;
+}
+function runPane(id, width, narrow) {
+  const open = runFrames[id].open;
+  return `<div class="pane" style="width:${width}px;padding-bottom:0" data-run="${id}">
+    <div class="strip">${narrow ? '' : '<span class="anchor">task:RV-300</span>'}<span class="sp"></span>
+      <span class="keycap" title="Top bar: Codex" aria-label="Session provider in the top bar: Codex">${mark('CODEX', 18)}</span>
+      <span class="run ink"><button type="button" class="rkey main" aria-label="Run here: opens Session 2 in Claude Code">${I.play}Run here<i class="sep"></i>${mark('CLAUDE', 14)}</button><button type="button" class="rkey arrow" aria-haspopup="menu" aria-expanded="${open}" aria-label="More ways to run with Claude Code" data-run-arrow="${id}">${I.down}</button></span>
+    </div>
+    <div class="menu-zone">${open ? runMenu() : ''}</div>
+  </div>`;
+}
+function drawRun(id) {
+  const narrow = id.endsWith('n');
+  document.getElementById(`pane-${id}`).innerHTML = runPane(id, narrow ? 340 : 470, narrow);
+}
+runFrames['e-d'] = { open: true };
+runFrames['e-n'] = { open: true };
+
+const dialog = `<div class="dialog" role="dialog" aria-label="Run in queue">
+  <header><h4>Run in queue</h4><p><span class="anchor">task:RV-300</span><span>Move the run queue onto a worker pool</span></p></header>
+  <div class="body">
+    <fieldset><legend>Provider</legend>
+      <div class="radios" role="radiogroup" aria-label="Provider">
+        <span class="radio" role="radio" aria-checked="true"><span class="dot"></span><span class="nm">${mark('CLAUDE')}Claude Code</span></span>
+        <span class="radio" role="radio" aria-checked="false"><span class="dot"></span><span class="nm">${mark('CODEX')}Codex</span></span>
+        <span class="radio" role="radio" aria-checked="false" aria-disabled="true"><span class="dot"></span><span class="nm">${mark('ANTIGRAVITY')}Antigravity</span><span class="sub">CLI is not installed</span></span>
+      </div>
+      <p class="hint"><b>Session 2 is set to Claude Code,</b> so the queue starts there. You can change it for this entry; later sessions follow the plan.</p>
+    </fieldset>
+    <div class="two">
+      <div><label class="l">Model</label><div class="select">Default${I.select}</div></div>
+      <div><label class="l">Effort</label><div class="select">Default${I.select}</div></div>
+    </div>
+    <p class="hint">These settings are saved for this task. Confirming starts the queue if it is idle.</p>
+  </div>
+  <footer><span class="btn secondary">Cancel</span><span class="btn primary">Add and start queue</span></footer>
+</div>`;
+
+stateShell('e', '(e)', 'Run here and the queue dialog name the provider they will use',
+  `<p><b>The key carries the mark of the next open session&rsquo;s provider,</b> in the key&rsquo;s ink so it stays legible on gold. The top bar still says Codex; the menu says why the two differ.</p>
+   <p>The queue dialog opens with Claude Code selected and says where that came from. Choosing another provider here changes this queue entry only.</p>`,
+  `<figure class="frame"><figcaption>Desktop · task header, key menu open</figcaption><div id="pane-e-d"></div></figure>
+   <figure class="frame"><figcaption>Narrow · 340px</figcaption><div id="pane-e-n"></div></figure>`);
+drawRun('e-d'); drawRun('e-n');
+const dialogHost = document.createElement('figure');
+dialogHost.className = 'frame';
+dialogHost.style.cssText = 'grid-column: 1 / -1; margin-top: 22px';
+dialogHost.innerHTML = `<figcaption>Queue launch dialog, opened from the arrow beside Run here</figcaption>${dialog}`;
+document.getElementById('e').append(dialogHost);
+
+/* interaction */
+function redrawPlan(f, focusSelector) {
+  drawPlan(f.id);
+  if (focusSelector) document.querySelector(`[data-pane="${f.id}"] ${focusSelector}`)?.focus();
+}
+document.addEventListener('click', (event) => {
+  const chip = event.target.closest('[data-chip]');
+  if (chip) {
+    const f = frames[chip.dataset.frame];
+    const n = Number(chip.dataset.chip);
+    closeOthers(f.id);
+    f.menu = f.menu === n ? null : n;
+    redrawPlan(f, `[data-chip="${n}"]`);
+    if (f.menu) document.querySelector(`[data-pane="${f.id}"] [aria-checked="true"]`)?.focus();
+    return;
+  }
+  const pick = event.target.closest('[data-pick]');
+  if (pick) {
+    if (pick.getAttribute('aria-disabled') === 'true') return;
+    const f = frames[pick.dataset.frame];
+    const n = Number(pick.dataset.session);
+    f.sessions[n - 1].provider = pick.dataset.pick;
+    f.menu = null;
+    f.flash = n;
+    redrawPlan(f, `[data-chip="${n}"]`);
+    return;
+  }
+  const arrow = event.target.closest('[data-run-arrow]');
+  if (arrow) {
+    const id = arrow.dataset.runArrow;
+    runFrames[id].open = !runFrames[id].open;
+    drawRun(id);
+    document.querySelector(`[data-run-arrow="${id}"]`)?.focus();
+    return;
+  }
+  if (event.target.closest('.menu')) return;
+  closeOthers(null);
+});
+function closeOthers(keep) {
+  Object.values(frames).forEach((f) => { if (f.id !== keep && f.menu !== null) { f.menu = null; drawPlan(f.id); } });
+}
+document.addEventListener('keydown', (event) => {
+  const menu = event.target.closest?.('.menu');
+  if (event.key === 'Escape') {
+    const open = Object.values(frames).find((f) => f.menu !== null);
+    if (open) { const n = open.menu; open.menu = null; redrawPlan(open, `[data-chip="${n}"]`); }
+    return;
+  }
+  if (!menu || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  event.preventDefault();
+  const items = [...menu.querySelectorAll('[data-pick]:not([aria-disabled="true"])')];
+  const at = items.indexOf(document.activeElement);
+  items[(at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+});
+</script>
+</body>
+</html>
