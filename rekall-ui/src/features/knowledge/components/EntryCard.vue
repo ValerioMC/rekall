@@ -21,7 +21,7 @@ watchPostEffect(() => {
 <template>
   <li
     ref="card"
-    class="group grid gap-1.5 border-t border-border px-1.5 py-2.5 first:border-t-0 @[560px]:grid-cols-[240px_minmax(0,1fr)] @[560px]:gap-x-4"
+    class="group grid gap-1.5 border-t border-border px-1.5 py-2.5 transition-colors duration-(--motion-quick) first:border-t-0 @[560px]:grid-cols-[240px_minmax(0,1fr)] @[560px]:gap-x-4"
     :class="marked && 'bg-accent-soft'"
     :aria-current="marked || undefined"
     :data-testid="`entry-card-${entry.id}`"

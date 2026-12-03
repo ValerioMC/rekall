@@ -82,6 +82,20 @@ afterEach(() => {
 })
 
 describe('the waiting changes', () => {
+  it('lets the reader retry a failed load without showing an empty list', async () => {
+    vi.mocked(changesApi.fetchChanges).mockRejectedValueOnce(new Error('Unavailable'))
+    const view = await render()
+
+    expect(view.get('[data-testid="empty-state"]').text()).toContain('Waiting changes did not load')
+    expect(view.find('[data-testid="changes-empty"]').exists()).toBe(false)
+
+    await view.get('[data-testid="empty-state"] button').trigger('click')
+    await flushPromises()
+
+    expect(card(view, 'c-1').find('[data-testid="change-detail"]').exists()).toBe(true)
+    expect(view.find('[data-testid="empty-state"]').exists()).toBe(false)
+  })
+
   it('opens the first change, with its reason and its before and after', async () => {
     const view = await render()
 

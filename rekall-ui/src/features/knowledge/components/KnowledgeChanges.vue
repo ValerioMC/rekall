@@ -2,15 +2,15 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import ChangeCard from '@/features/knowledge/components/ChangeCard.vue'
 import RunGroupCard from '@/features/knowledge/components/RunGroupCard.vue'
 import SettledChanges from '@/features/knowledge/components/SettledChanges.vue'
-import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useChangeDecisions } from '@/features/knowledge/composables/useChangeDecisions'
+import { useKnowledgeChangeList } from '@/features/knowledge/composables/useKnowledgeChangeList'
 import { useRunDecisions } from '@/features/knowledge/composables/useRunDecisions'
 import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import { countByStatus } from '@/features/knowledge/lib/restructure-runs'
-import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useKnowledgeRunsStore } from '@/features/knowledge/store/runs.store'
 import type { CurrentKnowledge } from '@/features/knowledge/lib/change-detail'
 import type { KnowledgeChangeId, ProjectId } from '@/model/branded'
@@ -21,8 +21,7 @@ const props = defineProps<{ projectId: ProjectId; openId: KnowledgeChangeId | nu
 const emit = defineEmits<{ applied: [] }>()
 
 const router = useRouter()
-const store = useKnowledgeChangesStore()
-const { run } = useAsyncAction()
+const { changes, loadFailed, load } = useKnowledgeChangeList(() => props.projectId)
 const { deciding, refusal, accept, reject, acceptAll, rejectAll, restore } = useChangeDecisions(
   () => props.projectId,
   () => emit('applied')
@@ -32,7 +31,6 @@ const runDecisions = useRunDecisions(() => props.projectId, () => emit('applied'
 const confirmingRejectAll = ref(false)
 const keepKey = ref<InstanceType<typeof AppButton> | null>(null)
 
-const changes = computed(() => store.changesOf(props.projectId))
 const pending = computed(() => changes.value?.pending ?? [])
 const alone = computed(() => pending.value.filter((change) => !change.runId))
 const waitingRuns = computed(() => runsStore.runsFor(props.projectId).filter((run) => countByStatus(run.changes, 'WAITING') > 0))
@@ -56,12 +54,10 @@ async function confirmRejectAll(): Promise<void> {
 
 watch(
   () => props.projectId,
-  (projectId) => {
+  () => {
     confirmingRejectAll.value = false
     refusal.value = null
-    void run(() => store.load(projectId))
-  },
-  { immediate: true }
+  }
 )
 </script>
 
@@ -89,27 +85,36 @@ watch(
       </template>
     </header>
 
-    <div
-      v-if="refusal"
-      class="flex shrink-0 items-center gap-3 rounded-card border border-warn/35 bg-warn-soft px-3.5 py-2 text-small text-text"
-      role="alert"
-      data-testid="change-refusal"
-    >
-      <span class="min-w-0 flex-1">{{ refusal.text }}</span>
-      <AppButton v-if="refusal.changeId" size="sm" data-testid="refusal-show" @click="show(refusal.changeId)">Show it</AppButton>
-    </div>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <div
+        v-if="refusal"
+        class="flex shrink-0 items-center gap-3 rounded-card border border-warn/35 bg-warn-soft px-3.5 py-2 text-small text-text"
+        role="alert"
+        data-testid="change-refusal"
+      >
+        <span class="min-w-0 flex-1">{{ refusal.text }}</span>
+        <AppButton v-if="refusal.changeId" size="sm" data-testid="refusal-show" @click="show(refusal.changeId)">Show it</AppButton>
+      </div>
+    </Transition>
 
-    <div
-      v-if="runDecisions.refusal.value"
-      class="shrink-0 rounded-card border border-warn/35 bg-warn-soft px-3.5 py-2 text-small text-text"
-      role="alert"
-      data-testid="run-group-refusal"
-    >
-      {{ runDecisions.refusal.value }}
-    </div>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <div
+        v-if="runDecisions.refusal.value"
+        class="shrink-0 rounded-card border border-warn/35 bg-warn-soft px-3.5 py-2 text-small text-text"
+        role="alert"
+        data-testid="run-group-refusal"
+      >
+        {{ runDecisions.refusal.value }}
+      </div>
+    </Transition>
 
-    <div v-if="!changes" class="skeleton h-40 shrink-0 rounded-card" aria-hidden="true" />
-    <template v-else>
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <AppEmptyState v-if="loadFailed" title="Waiting changes did not load" description="Check that Rekall is running, then try again.">
+        <AppButton size="sm" @click="load">Retry</AppButton>
+      </AppEmptyState>
+      <div v-else-if="!changes" class="skeleton h-40 shrink-0 rounded-card" aria-hidden="true" />
+    </Transition>
+    <template v-if="changes">
       <RunGroupCard
         v-for="restructure in waitingRuns"
         :key="restructure.id"
@@ -132,13 +137,15 @@ watch(
         @accept="accept(change)"
         @reject="reject(change)"
       />
-      <p
-        v-if="!pending.length"
-        class="shrink-0 rounded-card border border-border bg-surface px-5 py-10 text-center text-body text-text-muted"
-        data-testid="changes-empty"
-      >
-        Nothing waits. Sessions propose changes when they finish a task, when you scan or restructure, and from <b class="text-text">Add to knowledge</b>.
-      </p>
+      <Transition name="route-pane" @leave="(_element, done) => done()">
+        <p
+          v-if="!pending.length"
+          class="shrink-0 rounded-card border border-border bg-surface px-5 py-10 text-center text-body text-text-muted"
+          data-testid="changes-empty"
+        >
+          Nothing waits. Sessions propose changes when they finish a task, when you scan or restructure, and from <b class="text-text">Add to knowledge</b>.
+        </p>
+      </Transition>
       <SettledChanges v-if="settled.length" class="mt-2 shrink-0" :changes="settled" :busy="deciding" @restore="restore" />
     </template>
   </section>

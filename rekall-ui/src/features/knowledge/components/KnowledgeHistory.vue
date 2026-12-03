@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import RestoredEntries from '@/features/knowledge/components/RestoredEntries.vue'
 import TaskCodeChip from '@/features/knowledge/components/TaskCodeChip.vue'
 import VersionComparison from '@/features/knowledge/components/VersionComparison.vue'
@@ -23,6 +24,8 @@ const KEPT_VERSIONS = 5
 const store = useKnowledgeVersionsStore()
 const { run, isRunning } = useAsyncAction()
 const pickedId = ref<KnowledgeVersionId | null>(null)
+const failedRecord = ref<string | null>(null)
+const loadFailed = computed(() => failedRecord.value === props.recordId)
 
 const versions = computed(() => store.versionsOf(props.recordId))
 const picked = computed(() => versions.value.find((version) => version.id === pickedId.value) ?? versions.value[0] ?? null)
@@ -42,11 +45,18 @@ async function restore(): Promise<void> {
   emit('restored')
 }
 
+async function load(): Promise<void> {
+  const { projectId, recordId } = props
+  failedRecord.value = null
+  const loaded = await run(() => store.load(projectId, recordId).then(() => true))
+  if (props.recordId === recordId && !loaded) failedRecord.value = recordId
+}
+
 watch(
   () => props.recordId,
-  (recordId) => {
+  () => {
     pickedId.value = null
-    void run(() => store.load(props.projectId, recordId))
+    void load()
   },
   { immediate: true }
 )
@@ -72,40 +82,48 @@ watch(
         </RouterLink>
       </div>
     </template>
-    <div v-if="picked" class="@container flex min-h-full flex-col">
-      <div class="grid grow grid-cols-1 content-start @[920px]:grid-cols-[252px_minmax(0,1fr)] @[920px]:content-stretch">
-        <ol class="flex flex-col gap-px border-b border-border p-3 @[920px]:border-b-0 @[920px]:border-r" :aria-label="`Versions of ${name}`">
-          <li v-for="version in versions" :key="version.id">
-            <button
-              type="button"
-              class="focus-ring w-full cursor-pointer rounded-control border px-2.5 py-2 text-left"
-              :class="version.id === picked.id ? 'border-border-strong bg-surface-raised' : 'border-transparent hover:bg-surface-raised'"
-              :aria-current="version.id === picked.id ? 'true' : undefined"
-              :data-testid="`version-${version.id}`"
-              @click="pickedId = version.id"
-            >
-              <span class="block text-body font-medium text-text">{{ relativeTime(version.createdAt) }}</span>
-              <span class="block text-caption text-text-subtle">{{ version.reason }}</span>
-            </button>
-          </li>
-        </ol>
-        <div class="@container flex min-w-0 flex-col gap-3 px-5 pb-8 pt-4">
-          <div class="flex flex-wrap items-center gap-2">
-            <p class="min-w-0 flex-1 basis-60 text-small text-text-muted" data-testid="version-why">
-              Until {{ relativeTime(picked.createdAt) }}. {{ picked.reason }}<template v-if="picked.sourceTaskCodes.length"> for
-                <TaskCodeChip v-for="code in picked.sourceTaskCodes" :key="code" :code="code" class="ml-1" /></template>
-            </p>
-            <AppButton variant="primary" :loading="isRunning" data-testid="version-restore" @click="restore">Restore this version</AppButton>
-          </div>
-          <p v-for="rename in renames" :key="rename" class="text-small text-text-muted" data-testid="version-rename">{{ rename }}</p>
-          <VersionComparison :before="proseOf(current)" :after="proseOf(picked.snapshot)" before-title="Now" after-title="After you restore" />
-          <RestoredEntries v-if="entries" :difference="entries" />
-          <p class="text-caption text-text-subtle">Restoring keeps the text of now as a new version, so you can go back to it.</p>
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <div v-if="picked" class="@container flex min-h-full flex-col">
+        <div class="grid grow grid-cols-1 content-start @[920px]:grid-cols-[252px_minmax(0,1fr)] @[920px]:content-stretch">
+          <ol class="flex flex-col gap-px border-b border-border p-3 @[920px]:border-b-0 @[920px]:border-r" :aria-label="`Versions of ${name}`">
+            <li v-for="version in versions" :key="version.id">
+              <button
+                type="button"
+                class="focus-ring w-full cursor-pointer rounded-control border px-2.5 py-2 text-left"
+                :class="version.id === picked.id ? 'border-border-strong bg-surface-raised' : 'border-transparent hover:bg-surface-raised'"
+                :aria-current="version.id === picked.id ? 'true' : undefined"
+                :data-testid="`version-${version.id}`"
+                @click="pickedId = version.id"
+              >
+                <span class="block text-body font-medium text-text">{{ relativeTime(version.createdAt) }}</span>
+                <span class="block text-caption text-text-subtle">{{ version.reason }}</span>
+              </button>
+            </li>
+          </ol>
+          <Transition name="route-pane" @leave="(_element, done) => done()">
+            <div :key="picked.id" class="@container flex min-w-0 flex-col gap-3 px-5 pb-8 pt-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="min-w-0 flex-1 basis-60 text-small text-text-muted" data-testid="version-why">
+                  Until {{ relativeTime(picked.createdAt) }}. {{ picked.reason }}<template v-if="picked.sourceTaskCodes.length"> for
+                    <TaskCodeChip v-for="code in picked.sourceTaskCodes" :key="code" :code="code" class="ml-1" /></template>
+                </p>
+                <AppButton variant="primary" :loading="isRunning" data-testid="version-restore" @click="restore">Restore this version</AppButton>
+              </div>
+              <p v-for="rename in renames" :key="rename" class="text-small text-text-muted" data-testid="version-rename">{{ rename }}</p>
+              <VersionComparison :before="proseOf(current)" :after="proseOf(picked.snapshot)" before-title="Now" after-title="After you restore" />
+              <RestoredEntries v-if="entries" :difference="entries" />
+              <p class="text-caption text-text-subtle">Restoring keeps the text of now as a new version, so you can go back to it.</p>
+            </div>
+          </Transition>
         </div>
       </div>
-    </div>
-    <p v-else-if="!isRunning" class="px-5 py-10 text-center text-body text-text-muted" data-testid="history-empty">
-      No earlier version of {{ name }}. One is kept each time an accepted change or a session replaces it.
-    </p>
+      <div v-else-if="isRunning" class="skeleton m-5 h-40 rounded-card" aria-hidden="true" />
+      <AppEmptyState v-else-if="loadFailed" class="m-5" title="History did not load" description="Check that Rekall is running, then try again.">
+        <AppButton size="sm" @click="load">Retry</AppButton>
+      </AppEmptyState>
+      <p v-else class="px-5 py-10 text-center text-body text-text-muted" data-testid="history-empty">
+        No earlier version of {{ name }}. One is kept each time an accepted change or a session replaces it.
+      </p>
+    </Transition>
   </ProjectPaneFrame>
 </template>

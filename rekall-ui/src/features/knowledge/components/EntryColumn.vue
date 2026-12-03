@@ -38,19 +38,21 @@ onUnmounted(() => emit('editing', false))
         Add entry
       </AppButton>
     </div>
-    <EntryForm
-      v-if="editing"
-      :key="editing.id ?? 'new'"
-      class="my-2 rounded-control border border-border-strong bg-surface-raised p-3"
-      :draft="editing.draft"
-      :adding="editing.id === null"
-      :pages="pages"
-      :connections="connections"
-      :errors="errors"
-      :saving="saving"
-      @submit="save"
-      @cancel="cancel"
-    />
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <EntryForm
+        v-if="editing"
+        :key="editing.id ?? 'new'"
+        class="my-2 rounded-control border border-border-strong bg-surface-raised p-3"
+        :draft="editing.draft"
+        :adding="editing.id === null"
+        :pages="pages"
+        :connections="connections"
+        :errors="errors"
+        :saving="saving"
+        @submit="save"
+        @cancel="cancel"
+      />
+    </Transition>
     <ul v-if="entries.length" class="mt-1">
       <EntryCard v-for="entry in entries" :key="entry.id" :entry="entry" :marked="entry.id === markedId" @edit="edit(entry)" />
     </ul>

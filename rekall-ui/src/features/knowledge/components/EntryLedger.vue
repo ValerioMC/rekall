@@ -102,18 +102,20 @@ onUnmounted(() => emit('editing', false))
       </div>
     </template>
     <div class="@container">
-      <EntryForm
-        v-if="editing && editing.id === null"
-        class="border-b border-border-strong bg-surface-raised px-5 py-3.5"
-        :draft="editing.draft"
-        adding
-        :pages="pageOptions"
-        :connections="connections"
-        :errors="errors"
-        :saving="saving"
-        @submit="save"
-        @cancel="cancel"
-      />
+      <Transition name="disclosure" @leave="(_element, done) => done()">
+        <EntryForm
+          v-if="editing && editing.id === null"
+          class="border-b border-border-strong bg-surface-raised px-5 py-3.5"
+          :draft="editing.draft"
+          adding
+          :pages="pageOptions"
+          :connections="connections"
+          :errors="errors"
+          :saving="saving"
+          @submit="save"
+          @cancel="cancel"
+        />
+      </Transition>
       <div v-if="listed.length" role="table" aria-label="Where to find it entries">
         <div class="knowledge-ledger-row sticky top-0 z-10 min-h-8 border-b border-border bg-surface text-caption text-text-subtle" role="row">
           <span role="columnheader">Name</span>
@@ -124,35 +126,37 @@ onUnmounted(() => emit('editing', false))
           <span class="sr-only" role="columnheader">Actions</span>
         </div>
         <template v-for="entry in listed" :key="entry.id">
-          <EntryForm
-            v-if="editing?.id === entry.id"
-            class="border-b border-border-strong bg-surface-raised px-5 py-3.5"
-            :draft="editing.draft"
-            :adding="false"
-            :pages="pageOptions"
-            :connections="connections"
-            :errors="errors"
-            :saving="saving"
-            @submit="save"
-            @cancel="cancel"
-          />
-          <KnowledgeConfirmBar
-            v-else-if="deletingId === entry.id"
-            keep-label="Keep entry"
-            confirm-label="Delete entry"
-            @keep="deletingId = null"
-            @confirm="confirmDelete(entry)"
-          >
-            Delete <b>{{ entry.name }}</b> from {{ pageTitles.get(entry.sectionId) }}?
-          </KnowledgeConfirmBar>
-          <EntryLedgerRow
-            v-else
-            :entry="entry"
-            :page-title="pageTitles.get(entry.sectionId) ?? ''"
-            :page-path="pagePath(entry)"
-            @edit="startEditing(entry)"
-            @delete="askToDelete(entry)"
-          />
+          <Transition name="disclosure" @leave="(_element, done) => done()">
+            <EntryForm
+              v-if="editing?.id === entry.id"
+              class="border-b border-border-strong bg-surface-raised px-5 py-3.5"
+              :draft="editing.draft"
+              :adding="false"
+              :pages="pageOptions"
+              :connections="connections"
+              :errors="errors"
+              :saving="saving"
+              @submit="save"
+              @cancel="cancel"
+            />
+            <KnowledgeConfirmBar
+              v-else-if="deletingId === entry.id"
+              keep-label="Keep entry"
+              confirm-label="Delete entry"
+              @keep="deletingId = null"
+              @confirm="confirmDelete(entry)"
+            >
+              Delete <b>{{ entry.name }}</b> from {{ pageTitles.get(entry.sectionId) }}?
+            </KnowledgeConfirmBar>
+            <EntryLedgerRow
+              v-else
+              :entry="entry"
+              :page-title="pageTitles.get(entry.sectionId) ?? ''"
+              :page-path="pagePath(entry)"
+              @edit="startEditing(entry)"
+              @delete="askToDelete(entry)"
+            />
+          </Transition>
         </template>
       </div>
       <p v-else-if="entries.length" class="px-5 py-10 text-center text-body text-text-muted" data-testid="ledger-no-match">

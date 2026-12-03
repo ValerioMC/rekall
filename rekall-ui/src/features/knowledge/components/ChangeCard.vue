@@ -28,7 +28,7 @@ const card = ref<HTMLElement | null>(null)
 async function bringIntoView(open: boolean): Promise<void> {
   if (!open) return
   await nextTick()
-  card.value?.scrollIntoView({ block: 'nearest' })
+  if (props.open) card.value?.scrollIntoView?.({ block: 'nearest' })
 }
 
 watch(() => props.open, bringIntoView, { immediate: true })
@@ -37,7 +37,7 @@ watch(() => props.open, bringIntoView, { immediate: true })
 <template>
   <article
     ref="card"
-    class="rounded-card border"
+    class="rounded-card border transition-colors duration-(--motion-quick)"
     :class="open ? 'border-border-strong bg-surface-raised shadow-[var(--shadow-raised)]' : 'border-border bg-surface'"
     :data-testid="`change-${change.id}`"
   >
@@ -74,21 +74,23 @@ watch(() => props.open, bringIntoView, { immediate: true })
       </div>
     </div>
 
-    <div v-if="detail" class="flex flex-col gap-3 px-4 pb-4 @[920px]:pl-[166px]">
-      <p class="max-w-[75ch] text-body text-text">{{ change.reason }}</p>
-      <p v-if="hold" class="flex flex-wrap items-center gap-2 text-small text-warn" data-testid="change-hold">
-        <span>{{ hold.text }}</span>
-        <button
-          v-if="hold.first"
-          type="button"
-          class="focus-ring cursor-pointer rounded-key text-text underline underline-offset-3"
-          data-testid="change-show-first"
-          @click="emit('show', hold.first.changeId)"
-        >
-          Show new page {{ hold.first.page }}
-        </button>
-      </p>
-      <ChangeDetailView :detail="detail" />
-    </div>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <div v-if="detail" class="flex flex-col gap-3 px-4 pb-4 @[920px]:pl-[166px]">
+        <p class="max-w-[75ch] text-body text-text">{{ change.reason }}</p>
+        <p v-if="hold" class="flex flex-wrap items-center gap-2 text-small text-warn" data-testid="change-hold">
+          <span>{{ hold.text }}</span>
+          <button
+            v-if="hold.first"
+            type="button"
+            class="focus-ring cursor-pointer rounded-key text-text underline underline-offset-3"
+            data-testid="change-show-first"
+            @click="emit('show', hold.first.changeId)"
+          >
+            Show new page {{ hold.first.page }}
+          </button>
+        </p>
+        <ChangeDetailView :detail="detail" />
+      </div>
+    </Transition>
   </article>
 </template>

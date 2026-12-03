@@ -57,8 +57,10 @@ const active = computed<ChangesTab>({ get: () => props.tab, set: () => undefined
       </span>
     </div>
     <div class="min-h-0 flex-1">
-      <KnowledgeChanges v-if="tab === 'waiting'" :project-id="projectId" :open-id="openId" :current="current" @applied="emit('applied')" />
-      <RestructureRuns v-else :project-id="projectId" :run-id="runId" :current="current" @applied="emit('applied')" />
+      <Transition name="route-pane" @leave="(_element, done) => done()">
+        <KnowledgeChanges v-if="tab === 'waiting'" :project-id="projectId" :open-id="openId" :current="current" @applied="emit('applied')" />
+        <RestructureRuns v-else :project-id="projectId" :run-id="runId" :current="current" @applied="emit('applied')" />
+      </Transition>
     </div>
   </section>
 </template>

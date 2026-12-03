@@ -100,12 +100,23 @@ describe('the Knowledge tab', () => {
   })
 
   it('marks the entry the address names beside its page', async () => {
+    const pageId = page('s-1', '').id
     const tab = await render({
-      address: { view: 'page', pageId: page('s-1', '').id, history: false, entryId: entry('rules').id }
+      address: { view: 'page', pageId, history: false, entryId: entry('rules').id }
     })
 
     const marked = tab.findAll('[aria-current="true"][data-testid^="entry-card-"]')
     expect(marked.map((card) => card.attributes('data-testid'))).toEqual([`entry-card-${entry('rules').id}`])
+
+    await tab.get('[data-testid="entry-add"]').trigger('click')
+    const form = tab.get('[data-testid="entry-form"]').element
+    const reader = tab.get('[data-testid="section-page"]').element
+
+    await tab.setProps({ address: { view: 'page', pageId, history: false, entryId: entry('dashboard').id } })
+
+    expect(tab.get('[data-testid="entry-form"]').element).toBe(form)
+    expect(tab.get('[data-testid="section-page"]').element).toBe(reader)
+    expect(tab.get(`[data-testid="entry-card-${entry('dashboard').id}"]`).attributes('aria-current')).toBe('true')
   })
 
   it('uses the shared page widths for a component summary', async () => {

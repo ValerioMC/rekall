@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
+import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import type { SelectOption } from '@/components/ui/AppSelect.vue'
 import EntryColumn from '@/features/knowledge/components/EntryColumn.vue'
 import EntryLedger from '@/features/knowledge/components/EntryLedger.vue'
@@ -125,7 +127,7 @@ const currentKnowledge = computed<CurrentKnowledge>(() => ({
 }))
 const firstRunShown = computed(
   () =>
-    props.address.view !== 'places' && !changesShown.value && !record.value && !sectionsStore.isLoading(props.project.id)
+    props.address.view !== 'places' && !changesShown.value && !record.value && sectionsStore.isLoaded(props.project.id)
 )
 const holdsAmber = computed(
   () => changesShown.value || historyShown.value || composing.value || entryFormOpen.value || firstRunShown.value
@@ -276,121 +278,135 @@ watch(
     <input ref="fileInput" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" class="hidden" data-testid="section-file" @change="fileChosen" />
 
     <div class="min-h-0 min-w-0">
-      <section
-        v-if="composing"
-        class="h-full min-h-0 overflow-y-auto rounded-card border border-border bg-surface p-5 shadow-[var(--shadow-raised)]"
-        aria-label="New component"
-      >
-        <h2 class="mb-3 text-title font-semibold text-text">New component</h2>
-        <div class="max-w-[560px]">
-          <ProjectComponentComposer :root="project.repoFolder" :creating="creatingComponent" @submit="addComponent" @cancel="composing = false" />
-        </div>
-      </section>
+      <Transition name="route-pane" @leave="(_element, done) => done()">
+        <section
+          v-if="composing"
+          class="h-full min-h-0 overflow-y-auto rounded-card border border-border bg-surface p-5 shadow-[var(--shadow-raised)]"
+          aria-label="New component"
+        >
+          <h2 class="mb-3 text-title font-semibold text-text">New component</h2>
+          <div class="max-w-[560px]">
+            <ProjectComponentComposer :root="project.repoFolder" :creating="creatingComponent" @submit="addComponent" @cancel="composing = false" />
+          </div>
+        </section>
 
-      <EntryLedger
-        v-else-if="address.view === 'places'"
-        :key="`places:${project.id}`"
-        :project-id="project.id"
-        :entries="entries"
-        :sections="sections"
-        :connections="connectionOptions"
-        @editing="entryFormOpen = $event"
-      />
+        <EntryLedger
+          v-else-if="address.view === 'places'"
+          :key="`places:${project.id}`"
+          :project-id="project.id"
+          :entries="entries"
+          :sections="sections"
+          :connections="connectionOptions"
+          @editing="entryFormOpen = $event"
+        />
 
-      <ChangesPane
-        v-else-if="address.view === 'changes' || address.view === 'restructures'"
-        :key="`changes:${project.id}`"
-        :project-id="project.id"
-        :tab="address.view === 'changes' ? 'waiting' : 'restructures'"
-        :open-id="address.view === 'changes' ? address.changeId : null"
-        :run-id="address.view === 'restructures' ? address.runId : null"
-        :current="currentKnowledge"
-        @applied="reloadKnowledge"
-      />
+        <ChangesPane
+          v-else-if="address.view === 'changes' || address.view === 'restructures'"
+          :key="`changes:${project.id}`"
+          :project-id="project.id"
+          :tab="address.view === 'changes' ? 'waiting' : 'restructures'"
+          :open-id="address.view === 'changes' ? address.changeId : null"
+          :run-id="address.view === 'restructures' ? address.runId : null"
+          :current="currentKnowledge"
+          @applied="reloadKnowledge"
+        />
 
-      <KnowledgeHistory
-        v-else-if="historyShown && record && historyState"
-        :key="`history:${record.id}`"
-        :project-id="project.id"
-        :record-id="record.id"
-        :name="historyName"
-        :current="historyState"
-        :back-to="recordPath"
-        @restored="reloadRecords"
-      />
+        <KnowledgeHistory
+          v-else-if="historyShown && record && historyState"
+          :key="`history:${record.id}`"
+          :project-id="project.id"
+          :record-id="record.id"
+          :name="historyName"
+          :current="historyState"
+          :back-to="recordPath"
+          @restored="reloadRecords"
+        />
 
-      <ProjectComponentPane
-        v-else-if="component"
-        :key="component.id"
-        :project="project"
-        :component="component"
-        :can-move-up="componentActions.canMove(component.id, 'up')"
-        :can-move-down="componentActions.canMove(component.id, 'down')"
-        :version-count="versionsStore.versionsOf(component.id).length"
-        @move="componentActions.move(component.id, $event)"
-        @delete="componentActions.remove(component)"
-      />
+        <ProjectComponentPane
+          v-else-if="component"
+          :key="component.id"
+          :project="project"
+          :component="component"
+          :can-move-up="componentActions.canMove(component.id, 'up')"
+          :can-move-down="componentActions.canMove(component.id, 'down')"
+          :version-count="versionsStore.versionsOf(component.id).length"
+          @move="componentActions.move(component.id, $event)"
+          @delete="componentActions.remove(component)"
+        />
 
-      <ProjectSectionPane
-        v-else-if="page"
-        :key="page.id"
-        :project="project"
-        :section="page"
-        :contexts="contexts"
-        :pages="referencePages"
-        :can-move-up="pageActions.canMove(page.id, 'up')"
-        :can-move-down="pageActions.canMove(page.id, 'down')"
-        :entry-count="pageEntries.length"
-        :version-count="versionsStore.versionsOf(page.id).length"
-        @move="pageActions.move(page.id, $event)"
-        @move-to-context="pageActions.movePage(page.id, $event, null)"
-        @open-page="pageActions.openPageTitled"
-        @delete="pageActions.remove(page)"
-        @replace="chooseFile(page)"
-      >
-        <template #notice>
-          <PageChangeNotice
-            v-if="pageChange"
-            :change="pageChange"
-            :to="knowledgePath(project.id, { view: 'changes', changeId: pageChange.id })"
-          />
-          <RunNotice
-            v-if="pageRunChange && pageRunChange.runId"
-            :change="pageRunChange"
-            :to="knowledgePath(project.id, { view: 'restructures', runId: pageRunChange.runId })"
-            :busy="pageRunDecisions.deciding.value"
-            @keep="pageRunDecisions.moveChange(pageRunChange, 'keep')"
-            @revert="pageRunDecisions.moveChange(pageRunChange, 'revert')"
-          />
-        </template>
-        <template #margin>
-          <EntryColumn
-            :project-id="project.id"
-            :section-id="page.id"
-            :entries="pageEntries"
-            :marked-id="markedEntryId"
-            :pages="pageOptions"
-            :connections="connectionOptions"
-            @editing="entryFormOpen = $event"
-          />
-        </template>
-      </ProjectSectionPane>
+        <ProjectSectionPane
+          v-else-if="page"
+          :key="page.id"
+          :project="project"
+          :section="page"
+          :contexts="contexts"
+          :pages="referencePages"
+          :can-move-up="pageActions.canMove(page.id, 'up')"
+          :can-move-down="pageActions.canMove(page.id, 'down')"
+          :entry-count="pageEntries.length"
+          :version-count="versionsStore.versionsOf(page.id).length"
+          @move="pageActions.move(page.id, $event)"
+          @move-to-context="pageActions.movePage(page.id, $event, null)"
+          @open-page="pageActions.openPageTitled"
+          @delete="pageActions.remove(page)"
+          @replace="chooseFile(page)"
+        >
+          <template #notice>
+            <PageChangeNotice
+              v-if="pageChange"
+              :change="pageChange"
+              :to="knowledgePath(project.id, { view: 'changes', changeId: pageChange.id })"
+            />
+            <RunNotice
+              v-if="pageRunChange && pageRunChange.runId"
+              :change="pageRunChange"
+              :to="knowledgePath(project.id, { view: 'restructures', runId: pageRunChange.runId })"
+              :busy="pageRunDecisions.deciding.value"
+              @keep="pageRunDecisions.moveChange(pageRunChange, 'keep')"
+              @revert="pageRunDecisions.moveChange(pageRunChange, 'revert')"
+            />
+          </template>
+          <template #margin>
+            <EntryColumn
+              :project-id="project.id"
+              :section-id="page.id"
+              :entries="pageEntries"
+              :marked-id="markedEntryId"
+              :pages="pageOptions"
+              :connections="connectionOptions"
+              @editing="entryFormOpen = $event"
+            />
+          </template>
+        </ProjectSectionPane>
 
-      <div v-else-if="sectionsStore.isLoading(project.id)" class="skeleton h-full min-h-60 rounded-card" aria-hidden="true" />
+        <div
+          v-else-if="!sectionsStore.isLoaded(project.id) && sectionsStore.isLoading(project.id)"
+          class="skeleton h-full min-h-60 rounded-card"
+          aria-hidden="true"
+        />
 
-      <KnowledgeFirstRun
-        v-else
-        :project-title="project.title"
-        :coverage="coverageStore.coverageOf(project.id)"
-        :scanning="scanSession !== null"
-        :launching="launching"
-        :session-refusal="sessionRefusal"
-        @scan="sessions.scanTasks"
-        @show="sessions.showScanSession"
-        @new-page="rail?.startNewPage()"
-        @import="chooseFile(null)"
-        @autoconfigure="sessions.autoconfigure"
-      />
+        <AppEmptyState
+          v-else-if="!sectionsStore.isLoaded(project.id)"
+          title="Knowledge pages did not load"
+          description="Check that Rekall is running, then try again."
+        >
+          <AppButton size="sm" @click="run(() => sectionsStore.load(project.id))">Retry</AppButton>
+        </AppEmptyState>
+
+        <KnowledgeFirstRun
+          v-else
+          :project-title="project.title"
+          :coverage="coverageStore.coverageOf(project.id)"
+          :scanning="scanSession !== null"
+          :launching="launching"
+          :session-refusal="sessionRefusal"
+          @scan="sessions.scanTasks"
+          @show="sessions.showScanSession"
+          @new-page="rail?.startNewPage()"
+          @import="chooseFile(null)"
+          @autoconfigure="sessions.autoconfigure"
+        />
+      </Transition>
     </div>
 
     <Transition name="dialog">
