@@ -59,6 +59,7 @@ function step(id: string, state: TaskStepState, taskId = 't1'): TaskStep {
     flowY: null,
     maxVisits: null,
     startsSession: false,
+    sessionProvider: null,
     connectionId: null,
     passes: [],
     links: [],

@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { groupBySession, opensSession, sessionNote, sessionStanding, visibleSessions } from '@/features/steps/lib/step-sessions'
+import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { TaskStep, TaskStepState } from '@/features/steps/model/task-step'
 import type { TaskId, TaskStepId } from '@/model/branded'
 
-function step(id: string, startsSession: boolean, state: TaskStepState = 'OPEN'): TaskStep {
-  return { id: id as TaskStepId, taskId: 't' as TaskId, startsSession, state, done: state === 'DONE' } as TaskStep
+function step(
+  id: string,
+  startsSession: boolean,
+  state: TaskStepState = 'OPEN',
+  sessionProvider: SessionProvider | null = null
+): TaskStep {
+  return { id: id as TaskStepId, taskId: 't' as TaskId, startsSession, state, done: state === 'DONE', sessionProvider } as TaskStep
 }
 
 describe('groupBySession', () => {
@@ -30,6 +36,31 @@ describe('groupBySession', () => {
 
     expect(groups).toHaveLength(1)
     expect(opensSession([step('a', true)], 0)).toBe(false)
+  })
+
+  it('reads the provider and the opener of each session off the step that opens it', () => {
+    const groups = groupBySession([
+      step('a', true, 'OPEN', 'CODEX'),
+      step('b', false),
+      step('c', true, 'OPEN', 'CLAUDE'),
+      step('d', false)
+    ])
+
+    expect(groups.map((group) => [group.openerId, group.provider])).toEqual([
+      ['a', 'CODEX'],
+      ['c', 'CLAUDE']
+    ])
+  })
+
+  it('has no provider for a session whose opener stores none', () => {
+    expect(groupBySession([step('a', true)])[0]!.provider).toBeNull()
+  })
+
+  it('calls a session started once any of its steps is no longer open, and keeps that when the done ones are hidden', () => {
+    const groups = groupBySession([step('a', true, 'DONE'), step('b', false), step('c', true), step('d', false)])
+
+    expect(groups.map((group) => group.started)).toEqual([true, false])
+    expect(visibleSessions(groups, true)[0]).toMatchObject({ openerId: 'a', started: true })
   })
 
   it('has no groups for no steps', () => {

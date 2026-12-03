@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { SessionProvider } from '@/features/claude/model/session-provider'
+import SessionProviderControl from '@/features/steps/components/SessionProviderControl.vue'
+import SessionProviderSeam from '@/features/steps/components/SessionProviderSeam.vue'
 import StepSessionGap from '@/features/steps/components/StepSessionGap.vue'
 import StepThread from '@/features/steps/components/StepThread.vue'
 import { sessionNote, sessionStanding, type StepSession } from '@/features/steps/lib/step-sessions'
@@ -12,7 +15,8 @@ import { stepIsComplete, type TaskStep } from '@/features/steps/model/task-step'
  * accepted session folds to its header while work remains elsewhere, and opens again when a step
  * in it is selected; once the whole plan is accepted nothing folds, so every step stays reachable.
  * A session none of whose steps has started has a grip on its header to move it whole; while any
- * session is held, all of them fold to their headers.
+ * session is held, all of them fold to their headers. The provider it runs on sits at the right of
+ * its header, and a seam above it says when that differs from the session before.
  */
 const props = defineProps<{
   session: StepSession
@@ -24,11 +28,14 @@ const props = defineProps<{
   movable: boolean
   /** A session is being dragged, so this one shows its header only. */
   foldedForDrag: boolean
+  /** The provider of the session above, when there is one. */
+  before: SessionProvider | null
 }>()
 
 const emit = defineEmits<{
   join: []
   split: [step: TaskStep]
+  'choose-provider': [provider: SessionProvider]
   'drag-start': []
   'drag-end': []
   nudge: [by: number]
@@ -39,6 +46,7 @@ defineSlots<{ step(props: { step: TaskStep; endsSession: boolean }): unknown }>(
 const standing = computed(() => sessionStanding(props.session.steps))
 const folded = ref<boolean | null>(null)
 const gripHeld = ref(false)
+const providerMenuOpen = ref(false)
 const open = computed(
   () =>
     !props.foldedForDrag &&
@@ -47,6 +55,10 @@ const open = computed(
 const opener = computed(() => props.session.steps[0])
 const canJoinAbove = computed(
   () => props.session.number > 1 && opener.value?.startsSession === true && !stepIsComplete(opener.value.state)
+)
+
+const arrivesOnOtherProvider = computed(
+  () => props.before !== null && props.session.provider !== null && props.before !== props.session.provider
 )
 
 function toggle(): void {
@@ -75,11 +87,12 @@ function endsSession(step: TaskStep): boolean {
 
 <template>
   <section
-    class="group/session relative mt-4 first:mt-0"
+    class="session-group group/session relative mt-4 first:mt-0"
     :data-standing="standing"
     :aria-label="`Session ${session.number}`"
     data-testid="plan-session"
   >
+    <SessionProviderSeam v-if="arrivesOnOtherProvider" :from="before!" :to="session.provider!" />
     <div
       class="relative grid min-h-9 grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-control px-2"
       :draggable="gripHeld"
@@ -141,15 +154,27 @@ function endsSession(step: TaskStep): boolean {
           Started
         </span>
         <button
-          v-if="canJoinAbove && !foldedForDrag"
+          v-if="canJoinAbove && !foldedForDrag && !providerMenuOpen"
           type="button"
-          class="key-quiet focus-ring inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-key px-2.5 text-small font-medium opacity-0 transition-opacity duration-(--motion-quick) group-focus-within/session:opacity-100 group-hover/session:opacity-100"
+          class="join key-quiet focus-ring inline-flex h-6 cursor-pointer items-center justify-center gap-1.5 overflow-hidden rounded-key text-small font-medium whitespace-nowrap transition-opacity duration-(--motion-quick)"
           :aria-label="`Run session ${session.number} in session ${session.number - 1}`"
           data-testid="session-join"
           @click="emit('join')"
         >
-          Join session above
+          <svg class="hidden size-3 @max-[400px]/plan:block" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M6 1.5v9M3.5 3.5L6 6l2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="@max-[400px]/plan:hidden">Join session above</span>
         </button>
+        <SessionProviderControl
+          v-if="session.provider && !foldedForDrag"
+          :provider="session.provider"
+          :session-number="session.number"
+          :started="session.started"
+          :before="before"
+          @choose="(provider) => emit('choose-provider', provider)"
+          @menu-open="(open) => (providerMenuOpen = open)"
+        />
         <button
           v-if="movable"
           type="button"
@@ -175,7 +200,12 @@ function endsSession(step: TaskStep): boolean {
 
     <ol v-if="open" class="flex flex-col" data-testid="session-steps">
       <template v-for="(step, index) in session.steps" :key="step.id">
-        <StepSessionGap v-if="index > 0 && !stepIsComplete(step.state)" :title="step.title" @split="emit('split', step)">
+        <StepSessionGap
+          v-if="index > 0 && !stepIsComplete(step.state)"
+          :title="step.title"
+          :provider="session.provider"
+          @split="emit('split', step)"
+        >
           <template #thread><StepThread placement="through" /></template>
         </StepSessionGap>
         <li v-else-if="index > 0" class="relative h-1.5" role="presentation" aria-hidden="true">
@@ -186,3 +216,26 @@ function endsSession(step: TaskStep): boolean {
     </ol>
   </section>
 </template>
+
+<style scoped>
+.join {
+  max-width: 0;
+  padding-inline: 0;
+  opacity: 0;
+}
+
+.session-group:hover .join,
+.session-group:focus-within .join {
+  max-width: 8.75rem;
+  padding-inline: 0.625rem;
+  opacity: 1;
+}
+
+@container plan (max-width: 400px) {
+  .session-group:hover .join,
+  .session-group:focus-within .join {
+    max-width: 1.5rem;
+    padding-inline: 0;
+  }
+}
+</style>

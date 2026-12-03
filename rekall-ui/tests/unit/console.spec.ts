@@ -168,6 +168,7 @@ const steps: TaskStep[] = [
     flowY: null,
     maxVisits: null,
     startsSession: false,
+    sessionProvider: null,
     connectionId: null,
     passes: [],
     links: [],
@@ -190,6 +191,7 @@ const steps: TaskStep[] = [
     flowY: null,
     maxVisits: null,
     startsSession: false,
+    sessionProvider: null,
     connectionId: null,
     passes: [],
     links: [],
@@ -225,6 +227,11 @@ const patchStep = vi.fn(async (id: TaskStepId, patch: Partial<TaskStep> & { draf
 const moveStep = vi.fn(async () => [
   { ...steps[1]!, position: 0 },
   { ...steps[0]!, position: 1 }
+])
+
+const chooseSessionProvider = vi.fn(async () => [
+  { ...steps[0]!, sessionProvider: 'CLAUDE' as const },
+  { ...steps[1]!, sessionProvider: null }
 ])
 
 const deleteStep = vi.fn(async () => undefined)
@@ -281,6 +288,7 @@ vi.mock('@/features/steps/api/steps.api', () => ({
   createStep: (...args: unknown[]) => createStep(...(args as [TaskId, string])),
   patchStep: (...args: unknown[]) => patchStep(...(args as [TaskStepId, Partial<TaskStep>])),
   moveStep: (...args: unknown[]) => moveStep(...(args as [])),
+  chooseSessionProvider: (...args: unknown[]) => chooseSessionProvider(...(args as [])),
   deleteStep: (...args: unknown[]) => deleteStep(...(args as []))
 }))
 
@@ -327,6 +335,7 @@ describe('console store', () => {
     createStep.mockClear()
     patchStep.mockClear()
     moveStep.mockClear()
+    chooseSessionProvider.mockClear()
     deleteStep.mockClear()
     vi.mocked(updateDocument).mockReset()
     vi.mocked(createDocument).mockReset()
@@ -823,6 +832,15 @@ describe('console store', () => {
         'Write the tests',
         'Aggregate the rows'
       ])
+    })
+
+    it('takes the whole checklist back from a provider choice and marks the save', async () => {
+      store.selectTask(validator)
+      await store.chooseSessionProvider('s1' as TaskStepId, 'CLAUDE')
+
+      expect(chooseSessionProvider).toHaveBeenCalledWith('s1', 'CLAUDE')
+      expect(store.selectedTaskSteps.map((step) => step.sessionProvider)).toEqual(['CLAUDE', null])
+      expect(store.saveState).toBe('saved')
     })
 
     it('drops a deleted step and the count that included it', async () => {

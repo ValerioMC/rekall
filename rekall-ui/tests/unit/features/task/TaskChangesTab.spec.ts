@@ -45,7 +45,7 @@ function makeStep(): TaskStep {
   return {
     id: stepId, taskId, title: 'Float the terminal', bodyMarkdown: null, state: 'DONE', done: true, runningAt: null,
     claimedAt: null, doneAt: '2026-10-01T08:00:00Z', position: 1, flowX: null, flowY: null, maxVisits: null,
-    startsSession: false, connectionId: null, passes: [], links: [], visits: [], createdAt: '2026-10-01T07:00:00Z', updatedAt: '2026-10-01T07:00:00Z'
+    startsSession: false, sessionProvider: null, connectionId: null, passes: [], links: [], visits: [], createdAt: '2026-10-01T07:00:00Z', updatedAt: '2026-10-01T07:00:00Z'
   }
 }
 

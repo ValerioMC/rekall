@@ -279,6 +279,7 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
                     @alone="plan.moves.placeAlone"
                     @nudge-session="plan.moves.nudgeSession"
                     @session="(step, startsSession) => plan.chooseSession(step, startsSession)"
+                    @choose-provider="(session, provider) => plan.chooseSessionProvider(session, provider)"
                   />
                   <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-caption text-text-subtle" data-testid="plan-pass-legend">
                     <span class="flex gap-0.5" aria-hidden="true">

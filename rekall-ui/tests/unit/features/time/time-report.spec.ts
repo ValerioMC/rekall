@@ -104,6 +104,7 @@ function step(taskId: TaskId, title: string, doneAt: Date | null): TaskStep {
     flowY: null,
     maxVisits: null,
     startsSession: false,
+    sessionProvider: null,
     connectionId: null,
     passes: [],
     links: [],

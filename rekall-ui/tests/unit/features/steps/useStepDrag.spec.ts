@@ -93,7 +93,7 @@ describe('useStepDrag', () => {
   it('reports a held session dropped on the slot at the end, and takes no step edge while it is held', () => {
     const given = handlers()
     const drag = useStepDrag(given)
-    const session: StepSession = { number: 2, steps: [step('a')] }
+    const session: StepSession = { number: 2, steps: [step('a')], openerId: 'a' as TaskStepId, provider: null, started: false }
     drag.startSession(session)
 
     expect(drag.accepts(step('b'))).toBe(false)

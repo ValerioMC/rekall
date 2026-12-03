@@ -321,8 +321,21 @@ width whether or not a step is selected. The steps are grouped by the Claude ses
 working now, waiting for you, not started), and a thread through the seals of its steps (`StepThread`)
 that breaks where a fresh session starts. The seam between two steps that can still change session shows
 **New session from here** under the pointer or the keyboard (`StepSessionGap`), and the header of a
-session that has not started offers **Join session above**. A session whose steps are all accepted
-folds to its header while work remains elsewhere, and opens when one of its steps is selected.
+session that has not started offers **Join session above**, which shrinks to an icon in a narrow column.
+A session whose steps are all accepted folds to its header while work remains elsewhere, and opens when
+one of its steps is selected.
+
+The provider each session runs on sits at the right edge of its header (`SessionProviderControl`): the
+provider's mark, its name and a caret, with the name dropped in a column under 400px. On a session that
+has not started it opens a menu of the three providers with one checked, a provider whose CLI is
+missing dimmed with "CLI is not installed" and a link to **Agent setup in Settings**, and a closing line
+that says what the choice launches with: the same provider keeps the session above's model, effort and
+permissions, another opens on its own default model and effort with those permissions. Choosing writes
+at once and the mark settles into the new provider. Once a step of the session has run, the provider is
+a fixed fact: no border or caret, a lock, and a tooltip that says a session keeps its provider after a
+step has run. A dashed seam with both marks and an arrow (`SessionProviderSeam`) sits above a session
+only where its provider differs from the one above, and **New session from here** names the provider the
+new session starts on. A session whose opener stores no provider shows no control.
 
 A row is the step's seal, its number and its title (two lines before it is cut), and under the title
 where the step stands (claimed or done and when, working now, open) with one bar for each pass at it:

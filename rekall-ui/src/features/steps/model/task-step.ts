@@ -1,3 +1,4 @@
+import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { ConnectionId, StepLinkId, StepVisitId, TaskId, TaskStepId } from '../../../model/branded'
 
 export const TASK_STEP_STATES = ['DRAFT', 'OPEN', 'RUNNING', 'CLAIMED', 'DONE'] as const
@@ -67,6 +68,8 @@ export interface TaskStep {
   readonly maxVisits: number | null
   /** Whether the step opens a fresh Claude session; false joins the one the step before it runs in. */
   readonly startsSession: boolean
+  /** The provider the session this step opens runs on; null on a step that only joins one, and on a plan no session has worked. */
+  readonly sessionProvider: SessionProvider | null
   /** The company connection the step reaches, carried over from a deployment graph. */
   readonly connectionId: ConnectionId | null
   readonly passes: readonly StepPass[]

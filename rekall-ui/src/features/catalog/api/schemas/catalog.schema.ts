@@ -15,6 +15,7 @@ import {
 import { PROJECT_STATUSES } from '@/features/catalog/model/project-status'
 import { TASK_KINDS } from '@/features/catalog/model/catalog'
 import { TASK_STATUSES } from '@/features/catalog/model/task-status'
+import { SESSION_PROVIDERS } from '@/features/claude/model/session-provider'
 import { TASK_STEP_STATES } from '@/features/steps/model/task-step'
 
 const companyId = z.string().uuid().transform(asCompanyId)
@@ -156,6 +157,7 @@ export const TaskStepSchema = z.object({
   flowY: z.number().int().nullable(),
   maxVisits: z.number().int().nullable(),
   startsSession: z.boolean(),
+  sessionProvider: z.enum(SESSION_PROVIDERS).nullable(),
   connectionId: z.string().uuid().transform(asConnectionId).nullable(),
   passes: z.array(z.object({ detailMarkdown: z.string().nullable(), sentBackAt: z.string() })),
   links: z.array(StepLinkSchema),

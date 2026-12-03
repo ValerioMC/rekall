@@ -65,6 +65,7 @@ const frame = () => ({
         flowY: null,
         maxVisits: null,
         startsSession: false,
+        sessionProvider: null,
         connectionId: null,
         passes: [],
     links: [],

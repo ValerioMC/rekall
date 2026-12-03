@@ -1,9 +1,17 @@
+import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { TaskStep } from '@/features/steps/model/task-step'
+import type { TaskStepId } from '@/model/branded'
 
-/** The steps that run in one Claude session, in checklist order. */
+/** The steps that run in one session, in checklist order. */
 export interface StepSession {
   readonly number: number
   readonly steps: readonly TaskStep[]
+  /** The step that opens the session, which stores its provider; kept when finished steps are hidden. */
+  readonly openerId: TaskStepId
+  /** Where the session runs; null on a plan no session has worked. */
+  readonly provider: SessionProvider | null
+  /** Some step of it is running, claimed or done, so its provider can no longer change. */
+  readonly started: boolean
 }
 
 /** Whether the step at `index` opens a session of its own: the first one always does, silently. */
@@ -18,7 +26,13 @@ export function groupBySession(steps: readonly TaskStep[]): StepSession[] {
     if (index === 0 || opensSession(steps, index)) sessions.push([])
     sessions[sessions.length - 1]!.push(step)
   })
-  return sessions.map((grouped, index) => ({ number: index + 1, steps: grouped }))
+  return sessions.map((grouped, index) => ({
+    number: index + 1,
+    steps: grouped,
+    openerId: grouped[0]!.id,
+    provider: grouped[0]!.sessionProvider,
+    started: grouped.some((step) => step.state !== 'OPEN')
+  }))
 }
 
 export type SessionStanding = 'accepted' | 'working' | 'waiting' | 'idle'

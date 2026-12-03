@@ -10,6 +10,7 @@ import { openerHandover } from '@/features/steps/lib/step-order'
 import { groupBySession, visibleSessions as sessionsShown, type StepSession } from '@/features/steps/lib/step-sessions'
 import { stepIsComplete, type TaskStep } from '@/features/steps/model/task-step'
 import type { Task } from '@/features/catalog/model/catalog'
+import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { SkillAssignment } from '@/features/skills/model/skill-assignment'
 import { useConsoleStore } from '@/stores/console.store'
 import { useSendBackGuardStore } from '@/features/review/store/sendBackGuard.store'
@@ -46,6 +47,7 @@ export interface TaskPlan {
   markForward: (step: TaskStep) => Promise<void>
   acceptAll: () => Promise<void>
   chooseSession: (step: TaskStep, startsSession: boolean) => Promise<void>
+  chooseSessionProvider: (session: StepSession, provider: SessionProvider) => Promise<void>
   sendBack: (step: TaskStep) => Promise<void>
   reopen: (step: TaskStep) => Promise<void>
   move: (step: TaskStep, by: number) => Promise<void>
@@ -203,6 +205,10 @@ export function useTaskPlan(): TaskPlan {
     await run(() => store.beginStepSession(step.id, startsSession))
   }
 
+  async function chooseSessionProvider(session: StepSession, provider: SessionProvider): Promise<void> {
+    await run(() => store.chooseSessionProvider(session.openerId, provider))
+  }
+
   async function sendBack(step: TaskStep): Promise<void> {
     await sendBackGuard.guard(`“${step.title}”`, async () => {
       editor.flush()
@@ -336,6 +342,7 @@ export function useTaskPlan(): TaskPlan {
     markForward,
     acceptAll,
     chooseSession,
+    chooseSessionProvider,
     sendBack,
     reopen,
     move,

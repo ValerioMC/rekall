@@ -1,5 +1,6 @@
 import { apiClient, request } from '../../../api/client'
 import { TaskStepListSchema, TaskStepSchema } from '../../catalog/api/schemas/catalog.schema'
+import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { TaskId, TaskStepId } from '@/model/branded'
 
@@ -55,6 +56,15 @@ export async function setStepSession(id: TaskStepId, startsSession: boolean): Pr
   return request(async () =>
     TaskStepListSchema.parse(
       await apiClient(`/api/steps/${id}/session`, { method: 'PATCH', body: { startsSession } })
+    )
+  )
+}
+
+/** Sets the provider of the session a step opens, while none of its steps has started; answers the task's whole checklist. */
+export async function chooseSessionProvider(id: TaskStepId, provider: SessionProvider): Promise<TaskStep[]> {
+  return request(async () =>
+    TaskStepListSchema.parse(
+      await apiClient(`/api/steps/${id}/session-provider`, { method: 'PATCH', body: { provider } })
     )
   )
 }

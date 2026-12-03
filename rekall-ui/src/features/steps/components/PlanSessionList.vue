@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { SessionProvider } from '@/features/claude/model/session-provider'
 import PlanSessionGroup from '@/features/steps/components/PlanSessionGroup.vue'
 import PlanSessionSlot from '@/features/steps/components/PlanSessionSlot.vue'
 import PlanStepRow from '@/features/steps/components/PlanStepRow.vue'
@@ -37,6 +38,7 @@ const emit = defineEmits<{
   alone: [step: TaskStep, before: TaskStep | null]
   'nudge-session': [session: StepSession, by: number]
   session: [step: TaskStep, startsSession: boolean]
+  'choose-provider': [session: StepSession, provider: SessionProvider]
 }>()
 
 const workRemains = computed(() => props.sessions.some((session) => sessionStanding(session.steps) !== 'accepted'))
@@ -55,6 +57,10 @@ function nextToHeldSession(before: TaskStep | null): boolean {
   const index = sessions.findIndex((session) => session.number === held.number)
   const following = sessions[index + 1]?.steps[0] ?? null
   return before?.id === held.steps[0]?.id || before?.id === following?.id
+}
+
+function providerBefore(session: StepSession): SessionProvider | null {
+  return wholeChecklist.value.find((candidate) => candidate.number === session.number - 1)?.provider ?? null
 }
 
 function offersSlotBefore(session: StepSession): boolean {
@@ -77,7 +83,7 @@ function placeAlone(step: TaskStep, session: StepSession, where: 'before-own-ses
 </script>
 
 <template>
-  <div data-testid="plan-steps">
+  <div class="@container/plan" data-testid="plan-steps">
     <template v-for="session in sessions" :key="session.number">
       <PlanSessionSlot
         v-if="offersSlotBefore(session)"
@@ -94,8 +100,10 @@ function placeAlone(step: TaskStep, session: StepSession, where: 'before-own-ses
         :work-remains="workRemains"
         :movable="sessionIsMovable(session)"
         :folded-for-drag="drag.draggedSession.value !== null"
+        :before="providerBefore(session)"
         @join="emit('session', session.steps[0]!, false)"
         @split="(step) => emit('session', step, true)"
+        @choose-provider="(provider) => emit('choose-provider', session, provider)"
         @drag-start="drag.startSession(session)"
         @drag-end="drag.end()"
         @nudge="(by) => emit('nudge-session', session, by)"

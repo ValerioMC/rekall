@@ -1,4 +1,5 @@
 import {
+  chooseSessionProvider as apiChooseSessionProvider,
   createStep as apiCreateStep,
   deleteStep as apiDeleteStep,
   moveStep as apiMoveStep,
@@ -7,6 +8,7 @@ import {
   setStepSession as apiSetStepSession
 } from '@/features/steps/api/steps.api'
 import type { TaskStepPatch } from '@/features/steps/api/steps.api'
+import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { TaskId, TaskStepId } from '@/model/branded'
 import type { ConsoleState } from '../../../stores/console/console-state'
@@ -88,6 +90,13 @@ export function useStepWrites(state: ConsoleState, timers: ReturnType<typeof use
     steps.value = [...steps.value.filter((candidate) => candidate.taskId !== step.taskId), ...regrouped]
   }
 
+  async function chooseSessionProvider(id: TaskStepId, provider: SessionProvider): Promise<void> {
+    const step = steps.value.find((candidate) => candidate.id === id)
+    if (!step) return
+    const regrouped = await trackSave(saveState, () => apiChooseSessionProvider(id, provider))
+    steps.value = [...steps.value.filter((candidate) => candidate.taskId !== step.taskId), ...regrouped]
+  }
+
   async function removeStep(id: TaskStepId): Promise<void> {
     const step = steps.value.find((candidate) => candidate.id === id)
     if (!step) return
@@ -108,6 +117,7 @@ export function useStepWrites(state: ConsoleState, timers: ReturnType<typeof use
     returnStepToDraft: (id: TaskStepId) => saveStep(id, { draft: true }),
     moveStep,
     beginStepSession,
+    chooseSessionProvider,
     removeStep
   }
 }
