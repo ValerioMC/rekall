@@ -2,6 +2,7 @@ pub(super) mod flow_place;
 pub(super) mod new_step;
 pub(super) mod proposed;
 pub(super) mod removed;
+pub(crate) mod session_of;
 pub(super) mod staging;
 pub(super) mod step_edit;
 pub(super) mod step_flow_rows;

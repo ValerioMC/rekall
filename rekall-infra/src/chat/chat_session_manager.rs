@@ -283,23 +283,14 @@ impl TerminalHost for ChatSessionManager {
             .map(|session| session.view())
     }
 
-    async fn renew(&self, id: Id) -> Result<TerminalView> {
+    async fn renew(&self, id: Id, provider: Option<SessionProvider>) -> Result<TerminalView> {
         let session = self.require(id)?;
         if !session.mode.follows_steps() {
             return Err(RekallError::illegal("Only a chat session working a task's steps starts a new session."));
         }
         let view = session.view();
         self.close_session(id, "The next step opens a new session.").await;
-        self.open(TerminalOpening {
-            target: session.launch.target(),
-            provider: view.provider,
-            skip_permissions: view.skip_permissions,
-            model: view.model,
-            effort: view.effort,
-            mode: TerminalMode::Work,
-            kind: view.kind,
-        })
-        .await
+        self.open(TerminalOpening::renewing(&view, session.launch.target(), provider)).await
     }
 }
 

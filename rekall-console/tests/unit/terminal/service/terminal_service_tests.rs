@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use rekall_core::claude::{SessionKind, TerminalEnded, TerminalMode};
+use rekall_core::claude::{SessionKind, SessionProvider, TerminalEnded, TerminalMode};
 use rekall_core::worktree::{ScriptedWorktreeHost, WorktreeLayout};
 use rekall_core::{Ctx, EventBus};
 use rekall_kernel::Instant;
@@ -54,7 +54,7 @@ impl TerminalHost for FakeHost {
         self.live.lock().unwrap().iter().find(|view| view.task_id == Some(task_id)).cloned()
     }
 
-    async fn renew(&self, id: Id) -> Result<TerminalView> {
+    async fn renew(&self, id: Id, _provider: Option<SessionProvider>) -> Result<TerminalView> {
         Err(RekallError::conflict(format!("The fake host does not renew {id}.")))
     }
 }

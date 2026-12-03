@@ -6,7 +6,7 @@
 one. **Both providers** holds the **Session provider** (**Claude Code** or **Codex**) for new
 interactive sessions, the **Session view** and the MCP server address. Below it, a column per
 provider holds its connection, model, reasoning effort and permission setting. Existing sessions
-and automatic renewals keep the provider and options they started with.
+and automatic renewals keep the provider and options they started with, unless the next session was given another provider: it then opens on that provider with its account-default model and effort and the permission stance of the session it replaces.
 
 Choose Claude Code or Codex in the top bar. This is the same choice shown in Settings, and the
 browser remembers it across screens and reloads. **Run here**, **Start quick task** and the other

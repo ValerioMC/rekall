@@ -614,3 +614,62 @@ async fn a_claim_by_the_session_reaches_the_console_as_a_new_queue_frame_with_th
     .await;
     assert!(seen.is_ok(), "a frame showing One claimed and Two current");
 }
+
+struct CrossProviderQueue {
+    harness: Harness,
+    claude_usage: Arc<FixedUsage>,
+    codex: Arc<CodexReading>,
+}
+
+async fn queue_whose_second_session_runs_on_codex(world: &World) -> CrossProviderQueue {
+    world.install_codex(support::STUB_CLAUDE);
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "grouped").await;
+    world.step(&task, "Backend", 0, TaskStepState::Open).await;
+    let frontend = world.step(&task, "Frontend", 1, TaskStepState::Open).await;
+    world.services.step_bindings.begin_session(frontend.id, true).await.unwrap();
+    world.services.step_bindings.choose_session_provider(frontend.id, SessionProvider::Codex).await.unwrap();
+    let claude_usage = Arc::new(FixedUsage(Mutex::new(reading(10.0))));
+    let codex = Arc::new(CodexReading { usage: Mutex::new(CodexUsage::Unavailable), refreshes: AtomicUsize::new(0) });
+    codex.set(10.0, Instant::now().plus_minutes(60));
+    let usage = RunQueueUsage { claude: claude_usage.clone(), codex: codex.clone(), antigravity: world.antigravity() };
+    let queue = RunQueueService::new(world.services.ctx.clone());
+    let harness = terminal_runner(world, queue, usage, rekall_core::system_clock());
+    harness.queue.update_settings(Some(80), true, None, None, SessionKind::Terminal, 1).await.unwrap();
+    harness.queue.add(task.id, QueueLaunch::default()).await.unwrap();
+    harness.runner.start(&harness.queue, None).await.unwrap();
+    eventually("the first session on Claude", || async { harness.terminals.has_live_terminal_for(task.id) }).await;
+    CrossProviderQueue { harness, claude_usage, codex }
+}
+
+#[tokio::test]
+async fn a_claim_that_ends_a_session_renews_into_the_next_sessions_provider_checking_that_providers_usage() {
+    let world = world().await;
+    let queued = queue_whose_second_session_runs_on_codex(&world).await;
+    let original = queued.harness.terminals.list()[0].clone();
+    assert_eq!(original.provider, SessionProvider::Claude);
+    *queued.claude_usage.0.lock().unwrap() = reading(95.0);
+
+    claim(&world, "grouped", "Backend").await;
+
+    eventually("the renewed session on Codex", || async {
+        queued.harness.terminals.list().iter().any(|session| session.live && session.id != original.id)
+    }).await;
+    let renewed = queued.harness.terminals.list().pop().unwrap();
+    assert_eq!((renewed.provider, renewed.model, renewed.effort, renewed.skip_permissions), (SessionProvider::Codex, None, None, true));
+    assert_eq!(item_states(&queued.harness.queue).await[0].0, RunQueueItemState::Running);
+    queued.harness.runner.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_next_provider_over_the_ceiling_holds_the_queue_though_the_current_one_has_room() {
+    let world = world().await;
+    let queued = queue_whose_second_session_runs_on_codex(&world).await;
+    queued.codex.set(95.0, Instant::now().plus_minutes(60));
+
+    claim(&world, "grouped", "Backend").await;
+
+    expect_codex_hold(&queued.harness, "Codex primary window is at 95%").await;
+    assert_eq!(queued.harness.terminals.live_count(), 0);
+    queued.harness.runner.stop().await.unwrap();
+}

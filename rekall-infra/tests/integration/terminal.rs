@@ -527,7 +527,7 @@ async fn codex_runs_the_rekall_skill_and_keeps_its_choices_on_renewal() {
 
     let refusal = terminals.open(TerminalOpening { provider: SessionProvider::Claude, ..opening }).await.unwrap_err();
     assert!(matches!(refusal, RekallError::Conflict(_)));
-    let next = terminals.renew_session(first.id).await.unwrap();
+    let next = terminals.renew_session(first.id, None).await.unwrap();
     assert_ne!(next.id, first.id);
     assert_eq!(next.provider, SessionProvider::Codex);
     assert_eq!(next.model, first.model);

@@ -3,9 +3,9 @@
 
 use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::RunQueueItemState;
-use rekall_core::claude::{Remaining, TaskWork};
+use rekall_core::claude::{Remaining, SessionProvider, TaskWork};
 
-use super::{Command, Worker};
+use super::{Active, Command, Worker};
 
 impl Worker {
     /// A step or the review line moved on the task in hand: finished, or a boundary to check.
@@ -34,9 +34,8 @@ impl Worker {
         }
         if now.last_settled_at > current.last_settled_at {
             let snapshot = self.queue.snapshot().await?;
-            let verdict = self.usage
-                .check(current.provider, snapshot.ceiling_percent, current.model.as_deref(), false, &self.clock)
-                .await;
+            let (provider, model) = self.provider_to_check(&current, &now);
+            let verdict = self.usage.check(provider, snapshot.ceiling_percent, model, false, &self.clock).await;
             if let Some(active) = self.active_mut(current.generation) {
                 active.last_settled_at = now.last_settled_at;
             }
@@ -50,6 +49,15 @@ impl Worker {
             self.later(Command::Renew { generation: current.generation });
         }
         Ok(())
+    }
+
+    /// What the claim just settled opens next decides whose usage the ceiling reads: the next
+    /// session's provider, with its account-default model, once this session has nothing left.
+    fn provider_to_check<'a>(&self, current: &'a Active, now: &TaskWork) -> (SessionProvider, Option<&'a str>) {
+        match now.next_session_provider.filter(|next| *next != current.provider && self.is_spent(current.terminal_id, now)) {
+            Some(next) => (next, None),
+            None => (current.provider, current.model.as_deref()),
+        }
     }
 
     pub(super) fn is_spent(&self, terminal_id: Id, work: &TaskWork) -> bool {

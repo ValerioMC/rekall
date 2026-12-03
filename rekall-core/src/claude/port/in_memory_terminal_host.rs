@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use rekall_kernel::{Id, Instant, RekallError, Result};
 use tokio::sync::broadcast;
 
-use crate::claude::{SessionKind, TerminalEnded, TerminalHost, TerminalMode, TerminalOpening, TerminalTarget, TerminalView};
+use crate::claude::{SessionKind, SessionProvider, TerminalEnded, TerminalHost, TerminalMode, TerminalOpening, TerminalTarget, TerminalView};
 
 const ENDED_CAPACITY: usize = 16;
 
@@ -96,7 +96,11 @@ impl InMemoryTerminalHost {
 impl TerminalHost for InMemoryTerminalHost {
     async fn open(&self, opening: TerminalOpening) -> Result<TerminalView> {
         let view = TerminalView {
-            provider: opening.provider, mode: opening.mode.clone(),
+            provider: opening.provider,
+            mode: opening.mode.clone(),
+            skip_permissions: opening.skip_permissions,
+            model: opening.model.clone(),
+            effort: opening.effort.clone(),
             ..Self::session_on(opening.target, opening.kind)
         };
         self.openings.lock().expect("never poisoned").push(opening);
@@ -130,10 +134,19 @@ impl TerminalHost for InMemoryTerminalHost {
         self.sessions().iter().find(|view| view.task_id == Some(task_id)).cloned()
     }
 
-    async fn renew(&self, id: Id) -> Result<TerminalView> {
+    async fn renew(&self, id: Id, provider: Option<SessionProvider>) -> Result<TerminalView> {
         let old = self.close(id, "renewed").await.ok_or_else(|| RekallError::conflict(format!("No session {id} to renew.")))?;
         let now = Instant::now();
-        let renewed = TerminalView { id: Id::random(), started_at: now, last_activity_at: now, ..old };
+        let opening = TerminalOpening::renewing(&old, old.target(), provider);
+        let renewed = TerminalView {
+            id: Id::random(),
+            provider: opening.provider,
+            model: opening.model,
+            effort: opening.effort,
+            started_at: now,
+            last_activity_at: now,
+            ..old
+        };
         self.sessions().push(renewed.clone());
         self.renewed.lock().expect("never poisoned").push(id);
         Ok(renewed)

@@ -4,7 +4,7 @@ use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::repository as repo;
 use rekall_store::{task_step, SessionProvider};
 
-use crate::step::{TaskStepService, TaskStepView};
+use crate::step::{session_of, TaskStepService, TaskStepView};
 use crate::{in_write, Ctx, Tx};
 
 /// Writes only the bindings of a step, on top of the checklist `TaskStepService` keeps.
@@ -88,13 +88,6 @@ fn refuse_unless_unstarted_opener(step: &task_step::Model, checklist: &[task_ste
         )));
     }
     Ok(())
-}
-
-fn session_of(checklist: &[task_step::Model], member_id: Id) -> &[task_step::Model] {
-    let member_index = checklist.iter().position(|step| step.id == member_id).unwrap_or(0);
-    let opening = checklist[..=member_index].iter().rposition(task_step::Model::opens_session).unwrap_or(0);
-    let closing = checklist[member_index + 1..].iter().position(task_step::Model::opens_session).map_or(checklist.len(), |gap| member_index + 1 + gap);
-    &checklist[opening..closing]
 }
 
 #[cfg(test)]

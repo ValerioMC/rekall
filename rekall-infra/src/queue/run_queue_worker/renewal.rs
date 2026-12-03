@@ -23,10 +23,12 @@ impl Worker {
             return Ok(());
         }
         self.mark_closing(generation);
-        match self.terminals.renew(current.terminal_id).await {
+        match self.terminals.renew(current.terminal_id, work.next_session_provider).await {
             Ok(renewed) => {
                 if let Some(active) = self.active_mut(generation) {
                     active.terminal_id = renewed.id;
+                    active.provider = renewed.provider;
+                    active.model = renewed.model;
                     active.closing = false;
                 }
                 info!(terminal_id = %renewed.id, "Run queue: a new session opened on the next step");

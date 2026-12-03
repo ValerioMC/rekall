@@ -299,7 +299,7 @@ async fn codex_chat_renews_in_the_worktree_with_the_same_options() {
     let view = chats.manager.open(opening).await.unwrap();
     let first = follow(&chats, view.id);
     eventually("the original work turn", || async { first.turn_finished() }).await;
-    let renewed = chats.manager.renew(view.id).await.unwrap();
+    let renewed = chats.manager.renew(view.id, None).await.unwrap();
     let second = follow(&chats, renewed.id);
     eventually("the renewed work turn", || async { second.turn_finished() }).await;
 
@@ -426,7 +426,7 @@ async fn renewing_a_work_session_closes_it_and_opens_another_with_the_same_choic
     let view = chats.manager.open(work_on(&task)).await.unwrap();
     let mut ended = chats.manager.subscribe_ended();
 
-    let renewed = chats.manager.renew(view.id).await.unwrap();
+    let renewed = chats.manager.renew(view.id, None).await.unwrap();
 
     assert_ne!(renewed.id, view.id);
     assert_eq!((renewed.kind, renewed.model.as_deref(), renewed.skip_permissions), (SessionKind::Chat, Some("opus"), true));
@@ -444,7 +444,7 @@ async fn only_a_session_working_steps_can_be_renewed() {
     let plan = TerminalOpening { mode: TerminalMode::Plan, ..work_on(&task) };
     let view = chats.manager.open(plan).await.unwrap();
 
-    let refused = chats.manager.renew(view.id).await.unwrap_err();
+    let refused = chats.manager.renew(view.id, None).await.unwrap_err();
 
     assert!(matches!(refused, RekallError::IllegalArgument(_)), "{refused:?}");
     assert!(chats.manager.work_session_for(task.id).is_none());

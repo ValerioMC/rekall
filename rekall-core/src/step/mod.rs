@@ -10,6 +10,7 @@ pub use model::flow_place::FlowPlace;
 pub use model::new_step::NewStep;
 pub use model::proposed::Proposed;
 pub use model::removed::Removed;
+pub(crate) use model::session_of::session_of;
 pub use model::staging::Staging;
 pub use model::step_edit::StepEdit;
 pub use model::step_flow_rows::StepFlowRows;

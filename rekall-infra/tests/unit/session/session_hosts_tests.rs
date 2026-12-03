@@ -121,8 +121,8 @@ async fn a_session_is_found_closed_and_renewed_on_the_host_that_holds_it() {
     let terminal = world.hosts.open(opening(TerminalTarget::Task(Id::random()), SessionKind::Terminal)).await.unwrap();
 
     assert_eq!(world.hosts.get(chat.id), Some(chat.clone()));
-    let renewed_chat = world.hosts.renew(chat.id).await.unwrap();
-    world.hosts.renew(terminal.id).await.unwrap();
+    let renewed_chat = world.hosts.renew(chat.id, None).await.unwrap();
+    world.hosts.renew(terminal.id, None).await.unwrap();
     assert!(world.hosts.close(renewed_chat.id, "done").await.is_some());
 
     assert_eq!(world.chats.renewed(), vec![chat.id]);
@@ -133,11 +133,38 @@ async fn a_session_is_found_closed_and_renewed_on_the_host_that_holds_it() {
 }
 
 #[tokio::test]
+async fn a_session_renewed_onto_another_provider_opens_on_its_default_model_and_keeps_the_permission_stance() {
+    let world = hosts(5);
+    let claude = TerminalOpening {
+        skip_permissions: true,
+        model: Some("opus".into()),
+        effort: Some("high".into()),
+        ..opening(TerminalTarget::Task(Id::random()), SessionKind::Terminal)
+    };
+    let first = world.hosts.open(claude).await.unwrap();
+
+    let switched = world.hosts.renew(first.id, Some(SessionProvider::Codex)).await.unwrap();
+
+    assert_eq!((switched.provider, switched.model, switched.effort, switched.skip_permissions), (SessionProvider::Codex, None, None, true));
+}
+
+#[tokio::test]
+async fn a_session_renewed_onto_its_own_provider_keeps_every_choice() {
+    let world = hosts(5);
+    let claude = TerminalOpening { model: Some("opus".into()), effort: Some("high".into()), ..opening(TerminalTarget::Task(Id::random()), SessionKind::Terminal) };
+    let first = world.hosts.open(claude).await.unwrap();
+
+    let same = world.hosts.renew(first.id, Some(first.provider)).await.unwrap();
+
+    assert_eq!((same.provider, same.model.as_deref(), same.effort.as_deref()), (first.provider, Some("opus"), Some("high")));
+}
+
+#[tokio::test]
 async fn closing_or_renewing_a_session_nobody_holds_answers_so() {
     let world = hosts(5);
 
     assert!(world.hosts.close(Id::random(), "gone").await.is_none());
-    assert!(matches!(world.hosts.renew(Id::random()).await.unwrap_err(), RekallError::Conflict(_)));
+    assert!(matches!(world.hosts.renew(Id::random(), None).await.unwrap_err(), RekallError::Conflict(_)));
 }
 
 #[tokio::test]

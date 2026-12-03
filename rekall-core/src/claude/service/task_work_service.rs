@@ -2,6 +2,7 @@ use rekall_kernel::{Id, Result};
 use rekall_store::repository as repo;
 use rekall_store::TaskStepState;
 
+use crate::step::session_of;
 use crate::flow::{carries_routes, flow_has_ended, progress_of, steps_entered, StepProgress};
 use crate::{in_read, load, Ctx, Tx};
 
@@ -55,6 +56,7 @@ impl TaskWorkService {
                 running_step_ids: Vec::new(),
                 last_settled_at: None,
                 next_opens_session: false,
+                next_session_provider: None,
                 flow_ended: false,
             });
         }
@@ -82,7 +84,12 @@ impl TaskWorkService {
             running_step_ids: checklist.iter().filter(|step| step.state.running()).map(|step| step.id).collect(),
             last_settled_at: checklist.iter().filter_map(|step| step.completed_at()).max(),
             next_opens_session: next_to_work.is_some_and(|index| index > 0 && checklist[index].starts_session),
+            next_session_provider: next_to_work.and_then(|index| session_of(&checklist, checklist[index].id).first()?.session_provider),
             flow_ended: ended,
         })
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/claude/service/task_work_service_tests.rs"]
+mod tests;

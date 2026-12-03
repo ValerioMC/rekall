@@ -164,25 +164,16 @@ impl PtyTerminalManager {
     }
 
     /// Ends a terminal that has claimed the last step of its session and opens another on the
-    /// same task with the same choices, so the next step starts from a clean context. Only a
-    /// terminal working a task's steps can be renewed.
-    pub async fn renew_session(self: &Arc<Self>, id: Id) -> Result<TerminalView> {
+    /// same task with the same choices, or on `provider` when it differs, so the next step starts
+    /// from a clean context. Only a terminal working a task's steps can be renewed.
+    pub async fn renew_session(self: &Arc<Self>, id: Id, provider: Option<SessionProvider>) -> Result<TerminalView> {
         let terminal = self.require(id)?;
         if !terminal.mode.follows_steps() {
             return Err(RekallError::illegal("Only a terminal working a task's steps starts a new session."));
         }
         let view = terminal.view();
         self.close(id, "The next step opens a new session.").await;
-        self.open(TerminalOpening {
-            target: terminal.launch.target(),
-            provider: view.provider,
-            skip_permissions: view.skip_permissions,
-            model: view.model,
-            effort: view.effort,
-            mode: TerminalMode::Work,
-            kind: view.kind,
-        })
-        .await
+        self.open(TerminalOpening::renewing(&view, terminal.launch.target(), provider)).await
     }
 
     /// Attach a pane: replay the scrollback, then follow live output. A closed terminal is a

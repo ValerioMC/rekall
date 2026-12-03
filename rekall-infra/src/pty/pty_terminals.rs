@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use rekall_core::claude::{TerminalEnded, TerminalHost, TerminalListener, TerminalOpening, TerminalPipe, TerminalView};
+use rekall_core::claude::{SessionProvider, TerminalEnded, TerminalHost, TerminalListener, TerminalOpening, TerminalPipe, TerminalView};
 use rekall_kernel::{Id, Result};
 use tokio::sync::broadcast;
 
@@ -47,8 +47,8 @@ impl TerminalHost for PtyTerminals {
         self.0.work_terminal_for(task_id)
     }
 
-    async fn renew(&self, id: Id) -> Result<TerminalView> {
-        self.0.renew_session(id).await
+    async fn renew(&self, id: Id, provider: Option<SessionProvider>) -> Result<TerminalView> {
+        self.0.renew_session(id, provider).await
     }
 }
 

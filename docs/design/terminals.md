@@ -148,7 +148,7 @@ sessions. A chat session stopped on a permission prompt shows `awaiting_permissi
 then says so on the running item instead of failing it, and `ChatSessionManager::sweep_idle` does not close it.
 
 A terminal that follows steps can be renewed (`TerminalHost::renew`, which `PtyTerminals` runs as `PtyTerminalManager::renew_session`): it is closed and
-another is opened on the same task with the same model, effort and permissions, which is how a
+another is opened on the same task with the same model, effort and permissions, or on the provider the next session was given (`renew(id, provider)`, from `TaskWork::next_session_provider`): `TerminalOpening::renewing` then drops the model and effort, so that provider's account defaults apply, and keeps `skip_permissions`. `SessionHosts` remembers the new provider as the task's work provider. This is how a
 session boundary (4.3 in [workflow.md](workflow.md)) gives the next step a clean context. The pane switches to the new terminal
 once the old one's end reaches it (`terminal.store`'s `followNextSession`).
 

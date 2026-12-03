@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use rekall_kernel::{Id, Result};
 use tokio::sync::broadcast;
 
-use crate::claude::{TerminalEnded, TerminalOpening, TerminalView};
+use crate::claude::{SessionProvider, TerminalEnded, TerminalOpening, TerminalView};
 
 /// The live `claude` sessions: opened on a task or project, listed, closed, and renewed.
 #[async_trait]
@@ -26,6 +26,7 @@ pub trait TerminalHost: Send + Sync {
     fn work_session_for(&self, task_id: Id) -> Option<TerminalView>;
 
     /// Ends a session that claimed the last step of its group and opens another on the same task
-    /// with the same choices. Only a session working a task's steps can be renewed.
-    async fn renew(&self, id: Id) -> Result<TerminalView>;
+    /// with the same choices, or on `provider` when it differs: that provider's account-default
+    /// model and effort, the permission stance kept. Only a session working a task's steps can be renewed.
+    async fn renew(&self, id: Id, provider: Option<SessionProvider>) -> Result<TerminalView>;
 }

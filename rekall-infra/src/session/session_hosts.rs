@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use rekall_core::claude::{SessionKind, TerminalEnded, TerminalHost, TerminalLaunchService, TerminalOpening, TerminalView};
+use rekall_core::claude::{SessionKind, SessionProvider, TerminalEnded, TerminalHost, TerminalLaunchService, TerminalOpening, TerminalView};
 use rekall_kernel::{Id, RekallError, Result};
 use tokio::sync::{broadcast, Mutex};
 use tracing::warn;
@@ -132,12 +132,14 @@ impl TerminalHost for SessionHosts {
         self.terminals.work_session_for(task_id).or_else(|| self.chats.work_session_for(task_id))
     }
 
-    async fn renew(&self, id: Id) -> Result<TerminalView> {
+    async fn renew(&self, id: Id, provider: Option<SessionProvider>) -> Result<TerminalView> {
         let _gate = self.opening_gate.lock().await;
-        match self.host_holding(id) {
-            Some(host) => host.renew(id).await,
-            None => Err(RekallError::conflict(format!("No session {id} is live to renew."))),
-        }
+        let Some(host) = self.host_holding(id) else {
+            return Err(RekallError::conflict(format!("No session {id} is live to renew.")));
+        };
+        let renewed = host.renew(id, provider).await?;
+        self.remember_work_provider(&renewed).await;
+        Ok(renewed)
     }
 }
 

@@ -75,3 +75,7 @@ path = "tests/integration/worktree.rs"
 [[test]]
 name = "run_queue_parallel"
 path = "tests/integration/run_queue_parallel.rs"
+
+[[test]]
+name = "session_relay"
+path = "tests/integration/session_relay.rs"
