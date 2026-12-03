@@ -33,6 +33,7 @@ const HASH = /^[0-9a-fA-F]{4,40}$/
 interface RepositoryChoice {
   readonly componentId: string | null
   readonly name: string
+  readonly caption: 'project folder' | 'component'
 }
 
 const { selectedTask } = storeToRefs(useConsoleStore())
@@ -43,8 +44,8 @@ const choices = computed<readonly RepositoryChoice[]>(() => {
   if (components.length === 0) return []
   const ownName = repositoryNameOf(selectedTask.value?.projectRepoFolder ?? null)
   return [
-    { componentId: null, name: ownName },
-    ...components.map((component) => ({ componentId: component.id as string, name: component.name }))
+    { componentId: null, name: ownName, caption: 'project folder' },
+    ...components.map((component) => ({ componentId: component.id as string, name: component.name, caption: 'component' as const }))
   ]
 })
 const commits = ref<RecentCommit[]>([])
@@ -157,7 +158,7 @@ onUnmounted(() => {
 
     <div
       v-if="choices.length > 0"
-      class="flex gap-1 overflow-x-auto border-b border-border px-3 py-2"
+      class="grid grid-cols-2 gap-1.5 border-b border-border px-3 py-2 [&>:last-child:nth-child(odd)]:col-span-2"
       role="group"
       aria-label="Repository"
       data-testid="commit-picker-repositories"
@@ -166,17 +167,44 @@ onUnmounted(() => {
         v-for="choice in choices"
         :key="choice.componentId ?? 'project'"
         type="button"
-        class="focus-ring h-6.5 shrink-0 cursor-pointer rounded-control px-2.5 text-caption font-medium whitespace-nowrap transition-colors duration-(--motion-quick)"
+        class="focus-ring grid h-10 min-w-0 cursor-pointer grid-cols-[14px_minmax(0,1fr)] items-center gap-x-2 rounded-control border px-2.5 text-left transition-colors duration-(--motion-quick)"
         :class="
           choice.componentId === componentId
-            ? 'bg-surface-raised text-text shadow-[inset_0_-2px_0_var(--color-accent)]'
-            : 'text-text-muted hover:bg-surface-raised hover:text-text'
+            ? 'border-border-strong bg-surface-raised text-text shadow-[inset_0_-2px_0_var(--color-accent)]'
+            : 'border-border text-text-muted hover:bg-surface-raised hover:text-text'
         "
         :aria-pressed="choice.componentId === componentId"
         data-testid="commit-picker-repository"
         @click="chooseRepository(choice)"
       >
-        {{ choice.name }}
+        <svg
+          class="row-span-2 size-3.5"
+          :class="choice.componentId === componentId ? 'text-accent' : 'text-text-subtle'"
+          viewBox="0 0 14 14"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            v-if="choice.componentId === null"
+            d="M2.5 6.4 7 2.6l4.5 3.8v5H8.4V8.6H5.6v2.8H2.5Z"
+            stroke="currentColor"
+            stroke-width="1.3"
+            stroke-linejoin="round"
+          />
+          <path
+            v-else
+            d="M7 2 11.5 4.5v5L7 12 2.5 9.5v-5L7 2Zm0 2.5v7M2.5 4.5 7 7l4.5-2.5"
+            stroke="currentColor"
+            stroke-width="1.2"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span class="self-end truncate text-small font-medium leading-4" data-testid="commit-picker-repository-name">
+          {{ choice.name }}
+        </span>
+        <span class="self-start truncate text-micro leading-[14px] text-text-subtle" data-testid="commit-picker-repository-caption">
+          {{ choice.caption }}
+        </span>
       </button>
     </div>
 

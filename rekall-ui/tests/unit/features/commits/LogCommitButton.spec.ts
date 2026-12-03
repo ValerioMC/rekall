@@ -131,7 +131,10 @@ describe('LogCommitButton', () => {
     await wrapper.get('[data-testid="pick-commit"]').trigger('click')
     await flushPromises()
     const choices = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-testid="commit-picker-repository"]'))
-    expect(choices.map((choice) => choice.textContent?.trim())).toEqual(['Project folder', 'Site'])
+    expect(choices.map((choice) => choice.querySelector('[data-testid="commit-picker-repository-name"]')?.textContent?.trim())).toEqual([
+      'Project folder',
+      'Site'
+    ])
     choices[1]!.click()
     await flushPromises()
     rows()[1]!.click()
