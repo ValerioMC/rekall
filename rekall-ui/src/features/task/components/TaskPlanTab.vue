@@ -244,72 +244,74 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
         :class="[showsPanel ? 'w-105 shrink-0 border-r border-border' : 'flex-1', listHidden && 'hidden']"
         aria-label="Steps"
       >
-        <StepFlowView v-if="view === 'flow' && hasChecklist" :task="task" :steps="checklistSteps" @open-detail="openFromFlow" />
+        <Transition name="route-pane" @leave="(_element, done) => done()">
+          <StepFlowView v-if="view === 'flow' && hasChecklist" :task="task" :steps="checklistSteps" @open-detail="openFromFlow" />
 
-        <div v-else ref="listEl" class="min-h-0 min-w-0 flex-1 overflow-y-auto pb-6 pt-1" :class="showsPanel ? 'px-3' : 'px-6 pt-4'">
-          <template v-if="hasNoSteps">
-            <GraphAttachPanel :task="task" :has-steps="false" @attached="showAttachedGraph" />
-            <p v-if="handedIn" class="py-6 text-small text-text-muted" data-testid="plan-handed-in">
-              This task was handed in whole. Review it on the right.
-            </p>
-            <StepsEmptyState v-else :anchor="task.anchor" @draft-first="focusAdd" />
-          </template>
-
-          <template v-else>
-            <template v-if="hasChecklist">
-              <p v-if="!visibleSteps.length" class="px-2 py-6 text-small text-text-subtle">
-                Every step is done. Show them again to correct one.
+          <div v-else ref="listEl" class="min-h-0 min-w-0 flex-1 overflow-y-auto pb-6 pt-1" :class="showsPanel ? 'px-3' : 'px-6 pt-4'">
+            <template v-if="hasNoSteps">
+              <GraphAttachPanel :task="task" :has-steps="false" @attached="showAttachedGraph" />
+              <p v-if="handedIn" class="py-6 text-small text-text-muted" data-testid="plan-handed-in">
+                This task was handed in whole. Review it on the right.
               </p>
-              <template v-else>
-                <PlanSessionList
-                  :sessions="visibleSessions"
-                  :steps="checklistSteps"
-                  :drag="plan.drag"
-                  :selected-id="selectedStep?.id ?? null"
-                  :current-id="currentId"
-                  :all-done="allDone"
-                  :number-of="numberOf"
-                  @select="select"
-                  @mark-forward="plan.markForward"
-                  @to-draft="plan.returnToDraft"
-                  @remove="(step) => (deleting = step)"
-                  @nudge="nudge"
-                  @run-in="runIn"
-                  @alone="plan.moves.placeAlone"
-                  @nudge-session="plan.moves.nudgeSession"
-                  @session="(step, startsSession) => plan.chooseSession(step, startsSession)"
-                />
-                <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-caption text-text-subtle" data-testid="plan-pass-legend">
-                  <span class="flex gap-0.5" aria-hidden="true">
-                    <span class="h-1.5 w-3 rounded-key bg-warn" />
-                    <span class="h-1.5 w-3 rounded-key bg-safe" />
-                    <span class="h-1.5 w-3 rounded-key bg-session" />
-                  </span>
-                  One bar per pass: yellow sent back, green accepted, indigo in hand.
-                </p>
-              </template>
+              <StepsEmptyState v-else :anchor="task.anchor" @draft-first="focusAdd" />
             </template>
 
-            <StepDraftShelf
-              v-if="draftSteps.length"
-              ref="draftsEl"
-              :steps="draftSteps"
-              :task="task"
-              :selected-id="selectedDraft?.id ?? null"
-              :promoting="promoting"
-              :sessions="sessionPlaces(sessions, null)"
-              :dragging-id="plan.drag.dragged.value?.id ?? null"
-              @select="stepTo"
-              @promote="plan.promote"
-              @promote-into="promoteInto"
-              @promote-alone="(step) => plan.moves.promoteAlone(step, null)"
-              @drag-start="plan.drag.start"
-              @drag-end="plan.drag.end"
-              @move="plan.move"
-              @remove="(step) => (deleting = step)"
-            />
-          </template>
-        </div>
+            <template v-else>
+              <template v-if="hasChecklist">
+                <p v-if="!visibleSteps.length" class="px-2 py-6 text-small text-text-subtle">
+                  Every step is done. Show them again to correct one.
+                </p>
+                <template v-else>
+                  <PlanSessionList
+                    :sessions="visibleSessions"
+                    :steps="checklistSteps"
+                    :drag="plan.drag"
+                    :selected-id="selectedStep?.id ?? null"
+                    :current-id="currentId"
+                    :all-done="allDone"
+                    :number-of="numberOf"
+                    @select="select"
+                    @mark-forward="plan.markForward"
+                    @to-draft="plan.returnToDraft"
+                    @remove="(step) => (deleting = step)"
+                    @nudge="nudge"
+                    @run-in="runIn"
+                    @alone="plan.moves.placeAlone"
+                    @nudge-session="plan.moves.nudgeSession"
+                    @session="(step, startsSession) => plan.chooseSession(step, startsSession)"
+                  />
+                  <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-caption text-text-subtle" data-testid="plan-pass-legend">
+                    <span class="flex gap-0.5" aria-hidden="true">
+                      <span class="h-1.5 w-3 rounded-key bg-warn" />
+                      <span class="h-1.5 w-3 rounded-key bg-safe" />
+                      <span class="h-1.5 w-3 rounded-key bg-session" />
+                    </span>
+                    One bar per pass: yellow sent back, green accepted, indigo in hand.
+                  </p>
+                </template>
+              </template>
+
+              <StepDraftShelf
+                v-if="draftSteps.length"
+                ref="draftsEl"
+                :steps="draftSteps"
+                :task="task"
+                :selected-id="selectedDraft?.id ?? null"
+                :promoting="promoting"
+                :sessions="sessionPlaces(sessions, null)"
+                :dragging-id="plan.drag.dragged.value?.id ?? null"
+                @select="stepTo"
+                @promote="plan.promote"
+                @promote-into="promoteInto"
+                @promote-alone="(step) => plan.moves.promoteAlone(step, null)"
+                @drag-start="plan.drag.start"
+                @drag-end="plan.drag.end"
+                @move="plan.move"
+                @remove="(step) => (deleting = step)"
+              />
+            </template>
+          </div>
+        </Transition>
 
         <StepAddForm
           v-if="view === 'list' || !hasChecklist"

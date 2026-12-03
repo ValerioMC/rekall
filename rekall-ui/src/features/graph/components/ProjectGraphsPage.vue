@@ -44,7 +44,7 @@ async function confirmDelete(): Promise<void> {
       @setup="emit('setup')"
     />
 
-    <Transition name="fade-quick" mode="out-in">
+    <Transition name="route-pane" @leave="(_element, done) => done()">
       <GraphSetupPane v-if="settingUp" key="graph-setup" :project="project" @created="emit('open', $event.id)" />
       <DeploymentGraphPane v-else-if="selected" :key="selected.id" :graph="selected" :project="project" @delete="deleting = selected" />
       <div

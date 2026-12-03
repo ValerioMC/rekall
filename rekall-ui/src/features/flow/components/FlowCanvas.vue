@@ -99,9 +99,6 @@ const gates = computed(() => {
 const labelled = computed(() => layout.value.routes.filter((placed) => placed.kind === 'route'))
 const tidyable = computed(() => savedPlaces.value.size > 0)
 
-const reducedMotion =
-  typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-
 function isWalked(placed: PlacedRoute): boolean {
   if (placed.kind === 'entry') return props.flow.trail.length > 0
   if (placed.kind === 'exit') return props.flow.endedFromId === placed.from
@@ -160,7 +157,7 @@ function snapPoint(target: RouteTarget): Point {
 
 const ZOOM_STEP = 1.2
 const GRID_SIZE = 26
-const { camera, pan, zoomBy, fit, hold, reveal, panOnWheel, panOnArrow } = useFlowCamera(host, layout)
+const { camera, pan, zoomBy, fit, hold, stop, reveal, panOnWheel, panOnArrow } = useFlowCamera(host, layout)
 const { activePointer, start, move, finish, cancel } = useBackgroundPan({
   isBackground: (target) => host.value !== null && isCanvasBackground(target, host.value, surface.value),
   pan,
@@ -184,6 +181,7 @@ function clearSelection(): void {
 }
 
 function selectStep(id: TaskStepId): void {
+  stop()
   if (props.selectedId === null) hold()
   emit('select', id)
 }
@@ -198,7 +196,9 @@ function revealFocusedStep(event: FocusEvent): void {
   if (!(target instanceof HTMLElement) || !target.matches('[data-step-id]:focus-visible')) return
   const step = props.flow.steps.find((candidate) => candidate.id === target.dataset.stepId)
   const box = step ? layout.value.nodes.get(step.id) : undefined
-  if (box) reveal(box)
+  if (!box) return
+  stop()
+  reveal(box)
 }
 
 watch(() => props.flow.currentId, revealCurrent, { flush: 'post' })
@@ -218,7 +218,7 @@ onMounted(revealCurrent)
     />
     <div
       ref="host"
-      class="texture-dots relative size-full touch-none select-none overflow-clip focus-ring"
+      class="texture-dots relative size-full touch-none select-none overflow-clip transition-none focus-ring"
       :class="activePointer ? 'cursor-grabbing' : 'cursor-grab'"
       :style="gridStyle"
       role="group"
@@ -228,6 +228,7 @@ onMounted(revealCurrent)
       @wheel="panOnWheel"
       @keydown="panOnArrow"
       @focusin="revealFocusedStep"
+      @pointerdown.capture="$event.button === 0 && stop()"
       @pointerdown="start"
       @pointermove="move"
       @pointerup="finish"
@@ -236,7 +237,7 @@ onMounted(revealCurrent)
     >
       <div
         ref="surface"
-        class="absolute left-0 top-0 origin-top-left"
+        class="absolute left-0 top-0 origin-top-left transition-none"
         :style="{ width: `${layout.width}px`, height: `${layout.height}px`, transform }"
       >
         <svg
@@ -280,7 +281,7 @@ onMounted(revealCurrent)
             >
               <title v-if="routeMarks.get(placed.key)?.kind === 'shared'">Same Claude session</title>
             </path>
-            <path v-if="isLive(placed) && !reducedMotion" class="flow-route-run" :d="routePaths.get(placed.key)" />
+            <path v-if="isLive(placed)" class="flow-route-run" :d="routePaths.get(placed.key)" />
           </g>
           <path
             v-if="pendingPath"
@@ -427,8 +428,12 @@ onMounted(revealCurrent)
 
 @media (prefers-reduced-motion: reduce) {
   .flow-route-run {
-    animation: none;
+    display: none;
   }
+}
+
+:global(:root[data-motion='reduced']) .flow-route-run {
+  display: none;
 }
 
 .flow-arrowhead {

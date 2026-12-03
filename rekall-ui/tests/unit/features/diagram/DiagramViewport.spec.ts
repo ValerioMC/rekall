@@ -1,18 +1,19 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import DiagramViewport from '@/features/diagram/components/canvas/DiagramViewport.vue'
-import { provideDiagramCamera } from '@/features/diagram/composables/useDiagramCamera'
+import { provideDiagramCamera, type DiagramCamera } from '@/features/diagram/composables/useDiagramCamera'
 
 const mounted: VueWrapper[] = []
 const initialTransform = 'translate(30 40) scale(1.25)'
 
-function viewport() {
+function viewport(prepare?: (camera: DiagramCamera) => void) {
   const wrapper = mount(
     defineComponent({
       setup() {
         const camera = provideDiagramCamera()
         camera.set({ x: 30, y: 40, k: 1.25 })
+        prepare?.(camera)
         return () => h(DiagramViewport, { worldKey: 'sheet' }, () => h('rect', { 'data-element': 'node' }))
       }
     })
@@ -25,7 +26,11 @@ function pointer(clientX: number, clientY: number, pointerId = 1): PointerEventI
   return { clientX, clientY, pointerId, button: 0 }
 }
 
-afterEach(() => mounted.splice(0).forEach((wrapper) => wrapper.unmount()))
+afterEach(() => {
+  mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  delete document.documentElement.dataset.motion
+  vi.useRealTimers()
+})
 
 describe('DiagramViewport', () => {
   it('pans the world and its dotted grid together by the pointer distance at the current zoom', async () => {
@@ -70,6 +75,37 @@ describe('DiagramViewport', () => {
 
     expect(canvas.get('svg > g').attributes('transform')).toBe(initialTransform)
     expect(wrapper.emitted('clear')).toBeUndefined()
+  })
+
+  it('stops camera travel when the pointer takes control of the diagram', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+    const wrapper = viewport((camera) => camera.animateTo({ x: 130, y: 40, k: 1.25 }))
+    const canvas = wrapper.get('[data-testid="diagram-canvas"]')
+    const world = canvas.get('svg > g')
+
+    await vi.advanceTimersByTimeAsync(64)
+    const intermediate = world.attributes('transform')
+    expect(intermediate).not.toBe(initialTransform)
+    expect(intermediate).not.toBe('translate(130 40) scale(1.25)')
+
+    await canvas.trigger('pointerdown', pointer(80, 60))
+    await vi.advanceTimersByTimeAsync(300)
+    expect(world.attributes('transform')).toBe(intermediate)
+    expect(canvas.get('pattern').attributes('patternTransform')).toBe(intermediate)
+  })
+
+  it('lands immediately when console motion is reduced while travelling', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+    const wrapper = viewport((camera) => camera.animateTo({ x: 130, y: 140, k: 1 }))
+    const world = wrapper.get('svg > g')
+
+    await vi.advanceTimersByTimeAsync(64)
+    expect(world.attributes('transform')).not.toBe('translate(130 140) scale(1)')
+
+    document.documentElement.dataset.motion = 'reduced'
+    await vi.advanceTimersByTimeAsync(16)
+    expect(world.attributes('transform')).toBe('translate(130 140) scale(1)')
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it.each(['pointercancel', 'lostpointercapture'])(

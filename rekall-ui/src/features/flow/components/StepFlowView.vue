@@ -127,21 +127,23 @@ async function reset(): Promise<void> {
           @reset="confirmingReset = true"
         />
       </div>
-      <FlowInspector
-        v-if="selected"
-        class="max-h-[48%] shrink-0 border-t border-border bg-surface @3xl:max-h-none @3xl:w-[340px] @3xl:border-t-0 @3xl:border-l"
-        :step="selected"
-        :steps="flow.steps"
-        :current="selected.id === flow.currentId"
-        :busy="isRunning"
-        :drawn="drawn"
-        @select="(id) => (selectedId = id)"
-        @open-detail="emit('open-detail', selected.id)"
-        @add-route="addRoute"
-        @edit-route="editRoute"
-        @remove-route="removeRoute"
-        @limit-visits="limitVisits"
-      />
+      <Transition name="disclosure" @leave="(_element, done) => done()">
+        <FlowInspector
+          v-if="selected"
+          class="max-h-[48%] shrink-0 border-t border-border bg-surface @3xl:max-h-none @3xl:w-[340px] @3xl:border-t-0 @3xl:border-l"
+          :step="selected"
+          :steps="flow.steps"
+          :current="selected.id === flow.currentId"
+          :busy="isRunning"
+          :drawn="drawn"
+          @select="(id) => (selectedId = id)"
+          @open-detail="emit('open-detail', selected.id)"
+          @add-route="addRoute"
+          @edit-route="editRoute"
+          @remove-route="removeRoute"
+          @limit-visits="limitVisits"
+        />
+      </Transition>
     </div>
 
     <Transition name="dialog">

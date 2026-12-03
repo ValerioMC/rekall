@@ -1,5 +1,6 @@
 import { computed, shallowRef, type Ref } from 'vue'
 import { useElementSize } from '@/composables/useElementSize'
+import { useCameraMotion } from '@/features/diagram/composables/useCameraMotion'
 import {
   centreOn,
   fitCamera,
@@ -14,6 +15,7 @@ import {
 
 const KEYS_ROOM = 56
 const FIT_PADDING = 16
+const FIT_DURATION_MS = 220
 const KEYBOARD_PAN = 40
 const ARROW_DELTAS: Readonly<Record<string, Point>> = {
   ArrowLeft: { x: KEYBOARD_PAN, y: 0 },
@@ -29,7 +31,11 @@ export function useFlowCamera(host: Ref<HTMLElement | null>, layout: Readonly<Re
     height: Math.max(0, size.value.height - KEYS_ROOM)
   }))
   const cameraOverride = shallowRef<Camera | null>(null)
-  const camera = computed(() => cameraOverride.value ?? fittedCamera())
+  const camera = computed({
+    get: () => cameraOverride.value ?? fittedCamera(),
+    set: (next: Camera) => (cameraOverride.value = next)
+  })
+  const { animateTo, stop } = useCameraMotion(camera, FIT_DURATION_MS)
 
   function fittedCamera(): Camera {
     if (!size.value.width || !size.value.height) return { x: 0, y: 0, k: 1 }
@@ -45,19 +51,22 @@ export function useFlowCamera(host: Ref<HTMLElement | null>, layout: Readonly<Re
   }
 
   function pan(dx: number, dy: number): void {
-    if (dx || dy) cameraOverride.value = panBy(camera.value, dx, dy)
+    stop()
+    if (dx || dy) camera.value = panBy(camera.value, dx, dy)
   }
 
   function zoomBy(factor: number): void {
+    stop()
     const anchor = { x: size.value.width / 2, y: (size.value.height + KEYS_ROOM) / 2 }
-    cameraOverride.value = zoomAt(camera.value, factor, anchor)
+    camera.value = zoomAt(camera.value, factor, anchor)
   }
 
   function fit(): void {
-    cameraOverride.value = null
+    animateTo(fittedCamera(), () => (cameraOverride.value = null))
   }
 
   function hold(): void {
+    stop()
     cameraOverride.value = camera.value
   }
 
@@ -65,7 +74,8 @@ export function useFlowCamera(host: Ref<HTMLElement | null>, layout: Readonly<Re
     if (!content.value.width || !content.value.height) return
     const view = panBy(camera.value, 0, -KEYS_ROOM)
     if (isInView(view, box, content.value, 0)) return
-    cameraOverride.value = centreAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, view.k)
+    stop()
+    camera.value = centreAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, view.k)
   }
 
   function panOnWheel(event: WheelEvent): void {
@@ -84,5 +94,5 @@ export function useFlowCamera(host: Ref<HTMLElement | null>, layout: Readonly<Re
     pan(delta.x, delta.y)
   }
 
-  return { camera, pan, zoomBy, fit, hold, reveal, panOnWheel, panOnArrow }
+  return { camera, pan, zoomBy, fit, hold, stop, reveal, panOnWheel, panOnArrow }
 }

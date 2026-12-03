@@ -13,7 +13,7 @@ defineProps<{ worldKey: string }>()
 
 const emit = defineEmits<{ clear: [] }>()
 
-const { camera, viewport, set } = useDiagramCamera()
+const { camera, viewport, set, stop } = useDiagramCamera()
 const host = ref<HTMLElement | null>(null)
 const patternId = `diagram-dots-${useId()}`
 
@@ -62,6 +62,7 @@ const { activePointer, start, move, finish, cancel } = useBackgroundPan({
     :class="activePointer ? 'cursor-grabbing' : 'cursor-grab'"
     data-testid="diagram-canvas"
     @wheel="onWheel"
+    @pointerdown.capture="$event.button === 0 && stop()"
     @pointerdown="start"
     @pointermove="move"
     @pointerup="finish"
@@ -70,12 +71,12 @@ const { activePointer, start, move, finish, cancel } = useBackgroundPan({
   >
     <svg class="absolute inset-0 h-full w-full" role="group" aria-label="Diagram">
       <defs>
-        <pattern :id="patternId" width="24" height="24" patternUnits="userSpaceOnUse" :patternTransform="worldTransform">
+        <pattern :id="patternId" class="transition-none" width="24" height="24" patternUnits="userSpaceOnUse" :patternTransform="worldTransform">
           <circle cx="12" cy="12" r="0.9" class="canvas-dot" />
         </pattern>
       </defs>
       <rect width="100%" height="100%" :fill="`url(#${patternId})`" />
-      <g :key="worldKey" :transform="worldTransform">
+      <g :key="worldKey" class="transition-none" :transform="worldTransform">
         <slot />
       </g>
     </svg>

@@ -285,22 +285,24 @@ function chooseRelease(on: boolean): void {
         @tidy="change(clearPlaces(draft))"
       />
       <aside class="min-h-0 overflow-y-auto border-t border-border md:border-l md:border-t-0" aria-label="Picked step">
-        <GraphStepInspector
-          v-if="selected"
-          :key="selected.key"
-          :step="selected"
-          :position="selectedIndex"
-          :steps="draft.steps"
-          :bindings="bindings"
-          :focus-route="focusIndex"
-          @update="update"
-          @add-route="addEmptyRoute"
-          @update-route="editRoute"
-          @remove-route="dropRoute"
-          @move="move"
-          @remove="dropStep"
-        />
-        <p v-else class="p-4 text-small text-text-subtle">Pick a step on the canvas to set it up.</p>
+        <Transition name="disclosure" @leave="(_element, done) => done()">
+          <GraphStepInspector
+            v-if="selected"
+            :key="selected.key"
+            :step="selected"
+            :position="selectedIndex"
+            :steps="draft.steps"
+            :bindings="bindings"
+            :focus-route="focusIndex"
+            @update="update"
+            @add-route="addEmptyRoute"
+            @update-route="editRoute"
+            @remove-route="dropRoute"
+            @move="move"
+            @remove="dropStep"
+          />
+          <p v-else class="p-4 text-small text-text-subtle">Pick a step on the canvas to set it up.</p>
+        </Transition>
       </aside>
     </div>
   </section>

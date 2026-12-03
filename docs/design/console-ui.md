@@ -356,7 +356,10 @@ equal height, read down and on to the right, with the routes that cross columns 
 sides that face each other. Over the canvas, at the top left, the count of moves opens the list of
 them (each step the work entered with its move number and the outcome it left by, the open one
 last, and Reset moves at its foot); at the top right are Tidy layout (once a step was moved), zoom
-out and in with the level between, and Fit. Zooming holds until Fit is pressed.
+out and in with the level between, and Fit. Zooming holds until Fit is pressed. Fit settles the
+drawing and its grid together. A press on the canvas or direct camera input interrupts that movement,
+and either Reduced motion preference makes Fit immediate. The List and Flow modes fade inside the
+stable Plan toolbar. The selected step's inspector reveals beside the graph.
 
 The right zone is one frame with two fillings, so nothing moves when a step is chosen. Its header
 holds a lead mark, a title, the keys for the previous and next step (the J and K keys do the same,

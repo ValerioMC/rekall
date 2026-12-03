@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import FlowCanvas from '@/features/flow/components/FlowCanvas.vue'
@@ -14,7 +14,16 @@ function pointer(clientX: number, clientY: number, pointerId = 1): PointerEventI
 }
 
 describe('the flow canvas camera', () => {
-  beforeEach(() => setActivePinia(createPinia()))
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+  })
+
+  afterEach(() => {
+    delete document.documentElement.dataset.motion
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
 
   it('opens fitted, zooms in and out by steps, and fits again on demand', async () => {
     const pane = canvas()
@@ -29,6 +38,7 @@ describe('the flow canvas camera', () => {
     expect(level()).toBe('83%')
 
     await pane.get('[data-testid="flow-fit"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(300)
     expect(level()).toBe('100%')
   })
 
@@ -61,8 +71,45 @@ describe('the flow canvas camera', () => {
     expect(pane.emitted('place')).toBeUndefined()
 
     await pane.get('[data-testid="flow-fit"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(300)
     expect(surface.element.style.transform).toBe(fitted)
     expect(viewport.element.style.backgroundPosition).toBe(gridOrigin)
+  })
+
+  it('lets a background press take over Fit before crossing the pan threshold', async () => {
+    const pane = canvas()
+    const viewport = pane.get<HTMLElement>('[data-testid="flow-canvas"]')
+    const surface = viewport.get<HTMLElement>('div[style*="transform:"]')
+    await viewport.trigger('pointerdown', pointer(80, 60))
+    await viewport.trigger('pointerup', pointer(180, 60))
+
+    await pane.get('[data-testid="flow-fit"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(64)
+    const intermediate = parseFloat(surface.element.style.transform.slice('translate('.length))
+    expect(intermediate).toBeGreaterThan(0)
+    expect(intermediate).toBeLessThan(100)
+    expect(parseFloat(viewport.element.style.backgroundPosition)).toBeCloseTo(intermediate)
+
+    await viewport.trigger('pointerdown', pointer(80, 60))
+    await vi.advanceTimersByTimeAsync(300)
+    expect(parseFloat(surface.element.style.transform.slice('translate('.length))).toBeCloseTo(intermediate)
+
+    await viewport.trigger('pointerup', pointer(100, 60))
+    expect(parseFloat(surface.element.style.transform.slice('translate('.length))).toBeCloseTo(intermediate + 20)
+  })
+
+  it.each(['console', 'system'])('fits immediately with %s motion reduction', async (preference) => {
+    if (preference === 'console') document.documentElement.dataset.motion = 'reduced'
+    else vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList)
+    const pane = canvas()
+    const level = () => pane.get('[data-testid="flow-zoom-level"]').text()
+
+    await pane.get('[data-testid="flow-zoom-in"]').trigger('click')
+    expect(level()).toBe('120%')
+    await pane.get('[data-testid="flow-fit"]').trigger('click')
+
+    expect(level()).toBe('100%')
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('clears selection on a background click without moving the graph', async () => {

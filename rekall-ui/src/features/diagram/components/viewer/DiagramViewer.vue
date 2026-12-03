@@ -192,6 +192,7 @@ watch(
 
 /** Brings an element into the part of the canvas the panel or the code sheet leaves clear. */
 function reveal(key: string): void {
+  shared.stop()
   const box = drawing.value ? elementBoxOf(drawing.value, key) : null
   if (!box) return
   const viewport = shared.viewport.value
@@ -311,7 +312,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     </div>
 
     <div class="pointer-events-none absolute bottom-4 right-4 top-[76px] flex flex-col items-end justify-end gap-3" :inert="codeOpen || undefined">
-      <Transition name="pane" mode="out-in">
+      <Transition name="disclosure" @leave="(_element, done) => done()">
         <ScenarioCard v-if="walking && walk.onScenario.value && scenario" key="scenario" class="mb-auto min-h-0" :scenario="scenario" @start="walk.next" />
         <WalkthroughCard
           v-else-if="walking && walk.beat.value"
