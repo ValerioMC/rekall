@@ -35,6 +35,14 @@ export function groupBySession(steps: readonly TaskStep[]): StepSession[] {
   }))
 }
 
+/** Where the session holding the next open step runs; null with no open step or no provider stored. */
+export function nextSessionProvider(steps: readonly TaskStep[]): SessionProvider | null {
+  const next = steps.find((step) => step.state === 'OPEN')
+  if (!next) return null
+  const holding = groupBySession(steps).find((session) => session.steps.some((member) => member.id === next.id))
+  return holding?.provider ?? null
+}
+
 export type SessionStanding = 'accepted' | 'working' | 'waiting' | 'idle'
 
 export function sessionStanding(steps: readonly TaskStep[]): SessionStanding {

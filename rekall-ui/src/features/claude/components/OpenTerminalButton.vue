@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { useConsoleStore } from '@/stores/console.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { launchChoices } from '@/common/config/session-launch'
+import { launchChoices, preferredProvider } from '@/common/config/session-launch'
 import { useToastStore } from '@/stores/toast.store'
 import { sessionAtWork } from '@/model/session-at-work'
 import { NOTHING_TO_RUN_MESSAGE, nothingToRun } from '@/model/nothing-to-run'
@@ -12,7 +12,10 @@ import StepSeal from '@/features/steps/components/StepSeal.vue'
 import RunMenuArrow from '@/features/claude/components/RunMenuArrow.vue'
 import ReplanConfirm from '@/features/claude/components/ReplanConfirm.vue'
 import { usePlanTask } from '@/features/claude/composables/usePlanTask'
+import { useNextSessionProvider } from '@/features/claude/composables/useNextSessionProvider'
 import { useRunProvider } from '@/features/claude/composables/useRunProvider'
+import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
+import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
 import type { RunMenuAction } from '@/features/claude/model/runMenu'
 import type { Terminal } from '@/features/claude/model/terminal'
@@ -65,6 +68,11 @@ const { tasks, steps } = storeToRefs(console_)
 const { terminals: openTerminals } = storeToRefs(terminals)
 
 const provider = useRunProvider(() => props.taskId)
+const plannedProvider = useNextSessionProvider(() => props.taskId)
+const plannedForNextSession = computed(
+  () => plannedProvider.value !== null && !terminals.terminalForTask(props.taskId)
+)
+const topBarDiffers = computed(() => plannedForNextSession.value && preferredProvider() !== provider.value)
 
 const planTask = usePlanTask(
   () => props.taskId,
@@ -206,7 +214,7 @@ onBeforeUnmount(() => {
         type="button"
         class="focus-ring relative inline-flex h-7 shrink-0 items-center gap-1.5 overflow-hidden rounded-key rounded-r-none px-2.5 text-small font-medium"
         :class="[keyClass, busy && 'cursor-default']"
-        :aria-label="phase === 'working' ? 'Working' : 'Run here'"
+        :aria-label="phase === 'working' ? 'Working' : plannedForNextSession ? `Run here: opens the next session in ${SESSION_PROVIDER_LABEL[provider]}` : 'Run here'"
         :aria-busy="busy"
         :aria-disabled="busy"
         :title="
@@ -253,6 +261,10 @@ onBeforeUnmount(() => {
           >
           <span :class="phase === 'working' ? 'run-label-in' : 'invisible'" aria-hidden="true">Working</span>
         </span>
+        <template v-if="plannedForNextSession && phase === 'idle'">
+          <span class="my-1.5 w-px self-stretch bg-current opacity-25" aria-hidden="true" />
+          <SessionProviderMark :provider="provider" :size="14" class="text-current!" data-testid="run-planned-provider" />
+        </template>
 
         <span
           v-if="phase === 'waiting' || phase === 'done'"
@@ -283,6 +295,7 @@ onBeforeUnmount(() => {
       <RunMenuArrow
         :task-id="taskId"
         :provider="provider"
+        :top-bar-provider="topBarDiffers ? preferredProvider() : null"
         :key-class="keyClass"
         :busy="busy"
         :groups="[runActions, prepareActions]"

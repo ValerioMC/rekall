@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupBySession, opensSession, sessionNote, sessionStanding, visibleSessions } from '@/features/steps/lib/step-sessions'
+import { groupBySession, nextSessionProvider, opensSession, sessionNote, sessionStanding, visibleSessions } from '@/features/steps/lib/step-sessions'
 import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { TaskStep, TaskStepState } from '@/features/steps/model/task-step'
 import type { TaskId, TaskStepId } from '@/model/branded'
@@ -107,5 +107,24 @@ describe('visibleSessions', () => {
     const shown = visibleSessions(sessions, true)
 
     expect(shown.map((session) => [session.number, session.steps.map((member) => member.id)])).toEqual([[2, ['c']]])
+  })
+})
+
+describe('nextSessionProvider', () => {
+  it('gives the provider of the session that holds the first open step', () => {
+    const steps = [
+      step('a', true, 'DONE', 'CODEX'),
+      step('b', false, 'DONE'),
+      step('c', true, 'OPEN', 'CLAUDE'),
+      step('d', false)
+    ]
+
+    expect(nextSessionProvider(steps)).toBe('CLAUDE')
+  })
+
+  it('says none when no provider is stored, or when no step is open', () => {
+    expect(nextSessionProvider([step('a', true), step('b', false)])).toBeNull()
+    expect(nextSessionProvider([step('a', true, 'DONE', 'CODEX')])).toBeNull()
+    expect(nextSessionProvider([])).toBeNull()
   })
 })

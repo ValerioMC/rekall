@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-import { preferredProvider } from '@/common/config/session-launch'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
 import CloseGlyph from '@/components/ui/CloseGlyph.vue'
 import type { Task } from '@/features/catalog/model/catalog'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
+import { useNextSessionProvider } from '@/features/claude/composables/useNextSessionProvider'
+import { useRunProvider } from '@/features/claude/composables/useRunProvider'
 import { useSessionProviderOptions } from '@/features/claude/composables/useSessionProviderOptions'
 import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
@@ -42,7 +43,9 @@ const confirmLabel = computed(() => {
   return queue.queue.state === 'RUNNING' ? 'Add to running queue' : 'Add to queue'
 })
 
-const draft = ref(queueLaunchDefaults(preferredProvider()))
+const runProvider = useRunProvider(() => props.task.id)
+const plannedProvider = useNextSessionProvider(() => props.task.id)
+const draft = ref(queueLaunchDefaults(runProvider.value))
 const saving = ref(false)
 const error = ref<string | null>(null)
 const codexCatalog = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
@@ -204,6 +207,10 @@ onMounted(() => {
               <span v-if="option.unavailable" class="col-start-2 text-caption">CLI is not installed</span>
             </label>
           </div>
+          <p v-if="plannedProvider && draft.provider === plannedProvider" class="mt-1.5 text-caption leading-snug text-text-muted" data-testid="queue-launch-planned">
+            <b class="font-medium text-text">The plan sets the next session to {{ SESSION_PROVIDER_LABEL[plannedProvider] }},</b>
+            so the queue starts there. You can change it for this entry; later sessions follow the plan.
+          </p>
         </fieldset>
 
         <div class="grid grid-cols-2 gap-2.5">

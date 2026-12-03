@@ -16,6 +16,8 @@ import type { TaskId } from '@/model/branded'
 const props = defineProps<{
   taskId: TaskId
   provider: SessionProvider
+  /** The top bar's provider, given when the plan decided `provider` and the two differ. */
+  topBarProvider?: SessionProvider | null
   keyClass: string
   busy: boolean
   groups: readonly (readonly RunMenuAction[])[]
@@ -100,6 +102,9 @@ function choose(action: RunMenuAction): void {
         <p class="flex items-center gap-1.5 px-2.5 pt-1.5 pb-1 text-caption text-text-muted" data-testid="run-menu-provider">
           <SessionProviderMark :provider="provider" :size="12" />
           With {{ SESSION_PROVIDER_LABEL[provider] }}
+        </p>
+        <p v-if="topBarProvider" class="px-2.5 pb-1 text-caption leading-snug text-text-subtle" data-testid="run-menu-top-bar">
+          The plan sets the next session to {{ SESSION_PROVIDER_LABEL[provider] }}. The top bar says {{ SESSION_PROVIDER_LABEL[topBarProvider] }}.
         </p>
         <template v-if="unavailable">
           <p class="px-2.5 pb-1 text-caption leading-snug text-text-muted">{{ unavailable }}</p>

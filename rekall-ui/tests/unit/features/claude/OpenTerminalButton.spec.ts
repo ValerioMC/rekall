@@ -344,6 +344,55 @@ describe('the Run here button', () => {
     wrapper.unmount()
   })
 
+  it('names the provider the plan gives the next session on the key and in the menu, and says the top bar differs', async () => {
+    setPreferredProvider('CODEX')
+    useConsoleStore().steps = [{ ...step('OPEN'), startsSession: true, position: 0, sessionProvider: 'CLAUDE' } as TaskStep]
+    const wrapper = mountButton()
+
+    expect(wrapper.get('[data-testid="run-planned-provider"]').attributes('data-provider')).toBe('CLAUDE')
+    expect(wrapper.get('[data-testid="open-terminal"]').attributes('aria-label')).toBe('Run here: opens the next session in Claude Code')
+    await wrapper.get('[data-testid="run-menu-arrow"]').trigger('click')
+
+    expect(document.body.querySelector('[data-testid="run-menu-provider"]')?.textContent).toContain('With Claude Code')
+    expect(document.body.querySelector('[data-testid="run-menu-top-bar"]')?.textContent).toContain('The top bar says Codex.')
+    wrapper.unmount()
+  })
+
+  it('launches the next session on the provider the plan gives it, whatever the top bar says', async () => {
+    setPreferredProvider('CODEX')
+    useConsoleStore().steps = [{ ...step('OPEN'), startsSession: true, position: 0, sessionProvider: 'CLAUDE' } as TaskStep]
+    openTerminal.mockResolvedValue(terminal())
+    const wrapper = mountButton()
+
+    await wrapper.get('[data-testid="open-terminal"]').trigger('click')
+    await flushPromises()
+
+    expect(openTerminal.mock.calls[0]![1]).toMatchObject({ provider: 'CLAUDE' })
+    wrapper.unmount()
+  })
+
+  it('opens the queue dialog on the provider the plan gives the next session, which can still be changed', async () => {
+    setPreferredProvider('CODEX')
+    useConsoleStore().steps = [{ ...step('OPEN'), startsSession: true, position: 0, sessionProvider: 'CLAUDE' } as TaskStep]
+    const wrapper = mountButton()
+
+    await openQueueLaunch(wrapper)
+
+    const checked = queueDialog().get('input[type="radio"]:checked')
+    expect((checked.element as HTMLInputElement).value).toBe('CLAUDE')
+    expect(queueDialog().get('[data-testid="queue-launch-planned"]').text()).toContain('The plan sets the next session to Claude Code')
+    wrapper.unmount()
+  })
+
+  it('keeps the top bar when the plan stores no provider, and shows no mark on the key', () => {
+    setPreferredProvider('CODEX')
+    useConsoleStore().steps = [{ ...step('OPEN'), startsSession: true, position: 0, sessionProvider: null } as TaskStep]
+    const wrapper = mountButton()
+
+    expect(wrapper.find('[data-testid="run-planned-provider"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="open-terminal"]').attributes('aria-label')).toBe('Run here')
+  })
+
   it('keeps the menu on the provider of a live session', async () => {
     setPreferredProvider('CODEX')
     useTerminalStore().terminals = [{ ...terminal(), kind: 'CHAT', mode: 'DISCUSS' }]
