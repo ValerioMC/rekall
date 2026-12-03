@@ -12,12 +12,12 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
     :aria-checked="modelValue"
     :aria-label="label"
     :aria-describedby="describedBy"
-    class="focus-ring h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors"
+    class="focus-ring h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors duration-(--motion-quick)"
     :class="modelValue ? 'border-accent bg-accent-soft' : 'border-border-strong bg-surface-raised'"
     @click="emit('update:modelValue', !modelValue)"
   >
     <span
-      class="block size-3.5 rounded-full transition-transform"
+      class="block size-3.5 rounded-full transition-transform duration-(--motion-quick) ease-out"
       :class="modelValue ? 'translate-x-[18px] bg-accent-strong' : 'translate-x-[2px] bg-text-subtle'"
     />
   </button>

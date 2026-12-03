@@ -91,4 +91,16 @@ describe('the Backups section', () => {
     expect(wrapper.text()).toContain('not a file on disk')
     expect(wrapper.find('[data-testid="backup-now"]').exists()).toBe(false)
   })
+
+  it('offers Retry when reading the backup status fails, then loads the list once reachable', async () => {
+    fetchBackupStatus.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(status([backup('rekall-20260922-080000-auto.zip', 'AUTO')]))
+    const wrapper = mount(BackupsSection)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain("Couldn't read the backup status.")
+    await wrapper.findAll('button').find((button) => button.text() === 'Retry')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid="backup-row"]')).toHaveLength(1)
+  })
 })

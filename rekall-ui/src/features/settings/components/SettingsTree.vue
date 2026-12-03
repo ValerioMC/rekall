@@ -19,7 +19,9 @@ const groups = computed(() => matchingSettingsGroups(props.needle))
         <TreeNode :to="`/settings/${id}`" :selected="section === id" :data-testid="`settings-node-${id}`">
           {{ SETTINGS_SECTION_LABEL[id] }}
         </TreeNode>
-        <SettingsHelpTopics v-if="id === 'help' && section === 'help'" :topic="topic" />
+        <Transition name="disclosure" @leave="(_element, done) => done()">
+          <SettingsHelpTopics v-if="id === 'help' && section === 'help'" :topic="topic" />
+        </Transition>
       </template>
     </div>
     <p v-if="!groups.length" class="px-2.5 py-9 text-center text-text-subtle">No setting matches “{{ needle }}”.</p>

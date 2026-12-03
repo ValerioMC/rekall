@@ -53,58 +53,64 @@ onMounted(async () => {
       </div>
 
       <AppCard>
-        <RestartingOverlay v-if="phase === 'restarting'" />
-        <template v-else>
-          <p class="mb-1.5 text-body leading-relaxed text-text-muted">
-            <strong class="text-text">{{ props.status.active?.label }}</strong> was last configured at
-          </p>
-          <p
-            class="mb-5 truncate rounded-control border border-border bg-canvas px-3 py-2 font-mono text-small text-text-subtle"
-            :title="props.status.active?.path"
-          >
-            {{ props.status.active?.path }}
-          </p>
-          <p class="mb-5 text-small leading-relaxed text-text-subtle">
-            That folder isn't there right now. Nothing has been lost — reconnect it and reopen
-            Rekall, pick another database below, or add a new one.
-          </p>
-
-          <p v-if="error" class="mb-4 text-small text-danger" role="alert">{{ error }}</p>
-
-          <template v-if="otherReachable.length && !addingNew">
-            <p class="mb-2 eyebrow text-caption">
-              Other databases
+        <Transition name="route-pane" @leave="(_element, done) => done()">
+          <RestartingOverlay v-if="phase === 'restarting'" key="restarting" />
+          <div v-else key="recovery">
+            <p class="mb-1.5 text-body leading-relaxed text-text-muted">
+              <strong class="text-text">{{ props.status.active?.label }}</strong> was last configured at
             </p>
-            <ul class="mb-5 space-y-2">
-              <li
-                v-for="entry in otherReachable"
-                :key="entry.id"
-                class="flex items-center justify-between gap-3 rounded-control border border-border bg-canvas px-3.5 py-2.5"
-              >
-                <span class="min-w-0">
-                  <span class="block truncate text-body text-text">{{ entry.label }}</span>
-                  <span class="block truncate font-mono text-caption text-text-subtle" :title="entry.path">
-                    {{ entry.path }}
-                  </span>
-                </span>
-                <AppButton
-                  size="sm"
-                  variant="secondary"
-                  :loading="switchingId === entry.id"
-                  :disabled="phase === 'submitting'"
-                  @click="onSwitch(entry)"
-                >
-                  Switch
-                </AppButton>
-              </li>
-            </ul>
-          </template>
+            <p
+              class="mb-5 truncate rounded-control border border-border bg-canvas px-3 py-2 font-mono text-small text-text-subtle"
+              :title="props.status.active?.path"
+            >
+              {{ props.status.active?.path }}
+            </p>
+            <p class="mb-5 text-small leading-relaxed text-text-subtle">
+              That folder isn't there right now. Nothing has been lost — reconnect it and reopen
+              Rekall, pick another database below, or add a new one.
+            </p>
 
-          <AppButton v-if="!addingNew" variant="ghost" size="sm" @click="addingNew = true">
-            + Add a different database
-          </AppButton>
-          <DatabaseFolderField v-else autofocus cancellable submit-label="Add database" @cancel="addingNew = false" />
-        </template>
+            <Transition name="fade-quick" @leave="(_element, done) => done()">
+              <p v-if="error" class="mb-4 text-small text-danger" role="alert">{{ error }}</p>
+            </Transition>
+
+            <template v-if="otherReachable.length && !addingNew">
+              <p class="mb-2 eyebrow text-caption">
+                Other databases
+              </p>
+              <ul class="mb-5 space-y-2">
+                <li
+                  v-for="entry in otherReachable"
+                  :key="entry.id"
+                  class="flex items-center justify-between gap-3 rounded-control border border-border bg-canvas px-3.5 py-2.5"
+                >
+                  <span class="min-w-0">
+                    <span class="block truncate text-body text-text">{{ entry.label }}</span>
+                    <span class="block truncate font-mono text-caption text-text-subtle" :title="entry.path">
+                      {{ entry.path }}
+                    </span>
+                  </span>
+                  <AppButton
+                    size="sm"
+                    variant="secondary"
+                    :loading="switchingId === entry.id"
+                    :disabled="phase === 'submitting'"
+                    @click="onSwitch(entry)"
+                  >
+                    Switch
+                  </AppButton>
+                </li>
+              </ul>
+            </template>
+
+            <Transition name="disclosure" @leave="(_element, done) => done()">
+              <AppButton v-if="!addingNew" key="add-trigger" variant="ghost" size="sm" @click="addingNew = true">
+                + Add a different database
+              </AppButton>
+              <DatabaseFolderField v-else key="add-form" autofocus cancellable submit-label="Add database" @cancel="addingNew = false" />
+            </Transition>
+          </div>
+        </Transition>
       </AppCard>
     </div>
   </div>

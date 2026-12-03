@@ -34,54 +34,61 @@ onMounted(() => {
       </AppButton>
     </div>
 
-    <p v-if="failure" class="mt-2.5 text-small text-danger" role="alert">{{ failure }}</p>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <p v-if="failure" key="failure" class="mt-2.5 text-small text-danger" role="alert">{{ failure }}</p>
 
-    <div
-      v-else-if="update.latest"
-      class="mt-3 flex items-center gap-3 rounded-control border border-accent-deep bg-accent-soft px-3.5 py-3"
-      data-testid="version-available"
-    >
-      <span class="min-w-0 flex-1 text-small text-text">
-        Rekall <strong class="font-semibold">{{ update.latest.version }}</strong> is available.
-      </span>
-      <AppButton
-        v-if="update.installsItself"
-        variant="primary"
-        size="sm"
-        :loading="update.installing"
-        data-testid="version-install"
-        @click="update.install"
+      <div
+        v-else-if="update.latest"
+        key="available"
+        class="mt-3 flex items-center gap-3 rounded-control border border-accent-deep bg-accent-soft px-3.5 py-3"
+        data-testid="version-available"
       >
-        {{ update.installing ? 'Installing…' : 'Install' }}
-      </AppButton>
-      <a
-        v-else-if="update.downloadHref"
-        :href="update.downloadHref"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="focus-ring key-gold inline-flex h-7 items-center justify-center rounded-key px-3 text-caption font-semibold whitespace-nowrap select-none"
-        data-testid="version-download"
-      >
-        Download
-      </a>
-    </div>
-    <p v-if="update.installFailure" class="mt-2.5 text-small leading-relaxed text-danger" role="alert">
-      The install did not finish: {{ update.installFailure }}. The button now opens the download instead.
-    </p>
+        <span class="min-w-0 flex-1 text-small text-text">
+          Rekall <strong class="font-semibold">{{ update.latest.version }}</strong> is available.
+        </span>
+        <AppButton
+          v-if="update.installsItself"
+          variant="primary"
+          size="sm"
+          :loading="update.installing"
+          data-testid="version-install"
+          @click="update.install"
+        >
+          {{ update.installing ? 'Installing…' : 'Install' }}
+        </AppButton>
+        <a
+          v-else-if="update.downloadHref"
+          :href="update.downloadHref"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="focus-ring key-gold inline-flex h-7 items-center justify-center rounded-key px-3 text-caption font-semibold whitespace-nowrap select-none"
+          data-testid="version-download"
+        >
+          Download
+        </a>
+      </div>
+    </Transition>
+    <Transition name="fade-quick" @leave="(_element, done) => done()">
+      <p v-if="update.installFailure" class="mt-2.5 text-small leading-relaxed text-danger" role="alert">
+        The install did not finish: {{ update.installFailure }}. The button now opens the download instead.
+      </p>
+    </Transition>
 
-    <p v-if="!failure && update.status?.check === 'UP_TO_DATE'" class="mt-2.5 flex items-center gap-2 text-small">
-      <AppBadge tone="safe" dot>Up to date</AppBadge>
-      <span class="text-text-subtle">This is the latest published version.</span>
-    </p>
-    <p v-else-if="!failure && update.status?.check === 'DISABLED'" class="mt-2.5 text-caption text-text-subtle">
-      Update checks are turned off (<code>rekall.update-check.enabled</code>).
-    </p>
-    <p v-else-if="!failure && update.status?.check === 'UNAVAILABLE'" class="mt-2.5 text-caption text-text-subtle">
-      The latest release could not be reached. Try again in a moment.
-    </p>
-    <p v-else-if="!update.installFailure" class="mt-2.5 text-caption leading-relaxed text-text-subtle">
-      Rekall checks when it starts and offers a newer version in a dialog.
-    </p>
+    <Transition name="fade-quick" @leave="(_element, done) => done()">
+      <p v-if="!failure && update.status?.check === 'UP_TO_DATE'" key="up-to-date" class="mt-2.5 flex items-center gap-2 text-small">
+        <AppBadge tone="safe" dot>Up to date</AppBadge>
+        <span class="text-text-subtle">This is the latest published version.</span>
+      </p>
+      <p v-else-if="!failure && update.status?.check === 'DISABLED'" key="disabled" class="mt-2.5 text-caption text-text-subtle">
+        Update checks are turned off (<code>rekall.update-check.enabled</code>).
+      </p>
+      <p v-else-if="!failure && update.status?.check === 'UNAVAILABLE'" key="unavailable" class="mt-2.5 text-caption text-text-subtle">
+        The latest release could not be reached. Try again in a moment.
+      </p>
+      <p v-else-if="!update.installFailure" key="idle" class="mt-2.5 text-caption leading-relaxed text-text-subtle">
+        Rekall checks when it starts and offers a newer version in a dialog.
+      </p>
+    </Transition>
     </div>
   </FormPanel>
 </template>

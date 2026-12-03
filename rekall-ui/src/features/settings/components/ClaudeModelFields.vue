@@ -74,22 +74,24 @@ async function retry(): Promise<void> {
         @update:model-value="chooseModel"
       />
     </template>
-    <div v-if="failed" class="flex flex-wrap items-center gap-2" data-testid="claude-models-failed">
-      <p role="status">
-        <template v-if="models">Couldn’t refresh the models. This is the last list Claude Code answered.</template>
-        <template v-else>Couldn’t read the models from Claude Code. These are the family names.</template>
+    <Transition name="fade-quick" @leave="(_element, done) => done()">
+      <div v-if="failed" key="failed" class="flex flex-wrap items-center gap-2" data-testid="claude-models-failed">
+        <p role="status">
+          <template v-if="models">Couldn’t refresh the models. This is the last list Claude Code answered.</template>
+          <template v-else>Couldn’t read the models from Claude Code. These are the family names.</template>
+        </p>
+        <AppButton size="sm" variant="secondary" :loading="reading" data-testid="claude-models-retry" @click="retry">
+          Retry
+        </AppButton>
+      </div>
+      <p v-else-if="reading" key="reading" role="status">Reading the models your Claude Code offers…</p>
+      <p v-else-if="model === 'default'" key="default">Adds no <code class="font-mono text-text-muted">--model</code>: your own Claude Code setting applies.</p>
+      <p v-else key="chosen">
+        {{ unlisted ? 'Claude Code doesn’t list this model. New sessions still get' : 'Adds' }}
+        <code class="break-all font-mono text-text-muted">--model {{ model }}</code><template v-if="resolvedModel">, today
+        <code class="break-all font-mono text-text-muted">{{ resolvedModel }}</code></template>.
       </p>
-      <AppButton size="sm" variant="secondary" :loading="reading" data-testid="claude-models-retry" @click="retry">
-        Retry
-      </AppButton>
-    </div>
-    <p v-else-if="reading" role="status">Reading the models your Claude Code offers…</p>
-    <p v-else-if="model === 'default'">Adds no <code class="font-mono text-text-muted">--model</code>: your own Claude Code setting applies.</p>
-    <p v-else>
-      {{ unlisted ? 'Claude Code doesn’t list this model. New sessions still get' : 'Adds' }}
-      <code class="break-all font-mono text-text-muted">--model {{ model }}</code><template v-if="resolvedModel">, today
-      <code class="break-all font-mono text-text-muted">{{ resolvedModel }}</code></template>.
-    </p>
+    </Transition>
   </ProviderField>
 
   <ProviderField label="Reasoning effort" field-id="claude-effort">

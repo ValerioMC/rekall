@@ -17,6 +17,7 @@ import ProviderReportTasks from './ProviderReportTasks.vue'
 const { selection, report, period, showGrouping } = useProviderReport()
 
 const figures = computed(() => period.value ?? report.value.overall)
+const paneKey = computed(() => `${selection.value.grouping}:${period.value?.start ?? 'all'}`)
 const strip = computed<Figure[]>(() => [
   { label: 'Tokens', value: formatTokenCount(totalConsumed(figures.value.tokens)) },
   { label: 'Tasks closed', value: String(figures.value.totalClosed.tasks) },
@@ -40,13 +41,15 @@ const strip = computed<Figure[]>(() => [
       <ProviderPeriodList :grouping="selection.grouping" :periods="report.periods" :overall="report.overall" :selected-start="period?.start" />
     </template>
 
-    <div class="pane-page" data-testid="provider-pane">
-      <PaneHeadline :title="period?.label ?? 'All time'">Tokens and closed work per provider, across all companies and projects</PaneHeadline>
-      <FigureStrip :figures="strip" />
-      <ProviderReportByProvider :figures="figures" />
-      <ProviderReportTasks v-if="period" :period="period" />
-      <ProviderReportPeriods v-else :grouping="selection.grouping" :periods="report.periods" />
-    </div>
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <div :key="paneKey" class="pane-page" data-testid="provider-pane">
+        <PaneHeadline :title="period?.label ?? 'All time'">Tokens and closed work per provider, across all companies and projects</PaneHeadline>
+        <FigureStrip :figures="strip" />
+        <ProviderReportByProvider :figures="figures" />
+        <ProviderReportTasks v-if="period" :period="period" />
+        <ProviderReportPeriods v-else :grouping="selection.grouping" :periods="report.periods" />
+      </div>
+    </Transition>
   </TreeShell>
 </template>
 

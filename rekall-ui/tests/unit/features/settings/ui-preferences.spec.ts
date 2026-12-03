@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { defineComponent, nextTick } from 'vue'
+import { mount } from '@vue/test-utils'
 import { installStorage } from '../../support/memoryStorage'
 import { DEFAULT_UI_PREFERENCES, loadUiPreferences } from '@/common/config/ui-preferences'
+import { usePreferenceEffects } from '@/features/settings/composables/usePreferenceEffects'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
-import { nextTick } from 'vue'
 
 const KEY = 'rekall.ui.preferences'
 
@@ -68,5 +70,28 @@ describe('the stored UI preferences', () => {
     await nextTick()
 
     expect(JSON.parse(window.localStorage.getItem(KEY)!)).toMatchObject({ motion: 'reduced', taskWidth: 'narrow', workdayGoalHours: 1, usageWarningPercent: 100 })
+  })
+
+  it('applies Reduced motion and text scale to the document synchronously when changed', () => {
+    const Host = defineComponent({
+      setup() {
+        usePreferenceEffects()
+        return () => null
+      }
+    })
+    const wrapper = mount(Host)
+    const preferences = usePreferencesStore()
+
+    expect(document.documentElement.dataset.motion).toBe('full')
+
+    preferences.motion = 'reduced'
+    expect(document.documentElement.dataset.motion).toBe('reduced')
+
+    preferences.scale = 110
+    expect(document.documentElement.style.fontSize).toBe('110%')
+
+    wrapper.unmount()
+    delete document.documentElement.dataset.motion
+    document.documentElement.style.fontSize = ''
   })
 })

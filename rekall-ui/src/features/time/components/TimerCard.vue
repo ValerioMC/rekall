@@ -47,7 +47,7 @@ function toggle(): void {
 
 <template>
   <div
-    class="mb-3 rounded-card border px-3 py-2.5 transition-colors"
+    class="mb-3 rounded-card border px-3 py-2.5 transition-colors duration-(--motion-quick)"
     :class="isRunning ? 'panel-gold' : 'panel-slate'"
     data-testid="timer-card"
   >
@@ -66,7 +66,7 @@ function toggle(): void {
 
       <button
         v-if="hasHistory"
-        class="focus-ring ml-auto grid size-6 shrink-0 place-items-center rounded-full text-text-subtle transition-colors hover:bg-surface-hover hover:text-text"
+        class="focus-ring ml-auto grid size-6 shrink-0 place-items-center rounded-full text-text-subtle transition-colors duration-(--motion-quick) hover:bg-surface-hover hover:text-text"
         title="View all sessions"
         aria-label="View all sessions"
         data-testid="timer-open-log"

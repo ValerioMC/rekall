@@ -19,7 +19,7 @@ defineEmits<{ toggle: [id: CompanyId] }>()
   <label
     v-for="company in companies"
     :key="company.id"
-    class="flex h-(--spacing-control) cursor-pointer items-center gap-2.5 rounded-control px-2.5 hover:bg-surface"
+    class="flex h-(--spacing-control) cursor-pointer items-center gap-2.5 rounded-control px-2.5 transition-colors duration-(--motion-quick) hover:bg-surface"
     data-testid="time-company"
   >
     <input

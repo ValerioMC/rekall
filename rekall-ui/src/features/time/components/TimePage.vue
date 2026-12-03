@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import FigureStrip, { type Figure } from '@/components/ui/FigureStrip.vue'
 import PaneBlock from '@/components/ui/PaneBlock.vue'
@@ -18,6 +18,7 @@ import { useNow } from '@/composables/useNow'
 import { identityHue } from '@/common/identity'
 import { formatDuration } from '@/common/format/duration'
 import { summarizeByDay, type DaySummaryRow } from '@/features/time/lib/day-summary'
+import { dateStepTransition, type DateTransitionName } from '@/features/time/lib/date-transition'
 import { dateKey } from '@/features/time/lib/month-grid'
 import { shiftAnchor } from '@/features/time/lib/period'
 import { buildTimeReport, reportAsMarkdown } from '@/features/time/lib/time-report'
@@ -70,6 +71,47 @@ const figures = computed<Figure[]>(() => [
   { label: 'Busiest day', value: formatDuration(report.value.busiestDay?.totalSeconds ?? 0) }
 ])
 const nothingCounted = computed(() => report.value.companies.length === 0)
+const dayKey = computed(() => dateKey(selection.value.date))
+const bodyKey = computed(() => {
+  if (store.isLoading) return 'loading'
+  if (selection.value.view === 'calendar') {
+    return `calendar:${selection.value.date.getFullYear()}-${selection.value.date.getMonth()}`
+  }
+  return `report:${range.value.period}:${dateKey(range.value.start)}`
+})
+
+const dayTransition = ref<DateTransitionName>('route-pane')
+const periodTransition = ref<DateTransitionName>('route-pane')
+
+watch(
+  () => ({
+    span: selection.value.span,
+    view: selection.value.view,
+    period: range.value.period,
+    start: range.value.start,
+    date: selection.value.date
+  }),
+  (next, previous) => {
+    if (!previous) return
+    if (next.span === 'day' && previous.span === 'day') {
+      dayTransition.value = dateStepTransition('day', previous.date, next.date)
+      return
+    }
+    dayTransition.value = 'route-pane'
+    if (next.span !== 'day' && previous.span !== 'day' && next.view === previous.view) {
+      if (next.view === 'calendar') {
+        periodTransition.value = dateStepTransition('month', previous.date, next.date)
+        return
+      }
+      if (next.period === previous.period) {
+        periodTransition.value = dateStepTransition(next.period, previous.start, next.start)
+        return
+      }
+    }
+    periodTransition.value = 'route-pane'
+  },
+  { flush: 'sync' }
+)
 
 function hueOf(row: DaySummaryRow): string {
   const company = row.companyName ? companyIdByName.value.get(row.companyName) : undefined
@@ -112,67 +154,79 @@ async function copyReport(): Promise<void> {
       <CompanyFilterList :companies="store.companies" :excluded="excluded" :seconds="secondsByCompany" @toggle="toggleCompany" />
     </template>
 
-    <div class="pane-page" data-testid="time-pane">
-      <DayPane
-        v-if="selection.span === 'day'"
-        :title="range.label"
-        :rows="dayRows"
-        :hue-of="hueOf"
-        @previous="shiftDay(-1)"
-        @next="shiftDay(1)"
-        @week="showWeekOf(selection.date)"
-      />
-
-      <template v-else>
-        <PaneHeadline :title="range.label">
-          {{ selection.view === 'calendar' ? 'Pick a day to see its tasks' : 'Pick a week, a day or the month on the left' }}
-          <template #actions>
-            <SegmentedControl :model-value="selection.view" :options="VIEW_OPTIONS" label="View" @update:model-value="showView" />
-            <template v-if="selection.view === 'report'">
-              <AppButton
-                :variant="showSteps ? 'secondary' : 'ghost'"
-                :aria-pressed="showSteps"
-                data-testid="report-steps-toggle"
-                @click="showSteps = !showSteps"
-              >
-                Steps
-              </AppButton>
-              <AppButton data-testid="report-copy" @click="copyReport">Copy as markdown</AppButton>
-            </template>
-          </template>
-        </PaneHeadline>
-
-        <FigureStrip :figures="figures" />
-
-        <PaneBlock v-if="store.isLoading">
-          <div class="flex flex-col gap-2 p-3" aria-hidden="true" data-testid="time-loading">
-            <div v-for="row in 8" :key="row" class="skeleton h-9 rounded-control" />
-          </div>
-        </PaneBlock>
-
-        <MonthCalendar
-          v-else-if="selection.view === 'calendar'"
-          :date="selection.date"
-          :today="today"
-          :summaries="summaries"
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <div :key="selection.span === 'day' ? 'day' : 'period'" class="pane-page" data-testid="time-pane">
+        <DayPane
+          v-if="selection.span === 'day'"
+          :title="range.label"
+          :day-key="dayKey"
+          :transition-name="dayTransition"
+          :rows="dayRows"
           :hue-of="hueOf"
-          @open="showDay"
+          @previous="shiftDay(-1)"
+          @next="shiftDay(1)"
+          @week="showWeekOf(selection.date)"
         />
 
-        <PaneBlock v-else-if="nothingCounted">
-          <div class="flex flex-col items-center gap-2.5 px-5 py-9 text-center text-text-subtle" data-testid="time-empty">
-            <h2 class="text-title font-semibold text-text">Nothing tracked in this period</h2>
-            <p>Start a timer on a task and the hours land here, or tick a company in the list.</p>
-          </div>
-        </PaneBlock>
-
         <template v-else>
-          <PaneBlock>
-            <ReportRidge :days="report.days" :period="range.period" @open="showDay" />
-          </PaneBlock>
-          <ReportLedger :companies="report.companies" :period="range.period" :steps-open="showSteps" />
+          <PaneHeadline :title="range.label">
+            {{ selection.view === 'calendar' ? 'Pick a day to see its tasks' : 'Pick a week, a day or the month on the left' }}
+            <template #actions>
+              <SegmentedControl :model-value="selection.view" :options="VIEW_OPTIONS" label="View" @update:model-value="showView" />
+              <template v-if="selection.view === 'report'">
+                <AppButton
+                  :variant="showSteps ? 'secondary' : 'ghost'"
+                  :aria-pressed="showSteps"
+                  data-testid="report-steps-toggle"
+                  @click="showSteps = !showSteps"
+                >
+                  Steps
+                </AppButton>
+                <AppButton data-testid="report-copy" @click="copyReport">Copy as markdown</AppButton>
+              </template>
+            </template>
+          </PaneHeadline>
+
+          <FigureStrip :figures="figures" />
+
+          <div class="overflow-x-clip">
+            <Transition :name="periodTransition" @leave="(_element, done) => done()">
+              <div :key="bodyKey" class="flex flex-col gap-5" data-testid="time-report-body">
+                <PaneBlock v-if="store.isLoading">
+                  <div class="flex flex-col gap-2 p-3" aria-hidden="true" data-testid="time-loading">
+                    <div v-for="row in 8" :key="row" class="skeleton h-9 rounded-control" />
+                  </div>
+                </PaneBlock>
+
+                <MonthCalendar
+                  v-else-if="selection.view === 'calendar'"
+                  :date="selection.date"
+                  :today="today"
+                  :summaries="summaries"
+                  :hue-of="hueOf"
+                  @open="showDay"
+                />
+
+                <Transition v-else name="fade-quick" @leave="(_element, done) => done()">
+                  <PaneBlock v-if="nothingCounted" key="empty">
+                    <div class="flex flex-col items-center gap-2.5 px-5 py-9 text-center text-text-subtle" data-testid="time-empty">
+                      <h2 class="text-title font-semibold text-text">Nothing tracked in this period</h2>
+                      <p>Start a timer on a task and the hours land here, or tick a company in the list.</p>
+                    </div>
+                  </PaneBlock>
+
+                  <div v-else key="ledger" class="flex flex-col gap-5">
+                    <PaneBlock>
+                      <ReportRidge :days="report.days" :period="range.period" @open="showDay" />
+                    </PaneBlock>
+                    <ReportLedger :companies="report.companies" :period="range.period" :steps-open="showSteps" />
+                  </div>
+                </Transition>
+              </div>
+            </Transition>
+          </div>
         </template>
-      </template>
-    </div>
+      </div>
+    </Transition>
   </TreeShell>
 </template>

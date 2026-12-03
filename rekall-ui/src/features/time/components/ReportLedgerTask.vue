@@ -34,11 +34,11 @@ function strength(seconds: number): number {
 
 <template>
   <div data-testid="report-task">
-    <div class="relative min-h-(--spacing-row) border-b border-border hover:bg-surface-raised" :class="LEDGER_COLUMNS">
+    <div class="relative min-h-(--spacing-row) border-b border-border transition-colors duration-(--motion-quick) hover:bg-surface-raised" :class="LEDGER_COLUMNS">
       <button
         v-if="hasSteps"
         type="button"
-        class="focus-ring relative z-10 justify-self-end rounded-key px-1.5 font-mono text-caption tabular-nums hover:bg-surface-hover"
+        class="focus-ring relative z-10 justify-self-end rounded-key px-1.5 font-mono text-caption tabular-nums transition-colors duration-(--motion-quick) hover:bg-surface-hover"
         :class="task.closedSteps.length ? 'text-text' : 'text-text-subtle'"
         :aria-expanded="open"
         :aria-label="`${task.closedSteps.length} steps closed on ${task.title}`"
@@ -64,23 +64,25 @@ function strength(seconds: number): number {
       <span class="justify-self-end tabular-nums text-text">{{ formatDuration(task.totalSeconds) }}</span>
     </div>
 
-    <ul v-if="hasSteps && open" data-testid="report-task-steps">
-      <li
-        v-for="step in task.closedSteps"
-        :key="step.stepId"
-        class="min-h-7 border-b border-border text-small text-text-muted"
-        :class="LEDGER_COLUMNS"
-        data-testid="report-step"
-      >
-        <span /><span />
-        <span class="truncate">{{ step.title }}</span>
-        <span class="text-text-subtle @max-[820px]:hidden">{{ stepDay(step.doneAt) }}</span>
-        <span />
-      </li>
-      <li v-if="footnote" class="min-h-7 border-b border-border text-caption text-text-subtle" :class="LEDGER_COLUMNS" data-testid="report-step-footnote">
-        <span /><span />
-        <span class="truncate">{{ footnote }}</span>
-      </li>
-    </ul>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <ul v-if="hasSteps && open" data-testid="report-task-steps">
+        <li
+          v-for="step in task.closedSteps"
+          :key="step.stepId"
+          class="min-h-7 border-b border-border text-small text-text-muted"
+          :class="LEDGER_COLUMNS"
+          data-testid="report-step"
+        >
+          <span /><span />
+          <span class="truncate">{{ step.title }}</span>
+          <span class="text-text-subtle @max-[820px]:hidden">{{ stepDay(step.doneAt) }}</span>
+          <span />
+        </li>
+        <li v-if="footnote" class="min-h-7 border-b border-border text-caption text-text-subtle" :class="LEDGER_COLUMNS" data-testid="report-step-footnote">
+          <span /><span />
+          <span class="truncate">{{ footnote }}</span>
+        </li>
+      </ul>
+    </Transition>
   </div>
 </template>

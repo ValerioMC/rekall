@@ -68,24 +68,29 @@ onMounted(() => {
             <SessionProviderMark :provider="provider" />
             <h3 class="text-small font-semibold text-text">{{ SESSION_PROVIDER_LABEL[provider] }}</h3>
             <span role="status">
-              <span
-                v-if="pending[provider] === 'refresh' && !store.byProvider[provider]"
-                class="text-caption text-text-subtle"
-              >
-                Checking…
-              </span>
-              <AppBadge v-else :tone="presentation(provider).tone" dot data-testid="guard-status">
-                {{ presentation(provider).label }}
-              </AppBadge>
+              <Transition name="fade-quick" @leave="(_element, done) => done()">
+                <span
+                  v-if="pending[provider] === 'refresh' && !store.byProvider[provider]"
+                  key="checking"
+                  class="text-caption text-text-subtle"
+                >
+                  Checking…
+                </span>
+                <AppBadge v-else :key="store.byProvider[provider]?.state ?? 'unknown'" :tone="presentation(provider).tone" dot data-testid="guard-status">
+                  {{ presentation(provider).label }}
+                </AppBadge>
+              </Transition>
             </span>
           </div>
-          <p
-            v-if="store.byProvider[provider]?.problem"
-            class="mt-2 text-small leading-relaxed text-warn"
-            data-testid="guard-problem"
-          >
-            {{ store.byProvider[provider]?.problem }}
-          </p>
+          <Transition name="disclosure" @leave="(_element, done) => done()">
+            <p
+              v-if="store.byProvider[provider]?.problem"
+              class="mt-2 text-small leading-relaxed text-warn"
+              data-testid="guard-problem"
+            >
+              {{ store.byProvider[provider]?.problem }}
+            </p>
+          </Transition>
           <p
             v-if="store.byProvider[provider]"
             class="mt-1 truncate font-mono text-caption text-text-subtle"

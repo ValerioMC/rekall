@@ -22,6 +22,7 @@ const { run } = useAsyncAction()
 const now = useNow()
 
 const editingId = ref<TimeEntryId | null>(null)
+const savingId = ref<TimeEntryId | null>(null)
 const editStart = ref('')
 const editStop = ref('')
 const deletingId = ref<TimeEntryId | null>(null)
@@ -86,14 +87,19 @@ function cancelEdit(): void {
 
 async function saveEdit(entry: TimeEntry): Promise<void> {
   const id = editingId.value
-  if (!id) return
-  const saved = await run(() =>
-    store.editTimer(id, {
-      startedAt: fromLocalInput(editStart.value),
-      stoppedAt: entry.stoppedAt === null ? null : fromLocalInput(editStop.value)
-    })
-  )
-  if (saved !== null) editingId.value = null
+  if (!id || savingId.value) return
+  savingId.value = id
+  try {
+    const saved = await run(() =>
+      store.editTimer(id, {
+        startedAt: fromLocalInput(editStart.value),
+        stoppedAt: entry.stoppedAt === null ? null : fromLocalInput(editStop.value)
+      })
+    )
+    if (saved !== null) editingId.value = null
+  } finally {
+    savingId.value = null
+  }
 }
 
 function beginDelete(entry: TimeEntry): void {
@@ -128,7 +134,7 @@ onMounted(async () => {
         <span class="block truncate font-mono text-caption text-anchor/80">{{ task.anchor }}</span>
       </span>
       <button
-        class="focus-ring grid size-7 shrink-0 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text"
+        class="focus-ring grid size-7 shrink-0 place-items-center rounded-control text-text-subtle transition-colors duration-(--motion-quick) hover:bg-surface-raised hover:text-text"
         aria-label="Close"
         @click="emit('close')"
       >
@@ -151,7 +157,7 @@ onMounted(async () => {
           <div
             v-for="entry in group.entries"
             :key="entry.id"
-            class="relative rounded-control border border-transparent px-2.5 py-2 hover:border-border-strong hover:bg-surface-raised"
+            class="relative rounded-control border border-transparent px-2.5 py-2 transition-colors duration-(--motion-quick) hover:border-border-strong hover:bg-surface-raised"
             data-testid="time-log-row"
           >
             <!-- Centred on the rail (left-1 of the group, so 4.5px in, 14px left of the row):
@@ -161,61 +167,65 @@ onMounted(async () => {
               :class="entry.stoppedAt ? 'bg-text-subtle' : 'bg-accent shadow-[0_0_8px_-1px_var(--color-accent)]'"
               aria-hidden="true"
             />
-          <div v-if="editingId !== entry.id" class="flex items-center gap-2.5">
-            <span class="min-w-0 flex-1 font-mono text-small" :class="entry.stoppedAt ? 'text-text' : 'text-accent'">
-              {{ timeOf(entry.startedAt) }} &ndash;
-              <span v-if="entry.stoppedAt">{{ timeOf(entry.stoppedAt) }}</span>
-              <span v-else class="inline-flex items-center gap-1">
-                running
-                <span class="size-1.5 animate-pulse rounded-full bg-accent" aria-hidden="true" />
-              </span>
-            </span>
-            <span class="shrink-0 font-mono text-small text-text-muted">
-              {{ formatDuration(durationOf(entry)) }}
-            </span>
-            <button
-              class="focus-ring grid size-6 shrink-0 place-items-center rounded-full text-text-subtle transition-colors hover:bg-accent-soft hover:text-accent"
-              :aria-label="`Edit this session`"
-              @click="beginEdit(entry)"
-            >
-              <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path
-                  d="M11.3 2.7a1.5 1.5 0 0 1 2.1 2.1L5.8 12.4l-2.9.7.7-2.9 7.7-7.5Z"
-                  stroke="currentColor"
-                  stroke-width="1.3"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
-            <button
-              v-if="entry.stoppedAt"
-              class="focus-ring grid size-6 shrink-0 place-items-center rounded-full text-text-subtle transition-colors hover:bg-danger-soft hover:text-danger"
-              aria-label="Delete this session"
-              @click="beginDelete(entry)"
-            >
-              <CloseGlyph small />
-            </button>
-          </div>
+            <Transition name="fade-quick" @leave="(_element, done) => done()">
+              <div v-if="editingId !== entry.id" key="read" class="flex items-center gap-2.5">
+                <span class="min-w-0 flex-1 font-mono text-small" :class="entry.stoppedAt ? 'text-text' : 'text-accent'">
+                  {{ timeOf(entry.startedAt) }} &ndash;
+                  <span v-if="entry.stoppedAt">{{ timeOf(entry.stoppedAt) }}</span>
+                  <span v-else class="inline-flex items-center gap-1">
+                    running
+                    <span class="size-1.5 animate-pulse rounded-full bg-accent" aria-hidden="true" />
+                  </span>
+                </span>
+                <span class="shrink-0 font-mono text-small text-text-muted">
+                  {{ formatDuration(durationOf(entry)) }}
+                </span>
+                <button
+                  class="focus-ring grid size-6 shrink-0 place-items-center rounded-full text-text-subtle transition-colors duration-(--motion-quick) hover:bg-accent-soft hover:text-accent"
+                  :aria-label="`Edit this session`"
+                  @click="beginEdit(entry)"
+                >
+                  <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M11.3 2.7a1.5 1.5 0 0 1 2.1 2.1L5.8 12.4l-2.9.7.7-2.9 7.7-7.5Z"
+                      stroke="currentColor"
+                      stroke-width="1.3"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+                <button
+                  v-if="entry.stoppedAt"
+                  class="focus-ring grid size-6 shrink-0 place-items-center rounded-full text-text-subtle transition-colors duration-(--motion-quick) hover:bg-danger-soft hover:text-danger"
+                  aria-label="Delete this session"
+                  @click="beginDelete(entry)"
+                >
+                  <CloseGlyph small />
+                </button>
+              </div>
 
-          <div v-else class="flex flex-wrap items-center gap-2">
-            <input
-              v-model="editStart"
-              type="datetime-local"
-              class="field text-text h-8 rounded-control px-2 text-small"
-            />
-            <span class="text-text-subtle">&ndash;</span>
-            <input
-              v-if="entry.stoppedAt"
-              v-model="editStop"
-              type="datetime-local"
-              class="field text-text h-8 rounded-control px-2 text-small"
-            />
-            <span v-else class="text-small text-accent">running</span>
-            <span class="ml-auto flex gap-1.5">
-              <AppButton variant="ghost" size="sm" @click="cancelEdit">Cancel</AppButton>
-              <AppButton variant="primary" size="sm" @click="saveEdit(entry)">Save</AppButton>
-            </span>
-          </div>
+              <div v-else key="edit" class="flex flex-wrap items-center gap-2">
+                <input
+                  v-model="editStart"
+                  type="datetime-local"
+                  aria-label="Session start"
+                  class="field text-text h-8 rounded-control px-2 text-small"
+                />
+                <span class="text-text-subtle">&ndash;</span>
+                <input
+                  v-if="entry.stoppedAt"
+                  v-model="editStop"
+                  type="datetime-local"
+                  aria-label="Session end"
+                  class="field text-text h-8 rounded-control px-2 text-small"
+                />
+                <span v-else class="text-small text-accent">running</span>
+                <span class="ml-auto flex gap-1.5">
+                  <AppButton variant="ghost" size="sm" :disabled="savingId === entry.id" @click="cancelEdit">Cancel</AppButton>
+                  <AppButton variant="primary" size="sm" :loading="savingId === entry.id" @click="saveEdit(entry)">Save</AppButton>
+                </span>
+              </div>
+            </Transition>
           </div>
         </div>
       </div>

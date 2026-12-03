@@ -49,47 +49,56 @@ onMounted(load)
 
 <template>
   <FormPanel title="Unused images" :description="summary" aria-label="Unused images" data-testid="picture-cleanup">
-    <div v-if="!status && unreadable" class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-      <p class="text-small text-text-subtle">Couldn't read where the image cleanup stands.</p>
-      <AppButton size="sm" @click="load">Retry</AppButton>
-    </div>
-
-    <div v-else-if="!status" class="px-5 py-4" aria-hidden="true">
-      <div class="skeleton h-9 rounded-control" />
-    </div>
-
-    <PictureCleanupProgress
-      v-else-if="status.state === 'SEARCHING'"
-      label="Searching your texts for images"
-      :percentage="status.percentage"
-    />
-
-    <PictureCleanupProgress v-else-if="status.state === 'DELETING'" label="Deleting unused images" :percentage="status.percentage" />
-
-    <template v-else-if="listed">
-      <UnusedPictureList :pictures="listed.pictures" />
-      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-canvas px-5 py-3">
-        <p class="mr-auto text-small text-text-subtle">Deleting removes these files for good.</p>
-        <AppButton size="sm" variant="ghost" :disabled="isRunning" data-testid="picture-cleanup-cancel" @click="discard">
-          Cancel
-        </AppButton>
-        <AppButton size="sm" variant="danger" :loading="isRunning" data-testid="picture-cleanup-delete" @click="confirming = true">
-          Delete {{ plural(listedCount, 'image') }}
-        </AppButton>
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <div v-if="!status && unreadable" key="unreadable" class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <p class="text-small text-text-subtle">Couldn't read where the image cleanup stands.</p>
+        <AppButton size="sm" @click="load">Retry</AppButton>
       </div>
-    </template>
 
-    <div
-      v-else-if="rest"
-      class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4"
-      :role="rest.failed ? 'alert' : undefined"
-    >
-      <div class="min-w-0 max-w-[72ch] flex-1 basis-80">
-        <p class="text-body font-medium" :class="rest.failed ? 'text-danger' : 'text-text'">{{ rest.headline }}</p>
-        <p v-if="rest.detail" class="mt-0.5 break-words text-small leading-relaxed text-text-subtle">{{ rest.detail }}</p>
+      <div v-else-if="!status" key="loading" class="px-5 py-4" aria-hidden="true">
+        <div class="skeleton h-9 rounded-control" />
       </div>
-      <AppButton size="sm" :loading="isRunning" data-testid="picture-cleanup-search" @click="search">{{ rest.action }}</AppButton>
-    </div>
+
+      <PictureCleanupProgress
+        v-else-if="status.state === 'SEARCHING'"
+        key="searching"
+        label="Searching your texts for images"
+        :percentage="status.percentage"
+      />
+
+      <PictureCleanupProgress
+        v-else-if="status.state === 'DELETING'"
+        key="deleting"
+        label="Deleting unused images"
+        :percentage="status.percentage"
+      />
+
+      <div v-else-if="listed" key="listed">
+        <UnusedPictureList :pictures="listed.pictures" />
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-canvas px-5 py-3">
+          <p class="mr-auto text-small text-text-subtle">Deleting removes these files for good.</p>
+          <AppButton size="sm" variant="ghost" :disabled="isRunning" data-testid="picture-cleanup-cancel" @click="discard">
+            Cancel
+          </AppButton>
+          <AppButton size="sm" variant="danger" :loading="isRunning" data-testid="picture-cleanup-delete" @click="confirming = true">
+            Delete {{ plural(listedCount, 'image') }}
+          </AppButton>
+        </div>
+      </div>
+
+      <div
+        v-else-if="rest"
+        :key="`rest:${status.state}`"
+        class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4"
+        :role="rest.failed ? 'alert' : undefined"
+      >
+        <div class="min-w-0 max-w-[72ch] flex-1 basis-80">
+          <p class="text-body font-medium" :class="rest.failed ? 'text-danger' : 'text-text'">{{ rest.headline }}</p>
+          <p v-if="rest.detail" class="mt-0.5 break-words text-small leading-relaxed text-text-subtle">{{ rest.detail }}</p>
+        </div>
+        <AppButton size="sm" :loading="isRunning" data-testid="picture-cleanup-search" @click="search">{{ rest.action }}</AppButton>
+      </div>
+    </Transition>
 
     <Teleport to="body">
       <Transition name="dialog">

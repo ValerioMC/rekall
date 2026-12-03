@@ -1139,6 +1139,24 @@
     opacity: 0.65;
     transform: translateY(-4px);
   }
+
+  /* Previous/next date or month stepping inside a report or calendar pane. */
+  :root:not([data-motion='reduced']) .date-step-next-enter-active,
+  :root:not([data-motion='reduced']) .date-step-prev-enter-active {
+    transition:
+      opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1),
+      transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  :root:not([data-motion='reduced']) .date-step-next-enter-from {
+    opacity: 0.72;
+    transform: translateX(6px);
+  }
+
+  :root:not([data-motion='reduced']) .date-step-prev-enter-from {
+    opacity: 0.72;
+    transform: translateX(-6px);
+  }
 }
 
 /* Local pane swaps may settle vertically inside their own shell. */

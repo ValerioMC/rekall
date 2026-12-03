@@ -21,17 +21,19 @@ defineProps<{
     <ProviderReportToken class="font-mono text-caption text-text-subtle" :count="totalConsumed(overall.tokens)" />
   </TreeNode>
   <h2 class="px-2.5 pb-1 pt-2.5 text-caption font-medium text-text-subtle">Periods, UTC</h2>
-  <div class="flex flex-col gap-0.5">
-    <TreeNode
-      v-for="period in periods"
-      :key="period.start"
-      :to="providerAddressOf({ grouping, period: period.start })"
-      :selected="selectedStart === period.start"
-      :data-period-start="period.start"
-      data-testid="provider-period"
-    >
-      <span class="min-w-0 flex-1 truncate">{{ period.label }}</span>
-      <ProviderReportToken class="font-mono text-caption text-text-subtle" :count="totalConsumed(period.tokens)" />
-    </TreeNode>
-  </div>
+  <Transition name="route-pane" @leave="(_element, done) => done()">
+    <div :key="grouping" class="flex flex-col gap-0.5">
+      <TreeNode
+        v-for="period in periods"
+        :key="period.start"
+        :to="providerAddressOf({ grouping, period: period.start })"
+        :selected="selectedStart === period.start"
+        :data-period-start="period.start"
+        data-testid="provider-period"
+      >
+        <span class="min-w-0 flex-1 truncate">{{ period.label }}</span>
+        <ProviderReportToken class="font-mono text-caption text-text-subtle" :count="totalConsumed(period.tokens)" />
+      </TreeNode>
+    </div>
+  </Transition>
 </template>

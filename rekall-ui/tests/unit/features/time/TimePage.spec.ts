@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
 import type { DOMWrapper, VueWrapper } from '@vue/test-utils'
 import TimePage from '@/features/time/components/TimePage.vue'
+import { dateStepTransition } from '@/features/time/lib/date-transition'
 import { router } from '@/router'
 import { useConsoleStore } from '@/stores/console.store'
 import { mountWithHeaderChrome } from '../../support/mountWithHeaderChrome'
@@ -328,5 +329,32 @@ describe('the Time screen', () => {
     expect(markdown).toContain('## acme · 2h')
     expect(markdown).toContain('`project:beacon task:signal-ingest`')
     expect(markdown).toContain('  - [x] Group the sessions by company · ')
+  })
+
+  it('keeps the report body mounted when toggling a company filter, and preserves day controls while stepping days', async () => {
+    const wrapper = await mountReport()
+    const bodyBefore = wrapper.get('[data-testid="time-report-body"]').element
+
+    await companyTick(wrapper, 'acme').setValue(false)
+    expect(wrapper.get('[data-testid="time-report-body"]').element).toBe(bodyBefore)
+
+    await wrapper.findAll('[data-testid="ridge-column"]')[1]!.trigger('click')
+    await flushPromises()
+    const nextButton = wrapper.get('[data-testid="day-next"]').element
+
+    await wrapper.get('[data-testid="day-next"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="day-next"]').element).toBe(nextButton)
+    expect(wrapper.get('[data-testid="day-task"]').text()).toContain('Signal ingest')
+  })
+
+  it('uses directional date-step cues only for adjacent days, weeks and months', () => {
+    expect(dateStepTransition('day', new Date(2026, 8, 1), new Date(2026, 8, 2))).toBe('date-step-next')
+    expect(dateStepTransition('day', new Date(2026, 8, 2), new Date(2026, 8, 1))).toBe('date-step-prev')
+    expect(dateStepTransition('day', new Date(2026, 8, 1), new Date(2026, 8, 5))).toBe('route-pane')
+    expect(dateStepTransition('month', new Date(2026, 8, 1), new Date(2026, 9, 1))).toBe('date-step-next')
+    expect(dateStepTransition('month', new Date(2026, 8, 1), new Date(2026, 7, 1))).toBe('date-step-prev')
+    expect(dateStepTransition('month', new Date(2026, 8, 1), new Date(2026, 11, 1))).toBe('route-pane')
+    expect(dateStepTransition('week', new Date(2026, 7, 31), new Date(2026, 8, 7))).toBe('date-step-next')
   })
 })

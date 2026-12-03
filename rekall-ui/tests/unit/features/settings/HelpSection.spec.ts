@@ -70,6 +70,40 @@ describe('the Help section', () => {
     expect(help.get('[data-testid="empty-state"]').text()).toContain('Nothing matches')
   })
 
+  it('explains and copies each kind of Markdown reference', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const help = mountHelp('markdown-references')
+    const references = help.get('[aria-label="Markdown references"]')
+
+    expect(references.findAll('code').map((code) => code.text())).toEqual([
+      '[[Auth Service]]',
+      '[[connection:gitlab]]',
+      '[[task:RK-12]]',
+      '[[page:Deployment]]'
+    ])
+    await references.get('button[aria-label="Copy knowledge page reference"]').trigger('click')
+    expect(writeText).toHaveBeenCalledWith('[[page:Deployment]]')
+  })
+
+  it('finds a Markdown reference by its written prefix', async () => {
+    const help = mountHelp('load')
+    await help.get('input[type="search"]').setValue('[[page:')
+
+    const references = help.get('[aria-label="Markdown references"]')
+    expect(references.findAll('code').map((code) => code.text())).toEqual(['[[page:Deployment]]'])
+  })
+
+  it('offers command fields when Help search leaves the references topic', async () => {
+    const help = mountHelp('markdown-references')
+    expect(help.find('input[placeholder="vega"]').exists()).toBe(false)
+
+    await help.get('input[type="search"]').setValue('create task')
+
+    expect(help.find('input[placeholder="vega"]').exists()).toBe(true)
+    expect(help.find('input[placeholder="RK-12"]').exists()).toBe(true)
+  })
+
   it('copies the command with the typed values', async () => {
     const writeText = vi.fn(() => Promise.resolve())
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
@@ -79,6 +113,20 @@ describe('the Help section', () => {
     await help.get('[data-testid="help-command"] [data-testid="help-copy"]').trigger('click')
 
     expect(writeText).toHaveBeenCalledWith('/rk task:LC-7')
+  })
+
+  it('keeps the typed project, task and search fields mounted across Help topic switches', async () => {
+    const help = mountHelp('load')
+    const [project, task, search] = help.findAll('input')
+    await project!.setValue('vega')
+    await task!.setValue('VG-9')
+
+    await help.setProps({ contextId: 'steps' })
+
+    expect(help.get('[data-testid="help-panel"]').attributes('aria-label')).toBe('Steps')
+    expect(help.findAll('input')[0]!.element).toBe(project!.element)
+    expect(help.findAll('input')[2]!.element).toBe(search!.element)
+    expect(help.get('[data-testid="help-commands"]').text()).toContain('VG-9')
   })
 })
 

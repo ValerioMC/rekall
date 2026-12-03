@@ -9,6 +9,7 @@ import { preferredProvider, setPreferredProvider } from '@/common/config/session
 import { SESSION_VIEWS, sessionViewChoiceLabel, type SessionView } from '@/features/claude/model/claude'
 import { SESSION_PROVIDERS, SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
 import { useClaudeConnectionStore } from '@/features/claude/store/claudeConnection.store'
+import { useSettingFeedback } from '@/features/settings/composables/useSettingFeedback'
 
 const PROVIDER_OPTIONS: readonly SegmentOption<SessionProvider>[] = SESSION_PROVIDERS.map((value) => ({
   value,
@@ -20,14 +21,23 @@ const VIEW_OPTIONS: readonly SegmentOption<SessionView>[] = SESSION_VIEWS.map((v
 }))
 
 const { installation } = storeToRefs(useClaudeConnectionStore())
+const { message, announce } = useSettingFeedback()
 
 const provider = computed(preferredProvider)
 
 const sessionView = ref(preferredSessionKind())
 
+function chooseProvider(choice: SessionProvider): void {
+  if (provider.value === choice) return
+  setPreferredProvider(choice)
+  announce('Saved')
+}
+
 function chooseSessionView(choice: SessionView): void {
+  if (sessionView.value === choice) return
   sessionView.value = choice
   setPreferredSessionKind(choice)
+  announce('Saved')
 }
 </script>
 
@@ -38,6 +48,13 @@ function chooseSessionView(choice: SessionView): void {
     aria-label="All providers"
     data-testid="shared-session-settings"
   >
+    <template #status>
+      <Transition name="fade-quick" @leave="(_element, done) => done()">
+        <span v-if="message" class="text-caption text-safe" role="status" aria-live="polite" data-testid="shared-session-feedback">
+          {{ message }}
+        </span>
+      </Transition>
+    </template>
     <FormRow
       label="Session provider"
       hint="Starts new interactive sessions. You can also change it in the top bar."
@@ -47,7 +64,7 @@ function chooseSessionView(choice: SessionView): void {
         :options="PROVIDER_OPTIONS"
         label="Session provider"
         data-testid="session-provider"
-        @update:model-value="setPreferredProvider"
+        @update:model-value="chooseProvider"
       />
     </FormRow>
     <FormRow

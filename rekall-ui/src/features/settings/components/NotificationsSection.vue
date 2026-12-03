@@ -26,16 +26,24 @@ async function toggle(value: boolean): Promise<void> {
     <div class="flex items-start justify-between gap-6 px-5 py-3.5">
       <div class="min-w-0">
         <p class="text-body font-medium text-text">Notify me while Rekall is in the background</p>
-        <p id="notifications-hint" class="mt-0.5 max-w-[70ch] text-small leading-relaxed text-text-subtle">
-          <template v-if="!available">This window cannot post notifications.</template>
-          <template v-else-if="refused">
-            The system refused. Allow notifications for Rekall in its settings, then turn this on again.
-          </template>
-          <template v-else>
-            A notification for work a session claims, and for the end of a search or deletion of unused images. Claimed work
-            joins the Review list (the checklist icon in the top bar) either way. Stored on this machine, not in the database.
-          </template>
-        </p>
+        <Transition name="fade-quick" @leave="(_element, done) => done()">
+          <p
+            id="notifications-hint"
+            :key="!available ? 'unavailable' : refused ? 'refused' : 'ready'"
+            class="mt-0.5 max-w-[70ch] text-small leading-relaxed"
+            :class="refused ? 'text-warn' : 'text-text-subtle'"
+            :role="refused ? 'status' : undefined"
+          >
+            <template v-if="!available">This window cannot post notifications.</template>
+            <template v-else-if="refused">
+              The system refused. Allow notifications for Rekall in its settings, then turn this on again.
+            </template>
+            <template v-else>
+              A notification for work a session claims, and for the end of a search or deletion of unused images. Claimed work
+              joins the Review list (the checklist icon in the top bar) either way. Stored on this machine, not in the database.
+            </template>
+          </p>
+        </Transition>
       </div>
       <AppSwitch
         :model-value="enabled"

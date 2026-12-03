@@ -35,4 +35,5 @@
 .report-table .report-sum { background: var(--color-surface-raised); }
 
 .report-table .report-row { cursor: pointer; }
+.report-table .report-row > * { transition: background-color var(--motion-quick) ease; }
 .report-table .report-row:is(:hover, :focus-within) > * { background: var(--color-surface-hover); }

@@ -49,7 +49,7 @@ describe('the Settings screen', () => {
 
     expect(page.get('[data-testid="help-panel"]').attributes('aria-label')).toBe('Steps')
     expect(page.get('[data-testid="settings-help-topic-steps"]').attributes('aria-current')).toBe('page')
-    expect(page.findAll('[data-testid="settings-help-topics"] a')).toHaveLength(9)
+    expect(page.get('[data-testid="settings-help-topic-markdown-references"]').attributes('href')).toBe('/settings/help/markdown-references')
   })
 
   it('lists the Help topics only while Help is open', async () => {
@@ -105,18 +105,22 @@ describe('the Settings screen', () => {
     expect(page.find('[data-testid="codex-settings"]').exists()).toBe(true)
   })
 
-  it('changes behaviour from Appearance: the density Work reads and the motion on the document', async () => {
+  it('changes behaviour from Appearance: the density Work reads, the motion on the document and local confirmation', async () => {
     const page = await mountAt('/settings/appearance')
 
     await page.get('[data-testid="segment-compact"]').trigger('click')
+    expect(page.get('[data-testid="appearance-feedback"]').text()).toBe('Saved')
+
     await page.get('[data-testid="segment-reduced"]').trigger('click')
     await flushPromises()
 
     expect(useProjectTasksStore().density).toBe('compact')
     expect(usePreferencesStore().motion).toBe('reduced')
+    expect(page.get('[data-testid="segment-reduced"]').attributes('aria-pressed')).toBe('true')
+    expect(page.get('[data-testid="appearance-feedback"]').text()).toBe('Reduced motion on')
   })
 
-  it('sets the review choices and the time goals in the preferences store', async () => {
+  it('sets the review choices and the time goals in the preferences store, flagging clamped ranges locally', async () => {
     const preferences = usePreferencesStore()
     let page = await mountAt('/settings/review')
     const switches = page.findAll('main [role="switch"]')
@@ -124,11 +128,18 @@ describe('the Settings screen', () => {
     await switches[1]!.trigger('click')
     expect(preferences.reviewAutoAdvance).toBe(false)
     expect(preferences.reviewConfirmSendBack).toBe(true)
+    expect(page.get('[data-testid="review-feedback"]').text()).toBe('Saved')
 
     page = await mountAt('/settings/time')
+    await page.get('#workday-goal').setValue('0')
+    expect(preferences.workdayGoalHours).toBe(1)
+    expect(page.get('[data-testid="workday-goal-note"]').text()).toContain('1 and 16')
+
     await page.get('#workday-goal').setValue('6')
     await page.get('#usage-warning').setValue('65')
     expect(preferences.workdayGoalHours).toBe(6)
     expect(preferences.usageWarningPercent).toBe(65)
+    expect(page.find('[data-testid="workday-goal-note"]').exists()).toBe(false)
+    expect(page.get('[data-testid="time-usage-feedback"]').text()).toBe('Saved')
   })
 })

@@ -49,7 +49,7 @@ const columns = computed(() =>
       v-for="column in columns"
       :key="column.day.date.toISOString()"
       type="button"
-      class="focus-ring relative flex min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-key hover:brightness-110"
+      class="focus-ring relative flex min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-key transition-[filter] duration-(--motion-quick) hover:brightness-110"
       :aria-label="column.label"
       :title="column.label"
       data-testid="ridge-column"

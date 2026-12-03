@@ -79,11 +79,13 @@ onMounted(() => void load())
 <template>
   <ProviderPanel provider="ANTIGRAVITY" data-testid="antigravity-settings">
     <template v-if="!loading && setup && !setupFailed" #status>
-      <AppBadge :tone="setup.status === 'CONNECTED' ? 'safe' : 'neutral'" dot data-testid="antigravity-status">
-        <template v-if="setup.status === 'CONNECTED'">Connected</template>
-        <template v-else-if="setup.status === 'CLI_MISSING'">CLI missing</template>
-        <template v-else>Not connected</template>
-      </AppBadge>
+      <Transition name="fade-quick" @leave="(_element, done) => done()">
+        <AppBadge :key="setup.status" :tone="setup.status === 'CONNECTED' ? 'safe' : 'neutral'" dot data-testid="antigravity-status">
+          <template v-if="setup.status === 'CONNECTED'">Connected</template>
+          <template v-else-if="setup.status === 'CLI_MISSING'">CLI missing</template>
+          <template v-else>Not connected</template>
+        </AppBadge>
+      </Transition>
     </template>
     <template v-if="!loading && !setupFailed && setup?.status === 'NOT_CONNECTED'" #action>
       <AppButton size="sm" variant="secondary" :loading="installing" data-testid="antigravity-install" @click="connect">
@@ -113,11 +115,13 @@ onMounted(() => void load())
             @update:model-value="chooseModel"
           />
         </template>
-        <div v-if="modelsFailed" class="flex flex-wrap items-center gap-2">
-          <p role="status">Couldn’t read the Antigravity model catalog.</p>
-          <AppButton size="sm" variant="secondary" @click="load">Retry</AppButton>
-        </div>
-        <p v-else>The models your Antigravity CLI offers; Account default leaves your own setting alone.</p>
+        <Transition name="fade-quick" @leave="(_element, done) => done()">
+          <div v-if="modelsFailed" key="failed" class="flex flex-wrap items-center gap-2">
+            <p role="status">Couldn’t read the Antigravity model catalog.</p>
+            <AppButton size="sm" variant="secondary" @click="load">Retry</AppButton>
+          </div>
+          <p v-else key="hint">The models your Antigravity CLI offers; Account default leaves your own setting alone.</p>
+        </Transition>
       </ProviderField>
 
       <SessionPermissionSwitch

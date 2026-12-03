@@ -115,12 +115,14 @@ onMounted(() => {
 <template>
   <ProviderPanel provider="CLAUDE" data-testid="claude-section">
     <template v-if="!loading && installation" #status>
-      <AppBadge v-if="updatingCommands" tone="accent" data-testid="claude-status">
-        <CommandUpdateMark />
-      </AppBadge>
-      <AppBadge v-else :tone="presentation!.tone" dot data-testid="claude-status">
-        {{ presentation!.label }}
-      </AppBadge>
+      <Transition name="fade-quick" @leave="(_element, done) => done()">
+        <AppBadge v-if="updatingCommands" key="updating" tone="accent" data-testid="claude-status">
+          <CommandUpdateMark />
+        </AppBadge>
+        <AppBadge v-else :key="installation.status" :tone="presentation!.tone" dot data-testid="claude-status">
+          {{ presentation!.label }}
+        </AppBadge>
+      </Transition>
     </template>
     <template v-if="!loading && presentation?.action && !updatingCommands" #action>
       <AppButton
@@ -159,9 +161,11 @@ onMounted(() => {
             <CopyGlyph :copied="copied" />
           </AppButton>
         </div>
-        <p v-if="installed" class="mt-2 text-small text-text" data-testid="claude-restart-hint">
-          Sessions already open keep the configuration they started with. This one needs restarting.
-        </p>
+        <Transition name="disclosure" @leave="(_element, done) => done()">
+          <p v-if="installed" class="mt-2 text-small text-text" data-testid="claude-restart-hint">
+            Sessions already open keep the configuration they started with. This one needs restarting.
+          </p>
+        </Transition>
       </div>
 
       <ClaudeModelFields />

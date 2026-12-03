@@ -21,12 +21,12 @@ const descriptionId = useId()
       :aria-checked="modelValue"
       :aria-label="label"
       :aria-describedby="descriptionId"
-      class="focus-ring mt-0.5 h-5 w-9 shrink-0 rounded-full border transition-colors"
+      class="focus-ring mt-0.5 h-5 w-9 shrink-0 rounded-full border transition-colors duration-(--motion-quick)"
       :class="modelValue ? 'border-danger bg-danger-soft' : 'border-border bg-surface-raised'"
       @click="emit('update:modelValue', !modelValue)"
     >
       <span
-        class="block size-3.5 rounded-full transition-transform"
+        class="block size-3.5 rounded-full transition-transform duration-(--motion-quick) ease-out"
         :class="modelValue ? 'translate-x-[18px] bg-danger' : 'translate-x-[2px] bg-text-subtle'"
       />
     </button>

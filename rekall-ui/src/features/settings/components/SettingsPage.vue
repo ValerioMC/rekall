@@ -47,7 +47,7 @@ onUnmounted(() => void claudeConnection.load().catch(() => undefined))
       <SettingsTree :needle="needle" :section="section" :topic="helpTopic" />
     </template>
 
-    <Transition name="pane" mode="out-in">
+    <Transition name="route-pane" @leave="(_element, done) => done()">
       <div :key="section" class="pane-page max-w-[1040px]" data-testid="settings-page">
         <PaneHeadline :title="SETTINGS_SECTION_LABEL[section]" />
         <HelpSection v-if="section === 'help'" :context-id="helpTopic" />

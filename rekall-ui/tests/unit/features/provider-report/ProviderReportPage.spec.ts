@@ -149,12 +149,14 @@ describe('the provider tokens', () => {
     wrapper.unmount()
   })
 
-  it('reflects token stream replacements and opens a task from the row', async () => {
+  it('reflects token stream replacements without remounting the report pane and opens a task from the row', async () => {
     const { wrapper, usage, router } = await startPage()
     await pickPeriod(wrapper, '2026-11-01')
+    const paneBefore = wrapper.get('[data-testid="provider-pane"]').element
 
     usage.apply({ taskId, days: [codex], tallies: [{ ...codex, stepId: null }] })
     await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-testid="provider-pane"]').element).toBe(paneBefore)
     const row = wrapper.get('[data-task-code="VG-1"]')
     expect(row.text()).not.toContain('Claude Code')
     expect(cellTokens(row.findAll('[data-token-count]'))).toEqual(['101', '101'])

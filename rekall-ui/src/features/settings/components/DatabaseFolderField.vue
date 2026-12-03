@@ -95,20 +95,21 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <div>
-    <RestartingOverlay v-if="phase === 'restarting'" />
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <RestartingOverlay v-if="phase === 'restarting'" key="restarting" />
 
-    <div v-else class="space-y-3">
-      <div>
-        <div class="relative">
-          <label for="database-folder" class="sr-only">Database folder</label>
-          <component
-            :is="canBrowse ? 'button' : 'span'"
-            :type="canBrowse ? 'button' : undefined"
-            :aria-label="canBrowse ? 'Choose a folder' : undefined"
-            :aria-hidden="canBrowse ? undefined : 'true'"
-            :title="canBrowse ? 'Choose a folder' : undefined"
-            data-testid="folder-browse"
-            class="absolute left-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-control text-text-subtle transition-colors"
+      <div v-else key="form" class="space-y-3">
+        <div>
+          <div class="relative">
+            <label for="database-folder" class="sr-only">Database folder</label>
+            <component
+              :is="canBrowse ? 'button' : 'span'"
+              :type="canBrowse ? 'button' : undefined"
+              :aria-label="canBrowse ? 'Choose a folder' : undefined"
+              :aria-hidden="canBrowse ? undefined : 'true'"
+              :title="canBrowse ? 'Choose a folder' : undefined"
+              data-testid="folder-browse"
+              class="absolute left-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-control text-text-subtle transition-colors duration-(--motion-quick)"
             :class="canBrowse ? 'focus-ring hover:bg-surface-hover hover:text-accent' : 'pointer-events-none'"
             @click="browse"
           >
@@ -155,58 +156,64 @@ defineExpose({ focus: () => input.value?.focus() })
         &rarr; {{ check.resolvedPath }}
       </p>
 
-      <p
-        v-if="hint"
-        class="rounded-control border px-3.5 py-2.5 text-small leading-relaxed"
-        :class="{
-          'border-danger bg-danger-soft text-danger': hint.tone === 'danger',
-          'border-safe bg-safe-soft text-safe': hint.tone === 'safe',
-          'border-accent-deep bg-accent-soft text-accent': hint.tone === 'accent'
-        }"
-        role="status"
-        aria-live="polite"
-        data-testid="folder-hint"
-      >
-        {{ hint.text }}
-      </p>
-      <p v-else-if="state === 'checking'" class="text-caption text-text-subtle" aria-live="polite">
-        Checking&hellip;
-      </p>
+        <Transition name="fade-quick" @leave="(_element, done) => done()">
+          <p
+            v-if="hint"
+            :key="state"
+            class="rounded-control border px-3.5 py-2.5 text-small leading-relaxed"
+            :class="{
+              'border-danger bg-danger-soft text-danger': hint.tone === 'danger',
+              'border-safe bg-safe-soft text-safe': hint.tone === 'safe',
+              'border-accent-deep bg-accent-soft text-accent': hint.tone === 'accent'
+            }"
+            role="status"
+            aria-live="polite"
+            data-testid="folder-hint"
+          >
+            {{ hint.text }}
+          </p>
+          <p v-else-if="state === 'checking'" key="checking" class="text-caption text-text-subtle" aria-live="polite">
+            Checking&hellip;
+          </p>
+        </Transition>
 
-      <p v-if="error" class="flex items-center gap-2 text-small text-danger" role="alert">
-        {{ error }}
-        <button
-          v-if="timedOut"
-          type="button"
-          class="focus-ring shrink-0 rounded-key underline decoration-dotted"
-          @click="reload"
-        >
-          Reload
-        </button>
-      </p>
+        <Transition name="fade-quick" @leave="(_element, done) => done()">
+          <p v-if="error" class="flex items-center gap-2 text-small text-danger" role="alert">
+            {{ error }}
+            <button
+              v-if="timedOut"
+              type="button"
+              class="focus-ring shrink-0 rounded-key underline decoration-dotted"
+              @click="reload"
+            >
+              Reload
+            </button>
+          </p>
+        </Transition>
 
-      <div class="flex items-center gap-2" :class="props.cancellable ? 'justify-end' : ''">
-        <AppButton
-          v-if="props.cancellable"
-          type="button"
-          variant="ghost"
-          size="sm"
-          :disabled="phase === 'submitting'"
-          @click="emit('cancel')"
-        >
-          Cancel
-        </AppButton>
-        <AppButton
-          type="button"
-          variant="primary"
-          :disabled="!canSubmit"
-          :loading="phase === 'submitting'"
-          data-testid="folder-submit"
-          @click="submit"
-        >
-          {{ submitButtonLabel }}
-        </AppButton>
+        <div class="flex items-center gap-2" :class="props.cancellable ? 'justify-end' : ''">
+          <AppButton
+            v-if="props.cancellable"
+            type="button"
+            variant="ghost"
+            size="sm"
+            :disabled="phase === 'submitting'"
+            @click="emit('cancel')"
+          >
+            Cancel
+          </AppButton>
+          <AppButton
+            type="button"
+            variant="primary"
+            :disabled="!canSubmit"
+            :loading="phase === 'submitting'"
+            data-testid="folder-submit"
+            @click="submit"
+          >
+            {{ submitButtonLabel }}
+          </AppButton>
+        </div>
       </div>
-    </div>
+    </Transition>
   </div>
 </template>
