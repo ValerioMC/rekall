@@ -143,6 +143,8 @@ export function useTaskPlan(): TaskPlan {
       const step = selectedTaskSteps.value.find((candidate) => candidate.id === stepId)
       if (!step) return
       if (step.done) hideDone.value = false
+      view.value = 'list'
+      editor.flush()
       editor.open(step)
       store.clearStepToOpen()
     },
@@ -178,8 +180,11 @@ export function useTaskPlan(): TaskPlan {
     const wasClaimed = step.state === 'CLAIMED'
     editor.flush()
     const outcome = await run(() => (wasClaimed ? store.acceptStep(step.id) : store.toggleStep(step.id)))
-    if (outcome !== null) (wasClaimed ? offerToReopenAccepted : offerToUndoTick)(step)
-    if (!wasOpenHere) return
+    if (outcome === null) return
+    if (wasClaimed) offerToReopenAccepted(step)
+    else offerToUndoTick(step)
+    if (!wasOpenHere || editor.expandedId.value !== step.id) return
+    editor.flush()
     const next = stepAwaitingDecision(step.id) ?? nextUnfinishedStep(step.id)
     if (next) editor.open(next)
     else editor.close()

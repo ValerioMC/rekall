@@ -283,6 +283,11 @@ its heaviest parts, with the tokens the task generated), Window (the context-fil
 shown only once a chat turn has recorded one) and Git (the branch and the commits, shown
 only while there is one). The Description tab keeps one strip: its views, Fix wording (which also uses the task's steps and decisions, and works with no description when it has any) and Write/Read.
 
+The task and epic tabs fade in beneath the persistent header and rail. In Plan, the inspector
+appears beside the checklist and its evidence tray opens locally. Selecting a note keeps the
+note list in place while the document body fades in. The console Motion setting and the system
+preference both let the new pane appear immediately.
+
 The context-fill badge (`ContextFillBadge`, `rekall-ui/src/features/context-fill/`) is a 24px chip with its own
 shape: a thin bar and the percent of the context window a chat session held at the end of its last turn,
 neutral below 60 %, warning from 60 and danger from 85, with the tokens over the window and when it was

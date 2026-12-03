@@ -1210,6 +1210,12 @@
   opacity: 0;
 }
 
+/* Fullscreen editors must escape the stacking context of an in-progress fade. */
+:root :is(.route-pane-enter-active, .fade-quick-enter-active):has(.md-editor-fullscreen) {
+  opacity: 1;
+  transition: none;
+}
+
 /*
  * A draft step arriving or leaving the drafts shelf (written, or promoted onto the checklist
  * above it). `move` covers the rows that resettle when one of their neighbours does either.

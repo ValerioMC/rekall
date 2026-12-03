@@ -10,7 +10,7 @@ import { useToastStore } from '@/stores/toast.store'
 import type { CommitReference } from '@/features/commits/model/commitReference'
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskStep, TaskStepState } from '@/features/steps/model/task-step'
-import type { ProjectId, TaskId, TaskStepId } from '@/model/branded'
+import type { ProjectId, StepLinkId, TaskId, TaskStepId } from '@/model/branded'
 
 const push = vi.fn()
 
@@ -216,6 +216,35 @@ describe('TaskPlanTab', () => {
     expect(store.sendBackStep).toHaveBeenCalledWith('s1')
   })
 
+  it('keeps the selected claim open when acceptance fails', async () => {
+    const store = seed([makeStep('s1', 0, 'CLAIMED'), makeStep('s2', 1, 'OPEN')])
+    store.acceptStep = vi.fn().mockRejectedValue(new Error('Could not accept step'))
+    const tab = render()
+    await tab.get('[data-testid="overview-review-next"]').trigger('click')
+
+    await tab.get('[data-testid="step-accept"]').trigger('click')
+    await flushPromises()
+
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s1')
+    expect(tab.find('[data-testid="step-accept"]').exists()).toBe(true)
+    expect(useToastStore().toasts.some((toast) => toast.message === 'Could not accept step')).toBe(true)
+  })
+
+  it('keeps a different step selected when the prior acceptance finishes', async () => {
+    const store = seed([makeStep('s1', 0, 'CLAIMED'), makeStep('s2', 1, 'OPEN'), makeStep('s3', 2, 'OPEN')])
+    const tab = render()
+    store.acceptStep = vi.fn(async () => {
+      await tab.findAll('[data-testid="plan-step-title"]')[2]!.trigger('click')
+    })
+    await tab.get('[data-testid="overview-review-next"]').trigger('click')
+
+    await tab.get('[data-testid="step-accept"]').trigger('click')
+    await flushPromises()
+
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s3')
+    expect(useToastStore().toasts.some((toast) => toast.message === 'Accepted Step s1')).toBe(true)
+  })
+
   it('shows the pressed step in the panel', async () => {
     seed([makeStep('s1', 0, 'CLAIMED'), makeStep('s2', 1, 'OPEN'), makeStep('s3', 2, 'CLAIMED')])
     const tab = render()
@@ -224,6 +253,18 @@ describe('TaskPlanTab', () => {
 
     expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s2')
     expect(tab.get('[data-testid="decision-panel"]').attributes('data-step-state')).toBe('OPEN')
+  })
+
+  it('opens the exact requested step in the list even when the plan has a flow', () => {
+    const first = makeStep('s1', 0, 'OPEN')
+    const second = makeStep('s2', 1, 'DONE')
+    const link = { id: 'l1' as StepLinkId, fromStepId: first.id, toStepId: second.id, outcome: 'done', position: 0 }
+    const store = seed([{ ...first, links: [link] }, second])
+    store.stepToOpen = second.id
+    const tab = render()
+
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s2')
+    expect(store.stepToOpen).toBeNull()
   })
 
   it('accepts a claim from the seal on its row', async () => {

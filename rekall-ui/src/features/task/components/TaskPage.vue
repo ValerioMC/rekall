@@ -119,14 +119,18 @@ watch(
           <SubNav :model-value="tab" :items="tabs" label="Task" class="px-6">
             <template #trailing><TaskWidthMenu v-model="preferences.taskWidth" /></template>
           </SubNav>
-          <TaskDecisionsTab v-if="tab === 'decisions'" :task="row.task" />
-          <TaskPlanTab v-else-if="tab === 'plan'" :task="row.task" />
-          <TaskChangesTab v-else-if="tab === 'changes'" :task="row.task" />
-          <WrapupPane v-else-if="tab === 'wrapup'" embedded />
-          <TaskNotesTab v-else-if="tab === 'notes'" :task="row.task" />
-          <TaskDescriptionTab v-else-if="tab === 'description'" :task="row.task" />
-          <TaskTimeTab v-else-if="tab === 'time'" :task="row.task" />
-          <TaskDeviationsTab v-else :task="row.task" />
+          <Transition name="route-pane" @leave="(_element, done) => done()">
+            <div :key="tab" class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="task-tab-body">
+              <TaskDecisionsTab v-if="tab === 'decisions'" :task="row.task" />
+              <TaskPlanTab v-else-if="tab === 'plan'" :task="row.task" />
+              <TaskChangesTab v-else-if="tab === 'changes'" :task="row.task" />
+              <WrapupPane v-else-if="tab === 'wrapup'" embedded />
+              <TaskNotesTab v-else-if="tab === 'notes'" :task="row.task" />
+              <TaskDescriptionTab v-else-if="tab === 'description'" :task="row.task" />
+              <TaskTimeTab v-else-if="tab === 'time'" :task="row.task" />
+              <TaskDeviationsTab v-else :task="row.task" />
+            </div>
+          </Transition>
         </div>
       </div>
     </div>

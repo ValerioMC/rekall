@@ -52,7 +52,8 @@ async function mountAt(path: string) {
     global: {
       plugins: [pinia, router],
       stubs: {
-        NotePane: { template: '<div data-testid="note-pane-stub" />' },
+        AppMarkdownEditor: { props: ['modelValue'], template: '<div>{{ modelValue }}</div>' },
+        LaunchClaudeCodeButton: true,
         NoteDeleteConfirm: {
           template: '<div data-testid="confirm"><button data-testid="confirm-yes" @click="$emit(\'confirm\')" /></div>'
         }
@@ -84,7 +85,7 @@ describe('TaskNotesTab', () => {
     const titles = tab.findAll('[data-testid="task-note"]').map((note) => note.get('.truncate').text())
     expect(titles).toEqual(['first.md', 'second.md'])
     expect(store.selectedDocId).toBe('n1')
-    expect(tab.find('[data-testid="note-pane-stub"]').exists()).toBe(true)
+    expect(tab.get('[data-testid="note-body"]').text()).toBe('# first.md')
   })
 
   it('puts the note in view in the URL and opens the one a link names', async () => {
@@ -92,11 +93,18 @@ describe('TaskNotesTab', () => {
     const tab = await mountAt('/task/t1/notes/n2')
 
     expect(store.selectedDocId).toBe('n2')
+    const rail = tab.get('[data-testid="task-note-list"]').element
+    const secondBody = tab.get('[data-testid="note-body"]')
+    expect(secondBody.text()).toBe('# second.md')
 
     await tab.findAll('[data-testid="task-note"]')[0]!.trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.params.noteId).toBe('n1')
+    expect(tab.get('[data-testid="task-note-list"]').element).toBe(rail)
+    const firstBody = tab.get('[data-testid="note-body"]')
+    expect(firstBody.element).not.toBe(secondBody.element)
+    expect(firstBody.text()).toBe('# first.md')
   })
 
   it('marks a note loaded on request with an open ring', async () => {

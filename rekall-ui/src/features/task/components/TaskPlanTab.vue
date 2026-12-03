@@ -111,6 +111,12 @@ function revealRow(id: TaskStepId, behavior: ScrollBehavior, block: ScrollLogica
     ?.scrollIntoView({ block, behavior })
 }
 
+function planScrollBehavior(): ScrollBehavior {
+  const reduced = preferences.motion === 'reduced' ||
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  return reduced ? 'auto' : 'smooth'
+}
+
 async function stepTo(step: TaskStep): Promise<void> {
   select(step)
   await nextTick()
@@ -156,13 +162,13 @@ async function reviewNext(): Promise<void> {
   if (!step) return
   select(step)
   await nextTick()
-  revealRow(step.id, 'smooth')
+  revealRow(step.id, planScrollBehavior())
 }
 
 async function showDrafts(): Promise<void> {
   view.value = 'list'
   await nextTick()
-  ;(draftsEl.value?.$el as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  ;(draftsEl.value?.$el as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest', behavior: planScrollBehavior() })
 }
 
 async function add(): Promise<void> {
@@ -315,66 +321,68 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
       </section>
 
       <aside v-if="showsPanel" class="flex min-h-0 min-w-0 flex-1 flex-col bg-surface" data-testid="plan-decision">
-        <StepDecisionPanel
-          v-if="selectedStep"
-          :step="selectedStep"
-          :task="task"
-          :number="numberOf(selectedStep)"
-          :total="checklistSteps.length"
-          :reopen-armed="reopenArmed === selectedStep.id"
-          pinned
-          :focused="listHidden"
-          :neighbours="neighbours"
-          :max-width="columnMaxWidth(preferences.taskWidth)"
-          @accept="plan.markForward(selectedStep)"
-          @send-back="plan.sendBack(selectedStep)"
-          @reopen="plan.reopen(selectedStep)"
-          @mark-done="plan.markForward(selectedStep)"
-          @select="stepTo"
-          @overview="showOverview"
-          @toggle-focus="focused = !focused"
-          @open-deviation="openDeviation"
-        >
-          <template #controls><TaskWidthMenu v-model="preferences.taskWidth" /></template>
-        </StepDecisionPanel>
-        <StepDraftPanel
-          v-else-if="selectedDraft"
-          :key="selectedDraft.id"
-          :step="selectedDraft"
-          :task="task"
-          :task-steps="allSteps"
-          :number="draftNumber"
-          :total="draftSteps.length"
-          :neighbours="neighbours"
-          :promoting="promoting === selectedDraft.id"
-          :autofocus="justAddedId === selectedDraft.id"
-          :has-overview="hasChecklist"
-          :max-width="columnMaxWidth(preferences.taskWidth)"
-          @promote="plan.promote(selectedDraft)"
-          @remove="deleting = selectedDraft"
-          @session="(startsSession) => plan.chooseSession(selectedDraft!, startsSession)"
-          @select="stepTo"
-          @overview="showOverview"
-        >
-          <template #controls><TaskWidthMenu v-model="preferences.taskWidth" /></template>
-        </StepDraftPanel>
-        <PlanOverview
-          v-else-if="hasChecklist"
-          :task="task"
-          :steps="checklistSteps"
-          :draft-count="draftSteps.length"
-          :can-lay-graph="canLayGraph"
-          :number-of="numberOf"
-          @select="stepTo"
-          @review-next="reviewNext"
-          @accept-all="plan.acceptAll"
-          @show-drafts="showDrafts"
-          @open-deviation="openDeviation"
-          @attached="showAttachedGraph"
-        />
-        <div v-else-if="handedIn" class="min-h-0 flex-1 page-scroll px-8 py-6">
-          <TaskHandedInPanel :task="task" />
-        </div>
+        <Transition name="route-pane" @leave="(_element, done) => done()">
+          <StepDecisionPanel
+            v-if="selectedStep"
+            :step="selectedStep"
+            :task="task"
+            :number="numberOf(selectedStep)"
+            :total="checklistSteps.length"
+            :reopen-armed="reopenArmed === selectedStep.id"
+            pinned
+            :focused="listHidden"
+            :neighbours="neighbours"
+            :max-width="columnMaxWidth(preferences.taskWidth)"
+            @accept="plan.markForward(selectedStep)"
+            @send-back="plan.sendBack(selectedStep)"
+            @reopen="plan.reopen(selectedStep)"
+            @mark-done="plan.markForward(selectedStep)"
+            @select="stepTo"
+            @overview="showOverview"
+            @toggle-focus="focused = !focused"
+            @open-deviation="openDeviation"
+          >
+            <template #controls><TaskWidthMenu v-model="preferences.taskWidth" /></template>
+          </StepDecisionPanel>
+          <StepDraftPanel
+            v-else-if="selectedDraft"
+            :key="selectedDraft.id"
+            :step="selectedDraft"
+            :task="task"
+            :task-steps="allSteps"
+            :number="draftNumber"
+            :total="draftSteps.length"
+            :neighbours="neighbours"
+            :promoting="promoting === selectedDraft.id"
+            :autofocus="justAddedId === selectedDraft.id"
+            :has-overview="hasChecklist"
+            :max-width="columnMaxWidth(preferences.taskWidth)"
+            @promote="plan.promote(selectedDraft)"
+            @remove="deleting = selectedDraft"
+            @session="(startsSession) => plan.chooseSession(selectedDraft!, startsSession)"
+            @select="stepTo"
+            @overview="showOverview"
+          >
+            <template #controls><TaskWidthMenu v-model="preferences.taskWidth" /></template>
+          </StepDraftPanel>
+          <PlanOverview
+            v-else-if="hasChecklist"
+            :task="task"
+            :steps="checklistSteps"
+            :draft-count="draftSteps.length"
+            :can-lay-graph="canLayGraph"
+            :number-of="numberOf"
+            @select="stepTo"
+            @review-next="reviewNext"
+            @accept-all="plan.acceptAll"
+            @show-drafts="showDrafts"
+            @open-deviation="openDeviation"
+            @attached="showAttachedGraph"
+          />
+          <div v-else-if="handedIn" class="min-h-0 flex-1 page-scroll px-8 py-6">
+            <TaskHandedInPanel :task="task" />
+          </div>
+        </Transition>
       </aside>
     </div>
 

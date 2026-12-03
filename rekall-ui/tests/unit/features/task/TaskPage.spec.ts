@@ -180,11 +180,17 @@ describe('TaskPage', () => {
       decisions: 'decisions-tab-stub'
     }
 
+    const page = await mountAt('/task/rk-1/description')
+    const header = page.get('[data-testid="task-header"]').element
     for (const [tab, testid] of Object.entries(shown)) {
-      const page = await mountAt(`/task/rk-1/${tab}`)
-      expect(page.find(`[data-testid="${testid}"]`).exists()).toBe(true)
-      page.unmount()
+      const previous = page.get('[data-testid="task-tab-body"]').element
+      await router.push(`/task/rk-1/${tab}`)
+      const body = page.get('[data-testid="task-tab-body"]')
+      expect(body.element).not.toBe(previous)
+      expect(body.find(`[data-testid="${testid}"]`).exists()).toBe(true)
+      expect(page.get('[data-testid="task-header"]').element).toBe(header)
     }
+    page.unmount()
   })
 
   it('opens an epic on its description, which has no plan', async () => {
