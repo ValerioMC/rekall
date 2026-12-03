@@ -144,85 +144,87 @@ async function confirmDelete(): Promise<void> {
       <span aria-hidden="true">←</span> Back to {{ backLabel }}
     </RouterLink>
 
-    <ConnectionDetail
-      v-if="selected"
-      ref="detailPane"
-      :key="selected.id"
-      :connection="selected"
-      @edit="sheet.edit(selected)"
-      @delete="askDelete"
-      @edit-companies="sheet.editCompanies(selected.id)"
-    />
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <ConnectionDetail
+        v-if="selected"
+        ref="detailPane"
+        :key="selected.id"
+        :connection="selected"
+        @edit="sheet.edit(selected)"
+        @delete="askDelete"
+        @edit-companies="sheet.editCompanies(selected.id)"
+      />
 
-    <AppEmptyState
-      v-else-if="notFound"
-      title="This connection no longer exists"
-      description="It was deleted, possibly from another window."
-      data-testid="connection-not-found"
-    >
-      <AppButton size="sm" variant="secondary" @click="select(null)">Back to connections</AppButton>
-    </AppEmptyState>
+      <AppEmptyState
+        v-else-if="notFound"
+        title="This connection no longer exists"
+        description="It was deleted, possibly from another window."
+        data-testid="connection-not-found"
+      >
+        <AppButton size="sm" variant="secondary" @click="select(null)">Back to connections</AppButton>
+      </AppEmptyState>
 
-    <template v-else>
-      <PaneHeadline title="Connections">
-        Accounts and servers shared across projects
-        <template #actions>
-          <AppButton variant="primary" data-testid="new-connection" @click="sheet.create(null, newConnectionCompanies)">
-            + New connection
-          </AppButton>
-        </template>
-      </PaneHeadline>
+      <div v-else class="flex flex-col gap-5">
+        <PaneHeadline title="Connections">
+          Accounts and servers shared across projects
+          <template #actions>
+            <AppButton variant="primary" data-testid="new-connection" @click="sheet.create(null, newConnectionCompanies)">
+              + New connection
+            </AppButton>
+          </template>
+        </PaneHeadline>
 
-      <PaneBlock>
-        <template #header>
-          <ConnectionFilterBar
-            :filter="filter"
-            :companies="companies"
-            :hide-clear="!visible.length"
-            @change="setFilter"
+        <PaneBlock>
+          <template #header>
+            <ConnectionFilterBar
+              :filter="filter"
+              :companies="companies"
+              :hide-clear="!visible.length"
+              @change="setFilter"
+              @clear="clearFilters"
+            />
+            <p class="ml-auto text-small tabular-nums text-text-subtle" data-testid="connections-count">
+              {{ visible.length }} of {{ store.connections.length }}
+            </p>
+          </template>
+
+          <div
+            v-if="showSkeleton"
+            class="flex flex-col gap-2 p-3"
+            role="status"
+            aria-busy="true"
+            aria-label="Loading connections"
+            data-testid="connections-loading"
+          >
+            <span class="sr-only">Loading connections…</span>
+            <div v-for="row in 5" :key="row" class="skeleton h-9 rounded-control" aria-hidden="true" />
+          </div>
+
+          <AppEmptyState
+            v-else-if="loadFailed && !store.loaded"
+            class="m-4"
+            title="Connections did not load"
+            description="The list could not be read. Check that Rekall is running, then try again."
+            data-testid="connections-error"
+          >
+            <AppButton size="sm" variant="secondary" data-testid="retry-load" @click="load">Retry</AppButton>
+          </AppEmptyState>
+
+          <ConnectionEmptyState
+            v-else-if="!visible.length"
+            class="m-4"
+            :filtered="filtered && store.connections.length > 0"
+            :filter-summary="filterSummary"
+            :company-name="filteredCompanyName"
+            @start="sheet.create($event, newConnectionCompanies)"
+            @create="sheet.create(null, newConnectionCompanies)"
             @clear="clearFilters"
           />
-          <p class="ml-auto text-small tabular-nums text-text-subtle" data-testid="connections-count">
-            {{ visible.length }} of {{ store.connections.length }}
-          </p>
-        </template>
 
-        <div
-          v-if="showSkeleton"
-          class="flex flex-col gap-2 p-3"
-          role="status"
-          aria-busy="true"
-          aria-label="Loading connections"
-          data-testid="connections-loading"
-        >
-          <span class="sr-only">Loading connections…</span>
-          <div v-for="row in 5" :key="row" class="skeleton h-9 rounded-control" aria-hidden="true" />
-        </div>
-
-        <AppEmptyState
-          v-else-if="loadFailed && !store.loaded"
-          class="m-4"
-          title="Connections did not load"
-          description="The list could not be read. Check that Rekall is running, then try again."
-          data-testid="connections-error"
-        >
-          <AppButton size="sm" variant="secondary" data-testid="retry-load" @click="load">Retry</AppButton>
-        </AppEmptyState>
-
-        <ConnectionEmptyState
-          v-else-if="!visible.length"
-          class="m-4"
-          :filtered="filtered && store.connections.length > 0"
-          :filter-summary="filterSummary"
-          :company-name="filteredCompanyName"
-          @start="sheet.create($event, newConnectionCompanies)"
-          @create="sheet.create(null, newConnectionCompanies)"
-          @clear="clearFilters"
-        />
-
-        <ConnectionsTable v-else :connections="visible" :companies="companies" />
-      </PaneBlock>
-    </template>
+          <ConnectionsTable v-else :connections="visible" :companies="companies" />
+        </PaneBlock>
+      </div>
+    </Transition>
 
     <Transition name="dialog">
       <ConnectionDeleteDialog v-if="deleting" :connection="deleting" :detail="store.detailOf(deleting.id)" @cancel="keepConnection" @confirm="confirmDelete" />

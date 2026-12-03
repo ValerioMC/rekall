@@ -163,11 +163,13 @@ function activate(): void {
         <TaskDeleteButton :task="task" :leaves-to-project="false" />
       </span>
     </div>
-    <div
-      v-if="expanded"
-      class="mb-1.5 rounded-b-control bg-surface-raised px-3 pb-3.5 pl-[66px] pt-1.5 shadow-[inset_0_0_0_1px_var(--color-border-strong)]"
-    >
-      <ProjectTaskPeek :row="row" />
-    </div>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <div
+        v-if="expanded"
+        class="mb-1.5 rounded-b-control bg-surface-raised px-3 pb-3.5 pl-[66px] pt-1.5 shadow-[inset_0_0_0_1px_var(--color-border-strong)]"
+      >
+        <ProjectTaskPeek :row="row" />
+      </div>
+    </Transition>
   </div>
 </template>

@@ -167,7 +167,13 @@ watch([graphs, tab], () => {
           <template #switcher>
             <ScopeSwitcher :company-id="project.companyId" :project-id="project.id" @select="openProject" />
           </template>
-          <template #meta><ProjectScopeMeta :project="project" /></template>
+          <template #meta>
+            <Transition name="route-pane" @leave="(_element, done) => done()">
+              <div :key="project.id" class="flex min-w-0 items-center gap-2.5">
+                <ProjectScopeMeta :project="project" />
+              </div>
+            </Transition>
+          </template>
         </ScopeBar>
         <SubNav class="mt-3 shrink-0" :model-value="tab" :items="tabItems" label="Project pages" />
         <div class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] py-4">

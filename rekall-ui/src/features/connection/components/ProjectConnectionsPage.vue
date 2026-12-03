@@ -73,11 +73,14 @@ async function bind(connectionId: ConnectionId): Promise<void> {
     gitlabBinder.value = connection
     return
   }
-  await run(() => store.bind(props.project.id, connectionId, { target: null }))
+  await run(
+    () => store.bind(props.project.id, connectionId, { target: null }),
+    connection ? `${props.project.title} now uses ${connection.title}` : undefined
+  )
 }
 
 async function save(binding: ProjectConnection, input: ProjectConnectionInput): Promise<void> {
-  await run(() => store.updateBinding(props.project.id, binding.id, input))
+  await run(() => store.updateBinding(props.project.id, binding.id, input), `Saved ${input.label ?? binding.label}`)
 }
 
 async function unbind(binding: ProjectConnection): Promise<void> {
@@ -177,7 +180,9 @@ watch(
         @close="gitlabBinder = null"
         @bound="gitlabBinder = null"
       />
-      <RepositoryDiscoveryResult v-if="discovery" class="mb-5" :discovery="discovery" @dismiss="discovery = null" />
+      <Transition name="disclosure" @leave="(_element, done) => done()">
+        <RepositoryDiscoveryResult v-if="discovery" class="mb-5" :discovery="discovery" @dismiss="discovery = null" />
+      </Transition>
 
       <div v-if="kindGroups.length" class="flex flex-col gap-8">
         <section

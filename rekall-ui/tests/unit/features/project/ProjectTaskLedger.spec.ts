@@ -79,12 +79,16 @@ describe('the task list of a project', () => {
     const { wrapper } = await mountList([task('PR-1', { title: 'Zeta' }), task('PR-2', { title: 'Alpha' })])
     const titles = () => wrapper.findAll('[data-testid="task-row-title"]').map((title) => title.text())
     const head = () => wrapper.get('[data-testid="task-head-title"] button')
+    const originalRows = wrapper.findAll('[data-testid="task-row"]').map((row) => row.element)
 
     await head().trigger('click')
     expect(titles()).toEqual(['Alpha', 'Zeta'])
 
     await head().trigger('click')
     expect(titles()).toEqual(['Zeta', 'Alpha'])
+    const sortedRows = wrapper.findAll('[data-testid="task-row"]')
+    expect(sortedRows[0]!.element).toBe(originalRows[1])
+    expect(sortedRows[1]!.element).toBe(originalRows[0])
     expect(wrapper.get('[data-testid="task-head-title"]').attributes('aria-sort')).toBe('descending')
   })
 

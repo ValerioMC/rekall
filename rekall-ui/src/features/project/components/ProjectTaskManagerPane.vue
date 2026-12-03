@@ -35,8 +35,9 @@ function choose(binding: ProjectConnection | null): void {
 }
 
 async function write(binding: ProjectConnection, taskManager: boolean): Promise<void> {
-  await run(() =>
-    store.updateBinding(props.project.id, binding.id, { label: binding.label, target: binding.target, taskManager })
+  await run(
+    () => store.updateBinding(props.project.id, binding.id, { label: binding.label, target: binding.target, taskManager }),
+    taskManager ? `Tasks will be written to ${binding.label}` : 'Tasks will stay in Rekall'
   )
   await run(() => store.loadProject(props.project.id))
 }

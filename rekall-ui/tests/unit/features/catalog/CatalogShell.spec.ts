@@ -140,6 +140,21 @@ describe('the catalog tree', () => {
     expect(page.get('[data-testid="header-anchor"]').text()).toBe('')
   })
 
+  it('keeps the navigator and its focused link when switching summaries', async () => {
+    const page = await render('/summary/vega')
+    const tree = page.get('[data-testid="tree"]').element
+    const orion = page.get<HTMLAnchorElement>('[href="/summary/orion"]').element
+    orion.focus()
+
+    await router.push('/summary/orion')
+    await flushPromises()
+
+    expect(page.get('[data-testid="tree"]').element).toBe(tree)
+    expect(document.activeElement).toBe(orion)
+    expect(orion.getAttribute('aria-current')).toBe('page')
+    expect(page.get('[data-testid="header-anchor"]').text()).toBe('project:orion')
+  })
+
   it('starts a connection from the foot of the tree', async () => {
     const page = await render()
 

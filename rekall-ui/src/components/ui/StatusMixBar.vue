@@ -43,7 +43,7 @@ const summary = computed(
     <span
       v-for="segment in segments"
       :key="segment.status"
-      class="min-w-[3px] basis-0"
+      class="min-w-[3px] basis-0 transition-[flex-grow] duration-(--motion-move)"
       :style="{ flexGrow: segment.count, backgroundColor: STATUS_MIX_COLOR[segment.status] }"
     />
   </div>

@@ -49,9 +49,9 @@ useConnectionStream(reloadForOtherPanes)
       <template #tree-foot>
         <CatalogTreeFoot />
       </template>
-      <router-view v-slot="{ Component }">
-        <Transition name="pane" mode="out-in">
-          <component :is="Component" />
+      <router-view v-slot="{ Component, route: paneRoute }">
+        <Transition name="route-pane" @leave="(_element, done) => done()">
+          <component :is="Component" :key="paneRoute.name === 'connections' ? 'connections' : paneRoute.path" />
         </Transition>
       </router-view>
     </TreeShell>

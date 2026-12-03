@@ -15,8 +15,10 @@ import { useProjectTasksStore } from '@/features/project/store/projectTasks.stor
 const MINUTE_MS = 60_000
 
 const projectTasks = useProjectTasksStore()
-const { view, columns, paging, previewsBeside, previewed, foldedEpics, isNarrowed } = storeToRefs(projectTasks)
+const { view, columns, paging, previewsBeside, previewed, foldedEpics, isNarrowed, sort, filtersByProject } =
+  storeToRefs(projectTasks)
 const ledger = ref<HTMLElement | null>(null)
+const movingRows = ref(false)
 const width = useElementWidth(ledger)
 const now = useNow(MINUTE_MS)
 
@@ -29,9 +31,17 @@ async function showFirstRows(): Promise<void> {
   ledger.value?.scrollIntoView?.({ block: 'start' })
 }
 
+async function settleRows(): Promise<void> {
+  if (paging.value.page !== 1) return
+  movingRows.value = true
+  await nextTick()
+  movingRows.value = false
+}
+
 watch(width, projectTasks.measure)
 watch(now, projectTasks.tick, { immediate: true })
 watch(() => paging.value.page, showFirstRows)
+watch([sort, filtersByProject], settleRows, { flush: 'sync' })
 </script>
 
 <template>
@@ -39,20 +49,24 @@ watch(() => paging.value.page, showFirstRows)
     <div class="flex min-w-0 flex-1 flex-col" :style="{ '--ledger-template': template }">
       <ProjectTaskHead />
 
-      <template v-for="entry in paging.items" :key="entry.row.task.id">
-        <template v-if="entry.kind === 'epic'">
-          <ProjectTaskRow
-            :row="entry.row"
-            :now="now"
-            :epic="{ members: entry.members, folded: foldedEpics.has(entry.row.task.id) }"
-            @toggle-epic="projectTasks.toggleEpic(entry.row.task.id)"
-          />
-          <template v-if="!foldedEpics.has(entry.row.task.id)">
-            <ProjectTaskRow v-for="member in entry.members" :key="member.task.id" :row="member" :now="now" nested />
+      <TransitionGroup :name="movingRows ? 'project-list' : 'ledger-row'" @leave="(_element, done) => done()">
+        <div v-for="entry in paging.items" :key="entry.row.task.id">
+          <template v-if="entry.kind === 'epic'">
+            <ProjectTaskRow
+              :row="entry.row"
+              :now="now"
+              :epic="{ members: entry.members, folded: foldedEpics.has(entry.row.task.id) }"
+              @toggle-epic="projectTasks.toggleEpic(entry.row.task.id)"
+            />
+            <Transition name="disclosure" @leave="(_element, done) => done()">
+              <div v-if="!foldedEpics.has(entry.row.task.id)">
+                <ProjectTaskRow v-for="member in entry.members" :key="member.task.id" :row="member" :now="now" nested />
+              </div>
+            </Transition>
           </template>
-        </template>
-        <ProjectTaskRow v-else :row="entry.row" :now="now" :epic-title="entry.epicTitle" />
-      </template>
+          <ProjectTaskRow v-else :row="entry.row" :now="now" :epic-title="entry.epicTitle" />
+        </div>
+      </TransitionGroup>
 
       <div v-if="isEmpty && nothingWaits" class="grid justify-items-center gap-3 py-16 text-center" data-testid="task-nothing-waits">
         <span class="size-14"><StepSeal state="DONE" complete arriving /></span>
@@ -71,6 +85,8 @@ watch(() => paging.value.page, showFirstRows)
       <ProjectTaskPager v-if="!isEmpty" />
     </div>
 
-    <ProjectTaskPreview v-if="previewsBeside && previewed" :row="previewed" />
+    <Transition name="route-pane" @leave="(_element, done) => done()">
+      <ProjectTaskPreview v-if="previewsBeside && previewed" :row="previewed" />
+    </Transition>
   </div>
 </template>

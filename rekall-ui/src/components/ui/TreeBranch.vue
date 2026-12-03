@@ -34,8 +34,10 @@ defineEmits<{ toggle: [] }>()
         <slot name="label" />
       </RouterLink>
     </div>
-    <div v-if="open">
-      <slot />
-    </div>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <div v-if="open">
+        <slot />
+      </div>
+    </Transition>
   </div>
 </template>

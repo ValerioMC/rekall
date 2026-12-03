@@ -61,9 +61,11 @@ function attach(id: TaskId): void {
     <slot name="progress" />
 
     <div class="min-h-0 flex-1 overflow-x-auto border-t border-border @min-[44rem]/epic:page-scroll">
-      <div v-if="isAttaching" class="border-b border-border bg-surface px-4 py-3 @min-[36rem]/epic-tasks:px-6">
-        <EpicTaskPicker :epic="epic" @pick="attach" @close="isAttaching = false" />
-      </div>
+      <Transition name="disclosure" @leave="(_element, done) => done()">
+        <div v-if="isAttaching" class="border-b border-border bg-surface px-4 py-3 @min-[36rem]/epic-tasks:px-6">
+          <EpicTaskPicker :epic="epic" @pick="attach" @close="isAttaching = false" />
+        </div>
+      </Transition>
 
       <p v-if="!children.length" class="px-4 py-6 text-small leading-relaxed text-text-subtle @min-[36rem]/epic-tasks:px-6">
         No task belongs to this epic yet. Add one that exists, or create a new one here.
@@ -80,7 +82,7 @@ function attach(id: TaskId): void {
             <th scope="col" class="w-10 border-b border-border @min-[36rem]/epic-tasks:w-12"><span class="sr-only">Membership</span></th>
           </tr>
         </thead>
-        <tbody>
+        <TransitionGroup tag="tbody" name="project-list" @leave="(_element, done) => done()">
           <tr
             v-for="{ task, mark, waitsOnYou } in rows"
             :key="task.id"
@@ -129,9 +131,9 @@ function attach(id: TaskId): void {
                     aria-hidden="true"
                   >
                     <span
-                      class="h-full rounded-full"
+                      class="h-full w-full origin-left rounded-full transition-transform duration-(--motion-move)"
                       :class="task.stepsDone === task.stepCount ? 'bg-safe' : 'bg-accent'"
-                      :style="{ width: `${(task.stepsDone / task.stepCount) * 100}%` }"
+                      :style="{ transform: `scaleX(${task.stepsDone / task.stepCount})` }"
                     />
                   </span>
                   <span class="font-mono text-caption tabular-nums text-text-muted">{{ task.stepsDone }}/{{ task.stepCount }}</span>
@@ -155,7 +157,7 @@ function attach(id: TaskId): void {
               </button>
             </td>
           </tr>
-        </tbody>
+        </TransitionGroup>
       </table>
     </div>
   </section>
