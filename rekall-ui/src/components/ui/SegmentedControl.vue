@@ -20,7 +20,7 @@ const selected = defineModel<Value>({ required: true })
       v-for="option in options"
       :key="option.value"
       type="button"
-      class="focus-ring inline-flex h-full cursor-pointer items-center gap-1.5 rounded-key px-3 text-small transition-colors duration-(--motion-quick)"
+      class="focus-ring flat-control-feedback inline-flex h-full cursor-pointer items-center gap-1.5 rounded-key px-3 text-small"
       :class="selected === option.value ? 'bg-surface-raised text-text shadow-key' : 'text-text-muted hover:text-text'"
       :aria-pressed="selected === option.value"
       :data-testid="`segment-${option.value}`"

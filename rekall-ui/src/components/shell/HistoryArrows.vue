@@ -113,11 +113,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .nudge-back {
-  animation: rocker-nudge-back 220ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  animation: rocker-nudge-back var(--motion-move) cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
 .nudge-forward {
-  animation: rocker-nudge-forward 220ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  animation: rocker-nudge-forward var(--motion-move) cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
 @keyframes rocker-nudge-back {
@@ -129,13 +129,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 @keyframes rocker-nudge-forward {
   40% {
     transform: translateX(2.5px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nudge-back,
-  .nudge-forward {
-    animation: none;
   }
 }
 </style>

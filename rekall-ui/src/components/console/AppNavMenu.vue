@@ -92,7 +92,7 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onPointerDown, t
     <button
       ref="trigger"
       type="button"
-      class="focus-ring flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-control border border-border px-2.5 transition-colors"
+      class="focus-ring flat-control-feedback flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-control border border-border px-2.5"
       :class="open ? 'bg-surface-raised text-text' : 'bg-surface text-text hover:bg-surface-raised'"
       aria-haspopup="menu"
       :aria-expanded="open"

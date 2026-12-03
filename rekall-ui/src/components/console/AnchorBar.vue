@@ -48,7 +48,7 @@ watch(saveState, (value, previous) => {
       <button
         type="button"
         data-testid="anchor-trigger"
-        class="field focus-ring flex h-9 w-full items-center gap-2 rounded-card px-3 text-left font-mono text-small text-text"
+        class="field focus-ring flex h-9 w-full items-center gap-2 rounded-card px-3 text-left font-mono text-small text-text active:bg-surface-raised"
         aria-label="Search tasks, projects and notes"
         aria-haspopup="dialog"
         @click="palette.show()"

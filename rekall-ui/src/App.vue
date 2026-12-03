@@ -99,7 +99,7 @@ onUnmounted(() => {
 
     <ConsoleHeader :anchor="chatOnNoTaskAnchor" />
     <div class="flex min-h-0 flex-1">
-      <Transition name="pane" mode="out-in">
+      <Transition name="route-pane" @leave="(_element, done) => done()">
         <TaskPage v-if="onTask" key="task" />
         <ReviewPage v-else-if="onReview" key="review" />
         <div v-else key="console" class="flex min-h-0 min-w-0 flex-1" data-testid="console-terminal">

@@ -604,6 +604,19 @@
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 
+@utility flat-control-feedback {
+  transition:
+    background-color var(--motion-quick) ease,
+    border-color var(--motion-quick) ease,
+    color var(--motion-quick) ease,
+    box-shadow var(--motion-quick) ease,
+    filter var(--motion-press) ease;
+
+  &:active:not(:disabled) {
+    filter: brightness(0.86);
+  }
+}
+
 @utility trough {
   border-radius: 9999px;
   background: linear-gradient(180deg, #080b10, #0f131b);
@@ -1010,6 +1023,7 @@
 
 /* One reading inside the header's status capsule. The component sets the text colour, which is state. */
 @utility status-segment {
+  @apply flat-control-feedback;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1017,9 +1031,6 @@
   padding: 0 10px;
   border-radius: var(--radius-control);
   font-size: var(--text-small);
-  transition:
-    background-color var(--motion-quick) ease,
-    color var(--motion-quick) ease;
 
   &:hover:not(:disabled) {
     background: var(--color-surface-hover);
@@ -1028,15 +1039,13 @@
 
 /* An icon key inside a header capsule: a segment with no label, square on the 28px row. */
 @utility header-key {
+  @apply flat-control-feedback;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   border-radius: var(--radius-control);
   color: var(--color-text-muted);
-  transition:
-    background-color var(--motion-quick) ease,
-    color var(--motion-quick) ease;
 
   &:hover:not(:disabled) {
     background: var(--color-surface-hover);
@@ -1111,14 +1120,17 @@
   animation: fade-in 120ms ease-out;
 }
 
-/*
- * The shell's own panes cross-fade rather than cut, from `<Transition name="pane">` in `App.vue`:
- * the rail (task notes, the note composer, where a note sits) and the main pane (wrapup,
- * description, steps, terminal, a note) each swap what they show without a hard replace. Plain
- * classes, not `@utility`: Vue writes these names onto the child component's own root element at
- * runtime, so nothing in this file's source ever spells the class out for the content scanner to
- * find, and an `@utility` block only ships what that scanner has seen used.
- */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .route-pane-enter-active {
+    transition: opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  :root:not([data-motion='reduced']) .route-pane-enter-from {
+    opacity: 0.8;
+  }
+}
+
+/* Local pane swaps may settle vertically inside their own shell. */
 .pane-enter-active,
 .pane-leave-active {
   transition:

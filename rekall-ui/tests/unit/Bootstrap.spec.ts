@@ -64,10 +64,13 @@ vi.mock('@/features/settings/components/DatabaseUnreachable.vue', () => ({
  */
 const mounted: ReturnType<typeof mount>[] = []
 
-async function mountBootstrap() {
+async function mountBootstrap({ transition = true } = {}) {
   setActivePinia(createPinia())
   await router.push('/console')
-  const wrapper = mount(Bootstrap, { global: { plugins: [router] }, attachTo: document.body })
+  const wrapper = mount(Bootstrap, {
+    global: { plugins: [router], stubs: { transition } },
+    attachTo: document.body
+  })
   mounted.push(wrapper)
   await flushPromises()
   return wrapper
@@ -86,6 +89,25 @@ describe('Bootstrap', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="app-stub"]').exists()).toBe(true)
+  })
+
+  it('renders the destination before an animation frame and keeps the navigation chrome mounted', async () => {
+    fetchDatabaseStatus.mockResolvedValue({ status: 'READY', active: null, databases: [] })
+    const wrapper = await mountBootstrap({ transition: false })
+    const menu = wrapper.get('[data-testid="nav-menu-trigger"]').element
+    vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1))
+
+    await router.push('/projects')
+
+    expect(wrapper.find('[data-testid="app-stub"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="new-project"]').isVisible()).toBe(true)
+    expect(wrapper.get('[data-testid="nav-menu-trigger"]').element).toBe(menu)
+
+    await router.push('/console')
+
+    expect(wrapper.find('[data-testid="new-project"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="app-stub"]').isVisible()).toBe(true)
+    expect(wrapper.get('[data-testid="nav-menu-trigger"]').element).toBe(menu)
   })
 
   it('draws the toasts itself, so every screen shows them', async () => {
