@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ProjectBlueprintPane from '@/features/project/components/ProjectBlueprintPane.vue'
 import ProjectComponentPane from '@/features/project/components/ProjectComponentPane.vue'
@@ -33,7 +34,8 @@ let wrapper: VueWrapper | null = null
 
 function mountPane(component: unknown, props: Record<string, unknown>, project: Project = projectWith('The blueprint.')): VueWrapper {
   useConsoleStore().projects = [project]
-  wrapper = mount(component as never, { props, global: { plugins: [pinia], stubs } } as never)
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:path(.*)*', component: ProjectBlueprintPane }] })
+  wrapper = mount(component as never, { props, global: { plugins: [pinia, router], stubs } } as never)
   return wrapper
 }
 
@@ -50,6 +52,7 @@ const COMPONENT_PROPS = { ...SHEET_PROPS, component: COMPONENT }
 beforeEach(() => {
   pinia = createPinia()
   setActivePinia(pinia)
+  vi.spyOn(useProjectSectionsStore(), 'ensureLoaded').mockResolvedValue(undefined)
 })
 
 afterEach(() => {

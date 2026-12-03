@@ -2,10 +2,12 @@
 import AppInput from '@/components/ui/AppInput.vue'
 import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
+import { useProjectPageReferences } from '@/features/project/composables/useProjectPageReferences'
 import { useSelectedProjectComponents } from '@/features/project/composables/useSelectedProjectComponents'
 import { useSelectedProjectConnections } from '@/features/connection/composables/useSelectedProjectConnections'
 import { useSelectedProjectTasks } from '@/features/catalog/composables/useSelectedProjectTasks'
 import { useStepEditor } from '@/features/steps/composables/useStepEditor'
+import { useConsoleStore } from '@/stores/console.store'
 import type { TaskId } from '@/model/branded'
 
 /**
@@ -37,6 +39,8 @@ const { mode, title, body, scheduleSave } = useStepEditor()
 const projectComponents = useSelectedProjectComponents()
 const projectConnections = useSelectedProjectConnections()
 const projectTasks = useSelectedProjectTasks()
+const store = useConsoleStore()
+const { projectPages, openProjectPage } = useProjectPageReferences(() => store.selectedTask?.projectId)
 </script>
 
 <template>
@@ -67,6 +71,7 @@ const projectTasks = useSelectedProjectTasks()
             :components="projectComponents"
             :connections="projectConnections"
             :tasks="projectTasks"
+            :pages="projectPages"
             :placeholder="placeholder"
             :data-testid="`${testidPrefix}-detail-field`"
             @update:model-value="scheduleSave"
@@ -75,7 +80,7 @@ const projectTasks = useSelectedProjectTasks()
       </div>
 
       <div v-else-if="body.trim()" key="read" class="min-w-0 overflow-x-auto" :class="compact ? 'step-detail' : 'step-reading'">
-        <AppMarkdownEditor :model-value="body" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" readonly :compact="compact" :read-settings="false" :data-testid="`${testidPrefix}-detail-read`" />
+        <AppMarkdownEditor :model-value="body" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" :pages="projectPages" readonly :compact="compact" :read-settings="false" :data-testid="`${testidPrefix}-detail-read`" @open-page="openProjectPage" />
       </div>
 
       <p v-else key="empty" class="py-1 text-small text-text-subtle">

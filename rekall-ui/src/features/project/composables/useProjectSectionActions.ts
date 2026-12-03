@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { pageNamed, type ReferencePage } from '@/common/markdown/page-reference'
+import { pageTitleKey } from '@/common/markdown/page-reference'
 import { canMovePage, contextMoved, layoutOf, pageMovedToContext, pageMovedWithin, sameLayout } from '@/features/project/lib/section-layout'
 import { sectionOfFile, type SectionFile } from '@/features/project/lib/section-file'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
@@ -17,13 +17,7 @@ export function useProjectSectionActions(projectId: () => ProjectId, open: (id: 
   const sections = computed(() => store.sectionsOf(projectId()))
   const contexts = computed(() => store.contextsOf(projectId()))
   const layout = computed(() => layoutOf(contexts.value, sections.value))
-  const pages = computed<ReferencePage[]>(() =>
-    sections.value.map((section) => ({
-      title: section.title,
-      contextTitle: contexts.value.find((context) => context.id === section.contextId)?.title ?? '',
-      characters: section.bodyMarkdown.length
-    }))
-  )
+  const pages = computed(() => store.referencePagesOf(projectId()) ?? [])
   const creating = ref(false)
   const deletingContext = ref<SectionContext | null>(null)
   const replacing = ref<{ section: ProjectSection; file: SectionFile } | null>(null)
@@ -96,8 +90,7 @@ export function useProjectSectionActions(projectId: () => ProjectId, open: (id: 
   }
 
   function openPageTitled(title: string): void {
-    const page = pageNamed(pages.value, title)
-    const found = page && sections.value.find((section) => section.title === page.title)
+    const found = sections.value.find((section) => pageTitleKey(section.title) === pageTitleKey(title))
     if (found) open(found.id)
   }
 

@@ -43,12 +43,13 @@ function narrowedTo(words: readonly string[], context: HelpContext): HelpContext
     ...context,
     commands: context.commands.filter((command) => mentions(words, command.line, command.does, ...command.calls)),
     directTools: context.directTools.filter((name) => mentions(words, name, HELP_TOOLS[name].effect)),
-    examples: context.examples.filter((example) => mentions(words, example.title, example.prompt, ...example.tools))
+    examples: context.examples.filter((example) => mentions(words, example.title, example.prompt, ...example.tools)),
+    references: context.references?.filter((reference) => mentions(words, context.label, reference.label, reference.example, reference.description))
   }
 }
 
 function hasContent(context: HelpContext): boolean {
-  return context.commands.length + context.directTools.length + context.examples.length > 0
+  return context.commands.length + context.directTools.length + context.examples.length + (context.references?.length ?? 0) > 0
 }
 
 /** Every context cut down to what mentions every word of the query; a context left empty is dropped. */

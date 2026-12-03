@@ -6,6 +6,7 @@ import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
 import { useDescriptionDraft } from '@/features/catalog/composables/useDescriptionDraft'
 import { useSelectedProjectTasks } from '@/features/catalog/composables/useSelectedProjectTasks'
+import { useProjectPageReferences } from '@/features/project/composables/useProjectPageReferences'
 import { useSelectedProjectComponents } from '@/features/project/composables/useSelectedProjectComponents'
 import { useSelectedProjectConnections } from '@/features/connection/composables/useSelectedProjectConnections'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
@@ -19,6 +20,7 @@ const { draft, showEditor, mode, scheduleSave, beginWriting } = useDescriptionDr
 const projectComponents = useSelectedProjectComponents()
 const projectConnections = useSelectedProjectConnections()
 const projectTasks = useSelectedProjectTasks()
+const { projectPages, openProjectPage } = useProjectPageReferences(() => selectedTask.value?.projectId)
 
 const columnStyle = computed(() => ({ maxWidth: columnMaxWidth(preferences.taskWidth) }))
 </script>
@@ -59,6 +61,7 @@ const columnStyle = computed(() => ({ maxWidth: columnMaxWidth(preferences.taskW
             :components="projectComponents"
             :connections="projectConnections"
             :tasks="projectTasks"
+            :pages="projectPages"
             @update:model-value="scheduleSave"
           />
           <AppMarkdownEditor
@@ -69,8 +72,10 @@ const columnStyle = computed(() => ({ maxWidth: columnMaxWidth(preferences.taskW
             :components="projectComponents"
             :connections="projectConnections"
             :tasks="projectTasks"
+            :pages="projectPages"
             readonly
             :read-settings="false"
+            @open-page="openProjectPage"
           />
         </Transition>
       </div>

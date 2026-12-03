@@ -16,6 +16,8 @@ const CONNECTION_REFERENCE_PREFIX: &str = "connection:";
 /// What opens a reference to another task of the project: `[[task:label]]`.
 const TASK_REFERENCE_PREFIX: &str = "task:";
 
+const PAGE_REFERENCE_PREFIX: &str = "page:";
+
 /// Expands `[[Name]]`, `[[connection:label]]` and `[[task:label]]` in the text a session reads, from
 /// one project's components, connection bindings and tasks.
 ///
@@ -57,6 +59,9 @@ impl<'a> ComponentReferences<'a> {
         }
         if let Some(label) = stripped.strip_prefix(TASK_REFERENCE_PREFIX) {
             return self.task_expansion_of(name, label);
+        }
+        if stripped.starts_with(PAGE_REFERENCE_PREFIX) {
+            return format!("[[{name}]]");
         }
         self.component_expansion_of(name)
     }

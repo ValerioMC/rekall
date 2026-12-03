@@ -46,6 +46,8 @@ In the editor of a task description or a step detail, typing `[[` opens the proj
 
 The same list offers the project's connections as `[[connection:label]]`, under their own heading, and each row starts with what it names: a cube for a component, the GitLab, Kubernetes, Jira, Confluence or Grafana logo for a connection. Another task of the project is written `[[task:label]]`. Its suggestions open only once `[[task:` is typed, because a project has too many tasks to list after a bare `[[`. They filter by label or title, show each task's title and status, and start with a checkbox. In read mode the reference is a chip with the title and status on hover. In the session's context it names the task, and that task's description, wrapup and notes are loaded under the one that names it, as background. Its checklist is left out, so its steps are never taken for the work.
 
+To link to a knowledge page, type `[[page:` in a task or epic description, step detail, project blueprint or knowledge page. Suggestions include pages from every area of the current project and filter by title. Choose a suggestion to insert `[[page:Title]]`. Click the reference in **Read** to open the page. **Settings → Help → Markdown references** explains all four reference types and offers copyable examples.
+
 A markdown page in read mode has its own find: `⌘F` (or `Ctrl+F`) opens a bar in the page's top-right corner, matches light up as you type (case ignored, across bold and links), `↵` and `⇧↵` step through them and `esc` closes it. In write mode `⌘F` is the editor's own search; the small read views inside a step's card leave `⌘F` to the browser.
 
 A note belongs to the task whose column lists it and is deleted with it. The console does not move a note to another task.

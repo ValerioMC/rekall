@@ -35,6 +35,7 @@ export type HelpContextId =
   | 'steps'
   | 'wrapup'
   | 'notes'
+  | 'markdown-references'
   | 'revisions'
   | 'diagrams'
   | 'security'
@@ -60,6 +61,12 @@ export interface HelpExample {
   readonly tools: readonly HelpToolName[]
 }
 
+export interface HelpReference {
+  readonly label: string
+  readonly example: string
+  readonly description: string
+}
+
 export interface HelpContext {
   readonly id: HelpContextId
   readonly group: HelpGroupId
@@ -69,6 +76,7 @@ export interface HelpContext {
   readonly commands: readonly HelpCommand[]
   readonly directTools: readonly HelpToolName[]
   readonly examples: readonly HelpExample[]
+  readonly references?: readonly HelpReference[]
 }
 
 export const HELP_GROUPS: readonly Readonly<{ id: HelpGroupId; label: string }>[] = [
@@ -182,6 +190,38 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     ],
     directTools: ['rekall_read_sections'],
     examples: []
+  },
+  {
+    id: 'markdown-references',
+    group: 'around',
+    label: 'Markdown references',
+    summary: 'Link to resources in the current project. Use the arrow keys to move through suggestions, Enter or Tab to insert one, and Escape to close the list.',
+    commandsHeading: '',
+    commands: [],
+    directTools: [],
+    examples: [],
+    references: [
+      {
+        label: 'Component',
+        example: '[[Auth Service]]',
+        description: 'Type [[ and choose a component by name.'
+      },
+      {
+        label: 'Connection',
+        example: '[[connection:gitlab]]',
+        description: 'Type [[ and choose a connection by its project label.'
+      },
+      {
+        label: 'Task',
+        example: '[[task:RK-12]]',
+        description: 'Type [[task: and search by task code or title. The link uses the task code.'
+      },
+      {
+        label: 'Knowledge page',
+        example: '[[page:Deployment]]',
+        description: 'Type [[page: and search by title across all areas. In Read mode, select the reference to open the page.'
+      }
+    ]
   },
   {
     id: 'revisions',

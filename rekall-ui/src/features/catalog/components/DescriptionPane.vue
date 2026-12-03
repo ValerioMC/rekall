@@ -7,6 +7,7 @@ import DescriptionReviewBar from '@/features/catalog/components/DescriptionRevie
 import { useConsoleStore } from '@/stores/console.store'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 import { columnMaxWidth } from '@/features/task/model/task-width'
+import { useProjectPageReferences } from '@/features/project/composables/useProjectPageReferences'
 import { useSelectedProjectComponents } from '@/features/project/composables/useSelectedProjectComponents'
 import { useSelectedProjectConnections } from '@/features/connection/composables/useSelectedProjectConnections'
 import { useSelectedProjectTasks } from '@/features/catalog/composables/useSelectedProjectTasks'
@@ -30,6 +31,7 @@ const { draft, mode, scheduleSave, toggleMode } = useDescriptionDraft({ openEmpt
 const projectComponents = useSelectedProjectComponents()
 const projectConnections = useSelectedProjectConnections()
 const projectTasks = useSelectedProjectTasks()
+const { projectPages, openProjectPage } = useProjectPageReferences(() => selectedTask.value?.projectId)
 
 // The task-scoped review line, shown only while the task has no checklist.
 const reviewState = computed(() => {
@@ -118,9 +120,10 @@ defineExpose({ toggleMode })
               :components="projectComponents"
               :connections="projectConnections"
               :tasks="projectTasks"
+              :pages="projectPages"
               @update:model-value="scheduleSave"
             />
-            <AppMarkdownEditor v-else key="read" :model-value="draft" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" readonly :read-settings="false" />
+            <AppMarkdownEditor v-else key="read" :model-value="draft" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" :pages="projectPages" readonly :read-settings="false" @open-page="openProjectPage" />
           </Transition>
         </div>
       </div>

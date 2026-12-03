@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { flushPromises, mount } from '@vue/test-utils'
 import DescriptionPane from '@/features/catalog/components/DescriptionPane.vue'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
+import * as sectionsApi from '@/features/project/api/project-sections.api'
 import * as componentsApi from '@/features/project/api/project-components.api'
 import { useConsoleStore } from '@/stores/console.store'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskStepState } from '@/features/steps/model/task-step'
 import type { ProjectComponent } from '@/features/project/model/project-component'
-import type { ProjectComponentId, ProjectId, TaskId } from '@/model/branded'
+import { asProjectSectionId, asSectionContextId, type ProjectComponentId, type ProjectId, type TaskId } from '@/model/branded'
 
 /** The size chip measures on its own; here it only has to not reach the network. */
 vi.mock('@/features/context/api/context.api', () => ({
@@ -17,6 +19,10 @@ vi.mock('@/features/context/api/context.api', () => ({
 }))
 
 vi.mock('@/features/project/api/project-components.api')
+vi.mock('@/features/project/api/project-sections.api', () => ({
+  fetchProjectSections: vi.fn(),
+  fetchSectionContexts: vi.fn()
+}))
 vi.mock('@/features/feedback/api/feedback.api', () => ({ fetchFeedback: vi.fn(async () => []) }))
 
 /**
@@ -79,10 +85,10 @@ function threadEntry(extra: Record<string, unknown>): Record<string, unknown> {
   return { taskId, kind: 'IMPLEMENTATION', quotedMarkdown: 'before', bodyMarkdown: 'x', replyMarkdown: null, createdAt: '2026-11-04T10:00:00Z', appliedAt: null, pass: null, takenAt: null, ...extra }
 }
 
-function render() {
+function render(router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:path(.*)*', component: DescriptionPane }] })) {
   return mount(DescriptionPane, {
     global: {
-      plugins: [pinia],
+      plugins: [pinia, router],
       stubs: {
         AppMarkdownEditor: true,
         OpenTerminalButton: true,
@@ -188,6 +194,34 @@ describe('DescriptionPane component completion', () => {
     await flushPromises()
 
     expect(wrapper.getComponent({ name: 'AppMarkdownEditor' }).props('components')).toEqual([auth])
+  })
+})
+
+describe('DescriptionPane page references', () => {
+  it('passes the current project’s pages to the editor and opens a page by title from Read mode', async () => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+    const pageId = asProjectSectionId('deployment')
+    const contextId = asSectionContextId('operations')
+    const timestamp = '2026-10-08T10:00:00Z'
+    vi.mocked(sectionsApi.fetchProjectSections).mockResolvedValue([
+      { id: pageId, projectId: rekall, contextId, title: 'Deployment', bodyMarkdown: 'Run it.', position: 0, createdAt: timestamp, updatedAt: timestamp }
+    ])
+    vi.mocked(sectionsApi.fetchSectionContexts).mockResolvedValue([
+      { id: contextId, projectId: rekall, title: 'Operations', position: 0, createdAt: timestamp, updatedAt: timestamp }
+    ])
+    seed('OPEN', { description: 'See [[page:Deployment]].' })
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:path(.*)*', component: DescriptionPane }] })
+    const wrapper = render(router)
+    await flushPromises()
+
+    const editor = wrapper.getComponent({ name: 'AppMarkdownEditor' })
+    expect(editor.props('pages')).toEqual([{ title: 'Deployment', contextTitle: 'Operations', characters: 7 }])
+    editor.vm.$emit('openPage', 'deployment')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/projects/p1/knowledge/page/deployment')
+    wrapper.unmount()
   })
 })
 

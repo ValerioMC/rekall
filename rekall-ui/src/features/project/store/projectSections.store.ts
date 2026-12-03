@@ -11,6 +11,7 @@ import {
   renameSectionContext,
   updateProjectSection
 } from '@/features/project/api/project-sections.api'
+import type { ReferencePage } from '@/common/markdown/page-reference'
 import { arranged } from '@/features/project/lib/section-layout'
 import { launchChoices } from '@/common/config/session-launch'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
@@ -63,6 +64,20 @@ export const useProjectSectionsStore = defineStore('projectSections', () => {
       rest.delete(projectId)
       loading.value = rest
     }
+  }
+
+  function referencePagesOf(projectId: ProjectId): readonly ReferencePage[] | null {
+    if (!isLoaded(projectId)) return null
+    const contexts = new Map(contextsOf(projectId).map((context) => [context.id, context.title]))
+    return sectionsOf(projectId).map((section) => ({
+      title: section.title,
+      contextTitle: contexts.get(section.contextId) ?? '',
+      characters: section.bodyMarkdown.length
+    }))
+  }
+
+  async function ensureLoaded(projectId: ProjectId): Promise<void> {
+    if (!isLoaded(projectId) && !isLoading(projectId)) await load(projectId)
   }
 
   async function create(
@@ -153,6 +168,8 @@ export const useProjectSectionsStore = defineStore('projectSections', () => {
     isLoaded,
     isLoading,
     load,
+    ensureLoaded,
+    referencePagesOf,
     create,
     update,
     arrange,

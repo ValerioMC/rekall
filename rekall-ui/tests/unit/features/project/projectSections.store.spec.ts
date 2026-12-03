@@ -56,6 +56,25 @@ describe('the project sections store', () => {
     expect(store.isLoading(PROJECT)).toBe(false)
   })
 
+  it('loads reference pages across all areas once and scopes them to the project', async () => {
+    vi.mocked(api.fetchProjectSections).mockResolvedValue([
+      section('a', 0, 'Deployment', OPS),
+      { ...section('b', 0, 'Release team', TEAM), bodyMarkdown: 'Team' }
+    ])
+    vi.mocked(api.fetchSectionContexts).mockResolvedValue([context(OPS, 0, 'Operations'), context(TEAM, 1, 'Team')])
+    const store = useProjectSectionsStore()
+    expect(store.referencePagesOf(PROJECT)).toBeNull()
+
+    await Promise.all([store.ensureLoaded(PROJECT), store.ensureLoaded(PROJECT)])
+
+    expect(api.fetchProjectSections).toHaveBeenCalledTimes(1)
+    expect(store.referencePagesOf(PROJECT)).toEqual([
+      { title: 'Deployment', contextTitle: 'Operations', characters: 0 },
+      { title: 'Release team', contextTitle: 'Team', characters: 4 }
+    ])
+    expect(store.referencePagesOf('another-project' as ProjectId)).toBeNull()
+  })
+
   it('adds a created section last and replaces an edited one in place', async () => {
     vi.mocked(api.fetchProjectSections).mockResolvedValue([section('a', 0)])
     vi.mocked(api.fetchSectionContexts).mockResolvedValue([context(OPS, 0)])

@@ -7,6 +7,7 @@ import HistoryKey from '@/features/knowledge/components/HistoryKey.vue'
 import ProjectPaneFrame from '@/features/project/components/ProjectPaneFrame.vue'
 import ProjectReadingColumn from '@/features/project/components/ProjectReadingColumn.vue'
 import TaskWidthMenu from '@/features/task/components/TaskWidthMenu.vue'
+import { useProjectPageReferences } from '@/features/project/composables/useProjectPageReferences'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 import { identityHue } from '@/common/identity'
 import { useConsoleStore } from '@/stores/console.store'
@@ -20,6 +21,7 @@ const SAVE_DELAY_MS = 700
 
 const props = defineProps<{ project: Project }>()
 
+const { projectPages, openProjectPage } = useProjectPageReferences(() => props.project.id)
 const store = useConsoleStore()
 const preferences = usePreferencesStore()
 const versions = useKnowledgeVersionsStore()
@@ -95,13 +97,14 @@ onUnmounted(flush)
             :height="editorHeight"
             :path-root="project.repoFolder"
             :picture-owner="{ kind: 'BLUEPRINT', id: project.id }"
+            :pages="projectPages"
             placeholder="# What this is
 
 How it's built, how it's organised, the conventions to follow while working in it."
             @update:model-value="schedule"
           />
         </ProjectReadingColumn>
-        <AppMarkdownEditor v-else key="read" :model-value="draft" readonly :read-settings="false" />
+        <AppMarkdownEditor v-else key="read" :model-value="draft" :pages="projectPages" readonly :read-settings="false" @open-page="openProjectPage" />
       </Transition>
     </template>
   </ProjectPaneFrame>

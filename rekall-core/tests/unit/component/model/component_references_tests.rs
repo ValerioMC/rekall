@@ -61,6 +61,11 @@ fn a_reference_becomes_the_name_the_folder_the_summary_and_the_description() {
 }
 
 #[test]
+fn a_page_reference_keeps_its_title_for_the_session_to_read() {
+    assert_eq!(expand(&auth(), "See [[page:Release process]]."), "See [[page:Release process]].");
+}
+
+#[test]
 fn the_match_ignores_case_and_surrounding_spaces() {
     let out = expand(&auth(), "[[  auth service ]]");
 
