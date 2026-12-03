@@ -66,14 +66,41 @@ describe('CommitReferenceRail', () => {
     expect(wrapper.findAll('[data-testid="commit-reference-row"]')).toHaveLength(9)
   })
 
-  it('keeps the expanded panel height-capped so it never squeezes the space around it', async () => {
+  it('grows the expanded list inside the sidebar, with no scroll area of its own', async () => {
     const wrapper = mount(CommitReferenceRail, { props: { references: manyReferences(20) } })
 
     await wrapper.get('[data-testid="commit-rail-toggle"]').trigger('click')
 
-    const panel = wrapper.get('[data-testid="commit-rail-panel"]').element.firstElementChild as HTMLElement
-    expect(panel.className).toContain('max-h-[260px]')
-    expect(panel.className).toContain('overflow-y-auto')
+    const panel = wrapper.get('[data-testid="commit-rail-panel"]')
+    expect(panel.html()).not.toContain('overflow-y-auto')
+    expect(panel.html()).not.toContain('max-h-')
+  })
+
+  it('shows the message of every commit in the expanded list', async () => {
+    const wrapper = mount(CommitReferenceRail, { props: { references: manyReferences(3) } })
+
+    await wrapper.get('[data-testid="commit-rail-toggle"]').trigger('click')
+
+    const messages = wrapper.findAll('[data-testid="commit-reference-message"]').map((message) => message.text())
+    expect(messages).toEqual(['Commit 0', 'Commit 1', 'Commit 2'])
+  })
+
+  it('groups the expanded list by repository when the commits come from two', async () => {
+    const wrapper = mount(CommitReferenceRail, {
+      props: {
+        references: [
+          reference({ id: 'c1' }),
+          reference({ id: 'c2', componentId: 'site-id', componentName: 'astro-starter' }),
+          reference({ id: 'c3', componentId: 'site-id', componentName: 'astro-starter' })
+        ]
+      }
+    })
+
+    await wrapper.get('[data-testid="commit-rail-toggle"]').trigger('click')
+
+    const headings = wrapper.findAll('[data-testid="commit-reference-repository"]')
+    expect(headings).toHaveLength(2)
+    expect(headings[1]!.text()).toContain('astro-starter')
   })
 
   it('collapses back to the compact row on a second toggle', async () => {

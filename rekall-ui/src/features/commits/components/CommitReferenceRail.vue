@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import CommitReferenceList from '@/features/commits/components/CommitReferenceList.vue'
 import type { CommitReference } from '@/features/commits/model/commitReference'
 
+/** The Git group's commits: a summary line that opens the full list in place, under the sidebar's own scroll and none of its own. */
 const props = defineProps<{
   references: readonly CommitReference[]
 }>()
@@ -13,17 +14,14 @@ const latest = computed(() => props.references[0] ?? null)
 const railNodes = computed(() => props.references.slice(0, 6))
 const overflowCount = computed(() => props.references.length - railNodes.value.length)
 const inContextCount = computed(() => props.references.filter((reference) => reference.inContext).length)
-const countLabel = computed(() => {
-  const commits = `${props.references.length} commit${props.references.length === 1 ? '' : 's'}`
-  return inContextCount.value > 0 ? `${commits},` : commits
-})
+const countLabel = computed(() => `${props.references.length} commit${props.references.length === 1 ? '' : 's'}`)
 </script>
 
 <template>
   <div class="min-w-0" data-testid="commit-rail">
     <button
       type="button"
-      class="focus-ring group/rail flex w-full min-w-0 items-center gap-2.5 rounded-control py-1 text-left"
+      class="focus-ring group/rail grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-0.5 rounded-control px-1.5 py-1 text-left transition-colors hover:bg-surface-raised"
       :aria-expanded="expanded"
       data-testid="commit-rail-toggle"
       @click="expanded = !expanded"
@@ -35,35 +33,28 @@ const countLabel = computed(() => {
           class="size-2.5 shrink-0 rounded-full border transition-colors"
           :class="
             reference.inContext
-              ? 'border-anchor bg-anchor shadow-[0_0_6px_-1px_var(--color-anchor)]'
+              ? 'border-anchor bg-anchor'
               : 'border-border-strong bg-canvas group-hover/rail:border-accent'
           "
           :style="index > 0 ? { marginLeft: '-5px' } : undefined"
           :data-in-context="reference.inContext ? 'true' : 'false'"
           data-testid="commit-rail-node"
         />
-        <span
-          v-if="overflowCount > 0"
-          class="ml-1.5 shrink-0 rounded-key border border-border-strong bg-surface px-1.5 py-px font-mono text-micro text-text-subtle"
-        >
-          +{{ overflowCount }}
-        </span>
+        <span v-if="overflowCount > 0" class="ml-1.5 shrink-0 font-mono text-micro text-text-subtle">+{{ overflowCount }}</span>
       </span>
 
-      <span class="min-w-0 flex-1 truncate text-caption text-text-muted" data-testid="commit-rail-latest">
-        <span class="font-mono text-accent">{{ latest?.commitHash.slice(0, 7) }}</span>
-        <span class="mx-1 text-text-subtle">&#8226;</span>{{ latest?.comment }}
-      </span>
+      <span class="min-w-0 truncate text-small font-medium text-text">{{ countLabel }}</span>
 
-      <span class="inline-flex shrink-0 gap-1 text-micro text-text-subtle">
-        <span>{{ countLabel }}</span>
-        <span v-if="inContextCount > 0" class="text-anchor" data-testid="commit-rail-context-count">
-          {{ inContextCount }} in context
-        </span>
+      <span
+        v-if="inContextCount > 0"
+        class="shrink-0 whitespace-nowrap text-caption text-anchor"
+        data-testid="commit-rail-context-count"
+      >
+        {{ inContextCount }} in context
       </span>
 
       <svg
-        class="size-3 shrink-0 text-text-subtle transition-transform duration-(--motion-quick)"
+        class="col-start-4 size-3 shrink-0 text-text-subtle transition-transform duration-(--motion-quick)"
         :class="expanded && 'rotate-90'"
         viewBox="0 0 12 12"
         fill="none"
@@ -77,6 +68,11 @@ const countLabel = computed(() => {
           stroke-linejoin="round"
         />
       </svg>
+
+      <span class="col-span-4 flex min-w-0 gap-1.5 text-caption text-text-muted" data-testid="commit-rail-latest">
+        <span class="shrink-0 font-mono text-micro leading-[18px] text-accent">{{ latest?.commitHash.slice(0, 7) }}</span>
+        <span class="min-w-0 truncate">{{ latest?.comment }}</span>
+      </span>
     </button>
 
     <div
@@ -85,7 +81,7 @@ const countLabel = computed(() => {
     >
       <div class="overflow-hidden" data-testid="commit-rail-panel">
         <div
-          class="max-h-[260px] overflow-y-auto pb-1 pt-0.5 transition-opacity duration-(--motion-move)"
+          class="pb-1 pt-0.5 transition-opacity duration-(--motion-move)"
           :class="expanded ? 'opacity-100' : 'opacity-0'"
         >
           <CommitReferenceList :references="references" show-step-tag />
