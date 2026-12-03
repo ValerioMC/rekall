@@ -93,7 +93,7 @@ fn render_step(
         out.push_str("  (finished since the wrapup was written)");
     }
     if opens_session {
-        out.push_str("  (opens a new session)");
+        out.push_str(&session_boundary(step));
     }
     out.push('\n');
     if step.state.complete() && !unwritten {
@@ -110,6 +110,13 @@ fn render_step(
         out.push('\n');
     }
     out
+}
+
+fn session_boundary(step: &TaskStepView) -> String {
+    match step.session_provider {
+        Some(provider) => format!("  (opens a new session, provider: {})", provider.label()),
+        None => "  (opens a new session)".to_string(),
+    }
 }
 
 /// On the current step, what the step the flow came from reported as it left, so a pass sent here

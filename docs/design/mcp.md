@@ -49,7 +49,7 @@ Claude Code's own wait for an MCP tool call.
 `rekall_propose_step` adds one step to the tail of the checklist, open and ready to work. With
 `draft: true` (which `/rk … plan` does not pass; a person asks for it) it stays a draft instead: not work, off the
 checklist a session reads until a person promotes it. A `Staging` value carries the choice into
-`TaskStepService::propose`, which promotes the new step and keeps the drafts behind it. A title the
+`TaskStepService::propose`, which promotes the new step and keeps the drafts behind it. None of the proposal tools takes a provider: `TaskStepService::insert_in` stamps a step that opens a session with `task.last_work_provider`, the provider of the session that last worked the task, so every entry point behaves the same, and `rekall_context` renders it on the session boundary as `(opens a new session, provider: Codex)`. A title the
 task already has is refused so a second plan does not double the checklist, and a task holds at most twenty
 drafts (open steps have no such cap).
 

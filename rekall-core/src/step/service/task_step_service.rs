@@ -65,6 +65,9 @@ impl TaskStepService {
         let mut step = task_step::Model::new(task_id, validated_title(new_step.title)?, siblings.len() as i32, self.ctx.now());
         step.mark_state(state);
         step.starts_session = new_step.starts_session;
+        if step.opens_session() {
+            step.session_provider = task.last_work_provider;
+        }
         step.body_markdown = validated_body(new_step.body_markdown)?;
         step.validate()?;
         let saved = step.into_active_model().insert(tx.db()).await?;

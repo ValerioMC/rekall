@@ -3,7 +3,7 @@
 
 mod support;
 
-use rekall_store::{task, task_step, TaskStepState};
+use rekall_store::{task, task_step, SessionProvider, TaskStepState};
 use rekall_core::flow::{FlowPlan, FlowRoute, PlannedRoute, PlannedStep, RouteTarget};
 use rekall_core::step::{FlowPlace, Staging, StepEdit, VisitBudget};
 use rekall_core::step::TaskStepView;
@@ -783,4 +783,67 @@ async fn a_flow_whose_visits_were_all_accepted_reads_as_accepted_whatever_it_lef
 
     let work = world.services.task_work.read(pipeline.task.id).await.unwrap();
     assert_eq!(work.remaining, rekall_core::claude::Remaining::Accepted);
+}
+
+async fn planned_from(world: &World, task: &task::Model, provider: SessionProvider) {
+    use sea_orm::{ActiveModelTrait, IntoActiveModel};
+    task::Model { last_work_provider: Some(provider), ..task.clone() }.into_active_model().reset_all().update(world.db()).await.unwrap();
+}
+
+fn opening(title: &str, routes: &[(&str, Option<usize>)]) -> PlannedStep {
+    PlannedStep { starts_session: true, ..planned(title, routes) }
+}
+
+fn providers(steps: &[TaskStepView]) -> Vec<Option<SessionProvider>> {
+    steps.iter().map(|step| step.session_provider).collect()
+}
+
+#[tokio::test]
+async fn a_flow_proposed_from_codex_gives_every_session_opener_codex() {
+    let world = world().await;
+    let project = world.project("vega", None, false).await;
+    let task = world.task(&project, "release").await;
+    planned_from(&world, &task, SessionProvider::Codex).await;
+    let plan = FlowPlan::new(vec![
+        planned("One", &[("done", Some(1))]),
+        planned("Two", &[("done", Some(2))]),
+        opening("Three", &[("done", Some(3))]),
+        planned("Four", &[("done", None)]),
+    ]);
+
+    world.services.flow_proposals.propose(Some("vega"), "release", &plan, Staging::Ready).await.unwrap();
+
+    let steps = world.services.steps.find_by_task(task.id).await.unwrap();
+    assert_eq!(providers(&steps), [Some(SessionProvider::Codex), None, Some(SessionProvider::Codex), None]);
+}
+
+#[tokio::test]
+async fn a_flow_proposed_on_a_task_no_session_has_worked_leaves_the_providers_empty() {
+    let world = world().await;
+    let project = world.project("vega", None, false).await;
+    let task = world.task(&project, "release").await;
+    let plan = FlowPlan::new(vec![planned("One", &[("done", Some(1))]), opening("Two", &[("done", None)])]);
+
+    world.services.flow_proposals.propose(Some("vega"), "release", &plan, Staging::Ready).await.unwrap();
+
+    let steps = world.services.steps.find_by_task(task.id).await.unwrap();
+    assert_eq!(providers(&steps), [None, None]);
+}
+
+#[tokio::test]
+async fn a_replan_from_another_provider_stamps_only_the_new_openers_and_keeps_the_started_ones() {
+    let world = world().await;
+    let project = world.project("vega", None, false).await;
+    let task = world.task(&project, "release").await;
+    planned_from(&world, &task, SessionProvider::Codex).await;
+    world.services.flow_proposals.propose(Some("vega"), "release", &FlowPlan::new(vec![planned("One", &[("done", Some(1))]), opening("Two", &[("done", None)])]), Staging::Ready).await.unwrap();
+    let first = world.services.steps.find_by_task(task.id).await.unwrap()[0].id;
+    world.services.flow.transition(Some("vega"), "release", Some("One"), TaskStepState::Claimed, None, None).await.unwrap();
+    planned_from(&world, &task, SessionProvider::Claude).await;
+
+    world.services.flow_proposals.replan(Some("vega"), "release", &FlowPlan::new(vec![opening("Three", &[]), planned("Four", &[])]), Staging::Ready).await.unwrap();
+
+    let steps = world.services.steps.find_by_task(task.id).await.unwrap();
+    assert_eq!(steps[0].id, first);
+    assert_eq!(providers(&steps), [Some(SessionProvider::Codex), Some(SessionProvider::Claude), None]);
 }

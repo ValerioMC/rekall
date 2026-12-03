@@ -62,7 +62,7 @@ impl Services {
         let step_placement = flow::StepPlacementService::new(ctx.clone(), steps.clone());
         let step_links = flow::StepLinkService::new(ctx.clone(), steps.clone());
         let flow = flow::FlowService::new(ctx.clone(), steps.clone(), step_links.clone(), flow::StepVisitService::new(ctx.clone()));
-        let flow_proposals = flow::FlowProposalService::new(ctx.clone(), steps.clone(), step_links.clone(), step_placement.clone(), step_bindings.clone());
+        let flow_proposals = flow::FlowProposalService::new(ctx.clone(), steps.clone(), step_links.clone(), step_placement.clone());
         let inventory = inventory::DependencyInventoryService::new(ctx.clone());
         let exposures = vulnerability::VulnerabilityExposureService::new(ctx.clone(), commit::GitRepositoryInspector);
         Self {

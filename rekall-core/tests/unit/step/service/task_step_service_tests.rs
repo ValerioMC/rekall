@@ -1,5 +1,5 @@
 use rekall_kernel::Instant;
-use rekall_store::{company, project, task, task_step, ProjectStatus};
+use rekall_store::{company, project, task, task_step, ProjectStatus, SessionProvider};
 use sea_orm::{ActiveModelTrait, IntoActiveModel};
 
 use super::*;
@@ -9,6 +9,7 @@ struct World {
     service: TaskStepService,
     events: EventBus,
     task_id: Id,
+    database: sea_orm::DatabaseConnection,
 }
 
 async fn world(states: &[TaskStepState]) -> World {
@@ -32,7 +33,7 @@ async fn world(states: &[TaskStepState]) -> World {
     let events = EventBus::new();
     let ctx = Ctx::new(database.conn.clone(), events.clone());
     let service = TaskStepService::new(ctx.clone(), TimeEntryService::new(ctx));
-    World { service, events, task_id: task.id }
+    World { service, events, task_id: task.id, database: database.conn.clone() }
 }
 
 async fn states_of(world: &World) -> Vec<TaskStepState> {
@@ -63,4 +64,46 @@ async fn releasing_a_task_with_nothing_running_announces_nothing() {
     world.service.release_all_running(world.task_id).await.unwrap();
 
     assert_eq!(announced_checklists(&mut feed), 0);
+}
+
+async fn planned_from(world: &World, provider: SessionProvider) {
+    let task = rekall_store::repository::task::require(&world.database, world.task_id).await.unwrap();
+    task::Model { last_work_provider: Some(provider), ..task }.into_active_model().reset_all().update(&world.database).await.unwrap();
+}
+
+async fn providers_of(world: &World) -> Vec<Option<SessionProvider>> {
+    world.service.find_by_task(world.task_id).await.unwrap().into_iter().map(|step| step.session_provider).collect()
+}
+
+#[tokio::test]
+async fn a_step_proposed_that_opens_a_session_takes_the_provider_that_planned_it() {
+    let world = world(&[]).await;
+    planned_from(&world, SessionProvider::Codex).await;
+
+    for (title, starts_session) in [("First", false), ("Joins", false), ("Opens", true)] {
+        world.service.propose(Some("vega"), "alpha", NewStep { starts_session, ..NewStep::titled(title, None) }, Staging::Draft).await.unwrap();
+    }
+
+    assert_eq!(providers_of(&world).await, [Some(SessionProvider::Codex), None, Some(SessionProvider::Codex)]);
+}
+
+#[tokio::test]
+async fn a_step_proposed_on_a_task_no_session_has_worked_has_no_provider() {
+    let world = world(&[]).await;
+
+    world.service.propose(Some("vega"), "alpha", NewStep::titled("First", None), Staging::Draft).await.unwrap();
+
+    assert_eq!(providers_of(&world).await, [None]);
+}
+
+#[tokio::test]
+async fn a_step_added_by_hand_takes_the_same_default() {
+    let world = world(&[]).await;
+    planned_from(&world, SessionProvider::Claude).await;
+
+    world.service.add(world.task_id, NewStep::titled("First", None)).await.unwrap();
+    world.service.add(world.task_id, NewStep { starts_session: true, ..NewStep::titled("Second", None) }).await.unwrap();
+    world.service.add(world.task_id, NewStep::titled("Third", None)).await.unwrap();
+
+    assert_eq!(providers_of(&world).await, [Some(SessionProvider::Claude), Some(SessionProvider::Claude), None]);
 }

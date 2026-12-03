@@ -2,7 +2,7 @@ use rekall_kernel::{Id, Instant};
 use rekall_store::task_step;
 
 use super::*;
-use rekall_store::TaskStepState;
+use rekall_store::{SessionProvider, TaskStepState};
 use crate::step::TaskStepView;
 use crate::step::StepFlowRows;
 
@@ -38,4 +38,15 @@ fn a_checklist_with_no_session_marks_runs_in_one_session_and_says_nothing() {
 
     assert!(!rendered.contains("sessions="), "{rendered}");
     assert!(!rendered.contains("new session"), "{rendered}");
+}
+
+#[test]
+fn a_step_that_opens_a_session_names_the_provider_the_session_runs_on() {
+    let task_id = Id::random();
+    let mut docs = step(task_id, "Docs", 2, true);
+    docs.session_provider = Some(SessionProvider::Codex);
+
+    let rendered = render(&[step(task_id, "Move", 0, true), step(task_id, "Rewire", 1, false), docs]);
+
+    assert!(rendered.contains("- [ ] Docs  (opens a new session, provider: Codex)"), "{rendered}");
 }

@@ -34,7 +34,7 @@ The loop, once you are working a checklist:
    stopping; the loop ends when the answer says the flow is finished, and only then do you write the
    wrapup.
 
-**Sessions.** A step that reads `(opens a new session)` is the first of a session of its own, and the `<steps>` tag
+**Sessions.** A step that reads `(opens a new session)`, or `(opens a new session, provider: Codex)` when the plan names the provider, is the first of a session of its own, and the `<steps>` tag
 carries `sessions="N"` when there is more than one. A step without it belongs to the session the step
 before it ran in. A checklist with no such step is one session from the first step to the last.
 
