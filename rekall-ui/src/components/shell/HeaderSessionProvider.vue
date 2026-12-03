@@ -49,52 +49,54 @@ function choose(candidate: SessionProvider): void {
   </button>
 
   <Teleport to="body">
-    <div
-      v-if="open"
-      ref="menu"
-      role="menu"
-      aria-label="Session provider"
-      class="fixed z-(--z-popover) overflow-y-auto rounded-card border border-border-strong bg-surface-raised p-1 shadow-lift"
-      :style="placement"
-      data-anchored-menu
-      @keydown="handleKeydown"
-    >
-      <p class="px-2.5 pt-1.5 pb-1 text-caption text-text-muted">Session provider</p>
-      <button
-        v-for="option in providers"
-        :key="option.provider"
-        type="button"
-        role="menuitemradio"
-        tabindex="-1"
-        class="focus-ring flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-small hover:bg-surface"
-        :class="option.unavailable ? 'text-text-muted' : 'cursor-pointer text-text'"
-        :aria-checked="option.provider === provider"
-        :aria-disabled="Boolean(option.unavailable)"
-        :data-menu-initial="option.provider === provider ? '' : undefined"
-        @click="choose(option.provider)"
+    <Transition name="popover" @before-leave="(element) => element.setAttribute('inert', '')">
+      <div
+        v-if="open"
+        ref="menu"
+        role="menu"
+        aria-label="Session provider"
+        class="fixed z-(--z-popover) overflow-y-auto rounded-card border border-border-strong bg-surface-raised p-1 shadow-lift"
+        :style="placement"
+        data-anchored-menu
+        @keydown="handleKeydown"
       >
-        <SessionProviderMark :provider="option.provider" />
-        <span class="flex-1">
-          {{ SESSION_PROVIDER_LABEL[option.provider] }}
-          <span v-if="option.unavailable" class="block text-caption">CLI is not installed</span>
-        </span>
-        <svg v-if="option.provider === provider" class="size-4 shrink-0 text-accent" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="m3.5 8 3 3 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </button>
-      <template v-if="needsSetup">
-        <div role="separator" class="mx-1 my-1 h-px bg-border" />
-        <RouterLink
-          to="/settings/sessions"
-          role="menuitem"
+        <p class="px-2.5 pt-1.5 pb-1 text-caption text-text-muted">Session provider</p>
+        <button
+          v-for="option in providers"
+          :key="option.provider"
+          type="button"
+          role="menuitemradio"
           tabindex="-1"
-          class="focus-ring block rounded-control px-2.5 py-2 text-small text-text-muted hover:bg-surface hover:text-text"
-          @click="close(false)"
+          class="focus-ring flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-small hover:bg-surface"
+          :class="option.unavailable ? 'text-text-muted' : 'cursor-pointer text-text'"
+          :aria-checked="option.provider === provider"
+          :aria-disabled="Boolean(option.unavailable)"
+          :data-menu-initial="option.provider === provider ? '' : undefined"
+          @click="choose(option.provider)"
         >
-          Agent setup in Settings
-        </RouterLink>
-      </template>
-    </div>
+          <SessionProviderMark :provider="option.provider" />
+          <span class="flex-1">
+            {{ SESSION_PROVIDER_LABEL[option.provider] }}
+            <span v-if="option.unavailable" class="block text-caption">CLI is not installed</span>
+          </span>
+          <svg v-if="option.provider === provider" class="size-4 shrink-0 text-accent" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="m3.5 8 3 3 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <template v-if="needsSetup">
+          <div role="separator" class="mx-1 my-1 h-px bg-border" />
+          <RouterLink
+            to="/settings/sessions"
+            role="menuitem"
+            tabindex="-1"
+            class="focus-ring block rounded-control px-2.5 py-2 text-small text-text-muted hover:bg-surface hover:text-text"
+            @click="close(false)"
+          >
+            Agent setup in Settings
+          </RouterLink>
+        </template>
+      </div>
+    </Transition>
   </Teleport>
 </template>
 

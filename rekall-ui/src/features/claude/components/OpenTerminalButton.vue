@@ -291,15 +291,19 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <QueueLaunchDialog
-    v-if="queueTask"
-    :task="queueTask"
-    mode="run"
-    :submit="runInQueue"
-    @close="queueTask = null"
-    @complete="showQueuedTask"
-    @setup="queueTask = null"
-  />
+  <Teleport to="body">
+    <Transition name="dialog">
+      <QueueLaunchDialog
+        v-if="queueTask"
+        :task="queueTask"
+        mode="run"
+        :submit="runInQueue"
+        @close="queueTask = null"
+        @complete="showQueuedTask"
+        @setup="queueTask = null"
+      />
+    </Transition>
+  </Teleport>
 
   <ReplanConfirm
     v-if="planTask.isConfirmingReplan.value"

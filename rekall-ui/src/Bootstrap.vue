@@ -115,7 +115,9 @@ onUnmounted(() => {
         </div>
       </div>
       <ShellDock />
-      <CommandPalette v-if="palette.isOpen" />
+      <Transition name="dialog">
+        <CommandPalette v-if="palette.isOpen" />
+      </Transition>
       <SendBackConfirm />
       <SessionLaunchConflict />
       <UpdateDialog v-if="update.promptOpen" />

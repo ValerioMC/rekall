@@ -104,9 +104,9 @@ onUnmounted(() => {
     class="fixed bottom-2.5 left-4 z-(--z-sticky) flex flex-col items-start gap-2"
     data-testid="shell-dock"
   >
-    <Transition name="popover" mode="out-in">
-      <RunningTasksPanel v-if="open === 'running'" class="w-[420px]" @close="close" />
-      <TerminalSessionsPanel v-else-if="open === 'sessions'" class="w-[420px]" @close="close" @float="float" />
+    <Transition name="popover" mode="out-in" @before-leave="(element) => element.setAttribute('inert', '')">
+      <RunningTasksPanel v-if="open === 'running'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" />
+      <TerminalSessionsPanel v-else-if="open === 'sessions'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" @float="float" />
     </Transition>
 
     <TerminalFloat v-if="floating" :terminal="floating" />

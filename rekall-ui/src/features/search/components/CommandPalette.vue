@@ -105,11 +105,12 @@ onMounted(() => input.value?.focus())
 <template>
   <AppDialog
     label="Search"
-    panel-class="max-w-[680px] self-start mt-[12vh]"
+    panel-class="mt-[12dvh] flex max-h-[calc(88dvh-2.5rem)] max-w-[680px] flex-col self-start"
     panel-testid="command-palette"
+    return-focus
     @dismiss="palette.hide()"
   >
-    <div class="flex items-center gap-3 border-b border-border px-4">
+    <div class="flex shrink-0 items-center gap-3 border-b border-border px-4">
       <span class="font-mono text-small text-anchor" aria-hidden="true">/rk</span>
       <input
         ref="input"
@@ -132,20 +133,24 @@ onMounted(() => input.value?.focus())
       />
     </div>
     <PaletteScopes :scope="scope" :counts="results.counts" @select="scope = $event" />
-    <PaletteList
-      v-if="entries.length > 0"
-      :sections="sections"
-      :scope="scope"
-      :terms="terms"
-      :active-key="active?.key ?? null"
-      @pick="open"
-      @hover="select"
-      @widen="narrowTo"
-    />
-    <p v-else class="px-4 py-5 text-small text-text-muted" role="status" data-testid="palette-empty">
-      {{ emptyMessage }}
-    </p>
-    <p class="flex gap-4 border-t border-border px-4 py-2 text-caption text-text-subtle" aria-hidden="true">
+    <Transition name="popover" @leave="(_element, done) => done()">
+      <div :key="scope" class="flex min-h-0 origin-top flex-col">
+        <PaletteList
+          v-if="entries.length > 0"
+          :sections="sections"
+          :scope="scope"
+          :terms="terms"
+          :active-key="active?.key ?? null"
+          @pick="open"
+          @hover="select"
+          @widen="narrowTo"
+        />
+        <p v-else class="px-4 py-5 text-small text-text-muted" role="status" data-testid="palette-empty">
+          {{ emptyMessage }}
+        </p>
+      </div>
+    </Transition>
+    <p class="flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-caption text-text-subtle" aria-hidden="true">
       <span><kbd class="font-mono">&#8593;</kbd> <kbd class="font-mono">&#8595;</kbd> walk</span>
       <span><kbd class="font-mono">&#9166;</kbd> open</span>
       <span><kbd class="font-mono">&#8677;</kbd> next group</span>

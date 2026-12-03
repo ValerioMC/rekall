@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import * as catalogApi from '@/features/catalog/api/catalog.api'
 import * as api from '@/features/connection/api/connections.api'
 import * as componentsApi from '@/features/project/api/project-components.api'
+import ConfluenceImportDialog from '@/features/connection/components/ConfluenceImportDialog.vue'
 import ProjectConnectionsPage from '@/features/connection/components/ProjectConnectionsPage.vue'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
 import { useConsoleStore } from '@/stores/console.store'
@@ -530,16 +531,17 @@ describe('ProjectConnectionsPage with a Confluence connection', () => {
     await flushPromises()
 
     await wrapper.get('[data-testid="fill-from-confluence"]').trigger('click')
-    await wrapper.get('[data-testid="confluence-replace"] input').setValue(true)
-    await wrapper.get('[data-testid="fill-project"]').trigger('click')
+    const dialog = wrapper.getComponent(ConfluenceImportDialog)
+    await dialog.get('[data-testid="confluence-replace"] input').setValue(true)
+    await dialog.get('[data-testid="fill-project"]').trigger('click')
     await flushPromises()
 
     expect(api.importConfluenceSpace).toHaveBeenCalledWith('p-1', 'b-wiki', true)
-    const result = wrapper.get('[data-testid="confluence-import-result"]').text()
+    const result = dialog.get('[data-testid="confluence-import-result"]').text()
     expect(result).toContain('Read 3 pages of Documentation.')
     expect(result).toContain('Description: written')
     expect(result).toContain('Blueprint: kept')
-    expect(wrapper.findAll('[data-testid="confluence-section"]').map((row) => row.text())).toEqual([
+    expect(dialog.findAll('[data-testid="confluence-section"]').map((row) => row.text())).toEqual([
       expect.stringContaining('Architecture'),
       expect.stringContaining('Deployment')
     ])

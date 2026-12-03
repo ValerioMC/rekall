@@ -82,9 +82,9 @@ function verticalPlacement(box: DOMRect, menu: HTMLElement | null): Record<strin
   const below = Math.max(0, window.innerHeight - box.bottom - GAP - EDGE)
   const above = Math.max(0, box.top - GAP - EDGE)
   if (height > below && above > below) {
-    return { bottom: `${window.innerHeight - box.top + GAP}px`, maxHeight: `${above}px` }
+    return { bottom: `${window.innerHeight - box.top + GAP}px`, maxHeight: `${above}px`, transformOrigin: 'bottom right' }
   }
-  return { top: `${box.bottom + GAP}px`, maxHeight: `${below}px` }
+  return { top: `${box.bottom + GAP}px`, maxHeight: `${below}px`, transformOrigin: 'top right' }
 }
 
 function menuItems(menu: HTMLElement | null): HTMLElement[] {

@@ -25,7 +25,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <AppDialog :label="title" role="alertdialog" panel-class="max-w-[440px]" @dismiss="emit('cancel')">
+  <AppDialog :label="title" role="alertdialog" panel-class="max-w-[440px]" return-focus @dismiss="emit('cancel')">
     <div class="p-5">
       <h2 class="mb-2 text-title font-semibold text-text">{{ title }}</h2>
       <p class="text-body leading-relaxed text-text-muted">{{ body }}</p>

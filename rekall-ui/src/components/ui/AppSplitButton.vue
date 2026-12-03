@@ -98,33 +98,35 @@ function choose(option: SplitButtonOption<Id>): void {
   </div>
 
   <Teleport to="body">
-    <div
-      v-if="open"
-      ref="menu"
-      role="menu"
-      :aria-label="menuLabel"
-      class="fixed z-[var(--z-popover)] overflow-y-auto rounded-card border border-border-strong bg-surface-raised p-1 shadow-lift"
-      :style="placement"
-      data-testid="split-button-menu"
-      @keydown="handleKeydown"
-    >
-      <button
-        v-for="option in options"
-        :key="option.id"
-        type="button"
-        role="menuitem"
-        tabindex="-1"
-        :aria-disabled="option.disabled || undefined"
-        class="focus-ring flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-surface"
-        :data-testid="`split-button-option-${option.id}`"
-        @click="choose(option)"
+    <Transition name="popover" @before-leave="(element) => element.setAttribute('inert', '')">
+      <div
+        v-if="open"
+        ref="menu"
+        role="menu"
+        :aria-label="menuLabel"
+        class="fixed z-[var(--z-popover)] overflow-y-auto rounded-card border border-border-strong bg-surface-raised p-1 shadow-lift"
+        :style="placement"
+        data-testid="split-button-menu"
+        @keydown="handleKeydown"
       >
-        <span class="flex items-center gap-2 text-small font-medium text-text">
-          <slot :id="option.id" name="option-mark" />
-          {{ option.label }}
-        </span>
-        <span v-if="option.hint" class="text-caption leading-snug text-text-muted">{{ option.hint }}</span>
-      </button>
-    </div>
+        <button
+          v-for="option in options"
+          :key="option.id"
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          :aria-disabled="option.disabled || undefined"
+          class="focus-ring flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-surface"
+          :data-testid="`split-button-option-${option.id}`"
+          @click="choose(option)"
+        >
+          <span class="flex items-center gap-2 text-small font-medium text-text">
+            <slot :id="option.id" name="option-mark" />
+            {{ option.label }}
+          </span>
+          <span v-if="option.hint" class="text-caption leading-snug text-text-muted">{{ option.hint }}</span>
+        </button>
+      </div>
+    </Transition>
   </Teleport>
 </template>

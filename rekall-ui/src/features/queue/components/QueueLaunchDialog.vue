@@ -157,129 +157,127 @@ onMounted(() => {
 </script>
 
 <template>
-  <Teleport to="body">
-    <AppDialog
-      :label="title"
-      :dismissible="!saving"
-      :scrim="mode === 'add' ? 'light' : 'heavy'"
-      panel-class="max-w-lg max-h-[calc(100dvh-2.5rem)] overflow-y-auto"
-      panel-testid="queue-launch-dialog"
-      @dismiss="dismiss"
-    >
-      <form :aria-busy="saving" @submit.prevent="confirm">
-        <header class="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
-          <div class="min-w-0">
-            <h2 class="text-title font-semibold text-text">{{ title }}</h2>
-            <p class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-small text-text-muted">
-              <code class="anchor-chip px-1.5 py-0.5">{{ task.anchor }}</code>
-              <span class="min-w-0 break-words">{{ task.title }}</span>
-            </p>
-          </div>
-          <AppButton variant="ghost" size="icon" aria-label="Close queue configuration" :disabled="saving" @click="dismiss">
-            <CloseGlyph />
-          </AppButton>
-        </header>
-
-        <div class="grid gap-3.5 p-4">
-          <fieldset ref="fieldset" :disabled="saving" class="min-w-0">
-            <legend class="mb-1 text-small font-medium text-text">Provider</legend>
-            <div class="grid grid-cols-2 gap-2.5">
-              <label
-                v-for="option in options()"
-                :key="option.provider"
-                class="grid min-h-9 cursor-pointer grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-2 rounded-control border border-border-strong bg-surface-raised px-2 py-1.5 text-small text-text has-checked:border-border-field has-checked:bg-surface-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent has-disabled:cursor-default has-disabled:text-text-muted"
-              >
-                <input
-                  type="radio"
-                  :name="providerName"
-                  :value="option.provider"
-                  :checked="draft.provider === option.provider"
-                  :disabled="Boolean(option.unavailable)"
-                  class="size-3.5 accent-(--color-accent) focus-visible:outline-none"
-                  @change="chooseProvider(option.provider)"
-                />
-                <span class="flex items-center gap-1.5">
-                  <SessionProviderMark :provider="option.provider" />
-                  {{ SESSION_PROVIDER_LABEL[option.provider] }}
-                </span>
-                <span v-if="option.unavailable" class="col-start-2 text-caption">CLI is not installed</span>
-              </label>
-            </div>
-          </fieldset>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="min-w-0">
-              <label :for="modelId" class="mb-1 block text-small font-medium text-text">Model</label>
-              <AppSelect
-                :id="modelId"
-                :model-value="choicesUnavailable ? null : draft.model"
-                :options="choicesUnavailable ? [] : modelOptions"
-                :placeholder="choicesUnavailable ? '—' : undefined"
-                :disabled="fieldsDisabled"
-                data-testid="queue-launch-model"
-                @update:model-value="chooseModel"
-              />
-            </div>
-            <div class="min-w-0">
-              <label :for="effortId" class="mb-1 block text-small font-medium text-text">Effort</label>
-              <AppSelect
-                :id="effortId"
-                :model-value="choicesUnavailable ? null : draft.effort"
-                :options="choicesUnavailable ? [] : effortOptions"
-                :placeholder="choicesUnavailable ? '—' : undefined"
-                :disabled="fieldsDisabled || effortOptions.length < 2"
-                data-testid="queue-launch-effort"
-                @update:model-value="draft = { ...draft, effort: $event }"
-              />
-            </div>
-          </div>
-
-          <div
-            v-if="choicesUnavailable"
-            ref="blockedMessage"
-            role="status"
-            tabindex="-1"
-            class="flex min-h-9 flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-canvas px-2.5 py-1.5 text-small text-text-muted"
-          >
-            <template v-if="sessionBlocker">{{ sessionBlocker }}</template>
-            <template v-else-if="alreadyQueued">This task is already in the run queue.</template>
-            <template v-else-if="providerMissing">
-              <span>{{ providerMissing }}</span>
-              <RouterLink
-                to="/settings/sessions"
-                class="focus-ring rounded-key text-accent-strong hover:underline"
-                @click="emit('setup')"
-              >
-                Agent setup in Settings
-              </RouterLink>
-            </template>
-            <template v-else-if="catalog === 'failed'">
-              <span>Could not load {{ SESSION_PROVIDER_LABEL[draft.provider] }} models.</span>
-              <AppButton size="sm" @click="loadCatalog(true)">Retry</AppButton>
-            </template>
-            <template v-else>Loading {{ SESSION_PROVIDER_LABEL[draft.provider] }} models…</template>
-          </div>
-
-          <p v-if="error" ref="refusal" class="text-small text-danger" role="alert" tabindex="-1">{{ error }}</p>
-          <p class="text-small text-text-muted">
-            These settings are saved for this task.
-            {{ mode === 'add' ? 'The queue starts separately.' : 'Confirming starts the queue if it is idle.' }}
+  <AppDialog
+    :label="title"
+    :dismissible="!saving"
+    :scrim="mode === 'add' ? 'light' : 'heavy'"
+    panel-class="max-w-lg max-h-[calc(100dvh-2.5rem)] overflow-y-auto"
+    panel-testid="queue-launch-dialog"
+    @dismiss="dismiss"
+  >
+    <form :aria-busy="saving" @submit.prevent="confirm">
+      <header class="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
+        <div class="min-w-0">
+          <h2 class="text-title font-semibold text-text">{{ title }}</h2>
+          <p class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-small text-text-muted">
+            <code class="anchor-chip px-1.5 py-0.5">{{ task.anchor }}</code>
+            <span class="min-w-0 break-words">{{ task.title }}</span>
           </p>
         </div>
+        <AppButton variant="ghost" size="icon" aria-label="Close queue configuration" :disabled="saving" @click="dismiss">
+          <CloseGlyph />
+        </AppButton>
+      </header>
 
-        <footer class="flex justify-end gap-2 border-t border-border px-4 py-3">
-          <AppButton :disabled="saving" @click="dismiss">Cancel</AppButton>
-          <AppButton
-            type="submit"
-            variant="primary"
-            :disabled="fieldsDisabled"
-            :loading="saving"
-            data-testid="queue-launch-confirm"
-          >
-            {{ confirmLabel }}
-          </AppButton>
-        </footer>
-      </form>
-    </AppDialog>
-  </Teleport>
+      <div class="grid gap-3.5 p-4">
+        <fieldset ref="fieldset" :disabled="saving" class="min-w-0">
+          <legend class="mb-1 text-small font-medium text-text">Provider</legend>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label
+              v-for="option in options()"
+              :key="option.provider"
+              class="grid min-h-9 cursor-pointer grid-cols-[1rem_minmax(0,1fr)] items-center gap-x-2 rounded-control border border-border-strong bg-surface-raised px-2 py-1.5 text-small text-text has-checked:border-border-field has-checked:bg-surface-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent has-disabled:cursor-default has-disabled:text-text-muted"
+            >
+              <input
+                type="radio"
+                :name="providerName"
+                :value="option.provider"
+                :checked="draft.provider === option.provider"
+                :disabled="Boolean(option.unavailable)"
+                class="size-3.5 accent-(--color-accent) focus-visible:outline-none"
+                @change="chooseProvider(option.provider)"
+              />
+              <span class="flex items-center gap-1.5">
+                <SessionProviderMark :provider="option.provider" />
+                {{ SESSION_PROVIDER_LABEL[option.provider] }}
+              </span>
+              <span v-if="option.unavailable" class="col-start-2 text-caption">CLI is not installed</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="min-w-0">
+            <label :for="modelId" class="mb-1 block text-small font-medium text-text">Model</label>
+            <AppSelect
+              :id="modelId"
+              :model-value="choicesUnavailable ? null : draft.model"
+              :options="choicesUnavailable ? [] : modelOptions"
+              :placeholder="choicesUnavailable ? '—' : undefined"
+              :disabled="fieldsDisabled"
+              data-testid="queue-launch-model"
+              @update:model-value="chooseModel"
+            />
+          </div>
+          <div class="min-w-0">
+            <label :for="effortId" class="mb-1 block text-small font-medium text-text">Effort</label>
+            <AppSelect
+              :id="effortId"
+              :model-value="choicesUnavailable ? null : draft.effort"
+              :options="choicesUnavailable ? [] : effortOptions"
+              :placeholder="choicesUnavailable ? '—' : undefined"
+              :disabled="fieldsDisabled || effortOptions.length < 2"
+              data-testid="queue-launch-effort"
+              @update:model-value="draft = { ...draft, effort: $event }"
+            />
+          </div>
+        </div>
+
+        <div
+          v-if="choicesUnavailable"
+          ref="blockedMessage"
+          role="status"
+          tabindex="-1"
+          class="flex min-h-9 flex-wrap items-center justify-between gap-2 rounded-control border border-border bg-canvas px-2.5 py-1.5 text-small text-text-muted"
+        >
+          <template v-if="sessionBlocker">{{ sessionBlocker }}</template>
+          <template v-else-if="alreadyQueued">This task is already in the run queue.</template>
+          <template v-else-if="providerMissing">
+            <span>{{ providerMissing }}</span>
+            <RouterLink
+              to="/settings/sessions"
+              class="focus-ring rounded-key text-accent-strong hover:underline"
+              @click="emit('setup')"
+            >
+              Agent setup in Settings
+            </RouterLink>
+          </template>
+          <template v-else-if="catalog === 'failed'">
+            <span>Could not load {{ SESSION_PROVIDER_LABEL[draft.provider] }} models.</span>
+            <AppButton size="sm" @click="loadCatalog(true)">Retry</AppButton>
+          </template>
+          <template v-else>Loading {{ SESSION_PROVIDER_LABEL[draft.provider] }} models…</template>
+        </div>
+
+        <p v-if="error" ref="refusal" class="text-small text-danger" role="alert" tabindex="-1">{{ error }}</p>
+        <p class="text-small text-text-muted">
+          These settings are saved for this task.
+          {{ mode === 'add' ? 'The queue starts separately.' : 'Confirming starts the queue if it is idle.' }}
+        </p>
+      </div>
+
+      <footer class="flex justify-end gap-2 border-t border-border px-4 py-3">
+        <AppButton :disabled="saving" @click="dismiss">Cancel</AppButton>
+        <AppButton
+          type="submit"
+          variant="primary"
+          :disabled="fieldsDisabled"
+          :loading="saving"
+          data-testid="queue-launch-confirm"
+        >
+          {{ confirmLabel }}
+        </AppButton>
+      </footer>
+    </form>
+  </AppDialog>
 </template>

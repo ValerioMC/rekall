@@ -68,6 +68,7 @@ watch(open, async (isOpen) => {
   }
   window.addEventListener('pointerdown', onPointerDown, true)
   await nextTick()
+  if (!open.value) return
   const all = items()
   all[Math.max(0, all.findIndex((item) => item.getAttribute('aria-current') === 'true'))]?.focus()
 })
@@ -78,7 +79,7 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onPointerDown, t
 <template>
   <div ref="host" class="relative inline-flex" data-testid="popover-menu">
     <slot name="trigger" :open="open" :toggle="() => (open = !open)" />
-    <Transition name="popover">
+    <Transition name="popover" @before-leave="(element) => element.setAttribute('inert', '')">
       <div
         v-if="open"
         ref="menu"

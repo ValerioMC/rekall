@@ -102,7 +102,7 @@ function onInput(): void {
         v-if="open && matches.length"
         :id="listId"
         role="listbox"
-        class="absolute inset-x-0 bottom-full z-(--z-overlay) mb-1.5 max-h-[300px] overflow-y-auto rounded-card border border-border-strong bg-surface-raised py-1 shadow-modal"
+        class="absolute inset-x-0 bottom-full z-(--z-overlay) mb-1.5 max-h-[300px] origin-bottom overflow-y-auto rounded-card border border-border-strong bg-surface-raised py-1 shadow-modal"
       >
         <li
           v-for="(task, index) in matches"

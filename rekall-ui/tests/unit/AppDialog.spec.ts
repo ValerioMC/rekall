@@ -100,6 +100,23 @@ describe('AppDialog', () => {
     expect(panel.emitted('dismiss')).toBeUndefined()
   })
 
+  it('retires the closing confirmation and returns focus to the control in the underlying panel', () => {
+    const panel = mountDialog({ label: 'Run queue' })
+    const opener = panel.get<HTMLButtonElement>('[data-testid="first"]').element
+    opener.focus()
+    const confirm = mountDialog({ label: 'Stop the queue?', returnFocus: true })
+    const backdrop = confirm.element as HTMLElement
+    confirm.get<HTMLButtonElement>('[data-testid="first"]').element.focus()
+
+    confirm.unmount()
+    mounted.pop()
+
+    expect(backdrop.inert).toBe(true)
+    expect(document.activeElement).toBe(opener)
+    pressEscape()
+    expect(panel.emitted('dismiss')).toEqual([['escape']])
+  })
+
   it('keeps Tab inside the panel, wrapping from the last control to the first', () => {
     const wrapper = mountDialog()
     const last = wrapper.get<HTMLButtonElement>('[data-testid="last"]').element

@@ -135,171 +135,169 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div
-      ref="panel"
-      class="commit-picker fixed z-(--z-overlay) flex max-h-[min(440px,calc(100vh-24px))] flex-col overflow-hidden rounded-card border border-border-strong bg-surface shadow-lift"
-      :style="{ top: `${position.top}px`, left: `${position.left}px`, width: `${position.width}px` }"
-      role="dialog"
-      aria-label="Pick a commit to log"
-      data-testid="commit-picker"
-    >
-      <div class="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
-        <span class="h-2.5 w-[3px] shrink-0 rounded-full bg-accent" aria-hidden="true" />
-        <span class="eyebrow">Recent commits</span>
-        <span
-          v-if="!loading && !failure"
-          class="ml-auto font-mono text-micro tabular-nums text-text-subtle"
-          data-testid="commit-picker-count"
-        >
-          {{ commits.length }}
-        </span>
-      </div>
-
-      <div
-        v-if="choices.length > 0"
-        class="flex gap-1 overflow-x-auto border-b border-border px-3 py-2"
-        role="group"
-        aria-label="Repository"
-        data-testid="commit-picker-repositories"
+  <div
+    ref="panel"
+    class="commit-picker fixed z-(--z-overlay) origin-top-left flex max-h-[min(440px,calc(100vh-24px))] flex-col overflow-hidden rounded-card border border-border-strong bg-surface shadow-lift"
+    :style="{ top: `${position.top}px`, left: `${position.left}px`, width: `${position.width}px` }"
+    role="dialog"
+    aria-label="Pick a commit to log"
+    data-testid="commit-picker"
+  >
+    <div class="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
+      <span class="h-2.5 w-[3px] shrink-0 rounded-full bg-accent" aria-hidden="true" />
+      <span class="eyebrow">Recent commits</span>
+      <span
+        v-if="!loading && !failure"
+        class="ml-auto font-mono text-micro tabular-nums text-text-subtle"
+        data-testid="commit-picker-count"
       >
-        <button
-          v-for="choice in choices"
-          :key="choice.componentId ?? 'project'"
-          type="button"
-          class="focus-ring h-6.5 shrink-0 cursor-pointer rounded-control px-2.5 text-caption font-medium whitespace-nowrap transition-colors duration-(--motion-quick)"
-          :class="
-            choice.componentId === componentId
-              ? 'bg-surface-raised text-text shadow-[inset_0_-2px_0_var(--color-accent)]'
-              : 'text-text-muted hover:bg-surface-raised hover:text-text'
-          "
-          :aria-pressed="choice.componentId === componentId"
-          data-testid="commit-picker-repository"
-          @click="chooseRepository(choice)"
-        >
-          {{ choice.name }}
-        </button>
-      </div>
-
-      <div class="min-h-0 flex-1 overflow-y-auto py-1" data-testid="commit-picker-log">
-        <p
-          v-if="loading"
-          class="px-3.5 py-3 text-caption text-text-subtle"
-          data-testid="commit-picker-loading"
-        >
-          Reading the log…
-        </p>
-        <p
-          v-else-if="failure"
-          class="px-3.5 py-3 text-caption leading-relaxed text-danger"
-          data-testid="commit-picker-failure"
-        >
-          {{ failure }}
-        </p>
-        <ol v-else class="relative" :class="busy && 'pointer-events-none opacity-60'">
-          <li v-for="(commit, index) in commits" :key="commit.hash" class="relative">
-            <button
-              type="button"
-              class="commit-row focus-ring group/row relative flex w-full items-start gap-2.5 px-3.5 py-1.5 text-left transition-colors hover:bg-surface-raised disabled:cursor-default disabled:hover:bg-transparent"
-              :disabled="isLogged(commit.hash)"
-              :data-hash="commit.hash"
-              data-testid="commit-picker-row"
-              @click="pick(commit.hash)"
-            >
-              <span
-                v-if="index > 0"
-                class="pointer-events-none absolute left-[19.25px] top-0 h-[11px] w-[1.5px] bg-border-strong"
-                aria-hidden="true"
-                data-testid="commit-picker-rail-above"
-              />
-              <span
-                v-if="index < commits.length - 1"
-                class="pointer-events-none absolute bottom-0 left-[19.25px] top-[19px] w-[1.5px] bg-border-strong"
-                aria-hidden="true"
-                data-testid="commit-picker-rail-below"
-              />
-              <span class="relative mt-[5px] flex w-3 shrink-0 flex-col items-center" aria-hidden="true">
-                <span
-                  class="size-2 rounded-full border-[1.5px]"
-                  :class="
-                    isLogged(commit.hash)
-                      ? 'border-accent bg-accent'
-                      : index === 0
-                        ? 'border-anchor bg-anchor/30'
-                        : 'border-border-strong bg-surface group-hover/row:border-accent'
-                  "
-                />
-              </span>
-
-              <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span class="flex min-w-0 items-center gap-2">
-                  <span
-                    class="shrink-0 rounded-control border border-border-strong bg-surface-raised px-1.5 py-px font-mono text-micro text-accent"
-                    data-testid="commit-picker-hash"
-                  >
-                    {{ commit.hash.slice(0, 7) }}
-                  </span>
-                  <span
-                    v-if="index === 0"
-                    class="shrink-0 rounded-key border border-anchor-line bg-anchor-soft px-1.5 py-px font-mono text-micro uppercase tracking-[0.06em] text-anchor"
-                  >
-                    tip
-                  </span>
-                  <span
-                    v-if="isLogged(commit.hash)"
-                    class="shrink-0 rounded-key bg-accent-soft px-1.5 py-px text-micro font-semibold uppercase tracking-[0.06em] text-accent"
-                    data-testid="commit-picker-logged"
-                  >
-                    logged
-                  </span>
-                  <span class="ml-auto shrink-0 text-micro text-text-subtle">
-                    {{ relativeTime(commit.committedAt) }}
-                  </span>
-                </span>
-                <span
-                  class="truncate text-small leading-snug"
-                  :class="isLogged(commit.hash) ? 'text-text-subtle' : 'text-text'"
-                  :title="commit.subject"
-                  data-testid="commit-picker-subject"
-                >
-                  {{ commit.subject }}
-                </span>
-              </span>
-            </button>
-          </li>
-        </ol>
-      </div>
-
-      <form
-        class="flex items-center gap-2 border-t border-border bg-canvas px-3 py-2.5"
-        @submit.prevent="submitPasted"
-      >
-        <label class="sr-only" for="commit-picker-hash">A commit hash the log does not reach</label>
-        <input
-          id="commit-picker-hash"
-          ref="pasteField"
-          v-model="pasted"
-          type="text"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="or paste a hash…"
-          class="focus-ring h-7 min-w-0 flex-1 rounded-control border border-border bg-surface px-2.5 font-mono text-caption text-text placeholder:font-sans placeholder:text-text-subtle"
-          :class="pasted && !pastedIsHash && 'border-danger'"
-          :disabled="busy"
-          data-testid="commit-picker-paste"
-        />
-        <AppButton
-          variant="primary"
-          size="sm"
-          type="submit"
-          :disabled="busy || !pastedIsHash"
-          data-testid="commit-picker-log-pasted"
-        >
-          Log
-        </AppButton>
-      </form>
+        {{ commits.length }}
+      </span>
     </div>
-  </Teleport>
+
+    <div
+      v-if="choices.length > 0"
+      class="flex gap-1 overflow-x-auto border-b border-border px-3 py-2"
+      role="group"
+      aria-label="Repository"
+      data-testid="commit-picker-repositories"
+    >
+      <button
+        v-for="choice in choices"
+        :key="choice.componentId ?? 'project'"
+        type="button"
+        class="focus-ring h-6.5 shrink-0 cursor-pointer rounded-control px-2.5 text-caption font-medium whitespace-nowrap transition-colors duration-(--motion-quick)"
+        :class="
+          choice.componentId === componentId
+            ? 'bg-surface-raised text-text shadow-[inset_0_-2px_0_var(--color-accent)]'
+            : 'text-text-muted hover:bg-surface-raised hover:text-text'
+        "
+        :aria-pressed="choice.componentId === componentId"
+        data-testid="commit-picker-repository"
+        @click="chooseRepository(choice)"
+      >
+        {{ choice.name }}
+      </button>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-y-auto py-1" data-testid="commit-picker-log">
+      <p
+        v-if="loading"
+        class="px-3.5 py-3 text-caption text-text-subtle"
+        data-testid="commit-picker-loading"
+      >
+        Reading the log…
+      </p>
+      <p
+        v-else-if="failure"
+        class="px-3.5 py-3 text-caption leading-relaxed text-danger"
+        data-testid="commit-picker-failure"
+      >
+        {{ failure }}
+      </p>
+      <ol v-else class="relative" :class="busy && 'pointer-events-none opacity-60'">
+        <li v-for="(commit, index) in commits" :key="commit.hash" class="relative">
+          <button
+            type="button"
+            class="commit-row focus-ring group/row relative flex w-full items-start gap-2.5 px-3.5 py-1.5 text-left transition-colors hover:bg-surface-raised disabled:cursor-default disabled:hover:bg-transparent"
+            :disabled="isLogged(commit.hash)"
+            :data-hash="commit.hash"
+            data-testid="commit-picker-row"
+            @click="pick(commit.hash)"
+          >
+            <span
+              v-if="index > 0"
+              class="pointer-events-none absolute left-[19.25px] top-0 h-[11px] w-[1.5px] bg-border-strong"
+              aria-hidden="true"
+              data-testid="commit-picker-rail-above"
+            />
+            <span
+              v-if="index < commits.length - 1"
+              class="pointer-events-none absolute bottom-0 left-[19.25px] top-[19px] w-[1.5px] bg-border-strong"
+              aria-hidden="true"
+              data-testid="commit-picker-rail-below"
+            />
+            <span class="relative mt-[5px] flex w-3 shrink-0 flex-col items-center" aria-hidden="true">
+              <span
+                class="size-2 rounded-full border-[1.5px]"
+                :class="
+                  isLogged(commit.hash)
+                    ? 'border-accent bg-accent'
+                    : index === 0
+                      ? 'border-anchor bg-anchor/30'
+                      : 'border-border-strong bg-surface group-hover/row:border-accent'
+                "
+              />
+            </span>
+
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="flex min-w-0 items-center gap-2">
+                <span
+                  class="shrink-0 rounded-control border border-border-strong bg-surface-raised px-1.5 py-px font-mono text-micro text-accent"
+                  data-testid="commit-picker-hash"
+                >
+                  {{ commit.hash.slice(0, 7) }}
+                </span>
+                <span
+                  v-if="index === 0"
+                  class="shrink-0 rounded-key border border-anchor-line bg-anchor-soft px-1.5 py-px font-mono text-micro uppercase tracking-[0.06em] text-anchor"
+                >
+                  tip
+                </span>
+                <span
+                  v-if="isLogged(commit.hash)"
+                  class="shrink-0 rounded-key bg-accent-soft px-1.5 py-px text-micro font-semibold uppercase tracking-[0.06em] text-accent"
+                  data-testid="commit-picker-logged"
+                >
+                  logged
+                </span>
+                <span class="ml-auto shrink-0 text-micro text-text-subtle">
+                  {{ relativeTime(commit.committedAt) }}
+                </span>
+              </span>
+              <span
+                class="truncate text-small leading-snug"
+                :class="isLogged(commit.hash) ? 'text-text-subtle' : 'text-text'"
+                :title="commit.subject"
+                data-testid="commit-picker-subject"
+              >
+                {{ commit.subject }}
+              </span>
+            </span>
+          </button>
+        </li>
+      </ol>
+    </div>
+
+    <form
+      class="flex items-center gap-2 border-t border-border bg-canvas px-3 py-2.5"
+      @submit.prevent="submitPasted"
+    >
+      <label class="sr-only" for="commit-picker-hash">A commit hash the log does not reach</label>
+      <input
+        id="commit-picker-hash"
+        ref="pasteField"
+        v-model="pasted"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="or paste a hash…"
+        class="focus-ring h-7 min-w-0 flex-1 rounded-control border border-border bg-surface px-2.5 font-mono text-caption text-text placeholder:font-sans placeholder:text-text-subtle"
+        :class="pasted && !pastedIsHash && 'border-danger'"
+        :disabled="busy"
+        data-testid="commit-picker-paste"
+      />
+      <AppButton
+        variant="primary"
+        size="sm"
+        type="submit"
+        :disabled="busy || !pastedIsHash"
+        data-testid="commit-picker-log-pasted"
+      >
+        Log
+      </AppButton>
+    </form>
+  </div>
 </template>
 
 <style scoped>

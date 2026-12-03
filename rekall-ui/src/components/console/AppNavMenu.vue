@@ -35,6 +35,7 @@ function menuItems(): HTMLElement[] {
 async function show(): Promise<void> {
   open.value = true
   await nextTick()
+  if (!open.value) return
   const items = menuItems()
   const focused = items.findIndex((item) => item.getAttribute('aria-current') === 'page')
   items[Math.max(0, focused)]?.focus()
@@ -113,7 +114,7 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onPointerDown, t
       </svg>
     </button>
 
-    <Transition name="popover">
+    <Transition name="popover" @before-leave="(element) => element.setAttribute('inert', '')">
       <div
         v-if="open"
         ref="menu"

@@ -85,57 +85,59 @@ function choose(action: RunMenuAction): void {
   </button>
 
   <Teleport to="body">
-    <div
-      v-if="open"
-      ref="menu"
-      role="menu"
-      :aria-label="menuLabel"
-      class="fixed z-(--z-popover) overflow-y-auto rounded-card border border-border-strong bg-surface-raised p-1 shadow-lift"
-      :style="placement"
-      data-anchored-menu
-      data-testid="run-menu"
-      @keydown="handleKeydown"
-    >
-      <p class="flex items-center gap-1.5 px-2.5 pt-1.5 pb-1 text-caption text-text-muted" data-testid="run-menu-provider">
-        <SessionProviderMark :provider="provider" :size="12" />
-        With {{ SESSION_PROVIDER_LABEL[provider] }}
-      </p>
-      <template v-if="unavailable">
-        <p class="px-2.5 pb-1 text-caption leading-snug text-text-muted">{{ unavailable }}</p>
-        <RouterLink
-          to="/settings/sessions"
-          role="menuitem"
-          tabindex="-1"
-          class="focus-ring block rounded-control px-2.5 py-2 text-small text-text-muted hover:bg-surface hover:text-text"
-        >
-          Agent setup in Settings
-        </RouterLink>
-      </template>
-      <template v-for="(group, index) in groups" :key="index">
-        <div v-if="index > 0" class="mx-1 my-1 h-px bg-border" role="separator" />
-        <button
-          v-for="action in group"
-          :key="action"
-          type="button"
-          role="menuitem"
-          tabindex="-1"
-          class="focus-ring flex w-full items-start justify-between gap-3 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-surface"
-          :class="isDisabled(action) ? 'cursor-default' : 'cursor-pointer'"
-          :aria-disabled="isDisabled(action) || undefined"
-          :data-testid="ENTRIES[action].testid"
-          @click="choose(action)"
-        >
-          <span class="text-small font-medium" :class="isDisabled(action) ? 'text-text-muted' : 'text-text'">
-            {{ ENTRIES[action].label }}
-            <span v-if="action === 'RUN_IN_QUEUE' && queueWarning" class="mt-0.5 block text-caption font-normal leading-snug text-text-muted">
-              {{ queueWarning }}
+    <Transition name="popover" @before-leave="(element) => element.setAttribute('inert', '')">
+      <div
+        v-if="open"
+        ref="menu"
+        role="menu"
+        :aria-label="menuLabel"
+        class="fixed z-(--z-popover) overflow-y-auto rounded-card border border-border-strong bg-surface-raised p-1 shadow-lift"
+        :style="placement"
+        data-anchored-menu
+        data-testid="run-menu"
+        @keydown="handleKeydown"
+      >
+        <p class="flex items-center gap-1.5 px-2.5 pt-1.5 pb-1 text-caption text-text-muted" data-testid="run-menu-provider">
+          <SessionProviderMark :provider="provider" :size="12" />
+          With {{ SESSION_PROVIDER_LABEL[provider] }}
+        </p>
+        <template v-if="unavailable">
+          <p class="px-2.5 pb-1 text-caption leading-snug text-text-muted">{{ unavailable }}</p>
+          <RouterLink
+            to="/settings/sessions"
+            role="menuitem"
+            tabindex="-1"
+            class="focus-ring block rounded-control px-2.5 py-2 text-small text-text-muted hover:bg-surface hover:text-text"
+          >
+            Agent setup in Settings
+          </RouterLink>
+        </template>
+        <template v-for="(group, index) in groups" :key="index">
+          <div v-if="index > 0" class="mx-1 my-1 h-px bg-border" role="separator" />
+          <button
+            v-for="action in group"
+            :key="action"
+            type="button"
+            role="menuitem"
+            tabindex="-1"
+            class="focus-ring flex w-full items-start justify-between gap-3 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-surface"
+            :class="isDisabled(action) ? 'cursor-default' : 'cursor-pointer'"
+            :aria-disabled="isDisabled(action) || undefined"
+            :data-testid="ENTRIES[action].testid"
+            @click="choose(action)"
+          >
+            <span class="text-small font-medium" :class="isDisabled(action) ? 'text-text-muted' : 'text-text'">
+              {{ ENTRIES[action].label }}
+              <span v-if="action === 'RUN_IN_QUEUE' && queueWarning" class="mt-0.5 block text-caption font-normal leading-snug text-text-muted">
+                {{ queueWarning }}
+              </span>
             </span>
-          </span>
-          <svg v-if="action === 'REPLAN'" class="size-4 shrink-0 text-text-subtle" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M13 8a5 5 0 1 1-1.6-3.7m1.6-1.5v2.7h-2.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-      </template>
-    </div>
+            <svg v-if="action === 'REPLAN'" class="size-4 shrink-0 text-text-subtle" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M13 8a5 5 0 1 1-1.6-3.7m1.6-1.5v2.7h-2.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </template>
+      </div>
+    </Transition>
   </Teleport>
 </template>

@@ -8,13 +8,11 @@ const { toasts } = storeToRefs(store)
 
 <template>
   <div
-    class="pointer-events-none fixed bottom-6 right-6 z-(--z-toast) flex w-full max-w-sm flex-col gap-2"
+    class="pointer-events-none fixed bottom-6 right-6 z-(--z-toast) flex w-[calc(100%-3rem)] max-w-sm flex-col gap-2"
   >
     <TransitionGroup
-      enter-active-class="transition duration-(--motion-move) ease-out"
-      enter-from-class="translate-y-2 opacity-0"
-      leave-active-class="transition duration-(--motion-quick) ease-in"
-      leave-to-class="translate-y-1 opacity-0"
+      name="toast"
+      @before-leave="(element) => element.setAttribute('inert', '')"
     >
       <div
         v-for="toast in toasts"

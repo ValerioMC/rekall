@@ -531,12 +531,16 @@ describe('planning from the Run here arrow', () => {
     return { id: id as TaskStepId, taskId: TASK, state } as TaskStep
   }
 
+  const planningMounts = new Set<{ unmount: () => void }>()
+
   function mountPlanning(folder: string | null = '/code/vega') {
-    return mount(OpenTerminalButton, {
+    const wrapper = mount(OpenTerminalButton, {
       props: { taskId: TASK, folder },
       global: { stubs: { AppConfirm: true, RouterLink: RouterLinkStub }, renderStubDefaultSlot: true },
       attachTo: document.body
     })
+    planningMounts.add(wrapper)
+    return wrapper
   }
 
   async function choose(wrapper: ReturnType<typeof mountPlanning>, testid: string): Promise<void> {
@@ -557,7 +561,8 @@ describe('planning from the Run here arrow', () => {
   })
 
   afterEach(() => {
-    document.body.innerHTML = ''
+    planningMounts.forEach((wrapper) => wrapper.unmount())
+    planningMounts.clear()
   })
 
   it('opens a planning session when none is live on the task, and stays on the view it is on', async () => {
@@ -598,7 +603,7 @@ describe('planning from the Run here arrow', () => {
       await wrapper.get('[data-testid="run-menu-arrow"]').trigger('click')
       const labels = menuLabels()
       wrapper.unmount()
-      document.body.innerHTML = ''
+      planningMounts.delete(wrapper)
       return labels
     }
 

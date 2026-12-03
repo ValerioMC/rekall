@@ -15,7 +15,7 @@ function countOf(counts: PaletteCounts, scope: PaletteScope): number | null {
 </script>
 
 <template>
-  <div role="tablist" aria-label="Narrow the results" class="flex gap-1 border-b border-border px-3 py-2">
+  <div role="tablist" aria-label="Narrow the results" class="flex shrink-0 flex-wrap gap-1 border-b border-border px-3 py-2">
     <button
       v-for="option in PALETTE_SCOPES"
       :key="option"

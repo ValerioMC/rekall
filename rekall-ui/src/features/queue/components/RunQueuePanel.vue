@@ -191,6 +191,7 @@ onMounted(async () => {
     label="Run queue"
     panel-class="flex flex-col max-h-[88vh] max-w-[920px]"
     panel-testid="run-queue-panel"
+    return-focus
     @dismiss="emit('close')"
   >
     <header class="flex items-center gap-3 border-b border-border px-6 py-4">
@@ -270,15 +271,19 @@ onMounted(async () => {
       </AppButton>
     </footer>
     <template #overlay>
-      <QueueLaunchDialog
-        v-if="queueTask"
-        :task="queueTask"
-        mode="add"
-        :submit="add"
-        @close="queueTask = null"
-        @complete="queueTask = null"
-        @setup="closeForSetup"
-      />
+      <Teleport to="body">
+        <Transition name="dialog">
+          <QueueLaunchDialog
+            v-if="queueTask"
+            :task="queueTask"
+            mode="add"
+            :submit="add"
+            @close="queueTask = null"
+            @complete="queueTask = null"
+            @setup="closeForSetup"
+          />
+        </Transition>
+      </Teleport>
       <Transition name="dialog">
         <AppConfirm
           v-if="confirmingStop"

@@ -47,20 +47,22 @@ async function open(saved: Connection): Promise<void> {
 </script>
 
 <template>
-  <Transition name="slide-over">
-    <ConnectionSheet
-      v-if="sheet.request"
-      :connection="sheet.request.connection"
-      :initial-kind="sheet.request.kind"
-      :initial-company-ids="sheet.request.companyIds"
-      :companies="companies"
-      @close="sheet.close()"
-      @saved="open"
-      @edit-companies="sheet.request.connection && sheet.editCompanies(sheet.request.connection.id)"
-    />
-  </Transition>
+  <Teleport to="body">
+    <Transition name="slide-over">
+      <ConnectionSheet
+        v-if="sheet.request"
+        :connection="sheet.request.connection"
+        :initial-kind="sheet.request.kind"
+        :initial-company-ids="sheet.request.companyIds"
+        :companies="companies"
+        @close="sheet.close()"
+        @saved="open"
+        @edit-companies="sheet.request.connection && sheet.editCompanies(sheet.request.connection.id)"
+      />
+    </Transition>
 
-  <Transition name="dialog">
-    <ConnectionCompaniesDialog v-if="sharedDetail" :detail="sharedDetail" :companies="companies" @close="sheet.closeCompanies()" />
-  </Transition>
+    <Transition name="dialog">
+      <ConnectionCompaniesDialog v-if="sharedDetail" :detail="sharedDetail" :companies="companies" @close="sheet.closeCompanies()" />
+    </Transition>
+  </Teleport>
 </template>

@@ -175,17 +175,19 @@ function togglePicker(): void {
       </svg>
     </button>
 
-    <Transition name="popover">
-      <CommitPicker
-        v-if="pickerOpen && host"
-        :task-id="taskId"
-        :anchor="host"
-        :logged-hashes="loggedHashes"
-        :busy="phase === 'logging'"
-        @pick="logPicked"
-        @close="pickerOpen = false"
-      />
-    </Transition>
+    <Teleport to="body">
+      <Transition name="popover" @before-leave="(element) => element.setAttribute('inert', '')">
+        <CommitPicker
+          v-if="pickerOpen && host"
+          :task-id="taskId"
+          :anchor="host"
+          :logged-hashes="loggedHashes"
+          :busy="phase === 'logging'"
+          @pick="logPicked"
+          @close="pickerOpen = false"
+        />
+      </Transition>
+    </Teleport>
   </div>
 </template>
 

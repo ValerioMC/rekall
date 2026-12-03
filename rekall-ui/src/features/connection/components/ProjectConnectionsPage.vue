@@ -252,23 +252,25 @@ watch(
       </p>
     </div>
 
-    <Transition name="slide-over">
-      <ConnectionSheet
-        v-if="creating"
-        :connection="null"
-        :initial-kind="null"
-        :initial-company-ids="[project.companyId]"
-        :bind-to-project="project.title"
-        :companies="companies"
-        @close="creating = false"
-        @saved="bindCreated"
-      />
-    </Transition>
-    <Transition name="dialog">
-      <JiraImportDialog v-if="importing" :binding="importing" @close="importing = null" />
-    </Transition>
-    <Transition name="dialog">
-      <ConfluenceImportDialog v-if="filling" :binding="filling" @close="filling = null" />
-    </Transition>
+    <Teleport to="body">
+      <Transition name="slide-over">
+        <ConnectionSheet
+          v-if="creating"
+          :connection="null"
+          :initial-kind="null"
+          :initial-company-ids="[project.companyId]"
+          :bind-to-project="project.title"
+          :companies="companies"
+          @close="creating = false"
+          @saved="bindCreated"
+        />
+      </Transition>
+      <Transition name="dialog">
+        <JiraImportDialog v-if="importing" :binding="importing" @close="importing = null" />
+      </Transition>
+      <Transition name="dialog">
+        <ConfluenceImportDialog v-if="filling" :binding="filling" @close="filling = null" />
+      </Transition>
+    </Teleport>
   </section>
 </template>
