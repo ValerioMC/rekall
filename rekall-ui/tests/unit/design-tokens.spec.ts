@@ -16,7 +16,11 @@ const RULES: ReadonlyArray<{ readonly name: string; readonly pattern: RegExp }> 
   { name: 'a radius token wrapped in var() instead of its utility', pattern: /\brounded(-[tblr]{1,2})?-\[var\(--radius-/ },
   { name: 'subtle text faded further with an opacity modifier', pattern: /\btext-text-subtle\/\d+/ },
   { name: 'a pixel font size in a style block instead of var(--text-…)', pattern: /font-size:\s*\d+(\.\d+)?px/ },
-  { name: 'a numeric transition duration instead of a --motion tempo', pattern: /(?<=[\s"'`:])duration-\d+(?=[\s"'`])/ }
+  { name: 'a numeric transition duration instead of a --motion tempo', pattern: /(?<=[\s"'`:])duration-\d+(?=[\s"'`])/ },
+  {
+    name: 'a :global(:root…) prefix before a descendant selector (Vue scoped CSS drops the descendant)',
+    pattern: /:global\(:root[^)]*\)\s+\S/
+  }
 ]
 
 function sourceFiles(directory: string): string[] {

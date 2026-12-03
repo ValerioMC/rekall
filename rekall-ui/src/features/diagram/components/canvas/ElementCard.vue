@@ -106,6 +106,10 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
+:root[data-motion='reduced'] .card-arrive {
+  animation: none;
+}
+
 /* Recessed like a slot in the canvas rather than floating: a hard shade 3px down, no blur, so
    hundreds of cards cost nothing to paint. */
 .card-shade {

@@ -260,4 +260,16 @@ function toggle(): void {
     opacity: 0.6;
   }
 }
+
+:root[data-motion='reduced'] .auto-commit,
+:root[data-motion='reduced'] .auto-commit-track,
+:root[data-motion='reduced'] .auto-commit-graph,
+:root[data-motion='reduced'] .auto-commit-knob {
+  transition: none;
+}
+
+:root[data-motion='reduced'] .auto-commit-switch-busy .auto-commit-knob {
+  animation: none;
+  opacity: 0.6;
+}
 </style>

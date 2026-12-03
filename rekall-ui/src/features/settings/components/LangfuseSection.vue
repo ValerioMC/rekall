@@ -130,8 +130,8 @@ onMounted(() => void load())
                 </div>
                 <AppInput
                   v-else
-                  key="input"
                   :id="fieldId"
+                  key="input"
                   v-model="secretKey"
                   type="password"
                   mono

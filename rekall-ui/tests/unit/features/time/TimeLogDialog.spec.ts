@@ -38,7 +38,7 @@ describe('TimeLogDialog', () => {
   it('lists grouped sessions, edits one inline and saves the updated times', async () => {
     const store = useConsoleStore()
     const entry = makeEntry('te-1', '2026-09-02T09:00:00.000Z', '2026-09-02T10:30:00.000Z')
-    const editTimer = vi.spyOn(store, 'editTimer').mockResolvedValue(entry)
+    const editTimer = vi.spyOn(store, 'editTimer').mockResolvedValue(undefined)
 
     const wrapper = mount(TimeLogDialog, {
       props: { task, entries: [entry] },

@@ -144,4 +144,8 @@ onMounted(access.listen)
     animation: none;
   }
 }
+
+:root[data-motion='reduced'] .connection-pulse {
+  animation: none;
+}
 </style>

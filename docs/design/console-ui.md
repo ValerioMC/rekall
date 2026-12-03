@@ -500,8 +500,10 @@ dialog are opened through `useConnectionSheetStore` and drawn once by `Connectio
 screen only says where it is: `ConsoleHeader` renders nothing and hands the host its anchors (`useHeaderAnchor`).
 Screens that draw their own header (`AppCatalogHeader`, routes marked `customHeader: true`) hold the header slots
 until they finish leaving so the two headers never collide. Every change of screen animates only what reloads, with
-`<Transition name="pane" mode="out-in">`: the page behind the router view, the catalog pane inside `CatalogShell`,
-the settings pane inside `SettingsPage`, and the task, review or session pane inside `App.vue`.
+`<Transition name="route-pane">` and immediate leave (`@leave="(_element, done) => done()"`): the page behind the
+router view, the catalog pane inside `CatalogShell`, the settings pane inside `SettingsPage`, the task, review or
+session pane inside `App.vue`, and the Library and Security panes inside `DiagramsPage`, `ExportsPage`,
+`ClaudeResourcesPage` and `SecurityPage`.
 
 **The project page** opens with a scope bar and a header that is the same on every working
 screen, the `/rk` search and the status capsule (`ConsoleHeader`). The title is the project switcher

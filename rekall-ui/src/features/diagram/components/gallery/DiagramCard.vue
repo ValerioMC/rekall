@@ -72,11 +72,11 @@ const firstKind = computed(() => props.summary.kinds[0] ?? 'flowchart')
   }
 }
 
-:global(:root[data-motion='reduced']) .is-arrived {
+:root[data-motion='reduced'] .is-arrived {
   animation: none;
 }
 
-:global(:root[data-motion='reduced']) .diagram-card:hover {
+:root[data-motion='reduced'] .diagram-card:hover {
   transform: none;
 }
 </style>

@@ -76,7 +76,7 @@ const elapsed = computed(() => formatDuration(Math.max(0, (now.value - props.gen
   }
 }
 
-:global(:root[data-motion='reduced']) .drawing-progress::after {
+:root[data-motion='reduced'] .drawing-progress::after {
   animation: none;
   width: 100%;
   opacity: 0.6;

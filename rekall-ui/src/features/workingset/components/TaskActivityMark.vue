@@ -66,15 +66,15 @@ const BAR_COLOR: Readonly<Record<TaskActivity, string>> = {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .activity-mark-working .activity-bar {
+  :root:not([data-motion='reduced']) .activity-mark-working .activity-bar {
     animation: activity-bar 900ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
   }
 
-  .activity-mark-working .activity-bar:nth-child(2) {
+  :root:not([data-motion='reduced']) .activity-mark-working .activity-bar:nth-child(2) {
     animation-delay: -300ms;
   }
 
-  .activity-mark-working .activity-bar:nth-child(3) {
+  :root:not([data-motion='reduced']) .activity-mark-working .activity-bar:nth-child(3) {
     animation-delay: -600ms;
   }
 }

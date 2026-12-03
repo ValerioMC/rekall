@@ -103,7 +103,6 @@ describe('watching a generation on the Diagrams screen', () => {
       title: 'Order flow',
       question: 'How orders settle',
       kinds: ['sequence'],
-      sheetCount: 1,
       walkthrough: false,
       createdAt: '2026-12-01T10:00:00Z',
       updatedAt: '2026-12-01T10:00:00Z'
@@ -117,14 +116,19 @@ describe('watching a generation on the Diagrams screen', () => {
     vi.mocked(fetchDiagrams).mockResolvedValue([summary])
     vi.mocked(fetchDiagram).mockResolvedValue(fullDiagram)
 
-    const ViewerStub = defineComponent({
-      emits: ['back'],
-      setup: (_, { emit }) => () => h('button', { 'data-testid': 'viewer-back', onClick: () => emit('back') }, 'Back')
-    })
-
     const page = mount(DiagramsPage, {
       attachTo: document.body,
-      global: { stubs: { DiagramViewer: ViewerStub, AppCatalogHeader: true, LibrarySubNav: true, SessionDrawer: true } }
+      global: {
+        stubs: {
+          DiagramViewer: {
+            emits: ['back'],
+            template: '<button data-testid="viewer-back" @click="$emit(\'back\')">Back</button>'
+          },
+          AppCatalogHeader: true,
+          LibrarySubNav: true,
+          SessionDrawer: true
+        }
+      }
     })
     await flushPromises()
 

@@ -119,4 +119,17 @@ const landing = computed(() => (props.placed.self ? { x: props.placed.fromX, y: 
     animation: none;
   }
 }
+
+:root[data-motion='reduced'] .pulse-token,
+:root[data-motion='reduced'] .is-self .pulse-token {
+  animation: none;
+}
+
+:root[data-motion='reduced'] .is-self .pulse-token {
+  transform: translate(var(--x0), var(--y1));
+}
+
+:root[data-motion='reduced'] .pulse-ring {
+  animation: none;
+}
 </style>
