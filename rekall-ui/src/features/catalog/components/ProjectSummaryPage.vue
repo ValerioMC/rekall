@@ -12,6 +12,7 @@ import CopyAnchorButton from '@/components/console/CopyAnchorButton.vue'
 import ProjectSectionsLedger from '@/features/catalog/components/ProjectSectionsLedger.vue'
 import ProjectTasksSummary from '@/features/catalog/components/ProjectTasksSummary.vue'
 import { useProjectSections } from '@/features/catalog/composables/useProjectSections'
+import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
 import { useProjectWork } from '@/features/catalog/composables/useProjectWork'
 import { workStrip } from '@/features/catalog/lib/project-figures'
 import { PROJECT_STATUS_LABEL, PROJECT_STATUS_TONE } from '@/features/catalog/model/project-status'
@@ -23,11 +24,18 @@ const store = useConsoleStore()
 const route = useRoute()
 const router = useRouter()
 const { rowsOf, figuresOf } = useProjectWork()
+const projectTasks = useProjectTasksStore()
 
 const project = computed(() => store.projects.find((candidate) => candidate.id === route.params.id) ?? null)
 const figures = computed(() => (project.value ? figuresOf([project.value]) : []))
 const rows = computed(() => (project.value ? rowsOf(project.value.id) : []))
 const sections = useProjectSections(project, rows)
+const waiting = computed(() => figures.value[0]?.reviewing ?? 0)
+
+function openWaitingTasks(projectId: string): void {
+  projectTasks.view = 'needs'
+  void router.push(`/projects/${projectId}/tasks`)
+}
 </script>
 
 <template>
@@ -56,14 +64,22 @@ const sections = useProjectSections(project, rows)
           {{ project.repoFolder }}
         </p>
         <template #actions>
-          <AppButton variant="primary" data-testid="open-tasks" @click="router.push(`/projects/${project.id}/tasks`)">Open tasks</AppButton>
+          <AppButton
+            v-if="waiting > 0"
+            variant="primary"
+            data-testid="open-waiting"
+            @click="openWaitingTasks(project.id)"
+          >
+            Review {{ waiting }} waiting
+          </AppButton>
+          <AppButton v-else data-testid="open-tasks" @click="router.push(`/projects/${project.id}/tasks`)">Open tasks</AppButton>
         </template>
       </PaneHeadline>
 
       <FigureStrip :figures="workStrip(figures)" />
       <div class="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-start gap-4 @max-[940px]:grid-cols-1">
-        <ProjectSectionsLedger :project-id="project.id" :rows="sections" />
         <ProjectTasksSummary :rows="rows" />
+        <ProjectSectionsLedger :project-id="project.id" :rows="sections" />
       </div>
     </template>
 

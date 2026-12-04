@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import FigureStrip from '@/components/ui/FigureStrip.vue'
@@ -9,7 +10,7 @@ import ProjectsTable from '@/features/catalog/components/ProjectsTable.vue'
 import RecordDialog from '@/features/catalog/components/RecordDialog.vue'
 import { useProjectWork } from '@/features/catalog/composables/useProjectWork'
 import { matchesStatusChoice } from '@/features/catalog/lib/project-filter'
-import { workStrip } from '@/features/catalog/lib/project-figures'
+import { reviewingOf, workStrip } from '@/features/catalog/lib/project-figures'
 import { plural } from '@/features/connection/lib/connection-impact'
 import { companyDraft, projectDraft, type RecordDraft } from '@/features/catalog/model/record-draft'
 import { useConsoleStore } from '@/stores/console.store'
@@ -17,6 +18,7 @@ import type { Project } from '@/features/catalog/model/catalog'
 
 /** The pane of the tree's All projects: their numbers added up, over one table of them. */
 const store = useConsoleStore()
+const router = useRouter()
 const { figuresOf } = useProjectWork()
 
 const editing = ref<RecordDraft | null>(null)
@@ -27,6 +29,7 @@ const listed = computed(() => figures.value.filter((one) => matchesStatusChoice(
 const summary = computed(
   () => `${plural(listed.value.length, 'project')} in ${plural(store.companies.length, 'company', 'companies')}`
 )
+const waitingForReview = computed(() => reviewingOf(listed.value))
 const nothingToHoldAProject = computed(() => !store.isLoading && store.companies.length === 0)
 
 function newProject(): void {
@@ -40,7 +43,15 @@ function newProject(): void {
     <PaneHeadline title="All projects">
       {{ summary }}
       <template #actions>
-        <AppButton variant="primary" :disabled="!store.companies.length" data-testid="new-project" @click="newProject">
+        <AppButton v-if="waitingForReview > 0" variant="primary" data-testid="open-review" @click="router.push({ name: 'review' })">
+          Review {{ waitingForReview }}
+        </AppButton>
+        <AppButton
+          :variant="waitingForReview > 0 ? 'secondary' : 'primary'"
+          :disabled="!store.companies.length"
+          data-testid="new-project"
+          @click="newProject"
+        >
           + New project
         </AppButton>
       </template>

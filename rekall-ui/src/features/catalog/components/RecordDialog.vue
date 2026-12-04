@@ -112,8 +112,7 @@ onUnmounted(() => window.removeEventListener('keydown', saveOnModEnter, true))
   >
     <header class="flex items-center gap-3 border-b border-border px-6 py-4">
       <span
-        class="grid size-8 shrink-0 place-items-center rounded-card border border-border-strong font-mono text-body font-semibold text-accent"
-        style="background-image: linear-gradient(155deg, var(--color-surface-raised), var(--color-canvas))"
+        class="grid size-8 shrink-0 place-items-center rounded-card border border-border-strong bg-surface-raised font-mono text-body font-semibold text-text-muted"
         aria-hidden="true"
       >
         {{ kind.charAt(0).toUpperCase() }}
@@ -130,7 +129,7 @@ onUnmounted(() => window.removeEventListener('keydown', saveOnModEnter, true))
       <DialogCloseKey @click="emit('close')" />
     </header>
 
-    <div class="max-h-[62vh] overflow-y-auto px-6 py-5">
+    <div class="max-h-[calc(100vh-14rem)] overflow-y-auto px-6 py-5">
       <CompanyRecordFields
         v-if="form.kind === 'company'"
         ref="companyFields"

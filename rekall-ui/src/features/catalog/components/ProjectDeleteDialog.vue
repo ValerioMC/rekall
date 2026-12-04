@@ -13,7 +13,7 @@ const emit = defineEmits<{ cancel: []; deleted: [] }>()
 const store = useConsoleStore()
 const { isRunning, run } = useAsyncAction()
 
-const blast = computed(() => `${plural(props.project.taskCount, 'task')} · every note left on nothing`)
+const blast = computed(() => `${plural(props.project.taskCount, 'task')} · the notes it owns`)
 
 async function confirm(): Promise<void> {
   const removed = await run(async () => {

@@ -18,19 +18,21 @@ const groups = computed(() =>
   [
     { title: 'Waiting for you', rows: waiting.value },
     { title: 'In progress', rows: underWay.value }
-  ].filter((group, index) => index === 0 || group.rows.length > 0)
+  ].filter((group) => group.rows.length > 0)
 )
 </script>
 
 <template>
   <PaneBlock>
+    <p v-if="!groups.length" class="px-5 py-8 text-center text-text-subtle" data-testid="summary-quiet">
+      Nothing waits for you or is under way in this project.
+    </p>
     <section v-for="group in groups" :key="group.title" class="border-t border-border first:border-t-0" data-testid="task-group">
       <header class="flex min-h-12 items-center gap-2.5 border-b border-border px-3">
         <h2 class="flex-1 text-title font-semibold text-text">{{ group.title }}</h2>
         <p class="text-small text-text-subtle">{{ plural(group.rows.length, 'task') }}</p>
       </header>
-      <p v-if="!group.rows.length" class="px-5 py-8 text-center text-text-subtle">Nothing waits for you in this project.</p>
-      <ul v-else>
+      <ul>
         <li
           v-for="row in group.rows"
           :key="row.task.id"
@@ -41,7 +43,7 @@ const groups = computed(() =>
           <RouterLink :to="`/task/${row.task.id}`" class="focus-ring truncate text-text after:absolute after:inset-0">
             {{ row.task.title }}
           </RouterLink>
-          <StatusPill v-if="row.needs" tone="progress">{{ row.needs }} claimed</StatusPill>
+          <span v-if="row.needs" class="text-small tabular-nums text-text-muted" data-testid="summary-claimed">{{ row.needs }} claimed</span>
           <StatusPill v-else :tone="TASK_ROW_KIND_TONE[row.kind]" :live="row.running">{{ TASK_ROW_KIND_LABEL[row.kind] }}</StatusPill>
         </li>
       </ul>

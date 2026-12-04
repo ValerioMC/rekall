@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { compareText } from '@/features/catalog/lib/compare-text'
-import type { Project, Task } from '@/features/catalog/model/catalog'
+import { companyAnchor, type Project, type Task } from '@/features/catalog/model/catalog'
 import type { ConsoleState } from './console-state'
 
 const byTitle = (a: { readonly title: string }, b: { readonly title: string }): number =>
@@ -53,7 +53,7 @@ export function useConsoleView(state: ConsoleState) {
 
   const scopeAnchor = computed(() => {
     if (scopedProject.value) return scopedProject.value.anchor
-    return scopedCompany.value ? `company:${scopedCompany.value.name}` : ''
+    return scopedCompany.value ? companyAnchor(scopedCompany.value.name) : ''
   })
 
   return {

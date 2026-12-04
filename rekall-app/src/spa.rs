@@ -51,8 +51,8 @@ impl Assets {
 /// The paths of `rekall-ui/src/router/index.ts`, plus the ones older links may still name.
 const CLIENT_ROUTES: &[&str] = &[
     "/", "/work", "/work/board", "/task/{*rest}", "/review", "/review/{*rest}", "/console", "/projects", "/projects/", "/projects/{*rest}", "/companies",
-    "/companies/", "/companies/{*rest}", "/connections", "/connections/", "/connections/{*rest}", "/tasks", "/tasks/", "/tasks/{*rest}", "/search",
-    "/calendar", "/report", "/provider-report", "/diagrams", "/security", "/claude", "/settings", "/settings/{*rest}",
+    "/companies/", "/companies/{*rest}", "/summary/{*rest}", "/connections", "/connections/", "/connections/{*rest}", "/tasks", "/tasks/", "/tasks/{*rest}", "/search",
+    "/calendar", "/report", "/provider-report", "/diagrams", "/exports", "/security", "/claude", "/settings", "/settings/{*rest}",
 ];
 
 pub fn routes(assets: Assets) -> Router {

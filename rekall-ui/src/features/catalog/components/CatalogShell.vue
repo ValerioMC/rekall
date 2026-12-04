@@ -5,6 +5,7 @@ import FindField from '@/components/ui/FindField.vue'
 import TreeShell from '@/components/shell/TreeShell.vue'
 import CatalogTree from '@/features/catalog/components/tree/CatalogTree.vue'
 import CatalogTreeFoot from '@/features/catalog/components/tree/CatalogTreeFoot.vue'
+import { companyAnchor } from '@/features/catalog/model/catalog'
 import { useCompanyInView } from '@/features/catalog/composables/useCompanyInView'
 import ConnectionSheetHost from '@/features/connection/components/ConnectionSheetHost.vue'
 import { useConnectionStream } from '@/features/connection/composables/useConnectionStream'
@@ -23,7 +24,7 @@ const needle = ref('')
 
 /** What the `/rk` field reads: the anchor of the project or company in view. */
 const anchor = computed(() => {
-  if (company.value) return `company:${company.value.name}`
+  if (company.value) return companyAnchor(company.value.name)
   if (route.name !== 'project-summary') return ''
   return store.projects.find((project) => project.id === route.params.id)?.anchor ?? ''
 })

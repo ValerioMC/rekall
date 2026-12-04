@@ -15,7 +15,7 @@ const { run } = useAsyncAction()
 
 const blast = computed(
   () =>
-    `${plural(props.company.projectCount, 'project')} · ${plural(props.company.taskCount, 'task')} · every note left on nothing`
+    `${plural(props.company.projectCount, 'project')} · ${plural(props.company.taskCount, 'task')} · the notes it and its projects own`
 )
 
 async function confirm(): Promise<void> {

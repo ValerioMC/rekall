@@ -10,6 +10,7 @@ import * as graphsApi from '@/features/graph/api/deployment-graphs.api'
 import * as diagramApi from '@/features/diagram/api/diagrams.api'
 import * as changesApi from '@/features/knowledge/api/changes.api'
 import { useConsoleStore } from '@/stores/console.store'
+import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
 import { project, task } from '../project/project-task-fixtures'
 import type { ProjectId } from '@/model/branded'
 
@@ -119,12 +120,35 @@ describe('the project summary', () => {
     expect(row.find('[aria-label="Needs attention"]').exists()).toBe(true)
   })
 
-  it('opens the tasks from the headline', async () => {
+  it('leads the headline with the tasks that wait, and opens them in the Needs me view', async () => {
     const page = await render()
 
+    const lead = page.get('[data-testid="open-waiting"]')
+    expect(lead.text()).toBe('Review 1 waiting')
+    await lead.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/projects/vega/tasks')
+    expect(useProjectTasksStore().view).toBe('needs')
+    expect(page.find('[data-testid="open-tasks"]').exists()).toBe(false)
+  })
+
+  it('offers plain Open tasks, and no waiting group, when nothing waits', async () => {
+    useConsoleStore().tasks = [task('moving', { projectId: 'vega' as ProjectId, title: 'Moving', status: 'IN_PROGRESS' })]
+    const page = await render()
+
+    expect(page.find('[data-testid="open-waiting"]').exists()).toBe(false)
+    expect(page.findAll('[data-testid="task-group"]').map((group) => group.get('h2').text())).toEqual(['In progress'])
     await page.get('[data-testid="open-tasks"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/projects/vega/tasks')
+  })
+
+  it('says so once, with no empty group, when nothing waits and nothing moves', async () => {
+    useConsoleStore().tasks = [task('later', { projectId: 'vega' as ProjectId, title: 'Later', status: 'TODO' })]
+    const page = await render()
+
+    expect(page.find('[data-testid="task-group"]').exists()).toBe(false)
+    expect(page.get('[data-testid="summary-quiet"]').text()).toContain('Nothing waits for you')
   })
 
   it('says a project that is gone no longer exists', async () => {

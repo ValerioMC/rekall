@@ -511,11 +511,21 @@ where a credential is missing; its search narrows all three, and its foot starts
 All projects and a company show a figure strip (to review, in progress, open, done, tracked this week, tokens:
 `lib/project-figures.ts`) over `ProjectsTable`: status segments (archived projects only under their own), columns
 that sort when pressed, the most claims first until one is (`lib/project-sort.ts`), a composition bar, and a delete
-key on All projects. A company adds Edit, Delete, New project and **Shared connections** (`CompanyConnections`:
-kind, name, address, credential, who uses it, and **Share a connection**). A project node opens its summary
-(`ProjectSummaryPage`): the figure strip, the folder, a Sections ledger (`ProjectSectionsLedger`, rows from
-`lib/project-sections.ts`) with a link to each of the project's pages, and the tasks waiting for a decision and the
-ones in progress, with **Open tasks** to the task list. `/connections` is a table under three filters (company, kind, status);
+key on All projects. The one amber action of All projects is **Review N** (to Review) while anything waits, and
+**New project** takes the key only when nothing does; **New project** is otherwise a plain key. A company band
+carries a pulsing indigo dot while a session works under it and its review count as amber text; the pill belongs
+to the project rows. Where the table shows anchors (a company, or the By company view) the second column is as wide
+as the longest anchor needs (`anchorTrack`, 120 to 260px), so an anchor to paste is never cut; a project that is
+not active says so in a caption under its name, and an empty table shows no status segments. A company adds Edit,
+Delete, New project and **Shared connections** (`CompanyConnections`:
+kind, name, address, credential, who uses it, and **Share a connection**). A company is found by its name, so a
+name with a space is written quoted, `company:"Acme Robotics"`, wherever its anchor is shown (`companyAnchor`).
+A project node opens its summary (`ProjectSummaryPage`): the figure strip, the folder, the tasks waiting for a
+decision and the ones in progress (a group with nothing in it is not drawn, and a project with neither says so
+once), and beside them a Sections ledger (`ProjectSectionsLedger`, rows from `lib/project-sections.ts`) with a link
+to each of the project's pages. Its headline action follows what waits: **Review N waiting** (amber, opens the
+Tasks page on Needs me) while a task is claimed, a plain **Open tasks** otherwise.
+`/connections` is a table under three filters (company, kind, status);
 `/connections/:id` shows the credential, who it is shared with and the access log. The sheet and the companies
 dialog are opened through `useConnectionSheetStore` and drawn once by `ConnectionSheetHost`.
 
@@ -532,7 +542,7 @@ session pane inside `App.vue`, and the Library and Security panes inside `Diagra
 **The project page** opens with a scope bar and a header that is the same on every working
 screen, the `/rk` search and the status capsule (`ConsoleHeader`). The title is the project switcher
 (`ScopeSwitcher`): a search field, the **pinned** projects (`pinnedProjects.store`, three at most, a star on every
-row), the projects opened last that are not pinned (`recentProjects.store`, five kept in `localStorage`, three
+row; a pinned or recent row names its company, since two companies can hold a project of one name), the projects opened last that are not pinned (`recentProjects.store`, five kept in `localStorage`, three
 shown), then every company with its projects, folded except the open project's company (all of them when nothing is in
 view and there is no pin or recent to lead with) and unfolded while searching; archived projects are left out unless open.
 The same switcher is the **header's project key** on every screen (`HeaderProjectSwitch`, beside the history
@@ -544,7 +554,7 @@ narrowed to the project through `projectTasks.focusProject`), Blueprint, Knowled
 Deployment, Connections and Settings; Blueprint and Deployment keep what the old page held beyond
 the mockup's six.
 The company is named beside a project in the
-projects table, on the project page, the project summary and the ⌘K palette.
+projects table, on the project page, the project summary, the ⌘K palette and the task composer's project menu.
 
 **The Knowledge tab** (`features/knowledge/`, mockup `.impeccable/mocks/knowledge/index.html`) is a rail beside
 one pane. `KnowledgeTab` picks what the pane shows from a `KnowledgeAddress` read off the route

@@ -30,14 +30,7 @@ onMounted(async () => {
       <h2 class="mb-2 text-title font-semibold text-text">{{ title }}</h2>
       <p class="text-body leading-relaxed text-text-muted">{{ body }}</p>
       <slot />
-      <p
-        class="relative mt-3.5 overflow-hidden rounded-control border border-danger bg-danger-soft py-2.5 pl-4 pr-3 font-mono text-small text-danger"
-      >
-        <span
-          class="absolute inset-y-0 left-0 w-2.5"
-          style="background-image: repeating-linear-gradient(135deg, var(--color-danger) 0 3px, transparent 3px 7px); opacity: 0.55"
-          aria-hidden="true"
-        />
+      <p class="mt-3.5 rounded-control border border-danger bg-danger-soft px-3.5 py-2.5 text-small text-danger" data-testid="confirm-blast">
         {{ blast }}
       </p>
     </div>

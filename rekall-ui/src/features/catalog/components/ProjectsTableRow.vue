@@ -4,13 +4,12 @@ import { RouterLink } from 'vue-router'
 import AnchorChip from '@/components/ui/AnchorChip.vue'
 import CompanyMark from '@/components/ui/CompanyMark.vue'
 import ProjectMark from '@/components/ui/ProjectMark.vue'
-import StatusPill from '@/components/ui/StatusPill.vue'
 import ProjectCompositionBar from '@/features/catalog/components/ProjectCompositionBar.vue'
 import { formatDuration } from '@/common/format/duration'
 import { relativeTime } from '@/common/format/relative-time'
 import { formatTokens } from '@/common/format/token-count'
 import { ALL_PROJECTS_COLUMNS, COMPANY_PROJECTS_COLUMNS } from '@/features/catalog/lib/project-table-columns'
-import { PROJECT_STATUS_LABEL, PROJECT_STATUS_TONE } from '@/features/catalog/model/project-status'
+import { PROJECT_STATUS_LABEL } from '@/features/catalog/model/project-status'
 import type { ProjectFigures } from '@/features/catalog/model/project-figures'
 
 /** One project of a table. The row opens its summary; the anchor and the delete key sit above that. */
@@ -37,6 +36,9 @@ const titleTone = computed(() => {
   if (project.value.status === 'PAUSED' || project.value.status === 'DONE') return 'text-text-muted'
   return 'text-text'
 })
+const statusCaption = computed(() =>
+  props.showStatus && project.value.status !== 'ACTIVE' ? PROJECT_STATUS_LABEL[project.value.status] : ''
+)
 const rowAriaLabel = computed(() => {
   const parts = [`Open ${project.value.title}`]
   if (!showAnchor.value) parts.push(project.value.companyName)
@@ -73,17 +75,19 @@ const rowAriaLabel = computed(() => {
           >
             <span class="sr-only">A session is working</span>
           </span>
-          <StatusPill v-if="showStatus && project.status !== 'ACTIVE'" class="shrink-0" :tone="PROJECT_STATUS_TONE[project.status]">
-            {{ PROJECT_STATUS_LABEL[project.status] }}
-          </StatusPill>
         </span>
         <span
-          v-if="!showAnchor"
-          class="hidden min-w-0 truncate text-caption text-text-subtle @max-[820px]:block"
+          v-if="statusCaption || !showAnchor"
+          class="min-w-0 truncate text-caption text-text-subtle"
+          :class="!statusCaption && 'hidden @max-[820px]:block'"
           :title="project.companyName"
-          data-testid="project-company-caption"
+          data-testid="project-caption"
         >
-          {{ project.companyName }}
+          <span v-if="statusCaption" data-testid="project-status">{{ statusCaption }}</span>
+          <template v-if="!showAnchor">
+            <span v-if="statusCaption" class="hidden @max-[820px]:inline"> · </span>
+            <span class="hidden @max-[820px]:inline" data-testid="project-company-caption">{{ project.companyName }}</span>
+          </template>
         </span>
       </span>
     </span>

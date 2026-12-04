@@ -21,6 +21,7 @@ async function render(): Promise<VueWrapper> {
     routes: [
       { path: '/companies/:id?', name: 'companies', component: { template: '<div />' } },
       { path: '/summary/:id', name: 'project-summary', component: { template: '<div />' } },
+      { path: '/review/:key?', name: 'review', component: { template: '<div />' } },
       { path: '/:p(.*)*', component: { template: '<div />' } }
     ]
   })
@@ -88,6 +89,35 @@ describe('the All projects pane', () => {
 
     const anchors = page.findAll('[data-testid="project-row"] [data-testid="anchor-chip"]').map((chip) => chip.text())
     expect(anchors).toEqual(['project:orion', 'project:vega', 'project:nebula'])
+  })
+
+  it('leads with Review as the one amber action while work waits, and with New project when nothing does', async () => {
+    seed()
+    const page = await render()
+
+    expect(page.get('[data-testid="open-review"]').text()).toBe('Review 1')
+    expect(page.get('[data-testid="new-project"]').classes()).not.toContain('key-gold')
+    await page.get('[data-testid="open-review"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/review')
+
+    wrapper?.unmount()
+    useConsoleStore().tasks = []
+    const quiet = await render()
+    expect(quiet.find('[data-testid="open-review"]').exists()).toBe(false)
+    expect(quiet.get('[data-testid="new-project"]').classes()).toContain('key-gold')
+  })
+
+  it('says a project is paused under its name instead of beside it, and names no status when the list is filtered by one', async () => {
+    seed()
+    const store = useConsoleStore()
+    store.projects = store.projects.map((one) => (one.id === 'vega' ? { ...one, status: 'PAUSED' as const } : one))
+    const page = await render()
+
+    expect(page.get('[data-testid="project-status"]').text()).toBe('Paused')
+
+    await page.get('[data-testid="segment-PAUSED"]').trigger('click')
+    expect(page.find('[data-testid="project-status"]').exists()).toBe(false)
   })
 
   it('links each company band header to that company pane', async () => {

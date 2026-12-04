@@ -75,21 +75,14 @@ const hue = computed(() => identityHue(props.group.company.id))
         {{ plural(group.projectCount, 'project') }}
       </span>
 
-      <span class="ml-auto flex shrink-0 items-center gap-2.5">
-        <span
-          v-if="group.sessionAtWork"
-          class="inline-flex items-center gap-1.5 rounded-full border border-session/30 bg-canvas px-2 py-0.5 text-caption font-medium text-session-strong"
-          title="A session is working"
-          data-testid="company-band-session"
-        >
-          <span class="session-orb size-2 shrink-0 rounded-full bg-session" aria-hidden="true" data-testid="company-band-session-orb" />
-          <span>Live session</span>
+      <span class="ml-auto flex shrink-0 items-center gap-3">
+        <span v-if="group.sessionAtWork" class="flex items-center" title="A session is working" data-testid="company-band-session">
+          <span class="session-orb size-2 rounded-full bg-session" aria-hidden="true" data-testid="company-band-session-orb" />
+          <span class="sr-only">A session is working</span>
         </span>
-
         <span
           v-if="group.reviewing > 0"
-          class="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-caption font-semibold tabular-nums text-accent-strong"
-          :title="`${group.reviewing} to review`"
+          class="text-caption font-semibold tabular-nums text-accent-strong"
           data-testid="company-band-reviewing"
         >
           {{ group.reviewing }} to review

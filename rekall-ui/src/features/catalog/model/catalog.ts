@@ -150,6 +150,12 @@ export function slugify(raw: string): string {
     .replace(/^[._-]+|[._-]+$/g, '')
 }
 
+/** A company is found by its name, so a name with a space is quoted for the `/rk` line to read it whole. */
+export function companyAnchor(name: string): string {
+  const trimmed = name.trim()
+  return /\s/.test(trimmed) ? `company:"${trimmed}"` : `company:${trimmed}`
+}
+
 export function anchorOf(record: Company | Project | Task): string {
-  return 'anchor' in record ? record.anchor : `company:${record.name}`
+  return 'anchor' in record ? record.anchor : companyAnchor(record.name)
 }

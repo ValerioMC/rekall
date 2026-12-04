@@ -84,6 +84,14 @@ describe('the company pane', () => {
     expect(page.find('[data-testid="delete-project"]').exists()).toBe(false)
   })
 
+  it('says a company with no project has none and offers no status filter over nothing', async () => {
+    useConsoleStore().projects = []
+    const page = await render(`/companies/${ACME}`)
+
+    expect(page.get('[data-testid="projects-empty"]').text()).toContain('No project yet')
+    expect(page.find('[data-testid="segment-ALL"]').exists()).toBe(false)
+  })
+
   it('counts what waits for review among the company\'s projects', async () => {
     useConsoleStore().tasks = [task('t-1', { projectId: 'vega' as ProjectId, reviewActive: true, reviewState: 'CLAIMED' })]
     const page = await render()

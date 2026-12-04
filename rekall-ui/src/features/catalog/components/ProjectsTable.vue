@@ -9,7 +9,7 @@ import ProjectsTableRow from '@/features/catalog/components/ProjectsTableRow.vue
 import { matchesStatusChoice, statusOptions } from '@/features/catalog/lib/project-filter'
 import { groupProjectsByCompany } from '@/features/catalog/lib/project-groups'
 import { DEFAULT_PROJECT_SORT, sortAfterPressing, sortProjects, type ProjectSort, type ProjectSortKey } from '@/features/catalog/lib/project-sort'
-import { ALL_PROJECTS_COLUMNS, COMPANY_PROJECTS_COLUMNS } from '@/features/catalog/lib/project-table-columns'
+import { ALL_PROJECTS_COLUMNS, COMPANY_PROJECTS_COLUMNS, anchorTrack } from '@/features/catalog/lib/project-table-columns'
 import { PROJECT_STATUS_LABEL, type ProjectStatusChoice } from '@/features/catalog/model/project-status'
 import { useConsoleStore } from '@/stores/console.store'
 import type { Company, Project } from '@/features/catalog/model/catalog'
@@ -52,6 +52,12 @@ const options = computed(() => statusOptions(props.figures.map((one) => one.proj
 const filtered = computed(() => props.figures.filter((one) => matchesStatusChoice(one.project, choice.value)))
 const shown = computed(() => sortProjects(filtered.value, sort.value))
 const groups = computed(() => (grouped.value ? groupProjectsByCompany(props.companies, filtered.value, sort.value) : []))
+const tableStyle = computed(() => ({
+  '--anchor-track': anchorTrack(
+    props.figures.map((one) => one.project.anchor),
+    props.ofOneCompany || grouped.value
+  )
+}))
 const companyLogos = computed(() => new Map(props.companies.map((company) => [company.id, company.logoImageVersion])))
 
 const columns = computed<readonly Column[]>(() => [
@@ -100,7 +106,7 @@ function pressSort(key: ProjectSortKey): void {
 
 <template>
   <PaneBlock title="Projects">
-    <template #header>
+    <template v-if="figures.length" #header>
       <div class="flex flex-wrap items-center gap-2">
         <SegmentedControl v-if="!ofOneCompany" v-model="viewMode" :options="VIEW_OPTIONS" label="Grouping" size="sm" />
         <SegmentedControl v-model="choice" :options="options" label="Status" size="sm" />
@@ -120,7 +126,7 @@ function pressSort(key: ProjectSortKey): void {
     </div>
 
     <div v-else-if="shown.length" class="overflow-x-auto">
-      <div role="table" aria-label="Projects">
+      <div role="table" aria-label="Projects" :style="tableStyle">
         <div role="rowgroup">
           <div
             role="row"

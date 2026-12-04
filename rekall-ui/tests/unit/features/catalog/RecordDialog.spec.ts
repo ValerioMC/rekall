@@ -305,6 +305,25 @@ describe('RecordDialog identity fields', () => {
     expect((wrapper.get('[data-testid="record-label"]').element as HTMLInputElement).value).toBe('rb')
   })
 
+  it('quotes a company anchor whose name has a space, so the /rk line reads it whole', async () => {
+    wrapper = mount(RecordDialog, { attachTo: document.body, props: { draft: companyDraft() }, global: { plugins: [pinia] } })
+
+    await wrapper.get('[data-testid="record-title"]').setValue('Acme Robotics')
+    expect(wrapper.get('[data-testid="anchor-preview"]').text()).toContain('company:"Acme Robotics"')
+
+    await wrapper.get('[data-testid="record-title"]').setValue('Acme')
+    expect(wrapper.get('[data-testid="anchor-preview"]').text()).toContain('company:Acme')
+    expect(wrapper.get('[data-testid="anchor-preview"]').text()).not.toContain('"')
+  })
+
+  it('lists the companies of a new project by name alone', () => {
+    useConsoleStore().companies = [{ id: 'c1' as CompanyId, name: 'Acme Robotics', logoImageVersion: null } as unknown as Company]
+    wrapper = mount(RecordDialog, { attachTo: document.body, props: { draft: projectDraft('c1' as CompanyId) }, global: { plugins: [pinia] } })
+
+    expect(wrapper.get('[data-testid="record-parent"]').text()).toContain('Acme Robotics')
+    expect(wrapper.get('[data-testid="record-parent"]').text()).not.toContain('company:')
+  })
+
   it('takes a project’s task key as two to four capital letters, whatever is typed', async () => {
     wrapper = mount(RecordDialog, { attachTo: document.body, props: { draft: projectDraft('c1' as CompanyId) }, global: { plugins: [pinia] } })
 

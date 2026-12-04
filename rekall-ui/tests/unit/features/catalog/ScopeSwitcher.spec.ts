@@ -185,7 +185,7 @@ describe('the switcher list', () => {
     await open(view)
 
     const titles = view.findAll('[data-testid="scope-project"]').map((row) => row.text())
-    expect(titles.slice(0, 2).map((text) => text.replace(/\d+$/, '').trim())).toEqual(['Atlas', 'Lumen'])
+    expect(titles.slice(0, 2)).toEqual([expect.stringContaining('Atlas'), expect.stringContaining('Lumen')])
     expect(titles).toHaveLength(2)
 
     await view.findAll('[data-testid="scope-company-fold"]')[0]!.trigger('click')
@@ -202,8 +202,19 @@ describe('pinning in the switcher', () => {
     await open(view)
 
     expect(view.get('[data-testid="scope-pinned-heading"]').text()).toBe('Pinned')
-    const rows = view.findAll('[data-testid="scope-project"]').map((row) => row.text().replace(/\d+$/, '').trim())
-    expect(rows.slice(0, 2)).toEqual(['Lumen', 'Atlas'])
+    const rows = view.findAll('[data-testid="scope-project"]')
+    expect(rows.slice(0, 2).map((row) => row.text())).toEqual([expect.stringContaining('Lumen'), expect.stringContaining('Atlas')])
+  })
+
+  it('names the company on a pinned or recent row, where the project stands outside its company group', async () => {
+    usePinnedProjectsStore().toggle(lumen)
+    useRecentProjectsStore().remember(atlas)
+    const view = render(null)
+    await open(view)
+
+    const companies = view.findAll('[data-testid="scope-project-company"]').map((name) => name.text())
+    expect(companies).toHaveLength(2)
+    expect(companies.every((name) => name.length > 0)).toBe(true)
   })
 
   it('pins and unpins from the star of a row without choosing the project', async () => {

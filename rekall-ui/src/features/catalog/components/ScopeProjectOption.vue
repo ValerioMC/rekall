@@ -3,8 +3,10 @@ import ProjectMark from '@/components/ui/ProjectMark.vue'
 import { PROJECT_STATUS_LABEL } from '@/features/catalog/model/project-status'
 import type { Project } from '@/features/catalog/model/catalog'
 
-/** One project in the switcher: a row to pick it and a star to pin it. */
-defineProps<{ project: Project; active: boolean; current: boolean; pinned: boolean }>()
+/** One project in the switcher: a row to pick it and a star to pin it. Outside a company's own group it names the company. */
+withDefaults(defineProps<{ project: Project; active: boolean; current: boolean; pinned: boolean; showCompany?: boolean }>(), {
+  showCompany: false
+})
 
 defineEmits<{ pick: []; 'toggle-pin': [] }>()
 </script>
@@ -26,6 +28,7 @@ defineEmits<{ pick: []; 'toggle-pin': [] }>()
     >
       <ProjectMark :project-id="project.id" :icon="project.icon" :image-version="project.iconImageVersion" :size="20" />
       <span class="min-w-0 flex-1 truncate text-body" :class="current ? 'text-accent-strong' : 'text-text'">{{ project.title }}</span>
+      <span v-if="showCompany" class="max-w-32 shrink-0 truncate text-caption text-text-subtle" data-testid="scope-project-company">{{ project.companyName }}</span>
       <span v-if="project.status !== 'ACTIVE'" class="shrink-0 text-caption text-text-subtle">{{ PROJECT_STATUS_LABEL[project.status] }}</span>
       <span class="shrink-0 text-small tabular-nums text-text-subtle">{{ project.taskCount }}</span>
       <svg v-if="current" class="size-3.5 shrink-0 text-accent" viewBox="0 0 16 16" fill="none" aria-hidden="true">

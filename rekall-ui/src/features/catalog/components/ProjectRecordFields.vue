@@ -24,7 +24,7 @@ const statusOptions = PROJECT_STATUSES.map((value) => ({ value, label: PROJECT_S
 const companyOptions = computed(() =>
   store.companies.map((company) => ({
     value: company.id as string,
-    label: `${company.name}  ·  company:${company.name}`
+    label: company.name
   }))
 )
 
@@ -50,8 +50,8 @@ defineExpose({
       @update:model-value="moveToCompany"
     />
     <p class="mb-5 mt-1.5 text-caption text-text-subtle">
-      <template v-if="draft.id === null">Where this lands. It opens the anchor.</template>
-      <template v-else>Changing this moves the record, and its anchor with it.</template>
+      <template v-if="draft.id === null">The company this project lands under.</template>
+      <template v-else>Changing it moves the project under another company.</template>
     </p>
   </template>
 

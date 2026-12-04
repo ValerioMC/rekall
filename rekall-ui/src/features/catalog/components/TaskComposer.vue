@@ -34,7 +34,13 @@ const canStart = computed(() => hasText.value && reason.value === null && !quick
 const isExpanded = computed(() => isFocused.value || hasText.value)
 const rows = computed(() => Math.min(MAX_ROWS, text.value.split('\n').length))
 const projectEntries = computed<readonly PopoverMenuEntry[]>(() =>
-  props.choices.map((choice) => ({ kind: 'item', id: choice.id, label: choice.title, current: choice.id === props.project.id }))
+  props.choices.map((choice) => ({
+    kind: 'item',
+    id: choice.id,
+    label: choice.title,
+    hint: choice.companyName,
+    current: choice.id === props.project.id
+  }))
 )
 
 async function start(): Promise<void> {
@@ -84,7 +90,8 @@ function chooseProject(id: string): void {
           <button
             type="button"
             class="focus-ring flex h-8 cursor-pointer items-center gap-1.5 rounded-control px-2 text-small text-text-muted transition-colors duration-(--motion-quick) hover:bg-surface-raised hover:text-text"
-            aria-label="Project for this task"
+            :aria-label="`Project for this task: ${project.title}, ${project.companyName}`"
+            :title="project.companyName"
             data-popover-trigger
             data-testid="composer-project"
             @click="toggle"
@@ -122,7 +129,7 @@ function chooseProject(id: string): void {
       v-show="isExpanded || reason !== null"
       :id="`quick-task-help-${project.id}`"
       class="px-3.5 pb-2.5 pl-9 text-caption"
-      :class="reason === null ? 'text-text-subtle' : 'text-warn'"
+      :class="reason === null ? 'text-text-subtle' : 'text-text-muted'"
       data-testid="quick-task-help"
     >
       {{ reason ?? QUICK_TASK_HELP }}

@@ -284,6 +284,7 @@ function newProject(): void {
             :active="isActive(`pinned:${project.id}`)"
             :current="project.id === projectId"
             :pinned="true"
+            show-company
             @pick="pick(projectTarget(project))"
             @toggle-pin="togglePin(project)"
           />
@@ -298,6 +299,7 @@ function newProject(): void {
             :active="isActive(`recent:${project.id}`)"
             :current="project.id === projectId"
             :pinned="pinned.isPinned(project.id)"
+            show-company
             @pick="pick(projectTarget(project))"
             @toggle-pin="togglePin(project)"
           />

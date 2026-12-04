@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { identityHue } from '@/common/identity'
-import { slugify } from '@/features/catalog/model/catalog'
+import { companyAnchor, slugify } from '@/features/catalog/model/catalog'
 
 /**
  * What a record is called and what its anchor carries: the title, for a project its label (filled
@@ -34,7 +34,6 @@ const taskKey = defineModel<string>('taskKey', { default: '' })
 const hasLabel = computed(() => props.kind === 'project')
 const label = computed(() => slugify(rawLabel.value))
 const labelWasTouched = ref(!props.isNew)
-const anchorLive = ref(false)
 const titleField = ref<HTMLInputElement | null>(null)
 
 function onTitleInput(value: string): void {
@@ -48,7 +47,7 @@ function onLabelInput(value: string): void {
 }
 
 const anchorSelf = computed(() => {
-  if (props.kind === 'company') return title.value.trim() ? `company:${title.value.trim()}` : ''
+  if (props.kind === 'company') return title.value.trim() ? companyAnchor(title.value) : ''
   if (props.kind === 'task') return props.taskCode ? `task:${props.taskCode}` : ''
   return label.value ? `project:${label.value}` : ''
 })
@@ -78,16 +77,15 @@ onMounted(async () => {
     :aria-invalid="titleError ? 'true' : undefined"
     :placeholder="hasLabel ? 'Report builder, main workflow' : 'Acme S.p.A.'"
     @input="onTitleInput(($event.target as HTMLInputElement).value)"
-    @focus="anchorLive = true"
-    @blur="anchorLive = false"
   />
   <p v-if="titleError" class="mt-1.5 text-caption text-danger" role="alert">{{ titleError }}</p>
-  <p v-else class="mt-1.5 text-caption text-text-subtle">
-    What this is called. Change it whenever a better name turns up.
+  <p v-else-if="kind === 'company'" class="mt-1.5 text-caption text-text-subtle">
+    Its name is its anchor: it can change whenever a better one turns up.
   </p>
 
-  <template v-if="hasLabel">
-    <label for="record-label" class="mb-1.5 mt-5 block eyebrow text-caption">Label</label>
+  <div v-if="hasLabel" class="mt-4 grid grid-cols-[minmax(0,1fr)_7rem] gap-x-3">
+    <label for="record-label" class="mb-1.5 block eyebrow text-caption">Label</label>
+    <label for="record-key" class="mb-1.5 block eyebrow text-caption">Task key</label>
     <input
       id="record-label"
       :value="rawLabel"
@@ -98,15 +96,7 @@ onMounted(async () => {
       :aria-invalid="labelError ? 'true' : undefined"
       placeholder="report-builder"
       @input="onLabelInput(($event.target as HTMLInputElement).value)"
-      @focus="anchorLive = true"
-      @blur="anchorLive = false"
     />
-    <p v-if="labelError" class="mt-1.5 text-caption text-danger" role="alert">{{ labelError }}</p>
-    <p v-else class="mt-1.5 text-caption text-text-subtle">
-      What the anchor carries. Lowercase, no spaces, unique inside its parent.
-    </p>
-
-    <label for="record-key" class="mb-1.5 mt-5 block eyebrow text-caption">Task key</label>
     <input
       id="record-key"
       :value="taskKey"
@@ -114,19 +104,19 @@ onMounted(async () => {
       spellcheck="false"
       autocomplete="off"
       maxlength="4"
-      class="field h-(--spacing-control) w-28 rounded-control px-3 font-mono text-body uppercase text-anchor"
+      class="field h-(--spacing-control) w-full rounded-control px-3 font-mono text-body uppercase text-anchor"
       placeholder="RK"
       @input="onKeyInput(($event.target as HTMLInputElement).value)"
     />
-    <p class="mt-1.5 text-caption text-text-subtle">
-      <template v-if="isNew">Two to four letters opening every task code, like RK-12. Left empty, one is taken from the label.</template>
-      <template v-else>Changing it renames every task code of this project.</template>
+    <p v-if="labelError" class="col-span-2 mt-1.5 text-caption text-danger" role="alert">{{ labelError }}</p>
+    <p v-else class="col-span-2 mt-1.5 text-caption text-text-subtle">
+      <template v-if="isNew">The label is what the anchor carries: lowercase, no spaces. The key opens every task code, like RK-12; left empty, one comes from the label.</template>
+      <template v-else>The label is what the anchor carries: lowercase, no spaces. Changing the key renames every task code of this project.</template>
     </p>
-  </template>
+  </div>
 
   <div
-    class="mt-4 flex items-center gap-3 rounded-control border px-3.5 py-3 transition-colors duration-(--motion-move)"
-    :class="anchorLive ? 'border-anchor bg-anchor-soft' : 'border-anchor-line bg-anchor-soft'"
+    class="mt-4 flex items-center gap-3 rounded-control border border-anchor-line bg-anchor-soft px-3.5 py-2.5"
     data-testid="anchor-preview"
     :title="anchorPreview"
   >
