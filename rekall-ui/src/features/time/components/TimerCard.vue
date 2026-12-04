@@ -88,7 +88,7 @@ function toggle(): void {
         {{ isRunning ? formatClock(liveSeconds) : formatDuration(totalSeconds) }}
       </span>
       <AppButton
-        :variant="isRunning ? 'secondary' : 'primary'"
+        variant="secondary"
         size="sm"
         data-testid="timer-toggle"
         @click="toggle"

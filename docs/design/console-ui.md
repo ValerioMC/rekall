@@ -454,14 +454,14 @@ counts in "N of M viewed", kept in the page only, and accepts nothing. Keys: `j`
 files, `v` viewed, `u` split or unified, `a` all changes. Unchanged lines between hunks are not
 expandable, and an epic has no Changes tab.
 
-The other tabs hold the panes the console had, with the title row left to the page header. Wrapup
+A tab with nothing to show draws the same centred empty state (a title, one sentence, one action): Changes (Reload), Wrapup (Write it yourself, with the `/rk … wrapup` command), Notes (Add information) and Deviations (a sentence). Patches that could not be read are one line of Muted text naming every commit, since nobody can act on them. The other tabs hold the panes the console had, with the title row left to the page header. Wrapup
 keeps its author and age, the freshness tag, Versions, Wrapup here and the editor. Notes is a list
 of the task's notes (a ring marks one loaded on request, Add information, Delete) beside the note
 pane. Description keeps the review bar, Fix wording and the revisions; on a task that belongs to an
 epic a card names the epic. An epic opens **Overview** at the existing Description address. The task table takes the main column (a task whose claim waits shows the soft amber **Awaiting review** pill in place of its stored status), with aggregate progress above it and the editable shared
 description beside it. A narrower pane stacks the description below the table. A task's page
 offers **Convert to epic**, which lists what is carried over, the tasks the steps become (how many are Done and In progress, and the commits that move with them) and what is deleted before it converts.
-Time shows tracked time, sessions and tokens with the timer and the log of sessions.
+Time shows tracked time, sessions and tokens with the timer (a plain key: Start, Resume or Pause) and the log of sessions.
 Deviations opens on the first and walks them by step. A task selected elsewhere (search, the review
 queue) is followed to its page, on the tab that shows the pane it asked for.
 

@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import NotePane from '@/features/notes/components/NotePane.vue'
 import TaskNoteList from '@/features/task/components/TaskNoteList.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
@@ -62,11 +63,9 @@ async function addFirst(): Promise<void> {
     <TaskNoteList :task="task" :current="current" @select="select" />
     <NotePane />
   </div>
-  <div v-else class="grid flex-1 place-items-center px-6" data-testid="notes-empty">
-    <div class="flex max-w-sm flex-col items-center gap-3 text-center">
-      <p class="text-body font-medium text-text">Nothing here yet</p>
-      <p class="text-small text-text-muted">Notes attach context to this task: a reference, a decision, a finding.</p>
+  <div v-else class="grid flex-1 place-items-center p-10" data-testid="notes-empty">
+    <AppEmptyState title="Nothing here yet" description="Notes attach context to this task: a reference, a decision, a finding.">
       <AppButton size="sm" data-testid="information-add" @click="addFirst">+ Add information</AppButton>
-    </div>
+    </AppEmptyState>
   </div>
 </template>

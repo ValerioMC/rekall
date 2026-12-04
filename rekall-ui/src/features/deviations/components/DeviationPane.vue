@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
 import TaskTitleRow from '@/features/catalog/components/TaskTitleRow.vue'
 import { useConsoleStore } from '@/stores/console.store'
@@ -133,7 +134,7 @@ defineExpose({ step: go })
           <button
             v-if="stepOfDeviation"
             type="button"
-            class="focus-ring rounded-key text-caption text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+            class="focus-ring rounded-key text-caption text-text-muted underline decoration-border-strong underline-offset-2 hover:text-text"
             data-testid="deviation-open-step"
             @click="openStep"
           >
@@ -151,17 +152,11 @@ defineExpose({ step: go })
         </div>
       </div>
 
-      <div v-else-if="isLoaded" class="min-h-0 flex-1 page-scroll">
-        <div class="max-w-[560px] px-9 py-12">
-          <h2 class="mb-1.5 text-display font-semibold leading-tight tracking-[-0.025em] text-text">
-            <template v-if="deviations.length">No deviation on step {{ selectedDeviationStep }}</template>
-            <template v-else>The work followed the plan</template>
-          </h2>
-          <p class="text-body leading-relaxed text-text-muted">
-            A session records a deviation when it builds something other than what a step drew, with what was
-            planned, what was built and why. They are kept apart from the notes and listed on the task.
-          </p>
-        </div>
+      <div v-else-if="isLoaded" class="grid min-h-0 flex-1 place-items-center p-10 page-scroll" data-testid="deviation-empty">
+        <AppEmptyState
+          :title="deviations.length ? `No deviation on step ${selectedDeviationStep}` : 'The work followed the plan'"
+          description="A session records a deviation when it builds something other than what a step drew, with what was planned, what was built and why. They are kept apart from the notes and listed on the task."
+        />
       </div>
     </template>
   </section>

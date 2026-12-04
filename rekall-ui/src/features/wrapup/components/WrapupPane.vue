@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
@@ -233,33 +234,17 @@ async function sendWrapupHere(message: string): Promise<void> {
         @restored="adoptRestoredWrapup"
       />
 
-      <div v-else-if="!selectedWrapup && !isDrafting" class="min-h-0 flex-1 page-scroll">
-        <div class="max-w-[560px] px-9 py-12">
-          <p class="eyebrow">
-            Wrapup
+      <div v-else-if="!selectedWrapup && !isDrafting" class="grid min-h-0 flex-1 place-items-center p-10 page-scroll" data-testid="wrapup-empty">
+        <AppEmptyState
+          title="No wrapup yet"
+          description="One per task, replaced each time it is written. It says what the implementation is now and never what changed along the way; that is what the notes are for."
+        >
+          <AppButton size="sm" data-testid="write-wrapup-by-hand" @click="beginWriting">Write it yourself</AppButton>
+          <p class="mt-3 text-small text-text-muted">
+            Or at the end of a session, in its terminal:
+            <span class="font-mono text-anchor">{{ rkWrapupCommand(selectedTask.anchor) }}</span>
           </p>
-          <h2 class="mb-1.5 mt-1.5 text-display font-semibold leading-tight tracking-[-0.025em] text-text">
-            Nobody has said what this is yet
-          </h2>
-          <p class="mb-6 text-body leading-relaxed text-text-muted">
-            One per task, replaced each time it is written. It describes the implementation as it
-            stands — what exists, how it fits, what is still open — and never what changed along
-            the way. That is what the notes are for.
-          </p>
-
-          <p class="text-small text-text-muted">
-            Copy the anchor above, append <span class="font-mono text-anchor">wrapup</span>, and
-            run it at the end of a session to have the session write it, or
-            <button
-              class="focus-ring rounded-key text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
-              data-testid="write-wrapup-by-hand"
-              @click="beginWriting"
-            >
-              write it yourself
-            </button>
-            . The session replaces what you write the next time it runs that command.
-          </p>
-        </div>
+        </AppEmptyState>
       </div>
 
       <div v-else class="flex min-h-0 flex-1 flex-col">

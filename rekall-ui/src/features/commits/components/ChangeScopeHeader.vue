@@ -23,6 +23,17 @@ const props = defineProps<{
 const only = computed(() => props.sources[0] ?? null)
 const unreadable = computed(() => props.sources.filter((source) => !source.available))
 const truncated = computed(() => props.sources.filter((source) => source.truncated))
+const unreadableNames = computed(() => spoken(unreadable.value.map(shortHash)))
+const truncatedNames = computed(() => spoken(truncated.value.map((source) => (source.commitHash ? shortHash(source) : 'the working tree'))))
+
+function shortHash(source: ChangeSource): string {
+  return source.commitHash?.slice(0, 7) ?? ''
+}
+
+function spoken(names: readonly string[]): string {
+  if (names.length < 2) return names.join('')
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
 
 const several = computed(() => props.repositoryCount > 1)
 const repositoryName = computed(() => only.value?.repository.name ?? '')
@@ -94,11 +105,11 @@ const explanation = computed(() => {
         {{ totals.commits === 1 ? 'commit' : 'commits' }}</span
       >
     </p>
-    <p v-for="source in unreadable" :key="`unreadable-${source.id}`" class="mt-2 text-caption text-warn" data-testid="change-unreadable">
-      No patch could be read for {{ source.commitHash?.slice(0, 7) }}: git no longer has it and no diff was stored.
+    <p v-if="unreadable.length" class="mt-2 text-caption text-text-muted" data-testid="change-unreadable">
+      No patch could be read for {{ unreadableNames }}: git no longer has {{ unreadable.length === 1 ? 'it' : 'them' }} and no diff was stored.
     </p>
-    <p v-for="source in truncated" :key="`truncated-${source.id}`" class="mt-2 text-caption text-warn" data-testid="change-truncated">
-      The patch of {{ source.commitHash?.slice(0, 7) ?? 'the working tree' }} is cut where it grew too large.
+    <p v-if="truncated.length" class="mt-2 text-caption text-text-muted" data-testid="change-truncated">
+      The {{ truncated.length === 1 ? 'patch' : 'patches' }} of {{ truncatedNames }} {{ truncated.length === 1 ? 'is' : 'are' }} cut where {{ truncated.length === 1 ? 'it' : 'they' }} grew too large.
     </p>
   </header>
 </template>
