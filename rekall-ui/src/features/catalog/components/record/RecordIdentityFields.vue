@@ -94,7 +94,7 @@ onMounted(async () => {
       data-testid="record-label"
       spellcheck="false"
       autocomplete="off"
-      class="field field-anchor h-(--spacing-control) w-full rounded-control px-3 font-mono text-body text-anchor"
+      class="field h-(--spacing-control) w-full rounded-control px-3 font-mono text-body text-anchor"
       :aria-invalid="labelError ? 'true' : undefined"
       placeholder="report-builder"
       @input="onLabelInput(($event.target as HTMLInputElement).value)"
@@ -114,7 +114,7 @@ onMounted(async () => {
       spellcheck="false"
       autocomplete="off"
       maxlength="4"
-      class="field field-anchor h-(--spacing-control) w-28 rounded-control px-3 font-mono text-body uppercase text-anchor"
+      class="field h-(--spacing-control) w-28 rounded-control px-3 font-mono text-body uppercase text-anchor"
       placeholder="RK"
       @input="onKeyInput(($event.target as HTMLInputElement).value)"
     />
@@ -125,8 +125,8 @@ onMounted(async () => {
   </template>
 
   <div
-    class="mt-4 flex items-center gap-3 rounded-control border px-3.5 py-3 transition-all duration-(--motion-move)"
-    :class="anchorLive ? 'border-anchor bg-anchor-soft shadow-[0_0_0_3px_var(--color-anchor-soft)]' : 'border-anchor-line bg-anchor-soft'"
+    class="mt-4 flex items-center gap-3 rounded-control border px-3.5 py-3 transition-colors duration-(--motion-move)"
+    :class="anchorLive ? 'border-anchor bg-anchor-soft' : 'border-anchor-line bg-anchor-soft'"
     data-testid="anchor-preview"
     :title="anchorPreview"
   >

@@ -112,7 +112,7 @@ onBeforeUnmount(() => {
       <span class="min-w-0 truncate">{{ folderOf(file) }}</span>
       <span class="shrink-0 text-text-muted">{{ baseOf(file) }}</span>
       <template v-if="span?.symbol">
-        <span class="shrink-0 text-border-strong" aria-hidden="true">›</span>
+        <span class="shrink-0 text-text-subtle" aria-hidden="true">›</span>
         <span class="shrink-0 font-medium text-text">{{ span.symbol }}</span>
       </template>
       <span v-if="span" class="ml-auto shrink-0 pl-3 tabular-nums text-accent-strong">{{ spanLabel(span) }}</span>

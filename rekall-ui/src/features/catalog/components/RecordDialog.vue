@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import CompanyRecordFields from '@/features/catalog/components/CompanyRecordFields.vue'
 import ProjectRecordFields from '@/features/catalog/components/ProjectRecordFields.vue'
 import TaskRecordFields from '@/features/catalog/components/TaskRecordFields.vue'
@@ -127,13 +127,7 @@ onUnmounted(() => window.removeEventListener('keydown', saveOnModEnter, true))
           <span class="min-w-0 truncate">{{ parentProject.anchor }}</span>
         </span>
       </span>
-      <button
-        class="focus-ring grid size-7 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text"
-        aria-label="Close"
-        @click="emit('close')"
-      >
-        <CloseGlyph />
-      </button>
+      <DialogCloseKey @click="emit('close')" />
     </header>
 
     <div class="max-h-[62vh] overflow-y-auto px-6 py-5">

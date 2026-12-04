@@ -35,6 +35,14 @@ describe('AppButton', () => {
     }
   })
 
+  it('switches a disabled key off by its tone, never by fading its text', () => {
+    for (const variant of ['primary', 'secondary', 'quiet', 'ghost', 'danger', 'danger-quiet'] as const) {
+      const classes = mount(AppButton, { props: { variant, disabled: true } }).classes().join(' ')
+
+      expect(classes).not.toMatch(/opacity/)
+    }
+  })
+
   it('announces a slow action as busy while it spins', () => {
     const idle = mount(AppButton)
     const busy = mount(AppButton, { props: { loading: true } })

@@ -3,7 +3,7 @@ import { computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import ExportItemPicker from '@/features/export/components/ExportItemPicker.vue'
 import ExportOutcome from '@/features/export/components/ExportOutcome.vue'
@@ -70,14 +70,7 @@ onMounted(() => {
         <span class="block text-title font-semibold tracking-[-0.01em] text-text">Export</span>
         <span class="mt-0.5 block truncate text-caption text-text-subtle">{{ project.title }} · {{ project.companyName }}</span>
       </span>
-      <button
-        class="focus-ring grid size-7 shrink-0 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text"
-        aria-label="Close"
-        :disabled="writing"
-        @click="dismiss"
-      >
-        <CloseGlyph />
-      </button>
+      <DialogCloseKey :disabled="writing" @click="dismiss" />
     </header>
 
     <Transition name="route-pane" @leave="(_element, done) => done()">

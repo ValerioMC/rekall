@@ -55,6 +55,16 @@ describe('ConvertToEpicDialog', () => {
     document.body.innerHTML = ''
   })
 
+  it('closes from the same close key the other dialogs carry', async () => {
+    loaded.conversion = conversion()
+    const { wrapper } = render()
+    await flushPromises()
+
+    await document.body.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click()
+
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
   it('shows the steps as tasks with their status and moved commits, and warns only about the rest', async () => {
     loaded.conversion = conversion({ steps: 3, stepsDone: 1, stepsClaimed: 1, routes: 2, commits: 2, stepCommits: 1 })
     const { wrapper, store } = render()

@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import type { DiagramDraft } from '@/features/diagram/model/diagram'
 import type { Project, Task } from '@/features/catalog/model/catalog'
 import type { ProjectId, TaskId } from '@/model/branded'
@@ -61,9 +61,7 @@ onMounted(async () => {
         <span class="block text-title font-semibold tracking-[-0.01em] text-text">Import Mermaid</span>
         <span class="mt-0.5 block text-small leading-relaxed text-text-muted">Paste one diagram. It is drawn like a generated one, without links to the code.</span>
       </span>
-      <button class="focus-ring grid size-7 shrink-0 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text" aria-label="Close" :disabled="sending" @click="emit('cancel')">
-        <CloseGlyph />
-      </button>
+      <DialogCloseKey :disabled="sending" @click="emit('cancel')" />
     </header>
 
     <div class="flex flex-col gap-4 px-5 py-4">

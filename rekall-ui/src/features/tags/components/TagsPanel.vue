@@ -6,7 +6,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import TagBadge from '@/components/ui/TagBadge.vue'
 import TagIcon from '@/components/ui/TagIcon.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
 import AppDialog from '@/components/ui/AppDialog.vue'
@@ -26,7 +26,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const store = useConsoleStore()
 const toast = useToastStore()
-const closeButton = ref<HTMLButtonElement | null>(null)
+const closeButton = ref<InstanceType<typeof DialogCloseKey> | null>(null)
 const nameField = ref<HTMLInputElement | null>(null)
 
 const editingId = ref<TagId | null>(null)
@@ -133,15 +133,7 @@ onMounted(async () => {
   >
     <header class="flex items-center gap-3 border-b border-border px-6 py-4">
       <span class="text-title font-semibold tracking-[-0.01em] text-text">Tags</span>
-      <button
-        ref="closeButton"
-        type="button"
-        class="focus-ring ml-auto grid size-7 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text"
-        aria-label="Close"
-        @click="emit('close')"
-      >
-        <CloseGlyph />
-      </button>
+      <DialogCloseKey ref="closeButton" @click="emit('close')" />
     </header>
 
     <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">

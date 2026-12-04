@@ -15,6 +15,14 @@ describe('CompanyMark', () => {
     expect(wrapper.find('img').exists()).toBe(false)
   })
 
+  it('keeps the initial of a small mark at the 11px type floor', () => {
+    const small = mount(CompanyMark, { props: { companyId: COMPANY, name: 'vforge', size: 18 } })
+    const large = mount(CompanyMark, { props: { companyId: COMPANY, name: 'vforge', size: 40 } })
+
+    expect(small.get('span span').attributes('style')).toContain('font-size: 11px')
+    expect(large.get('span span').attributes('style')).toContain('font-size: 20px')
+  })
+
   it('shows the logo at its own size with one candidate per density in device pixels', () => {
     const wrapper = mount(CompanyMark, {
       props: { companyId: COMPANY, name: 'vforge', imageVersion: '2026-10-09T10:00:00Z', size: 24 }

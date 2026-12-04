@@ -5,7 +5,7 @@ import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppField from '@/components/ui/AppField.vue'
 import AppInput from '@/components/ui/AppInput.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import ConnectionCompanyPicker from '@/features/connection/components/ConnectionCompanyPicker.vue'
 import ConnectionCredentialInput from '@/features/connection/components/ConnectionCredentialInput.vue'
 import ConnectionProjectPicker from '@/features/connection/components/ConnectionProjectPicker.vue'
@@ -150,13 +150,7 @@ onMounted(async () => {
   >
     <header class="flex items-center gap-3 border-b border-border px-6 py-4">
       <h2 class="min-w-0 flex-1 truncate text-title font-semibold tracking-[-0.01em] text-text">{{ heading }}</h2>
-      <button
-        class="focus-ring grid size-11 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text sm:size-8"
-        aria-label="Close"
-        @click="emit('close')"
-      >
-        <CloseGlyph />
-      </button>
+      <DialogCloseKey @click="emit('close')" />
     </header>
 
     <form class="min-h-0 flex-1 overflow-y-auto px-6 py-5" novalidate @submit.prevent="save">

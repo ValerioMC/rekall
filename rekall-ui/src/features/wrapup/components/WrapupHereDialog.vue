@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import { rkWrapupCommand } from '@/common/format/rk-command'
 
@@ -49,14 +49,7 @@ onMounted(async () => {
           Types the command into the session already running on {{ taskTitle }}.
         </span>
       </span>
-      <button
-        class="focus-ring grid size-7 shrink-0 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
-        aria-label="Close"
-        :disabled="sending"
-        @click="emit('cancel')"
-      >
-        <CloseGlyph />
-      </button>
+      <DialogCloseKey :disabled="sending" @click="emit('cancel')" />
     </header>
 
     <div class="px-5 py-4">

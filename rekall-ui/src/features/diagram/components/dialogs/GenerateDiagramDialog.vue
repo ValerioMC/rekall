@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import KindPicker from './KindPicker.vue'
 import type { GenerationRequest } from '@/features/diagram/store/diagram.store'
 import type { DiagramKind } from '@/features/diagram/model/diagram'
@@ -88,9 +88,7 @@ onUnmounted(() => window.removeEventListener('keydown', submitOnModEnter, true))
         <span class="block text-title font-semibold tracking-[-0.01em] text-text">Generate a diagram</span>
         <span class="mt-0.5 block text-small leading-relaxed text-text-muted">A session reads the project's code and draws your answer as Mermaid.</span>
       </span>
-      <button class="focus-ring grid size-7 shrink-0 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text" aria-label="Close" :disabled="sending" @click="emit('cancel')">
-        <CloseGlyph />
-      </button>
+      <DialogCloseKey :disabled="sending" @click="emit('cancel')" />
     </header>
 
     <div class="flex flex-col gap-4 px-5 py-4">

@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import {
   NEW_MEMORY_TYPES,
   groupName,
@@ -49,9 +49,7 @@ onMounted(() => field.value?.focus())
     <form @submit.prevent="submit">
       <header class="flex items-center gap-3 border-b border-border px-5 py-4">
         <span class="min-w-0 flex-1 text-title font-semibold tracking-[-0.01em] text-text">New {{ SINGULAR[section] }}</span>
-        <button type="button" class="focus-ring grid size-7 shrink-0 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text" aria-label="Close" :disabled="sending" @click="emit('cancel')">
-          <CloseGlyph />
-        </button>
+        <DialogCloseKey :disabled="sending" @click="emit('cancel')" />
       </header>
 
       <div class="flex flex-col gap-4 px-5 py-4">

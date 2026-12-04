@@ -695,11 +695,13 @@ half a pixel apart.
 
 | Token | Steps | Rule |
 |---|---|---|
-| Type, `text-micro` … `text-hero` | 11, 11.5, 12.5, 13.5, 15, 19, 26, 34 px | Micro is the floor and never prose. Body leading is 1.4; text inherits it, and the markdown panes set their own |
+| Type, `text-micro` … `text-hero` | 11, 11.5, 12.5, 13.5, 15, 19, 26, 34 px | Micro is the floor and never prose. `code` and `kbd` are `max(0.92em, 11px)`, and a company monogram keeps 11px at any size. Body leading is 1.4; text inherits it, and the markdown panes set their own |
 | Corners, `rounded-key` / `-control` / `-card` | 3, 5, 8 px | A button, chip or kbd; a field, row or icon square; a card, dialog or header capsule. A status pill, a dot, a switch or a gauge is `full`: a state never has a key's shape |
 | Relief, `--shadow-key` / `--shadow-raised` | lip + contact; + a short cast | A key is a flat face with a one-pixel edge, a lip and a contact shadow; a raised card adds a short soft cast. Surfaces carry no gradient, inner shade or halo |
 | Tempo, `--motion-press` … `--motion-slow` | 90, 140, 220, 320 ms | Press, hover, a pane moving, a seal. Choreographed keyframes keep their own |
 | `--color-text-subtle` | `#8c96a6` | 4.5:1 up to `surface-hover`, so small hints stay readable. Never faded further with an opacity modifier |
+| `--color-session` | `#8a90ff` | 4.9:1 on `surface-hover`, so a session's name in that colour stays readable on a hovered row |
+| Disabled | surface tone, `text-subtle`, hairline | A disabled key, field or add row drops to the surface tone and Subtle text (5.9:1), never to an opacity. A busy key (`aria-busy`) keeps its face |
 | `--color-border-field` | `#5e6a82` | The edge of something you type into, 3:1 against the field's canvas fill; hairline separators keep `border` |
 
 `tests/unit/design-tokens.spec.ts` fails on a bracketed font size or radius, a faded subtle grey,
@@ -712,7 +714,10 @@ only the dialog on top answer the keyboard, so a confirm over a panel closes alo
 that is not dismissible lets Escape through to the control inside it. `AppButton` adds `quiet`,
 an `icon` size and `pressed`, which lights a toggle as `key-lit` and sets `aria-pressed`, so
 toolbar keys stop being hand-built from the keycap utilities. A control drawn smaller than 24px
-takes `hit-target`, which grows the pointer target, not the glyph.
+takes `hit-target`, which grows the pointer target, not the glyph. `DialogCloseKey` is the cross
+in the header of every dialog, sheet and panel that is not an alert dialog (a confirm, Leave, Send
+back keep their buttons and carry none); it is disabled while the dialog must finish first. Every
+field focuses in amber, the cyan label field included.
 
 The header is one 48px row (`--spacing-header`), a three-cell grid. The left cell holds Back and
 Forward, the menu and the project switcher in that order. The menu key opens one row per page

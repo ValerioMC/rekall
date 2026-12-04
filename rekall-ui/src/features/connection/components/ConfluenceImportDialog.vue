@@ -4,7 +4,7 @@ import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import ConnectionKindIcon from '@/features/connection/components/ConnectionKindIcon.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useConsoleStore } from '@/stores/console.store'
@@ -39,13 +39,7 @@ async function fill(): Promise<void> {
       <ConnectionKindIcon kind="CONFLUENCE" :size="18" />
       <span class="min-w-0 flex-1 text-title font-semibold tracking-[-0.01em] text-text">{{ heading }}</span>
       <span class="font-mono text-caption text-text-subtle">{{ binding.target }}</span>
-      <button
-        class="focus-ring grid size-7 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text"
-        aria-label="Close"
-        @click="emit('close')"
-      >
-        <CloseGlyph />
-      </button>
+      <DialogCloseKey @click="emit('close')" />
     </header>
 
     <div class="max-h-[60vh] overflow-y-auto px-6 py-4">

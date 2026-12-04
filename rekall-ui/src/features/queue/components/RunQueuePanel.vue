@@ -13,7 +13,7 @@ import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import QueueLaunchDialog from '@/features/queue/components/QueueLaunchDialog.vue'
 import QueueOrderSection from '@/features/queue/components/QueueOrderSection.vue'
 import QueueSettingsAside from '@/features/queue/components/QueueSettingsAside.vue'
@@ -48,7 +48,7 @@ const toast = useToastStore()
 const { queue, progress } = storeToRefs(store)
 const now = useNow(15_000)
 
-const closeButton = ref<HTMLButtonElement | null>(null)
+const closeButton = ref<InstanceType<typeof DialogCloseKey> | null>(null)
 const busy = ref(false)
 const confirmingStop = ref(false)
 const queueTask = ref<Task | null>(null)
@@ -201,16 +201,7 @@ onMounted(async () => {
           Tasks run with their saved launch settings until their work is claimed.
         </p>
       </div>
-      <button
-        ref="closeButton"
-        type="button"
-        class="focus-ring ml-auto grid size-8 shrink-0 place-items-center rounded-control text-text-subtle transition-colors hover:bg-surface-raised hover:text-text"
-        aria-label="Close"
-        data-testid="run-queue-close"
-        @click="emit('close')"
-      >
-        <CloseGlyph />
-      </button>
+      <DialogCloseKey ref="closeButton" data-testid="run-queue-close" @click="emit('close')" />
     </header>
 
     <QueueStatusLine :queue="queue" :progress="progress" :now="now" />

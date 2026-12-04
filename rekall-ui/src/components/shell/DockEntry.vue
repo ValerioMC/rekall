@@ -63,7 +63,7 @@ const logoImageVersion = computed(
             data-testid="dock-entry-identity"
           >
             <span class="max-w-1/2 shrink-0 truncate">{{ project.companyName }}</span>
-            <span class="shrink-0 text-border-strong" aria-hidden="true">/</span>
+            <span class="shrink-0 text-text-subtle" aria-hidden="true">/</span>
             <span class="truncate font-medium text-text">{{ project.title }}</span>
           </span>
           <span class="line-clamp-2 text-body font-medium leading-snug text-text">{{ title }}</span>

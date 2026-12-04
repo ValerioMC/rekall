@@ -18,7 +18,7 @@ colors:
   accent-ink: "#2b1804"
   anchor: "#55c9ea"
   anchor-strong: "#a9ecfa"
-  session: "#7c83f7"
+  session: "#8a90ff"
   session-strong: "#b4b9ff"
   safe: "#3ddc97"
   warn: "#f3c04a"
@@ -123,7 +123,7 @@ A blue-slate ground, warm gold for action, one cool cyan for anchors, and status
 
 ### Secondary
 - **Anchor Cyan** (#55c9ea): `project:vega`, `task:RK-12` and every other string the product exists to hand you; nothing else is cyan. Strong (#a9ecfa) for the current chip.
-- **Session Indigo** (#7c83f7): a session at work and the work it handed in: the orb, the running comet, the claimed check.
+- **Session Indigo** (#8a90ff, 4.9:1 on the hover surface): a session at work and the work it handed in: the orb, the running comet, the claimed check.
 
 ### Tertiary
 - **Safe Green** (#3ddc97), **Warn Yellow** (#f3c04a), **Danger Rose** (#fb7185): only the state of a record or a risk. Danger is also a risk that exists whatever you do (a critical advisory), so it is not amber.
@@ -139,6 +139,7 @@ A blue-slate ground, warm gold for action, one cool cyan for anchors, and status
 **The One Amber Rule.** On any screen exactly one thing is asking to be done, and it is the amber one. The review count is the only amber segment of the header capsule.
 **The Cyan Is Copyable Rule.** Cyan means an anchor you can paste after `/rk`. Do not use it for links, selection or decoration.
 **The State Is Not Style Rule.** Green, yellow and red describe a record. They never decorate a chart series, a tab or a button.
+**The Alarm Is Not A Count Rule.** Red marks a record that failed or a risk that exists whatever you do, never a sum of things that wait and never a chip repeated down a list. A standing hint (a folder not set, a credential not stored) is Muted text, not amber: amber is only what you do next.
 
 ## Typography
 
@@ -153,7 +154,7 @@ A blue-slate ground, warm gold for action, one cool cyan for anchors, and status
 - **Heading** (19px, 500): the title of a screen or a section of Settings.
 - **Title** (15px, 600): a card, a dialog, a panel.
 - **Body** (13.5px, 400): rows, descriptions and prose; lines held near 65 to 75 characters in reading panes.
-- **Small and Caption** (12.5px and 11.5px): meta, table headers and counts. Tab labels are Body. **Micro** (11px) is the floor, for kbd hints and counts, never prose.
+- **Small and Caption** (12.5px and 11.5px): meta, table headers and counts. Tab labels are Body. **Micro** (11px) is the floor, for kbd hints and counts, never prose; `code` and `kbd` are 0.92em of their line but never under it, and a company monogram keeps it at any size.
 - **Anchor** (Fira Code, 11.5px to 12.5px): every anchor and code.
 
 ### Named Rules
@@ -189,6 +190,7 @@ Three corners and a pill: 3px for a keycap or chip, 5px for a control or a row, 
 - **Shape:** 5px corners, 32px high (28px small), Fira Sans 13.5px.
 - **Primary:** the gold key (flat accent fill with a one-pixel darker edge, ink text, semibold); one per screen.
 - **Secondary:** flat Raised Slate key with a hairline edge; **Quiet** and **Ghost** have no fill until hover; **Danger** turns rose and **Danger-quiet** stays ghost until hovered, for a delete repeated down a list.
+- **Disabled:** the face drops to the surface tone with a hairline and the label to Subtle (5.9:1), never an opacity, so a gold key that is off is no longer the loudest thing on the screen and its reason stays readable. A busy key keeps its face.
 - **Hover / Focus:** colour changes at 140ms; a 2px amber outline with a 2px offset on keyboard focus (`focus-ring`), or inset inside full-bleed rows of overflow-clipped cards (`focus-ring-inset`).
 
 ### Status Pill
@@ -219,7 +221,10 @@ On a project's summary pane, a hairline card of one 52px row per page of the pro
 **Connections** groups rows into collapsible bands by kind in the fixed kind order, each band header on Raised Slate with the kind's logo, its name, a connection count and a roll-up of what waits on a person: a failed check (rose dot), a missing credential and a connection shared with no company (yellow dots), each with its count in words. Rows sit on Slate Surface with an inset focus ring and carry no kind. A stored credential reads at the Subtle tone, so only a missing credential or a failed check is coloured; the companies a connection is shared with show as up to three company marks and their names, or a yellow **Not shared** mark. Under 820px the Shared with and Projects columns drop and the companies move under the connection's name. Bands fold and rows reorder on `--motion-*` tokens and land at once under Reduced motion.
 
 ### Fields
-Flat: a 1px Field Edge border over the canvas tone. Focus swaps the edge for amber and adds a one-pixel ring of it, two pixels in all and no halo. Invalid turns the edge rose.
+Flat: a 1px Field Edge border over the canvas tone. Focus swaps the edge for amber and adds a one-pixel ring of it, two pixels in all and no halo; every field focuses in amber, the cyan label field included. Invalid turns the edge rose. Disabled drops to the surface tone and Subtle text.
+
+### Dialog Close Key
+A 28px ghost key with the drawn cross, the last item of the header of every dialog, sheet and panel that is not an alert, named Close and disabled while the dialog must finish first. An alert dialog (confirm, leave, send back) has no cross: its choices are its buttons.
 
 ### Header Capsule
 A 36px surface capsule with a hairline, grouping segments or keys. The status capsule holds the account usage, the run queue and the review count, parted by hairlines; review is the only amber segment. A screen with no status draws no status capsule.

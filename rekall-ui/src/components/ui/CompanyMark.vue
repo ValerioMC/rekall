@@ -6,6 +6,9 @@ import { companyInitial, companyLogoImageSrcset, companyLogoImageUrl } from '@/f
 /** Squarer than a project's icon corner, so a company and its project read apart when stacked. */
 const CORNER = '16%'
 
+/** The type floor of DESIGN.md: a letter in a small mark is still text. */
+const MIN_INITIAL = 11
+
 const props = withDefaults(
   defineProps<{
     companyId: string
@@ -28,7 +31,7 @@ const srcset = computed(() =>
     ? companyLogoImageSrcset(props.companyId, props.imageVersion, props.size)
     : undefined
 )
-const initialSize = computed(() => `${Math.round(props.size * 0.5)}px`)
+const initialSize = computed(() => `${Math.max(MIN_INITIAL, Math.round(props.size * 0.5))}px`)
 </script>
 
 <template>

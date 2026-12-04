@@ -203,7 +203,7 @@ watch(
           </span>
           <span
             v-if="activeTerminal"
-            class="rounded-key px-1.5 py-px text-[10px] font-semibold tracking-[0.02em]"
+            class="rounded-key px-1.5 py-px text-micro font-semibold tracking-[0.02em]"
             :class="activeTerminal.skipPermissions ? 'bg-warn-soft text-warn' : 'bg-safe-soft text-safe'"
           >
             {{ activeTerminal.skipPermissions ? 'permissions skipped' : 'permissions on' }}

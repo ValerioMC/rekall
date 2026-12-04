@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
-import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import type { Task } from '@/features/catalog/model/catalog'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import { useNextSessionProvider } from '@/features/claude/composables/useNextSessionProvider'
@@ -177,9 +177,7 @@ onMounted(() => {
             <span class="min-w-0 break-words">{{ task.title }}</span>
           </p>
         </div>
-        <AppButton variant="ghost" size="icon" aria-label="Close queue configuration" :disabled="saving" @click="dismiss">
-          <CloseGlyph />
-        </AppButton>
+        <DialogCloseKey label="Close queue configuration" :disabled="saving" @click="dismiss" />
       </header>
 
       <div class="grid gap-3.5 p-4">

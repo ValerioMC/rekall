@@ -247,13 +247,13 @@
       "session": {
         "role": "secondary",
         "displayName": "Session Indigo",
-        "canonical": "#7c83f7",
+        "canonical": "#8a90ff",
         "tonalRamp": [
           "#191a31",
           "#323463",
           "#4a4f94",
           "#6369c6",
-          "#7c83f7",
+          "#8a90ff",
           "#9da2f9",
           "#bec1fb",
           "#dee0fd"
@@ -561,6 +561,11 @@
         "name": "The Subtle Floor Rule",
         "body": "Text never goes below Subtle in contrast, and an opacity modifier is never used to quieten it.",
         "section": "typography"
+      },
+      {
+        "name": "The Alarm Is Not A Count Rule",
+        "body": "Red marks a record that failed or a risk that exists whatever you do, never a sum of things that wait and never a chip repeated down a list. A standing hint is Muted text, not amber: amber is only what you do next.",
+        "section": "colors"
       },
       {
         "name": "The Flat Rule",

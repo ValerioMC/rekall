@@ -232,7 +232,7 @@ function newProject(): void {
       <span class="flex min-w-0 items-baseline gap-2 text-heading">
         <template v-if="markedProject && markedCompany">
           <span class="shrink-0 text-text-subtle">{{ markedCompany.name }}</span>
-          <span class="shrink-0 text-border-strong" aria-hidden="true">/</span>
+          <span class="shrink-0 text-text-subtle" aria-hidden="true">/</span>
           <span class="truncate font-medium text-text" data-testid="scope-trigger-title">{{ markedProject.title }}</span>
         </template>
         <span v-else class="truncate font-medium text-text" data-testid="scope-trigger-title">{{ markedCompany?.name ?? 'Projects' }}</span>

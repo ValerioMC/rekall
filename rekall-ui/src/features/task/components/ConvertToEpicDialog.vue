@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
+import DialogCloseKey from '@/components/ui/DialogCloseKey.vue'
 import EpicGlyph from '@/features/catalog/components/epic/EpicGlyph.vue'
 import { useEpicConversion } from '@/features/catalog/composables/useEpicConversion'
 import { codedTitle } from '@/features/catalog/model/task-code'
@@ -58,10 +59,13 @@ async function confirm(): Promise<void> {
 <template>
   <AppDialog :label="`Convert ${task.code} to an epic`" panel-class="max-w-[600px]" panel-testid="convert-to-epic-dialog" @dismiss="emit('close')">
     <div class="px-6 pb-2 pt-5">
-      <h2 class="flex items-center gap-2 text-title font-semibold text-text">
-        <EpicGlyph :size="16" />
-        Convert <span class="anchor-chip px-1.5 py-px text-small">{{ task.code }}</span> to an epic
-      </h2>
+      <div class="flex items-start justify-between gap-3">
+        <h2 class="flex items-center gap-2 text-title font-semibold text-text">
+          <EpicGlyph :size="16" />
+          Convert <span class="anchor-chip px-1.5 py-px text-small">{{ task.code }}</span> to an epic
+        </h2>
+        <DialogCloseKey @click="emit('close')" />
+      </div>
       <p class="mt-1.5 max-w-[520px] text-body leading-relaxed text-text-muted">
         An epic gathers tasks and shares a brief; it has no plan and is never run.
         <template v-if="migration">Each step becomes a task under it.</template>
