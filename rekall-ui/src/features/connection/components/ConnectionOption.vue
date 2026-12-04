@@ -18,11 +18,11 @@ const emit = defineEmits<{ use: [] }>()
     <span class="min-w-0 truncate font-mono text-caption text-text-subtle" data-testid="connection-option-scope">{{
       scopeOf(connection)
     }}</span>
-    <ConnectionCredentialState :credential-set-at="connection.credentialSetAt" />
+    <ConnectionCredentialState :credential-set-at="connection.credentialSetAt" quiet />
     <RouterLink
       v-if="!connection.credentialSetAt"
       :to="{ name: 'connections', params: { id: connection.id }, query: { returnTo } }"
-      class="focus-ring rounded-key text-caption text-accent hover:underline"
+      class="focus-ring rounded-key text-caption text-text-muted underline-offset-2 hover:text-text hover:underline"
       data-testid="add-credential-link"
       >Add a credential first</RouterLink
     >

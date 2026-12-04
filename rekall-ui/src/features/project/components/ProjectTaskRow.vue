@@ -127,7 +127,7 @@ function activate(): void {
       </span>
 
       <span>
-        <TaskStatusMenu :row="row" :label="reviewLabel" @changed="projectTasks.linger(task.id)" />
+        <TaskStatusMenu :row="row" :label="reviewLabel" listed @changed="projectTasks.linger(task.id)" />
       </span>
 
       <span class="flex min-w-0 items-center gap-2.5 font-mono text-caption" data-testid="task-row-plan">

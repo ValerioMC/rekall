@@ -246,7 +246,8 @@ review segment and the Review queue count every project, and the tests hold them
 A task's title and leading chevron each open its Description. An epic's chevron folds its members
 and its title opens the epic. The status pill is a menu (`TaskStatusMenu`, the same one the
 task page's properties bar uses): the pill says what the work is doing now, or how many claimed
-steps wait for review, the menu marks the stored status, and a change keeps the row listed for a
+steps wait for review (soft amber in a list, so a column of waiting tasks is not a column of keys; the
+task page keeps the solid one), the menu marks the stored status, and a change keeps the row listed for a
 moment like an accept. Copy anchor, Edit and Delete stay visible at the end of the row.
 Edit opens the existing task dialog for that row. Delete asks for confirmation in the list
 (`TaskDeleteButton`). A quick task wears a `Quick` badge beside its title.
@@ -563,8 +564,8 @@ project-wide Where to find it list (`EntryLedger`), a record's versions (`Knowle
 `KnowledgeFirstRun`. The rail (`KnowledgeRail`, 264px, 232px under 1280px) stacks the Where to find it row,
 the Waiting changes row, `ProjectSectionRail` (a mark on each page a waiting change rewrites or removes),
 `ProjectComponentRail` and `KnowledgeUpkeep`, whose tube is muted at rest, gold while a
-scan session is live and green once every worked task is read. Pages and Components each scroll on their own
-(at least 160px and 120px), with their headers pinned. `ProjectComponentRail` groups components by the folder that holds
+scan session is live and green once every worked task is read. Pages and Components scroll together in one
+region between the two links at the top and the upkeep foot, which stays pinned; a refusal under the foot's keys is muted text, not a warning. `ProjectComponentRail` groups components by the folder that holds
 them (`lib/component-groups.ts`, mockup `.impeccable/mocks/component-groups/index.html`): the parent path below the project
 folder, `Project root` for the folder itself, the parent's name for a component outside it. A folder with one component makes
 no group and its component is listed after the groups with the folder as a hint; components that all share one folder stay a

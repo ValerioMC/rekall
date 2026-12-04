@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import DeploymentGraphPane from '@/features/graph/components/DeploymentGraphPane.vue'
 import GraphRailGroup from '@/features/graph/components/GraphRailGroup.vue'
@@ -35,7 +37,6 @@ async function confirmDelete(): Promise<void> {
   <div class="grid h-full min-h-0 grid-cols-1 gap-4 md:grid-cols-[232px_minmax(0,1fr)]" data-testid="graphs-page">
     <GraphRailGroup
       class="max-h-[30vh] overflow-y-auto md:max-h-none"
-      :project-id="project.id"
       :graphs="graphs"
       :selected-id="selected?.id ?? null"
       :setting-up="settingUp"
@@ -47,16 +48,24 @@ async function confirmDelete(): Promise<void> {
     <Transition name="route-pane" @leave="(_element, done) => done()">
       <GraphSetupPane v-if="settingUp" key="graph-setup" :project="project" @created="emit('open', $event.id)" />
       <DeploymentGraphPane v-else-if="selected" :key="selected.id" :graph="selected" :project="project" @delete="deleting = selected" />
-      <div
-        v-else
+      <AppEmptyState
+        v-else-if="graphs.length"
         key="none"
-        class="grid h-full min-h-[240px] place-items-center rounded-card border border-dashed border-border px-6 text-center"
+        title="Pick a graph"
+        description="Its steps and routes show here."
+        class="h-full min-h-[240px]"
         data-testid="graphs-none"
+      />
+      <AppEmptyState
+        v-else-if="!store.isLoading(project.id)"
+        key="invite"
+        title="No deployment graph yet"
+        description="A graph is the route a commit takes to a running application: push, build, deploy and check, each on its connection, so a task can be released in one go."
+        class="h-full min-h-[240px]"
+        data-testid="graph-invite"
       >
-        <p class="max-w-[44ch] text-small leading-relaxed text-text-subtle">
-          {{ graphs.length ? 'Pick a graph to see its steps and routes.' : 'A graph is the route a commit takes to a running application. Start one with +.' }}
-        </p>
-      </div>
+        <AppButton variant="primary" data-testid="graph-invite-accept" @click="emit('setup')">Set up a deployment graph</AppButton>
+      </AppEmptyState>
     </Transition>
 
     <Transition name="dialog">

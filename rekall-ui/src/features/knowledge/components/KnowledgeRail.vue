@@ -106,7 +106,7 @@ defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
           </a>
         </RouterLink>
       </div>
-      <div class="min-h-40 shrink overflow-y-auto pr-0.5">
+      <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pr-0.5" data-testid="rail-scroll">
       <ProjectSectionRail
         ref="pagesRail"
         :contexts="contexts"
@@ -128,15 +128,13 @@ defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
         @scan-folder="emit('scanFolder')"
         @import="emit('import')"
       />
-      </div>
-      <div class="min-h-30 shrink overflow-y-auto pr-0.5">
-        <ProjectComponentRail
-          :components="components"
-          :selected-id="selectedComponentId"
-          :loading="loadingComponents"
-          :project-folder="projectFolder"
-          @add="emit('addComponent')"
-        />
+      <ProjectComponentRail
+        :components="components"
+        :selected-id="selectedComponentId"
+        :loading="loadingComponents"
+        :project-folder="projectFolder"
+        @add="emit('addComponent')"
+      />
       </div>
     </div>
     <KnowledgeUpkeep

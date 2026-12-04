@@ -75,6 +75,6 @@ const restructureRefusal = computed(() => props.sessionRefusal ?? (props.hasPage
         </AppButton>
       </span>
     </div>
-    <p v-if="sessionRefusal" class="text-caption text-warn" data-testid="session-refusal">{{ sessionRefusal }}</p>
+    <p v-if="sessionRefusal" class="text-caption text-text-muted" data-testid="session-refusal">{{ sessionRefusal }}</p>
   </div>
 </template>

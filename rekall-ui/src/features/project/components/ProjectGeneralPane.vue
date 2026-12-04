@@ -119,7 +119,7 @@ watch(() => props.project.id, () => startFrom(props.project))
       <div>
         <label for="project-company" class="mb-1.5 block eyebrow text-caption">Company</label>
         <AppSelect id="project-company" v-model="form.companyId" data-testid="project-company" :options="companyOptions" />
-        <p class="mt-1.5 text-caption text-text-subtle">Changing this moves the project, and its anchor with it.</p>
+        <p class="mt-1.5 text-caption text-text-subtle">Changing it moves the project under another company.</p>
       </div>
 
       <div>

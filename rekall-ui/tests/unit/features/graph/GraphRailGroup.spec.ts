@@ -1,46 +1,22 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import GraphRailGroup from '@/features/graph/components/GraphRailGroup.vue'
-import { aGraph, PROJECT } from './graph.fixtures'
+import { aGraph } from './graph.fixtures'
 
 function group(props: Partial<InstanceType<typeof GraphRailGroup>['$props']> = {}) {
   return mount(GraphRailGroup, {
-    props: { projectId: PROJECT, graphs: [], selectedId: null, settingUp: false, loading: false, ...props }
+    props: { graphs: [], selectedId: null, settingUp: false, loading: false, ...props }
   })
 }
 
-// This environment hands out no usable storage, so each test gets one of its own.
-beforeEach(() => {
-  const values = new Map<string, string>()
-  Object.defineProperty(window, 'localStorage', {
-    configurable: true,
-    value: {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => void values.set(key, value),
-      removeItem: (key: string) => void values.delete(key),
-      clear: () => values.clear()
-    }
-  })
-})
-afterEach(() => delete (window as { localStorage?: unknown }).localStorage)
-
 describe('GraphRailGroup', () => {
-  it('asks a project without a graph whether to set one up', async () => {
+  it('says none yet beside the canvas that invites the first graph, and starts one from the plus key', async () => {
     const wrapper = group()
 
-    await wrapper.find('[data-testid="graph-invite-accept"]').trigger('click')
-
-    expect(wrapper.emitted('setup')).toHaveLength(1)
-  })
-
-  it('folds the question away for that project once declined, and keeps it folded', async () => {
-    const wrapper = group()
-
-    await wrapper.find('[data-testid="graph-invite-dismiss"]').trigger('click')
-
-    expect(wrapper.find('[data-testid="graph-invite"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="rail-graphs-empty"]').exists()).toBe(true)
-    expect(group().find('[data-testid="graph-invite"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="graph-invite"]').exists()).toBe(false)
+    await wrapper.find('[data-testid="rail-new-graph"]').trigger('click')
+    expect(wrapper.emitted('setup')).toHaveLength(1)
   })
 
   it('lists the graphs with whether each can run, marking the one open', async () => {

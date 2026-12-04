@@ -282,6 +282,19 @@ describe('ProjectConnectionsPage as a binding screen', () => {
     wrapper.unmount()
   })
 
+  it('shows a missing credential in the state colour only where the project uses the connection', async () => {
+    vi.mocked(api.fetchConnections).mockResolvedValue([connection('clients', { kind: 'GITLAB', rootPath: 'clients/acme' })])
+    vi.mocked(api.fetchProjectConnections).mockResolvedValue([binding('prod', null)])
+    const wrapper = await mountPage()
+    await flushPromises()
+
+    const unused = wrapper.get('[data-testid="connection-option"] [data-state="missing"]')
+    expect(unused.classes()).toContain('text-text-subtle')
+    expect(unused.classes()).not.toContain('text-warn')
+    expect(wrapper.get('[data-testid="trunk-prod"] [data-state="missing"]').classes()).toContain('text-warn')
+    wrapper.unmount()
+  })
+
   it('opens the path field instead of binding a GitLab connection with no target', async () => {
     vi.mocked(api.fetchConnections).mockResolvedValue([
       connection('platform', { kind: 'GITLAB', baseUrl: 'https://gitlab.example.com', rootPath: 'acme', credentialSetAt: '2026-10-21T10:00:00Z' })
