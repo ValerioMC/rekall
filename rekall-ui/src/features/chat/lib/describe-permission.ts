@@ -12,7 +12,7 @@ export function describePermission(input: ToolInput, provider: SessionProvider =
     case 'write':
       return `${label} wants to write ${input.filePath} (${splitLines(input.content).length} lines)`
     case 'fileChanges':
-      return `${label} wants to change ${input.changes.map((change) => change.path).join(', ')}`
+      return `${label} wants to change ${input.changes.length} ${input.changes.length === 1 ? 'file' : 'files'}`
     case 'read':
       return `${label} wants to read ${input.filePath}`
     case 'search':

@@ -75,6 +75,7 @@ export const useConsoleStore = defineStore('console', () => {
     refreshTasks: refreshes.refreshTasks,
     refreshCommitReferences: refreshes.refreshCommitReferences,
     runningEntries: timers.runningEntries,
+    rereadTimerStoppedByAccept: timers.rereadTimerStoppedByAccept,
     startTimer: timers.startTimer,
     pauseTimer: timers.pauseTimer,
     editTimer: timers.editTimer,

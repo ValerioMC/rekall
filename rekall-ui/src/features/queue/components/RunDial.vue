@@ -198,7 +198,7 @@ onUnmounted(() => clearTimeout(arrivalTimer))
           :stroke-dashoffset="holdOffset"
           transform="rotate(-90 11 11)"
         />
-        <path d="M9.4 8.6v4.8M12.6 8.6v4.8" class="stroke-warn" stroke-width="1.6" stroke-linecap="round" />
+        <path d="M9.4 8.6v4.8M12.6 8.6v4.8" class="stroke-warn" stroke-width="2" stroke-linecap="round" />
       </template>
     </svg>
   </span>

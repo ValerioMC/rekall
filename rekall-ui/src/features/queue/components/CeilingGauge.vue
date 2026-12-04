@@ -57,7 +57,6 @@ function resetLabel(limit: ClaudeUsageLimit): string {
 <template>
   <div
     class="ceiling-gauge relative select-none"
-    :class="{ 'opacity-45': disabled }"
     :style="{ '--ceiling': `${clamped}%` }"
     data-testid="ceiling-gauge"
   >
@@ -87,7 +86,7 @@ function resetLabel(limit: ClaudeUsageLimit): string {
         </div>
       </li>
       <li v-if="windows.length === 0" class="py-1 text-caption leading-relaxed text-text-subtle">
-        No usage reading yet. The line still holds: the queue checks it before every task and step.
+        Claude Code usage is unavailable. The queue checks each task’s provider before starting work.
       </li>
     </ul>
 

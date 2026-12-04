@@ -1,5 +1,6 @@
 import { apiClient, request } from '../../../api/client'
 import { TaskStepListSchema, TaskStepSchema } from '../../catalog/api/schemas/catalog.schema'
+import type { ClaimDecision } from '@/features/review/model/claim-decision'
 import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { TaskId, TaskStepId } from '@/model/branded'
@@ -9,6 +10,12 @@ export interface TaskStepPatch {
   bodyMarkdown?: string
   done?: boolean
   draft?: boolean
+}
+
+export async function decideStepClaim(id: TaskStepId, decision: ClaimDecision): Promise<TaskStep> {
+  return request(async () =>
+    TaskStepSchema.parse(await apiClient(`/api/steps/${id}/review`, { method: 'POST', body: decision }))
+  )
 }
 
 export async function fetchSteps(): Promise<TaskStep[]> {

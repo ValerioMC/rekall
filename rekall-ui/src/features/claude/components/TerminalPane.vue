@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import TerminalConnectionChips from '@/features/connection/components/TerminalConnectionChips.vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import TaskTitleRow from '@/features/catalog/components/TaskTitleRow.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import CopyAnchorButton from '@/components/console/CopyAnchorButton.vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import SessionSwitcher from '@/features/claude/components/SessionSwitcher.vue'
 import TerminalScreen from '@/features/claude/components/TerminalScreen.vue'
@@ -9,42 +10,27 @@ import { storeToRefs } from 'pinia'
 import { useConsoleStore } from '@/stores/console.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { identityHue } from '@/common/identity'
 import { launchChoices } from '@/common/config/session-launch'
+import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
 import { useRunProvider } from '@/features/claude/composables/useRunProvider'
 import { SESSION_PROVIDER_LABEL, SESSION_WORKFLOW_LABEL } from '@/features/claude/model/session-provider'
-import type { Terminal, TerminalEndedFrame } from '@/features/claude/model/terminal'
+import type { TerminalEndedFrame } from '@/features/claude/model/terminal'
 
 const store = useConsoleStore()
 const terminals = useTerminalStore()
 const { selectedTask } = storeToRefs(store)
-const { terminals: allTerminals, activeTerminal, activeTerminalId } = storeToRefs(terminals)
+const { activeTerminal, activeTerminalId } = storeToRefs(terminals)
 const { run, isRunning } = useAsyncAction()
 
 const launchProvider = useRunProvider(() => selectedTask.value?.id ?? null)
 const connected = ref(false)
 const ended = ref<{ exitCode: number; detail: string } | null>(null)
 
-const hue = computed(() => identityHue(selectedTask.value?.projectId ?? ''))
+const openInPane = useOpenSessionInPane()
 const folder = computed(() => selectedTask.value?.projectRepoFolder ?? null)
+const status = computed(() => ended.value || !activeTerminal.value?.live ? 'Ended' : connected.value ? 'Connected' : 'Connecting')
 
-/** Only sessions on a task can be shown here; one on a project alone lives on the Diagrams screen. */
-const otherSessions = computed(() =>
-  allTerminals.value
-    .filter(
-      (terminal) =>
-        terminal.kind === 'TERMINAL' && terminal.live && terminal.taskId !== null && terminal.id !== activeTerminalId.value
-    )
-    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-)
-
-/** Switch the pane to another live session without leaving the terminal view. */
-function switchTo(terminal: Terminal): void {
-  if (!terminal.taskId) return
-  store.selectTask(terminal.taskId)
-  store.openTerminal()
-  terminals.select(terminal.id)
-}
+const otherSessions = computed(() => terminals.switchableSessions(activeTerminalId.value))
 
 function onEnded(frame: TerminalEndedFrame): void {
   ended.value = { exitCode: frame.exitCode, detail: frame.detail }
@@ -112,107 +98,52 @@ watch(
 
 <template>
   <section class="flex min-h-0 w-full min-w-0 flex-1 flex-col bg-canvas" aria-label="Terminal">
-    <p v-if="!selectedTask" class="px-9 py-12 text-[13px] text-text-muted">
+    <p v-if="!selectedTask" class="px-9 py-12 text-body text-text-muted">
       Pick a task to open a terminal on it.
     </p>
 
     <template v-else>
-      <div class="relative shrink-0 border-b border-border">
-        <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <div
-            class="texture-grid absolute inset-0 opacity-60"
-            :style="{ '--texture-tint': hue.base }"
-          />
-          <div
-            class="absolute inset-x-0 top-0 h-px"
-            :style="{ background: hue.line }"
-          />
-        </div>
-        <header class="relative flex items-start gap-4 px-5 py-3.5">
+      <header class="shrink-0 border-b border-border px-5 py-3">
+        <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
           <div class="min-w-0 flex-1">
-            <p class="eyebrow flex items-center gap-1.5">
-              <span class="h-2.5 w-[3px] shrink-0 rounded-full bg-accent" aria-hidden="true" />
-              Terminal
-            </p>
-            <TaskTitleRow :task="selectedTask" copy-testid="copy-terminal-anchor">
-              <template #flags>
-              <span
-                v-if="activeTerminal"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-key bg-surface-raised px-2 py-0.5 text-micro font-semibold tracking-[0.02em] transition-colors duration-(--motion-quick)"
-                :class="connected ? 'text-safe' : ended ? 'text-text-subtle' : 'text-accent'"
-                data-testid="terminal-status"
-              >
-                <span
-                  v-if="connected"
-                  class="relative grid size-2 place-items-center"
-                  aria-hidden="true"
-                >
-                  <span class="absolute inline-flex size-2 animate-ping rounded-full bg-current/50" />
-                  <span class="relative inline-flex size-1.5 rounded-full bg-current" />
-                </span>
-                {{ connected ? 'connected' : ended ? 'ended' : 'connecting' }}
+            <div class="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <h2 class="min-w-0 text-heading font-semibold text-text">
+                <RouterLink :to="{ name: 'task', params: { id: selectedTask.id } }" class="focus-ring rounded-control hover:text-anchor hover:underline [overflow-wrap:anywhere]">
+                  {{ selectedTask.title }}
+                </RouterLink>
+              </h2>
+              <span v-if="activeTerminal" class="shrink-0 text-small font-medium" :class="status === 'Connected' ? 'text-safe' : 'text-text-muted'" data-testid="terminal-status">
+                {{ status }}
               </span>
-              <TerminalConnectionChips
-                v-if="activeTerminal"
-                :terminal-id="activeTerminal.id"
-                :project-id="activeTerminal.projectId"
-                :connections="activeTerminal.connections"
-              />
-              </template>
-            </TaskTitleRow>
+            </div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-muted">
+              <span class="inline-flex items-center gap-1.5">
+                <SessionProviderMark :provider="activeTerminal?.provider ?? launchProvider" :size="12" />
+                {{ SESSION_PROVIDER_LABEL[activeTerminal?.provider ?? launchProvider] }} terminal
+              </span>
+              <span class="min-w-0 font-mono text-anchor [overflow-wrap:anywhere]">{{ selectedTask.anchor }}</span>
+              <CopyAnchorButton :anchor="selectedTask.anchor" class="!size-5" data-testid="copy-terminal-anchor" />
+            </div>
           </div>
-
-          <div class="flex shrink-0 items-center gap-1.5">
-            <SessionSwitcher v-if="otherSessions.length > 0" :sessions="otherSessions" @switch="switchTo" />
-            <button
-              v-if="activeTerminal"
-              class="key-quiet rounded-key focus-ring inline-flex h-7 items-center gap-1.5 px-2.5 text-[11.5px]"
-              data-testid="terminal-restart"
-              :disabled="isRunning"
-              @click="restart"
-            >
-              Restart
-            </button>
-            <button
-              v-if="activeTerminal"
-              class="key-danger rounded-key focus-ring inline-flex h-7 items-center gap-1.5 px-2.5 text-[11.5px]"
-              data-testid="terminal-close"
-              :disabled="isRunning"
-              @click="closeActive"
-            >
-              Close
-            </button>
-            <button
-              v-else
-              class="key-gold rounded-key focus-ring inline-flex h-7 items-center gap-1.5 px-2.5 text-[11.5px] font-medium disabled:cursor-not-allowed disabled:opacity-60"
-              data-testid="terminal-open"
-              :disabled="isRunning || !folder"
-              @click="openHere"
-            >
-              Run here
-            </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <SessionSwitcher v-if="otherSessions.length > 0" :sessions="otherSessions" @switch="openInPane" />
+            <template v-if="activeTerminal">
+              <AppButton size="sm" :disabled="isRunning" data-testid="terminal-restart" @click="restart">Restart</AppButton>
+              <AppButton size="sm" :variant="status === 'Ended' ? 'quiet' : 'danger-quiet'" :disabled="isRunning" data-testid="terminal-close" @click="closeActive">
+                {{ status === 'Ended' ? 'Close output' : 'Close session' }}
+              </AppButton>
+            </template>
+            <AppButton v-else variant="primary" size="sm" :disabled="isRunning || !folder" data-testid="terminal-open" @click="openHere">Run here</AppButton>
           </div>
-        </header>
-        <div class="relative flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border bg-surface px-5 py-2">
-          <span v-if="activeTerminal" class="inline-flex shrink-0 items-center gap-1.5 text-caption text-text-muted">
-            <SessionProviderMark :provider="activeTerminal.provider" :size="12" />
-            {{ SESSION_PROVIDER_LABEL[activeTerminal.provider] }}
-          </span>
-          <span v-if="activeTerminal" class="truncate font-mono text-micro text-text-subtle">
-            {{ activeTerminal.workingDir }}
-          </span>
-          <span
-            v-if="activeTerminal"
-            class="rounded-key px-1.5 py-px text-micro font-semibold tracking-[0.02em]"
-            :class="activeTerminal.skipPermissions ? 'bg-warn-soft text-warn' : 'bg-safe-soft text-safe'"
-          >
-            {{ activeTerminal.skipPermissions ? 'permissions skipped' : 'permissions on' }}
-          </span>
-          <span v-else class="text-[11.5px] text-text-muted">
-            Opens a terminal in this project’s folder and loads <code class="text-anchor/80">{{ selectedTask.anchor }}</code>.
-          </span>
         </div>
-      </div>
+        <div v-if="activeTerminal" class="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2 text-small text-text-muted">
+          <span class="shrink-0" :class="activeTerminal.skipPermissions ? 'text-warn' : ''">
+            {{ activeTerminal.skipPermissions ? 'Permissions skipped' : 'Permissions on' }}
+          </span>
+          <TerminalConnectionChips :terminal-id="activeTerminal.id" :project-id="activeTerminal.projectId" :connections="activeTerminal.connections" />
+          <code class="min-w-0 font-mono text-caption [overflow-wrap:anywhere]" data-testid="terminal-working-folder">{{ activeTerminal.workingDir }}</code>
+        </div>
+      </header>
 
       <div class="relative min-h-0 flex-1 bg-[#0b0b0d]">
         <Transition name="fade-quick">
@@ -237,12 +168,12 @@ watch(
                 <span class="h-[11px] w-[3px] rounded-[1px] bg-anchor/50" />
               </span>
             </span>
-            <h3 class="text-[17px] font-semibold tracking-[-0.015em] text-text">
+            <h3 class="text-title font-semibold tracking-[-0.015em] text-text">
               No terminal open on this task
             </h3>
-            <p class="mt-2 text-[12.5px] leading-relaxed text-text-muted">
+            <p class="mt-2 text-body leading-relaxed text-text-muted">
               Opening one starts <code class="text-anchor/80">{{ launchProvider.toLowerCase() }}</code> in a pseudo-terminal in
-              <span v-if="folder" class="font-mono text-[11.5px] text-text">{{ folder }}</span>
+              <span v-if="folder" class="font-mono text-small text-text [overflow-wrap:anywhere]">{{ folder }}</span>
               <template v-else>this project's folder</template>, loads the task context with
               <code class="text-anchor/80">{{ SESSION_WORKFLOW_LABEL[launchProvider] }}</code>, and hands it to you.
             </p>

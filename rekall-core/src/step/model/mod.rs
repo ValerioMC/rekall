@@ -1,3 +1,4 @@
+pub(super) mod claim_decision;
 pub(super) mod flow_place;
 pub(super) mod new_step;
 pub(super) mod proposed;

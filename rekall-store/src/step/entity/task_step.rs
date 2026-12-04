@@ -1,7 +1,7 @@
 //! One line of a task's checklist, on its line `DRAFT -> OPEN -> RUNNING -> CLAIMED -> DONE`,
 //! with the moment of each move beside the state.
 
-use rekall_kernel::{Id, Instant, RekallError};
+use rekall_kernel::{Id, Instant, InternalFailure, RekallError};
 use sea_orm::entity::prelude::*;
 
 use crate::constraints::Violations;
@@ -157,6 +157,15 @@ impl Model {
         self.passes_json = serde_json::to_string(&passes)
             .map_err(|error| RekallError::illegal(format!("Could not keep the pass: {error}")))?;
         self.mark_state(TaskStepState::Open);
+        Ok(())
+    }
+
+    pub fn restore_sent_back_detail(&mut self) -> Result<(), RekallError> {
+        let mut passes = self.passes()?;
+        let pass = passes.pop().ok_or_else(|| RekallError::conflict("This step has no send-back to undo."))?;
+        self.body_markdown = pass.detail_markdown;
+        self.passes_json = serde_json::to_string(&passes)
+            .map_err(|error| RekallError::internal(InternalFailure::Encoding, format!("Could not restore the step detail: {error}")))?;
         Ok(())
     }
 

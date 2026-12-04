@@ -40,21 +40,16 @@ function openTask(): void {
     aria-label="Terminal session"
     data-testid="terminal-float"
   >
-    <header class="flex h-10 shrink-0 items-center gap-2.5 border-b border-border bg-surface pl-4 pr-3">
-      <span class="inline-flex shrink-0 items-center gap-1.5 text-caption text-text-muted">
-        <SessionProviderMark :provider="terminal.provider" :size="12" />
-        {{ SESSION_PROVIDER_LABEL[terminal.provider] }}
-      </span>
-      <span
-        class="shrink-0 rounded-key bg-surface-raised px-2 py-0.5 text-micro font-semibold transition-colors duration-(--motion-quick)"
-        :class="status === 'connected' ? 'text-safe' : status === 'ended' ? 'text-text-subtle' : 'text-accent'"
-        data-testid="terminal-float-status"
-      >
-        {{ status }}
-      </span>
-      <h2 class="min-w-0 flex-1 truncate text-small font-medium text-text-muted">
-        {{ sessionTitle(terminal) }}
-      </h2>
+    <header class="flex shrink-0 items-start gap-2.5 border-b border-border bg-surface px-3 py-2">
+      <div class="min-w-0 flex-1">
+        <h2 class="text-small font-semibold text-text [overflow-wrap:anywhere]">{{ sessionTitle(terminal) }}</h2>
+        <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-caption text-text-muted">
+          <SessionProviderMark :provider="terminal.provider" :size="12" />
+          <span>{{ SESSION_PROVIDER_LABEL[terminal.provider] }} terminal</span>
+          <span aria-hidden="true">·</span>
+          <span :class="status === 'connected' ? 'text-safe' : ''" data-testid="terminal-float-status">{{ status }}</span>
+        </div>
+      </div>
       <button
         v-if="terminal.taskId"
         class="key-quiet rounded-key focus-ring inline-flex h-7 shrink-0 items-center px-2.5 text-caption"

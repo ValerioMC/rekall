@@ -2,7 +2,7 @@ use axum::extract::{Path, State};
 use axum::response::Response;
 use axum::routing::{get, patch, post};
 use axum::{Json, Router};
-use rekall_core::step::{NewStep, StepEdit, TaskStepView};
+use rekall_core::step::{ClaimDecision, NewStep, StepEdit, TaskStepView};
 
 use crate::shared::{created, no_content};
 use crate::step::{TaskStepMoveRequest, TaskStepPatchRequest, TaskStepProviderRequest, TaskStepRequest, TaskStepSessionRequest};
@@ -19,6 +19,7 @@ pub fn routes() -> Router<ApiState> {
         .route("/api/steps/{id}/session", patch(begin_session))
         .route("/api/steps/{id}/session-provider", patch(choose_session_provider))
         .route("/api/steps/{id}/send-back", post(send_back))
+        .route("/api/steps/{id}/review", post(decide_claim))
 }
 
 async fn list(State(state): State<ApiState>) -> ApiResult<Json<Vec<TaskStepView>>> {
@@ -50,6 +51,14 @@ async fn edit(State(state): State<ApiState>, Path(id): Path<String>, JsonBody(re
 
 async fn send_back(State(state): State<ApiState>, Path(id): Path<String>) -> ApiResult<Json<TaskStepView>> {
     Ok(Json(state.steps.send_back(uuid("id", &id)?).await?))
+}
+
+async fn decide_claim(
+    State(state): State<ApiState>,
+    Path(id): Path<String>,
+    JsonBody(decision): JsonBody<ClaimDecision>,
+) -> ApiResult<Json<TaskStepView>> {
+    Ok(Json(state.steps.decide_claim(uuid("id", &id)?, decision).await?))
 }
 
 async fn move_step(State(state): State<ApiState>, Path(id): Path<String>, JsonBody(request): JsonBody<TaskStepMoveRequest>) -> ApiResult<Json<Vec<TaskStepView>>> {

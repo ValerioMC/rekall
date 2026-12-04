@@ -189,7 +189,7 @@ defineExpose({ focus, clear })
     <!-- The dock keeps the bottom left corner: where the column reaches it, the hint moves right. -->
     <p
       :id="`${listId}-hint`"
-      class="mt-1.5 text-micro text-text-subtle @max-[1100px]/talk:mt-1 @max-[1100px]/talk:flex @max-[1100px]/talk:min-h-10 @max-[1100px]/talk:items-center @max-[1100px]/talk:justify-end @max-[1100px]/talk:pl-[140px] @max-[1100px]/talk:text-right"
+      class="mt-1.5 text-caption text-text-muted @max-[1100px]/talk:mt-1 @max-[1100px]/talk:flex @max-[1100px]/talk:min-h-10 @max-[1100px]/talk:items-center @max-[1100px]/talk:justify-end @max-[1100px]/talk:pl-[140px] @max-[1100px]/talk:text-right"
       aria-live="polite"
       data-testid="chat-hint"
     >

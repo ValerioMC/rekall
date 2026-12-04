@@ -87,13 +87,13 @@ watch([() => selectedTask.value?.id ?? null, projectChatId], readSessions, { imm
         <template v-if="session">
           <SessionProviderMark :provider="session.provider" :size="12" />
           <span>{{ SESSION_PROVIDER_LABEL[session.provider] }} chat</span>
-          <span class="h-[11px] w-px shrink-0 bg-border-strong" aria-hidden="true" />
+          <span aria-hidden="true">·</span>
         </template>
-        <span class="truncate font-mono text-anchor">{{ session?.anchors ?? selectedTask?.anchor }}</span>
+        <span class="min-w-0 font-mono text-anchor [overflow-wrap:anywhere]">{{ session?.anchors ?? selectedTask?.anchor }}</span>
       </template>
-      <template v-if="session" #actions>
+      <template #actions>
         <SessionSwitcher v-if="others.length > 0" :sessions="others" @switch="openInPane" />
-        <ChatStopButton :session="session" :stopping="stopping" @stop="stopSession(session)" />
+        <ChatStopButton v-if="session && status !== 'ended'" :session="session" :stopping="stopping" @stop="stopSession(session)" />
       </template>
     </ChatPaneHeader>
 

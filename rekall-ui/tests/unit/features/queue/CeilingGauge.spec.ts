@@ -28,9 +28,9 @@ describe('the ceiling gauge', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([[70], [10]])
   })
 
-  it('says the line still holds when there is no reading to draw', () => {
+  it('identifies the missing Claude Code reading', () => {
     const wrapper = mount(CeilingGauge, { props: { modelValue: 85, windows: [] } })
 
-    expect(wrapper.text()).toContain('No usage reading yet')
+    expect(wrapper.text()).toContain('Claude Code usage is unavailable')
   })
 })

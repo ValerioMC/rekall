@@ -2,6 +2,7 @@ use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use axum::routing::{get, patch, put};
 use axum::{Json, Router};
+use rekall_core::step::ClaimDecision;
 
 use crate::shared::{created, no_content};
 use crate::catalog::{TaskQuery, TaskReleaseRequest, TaskRequest, TaskResponse, TaskReviewRequest};
@@ -13,7 +14,7 @@ pub fn routes() -> Router<ApiState> {
     Router::new()
         .route("/api/tasks", get(list).post(create))
         .route("/api/tasks/{id}", get(get_one).put(update).delete(delete))
-        .route("/api/tasks/{id}/review", patch(review))
+        .route("/api/tasks/{id}/review", patch(review).post(decide_claim))
         .route("/api/tasks/{id}/release-skipped", put(skip_release))
 }
 
@@ -55,6 +56,14 @@ async fn review(
     let id = uuid("id", &id)?;
     let target = present("reviewState", request.review_state)?;
     Ok(Json(state.tasks.review(id, target).await?.into()))
+}
+
+async fn decide_claim(
+    State(state): State<ApiState>,
+    Path(id): Path<String>,
+    JsonBody(decision): JsonBody<ClaimDecision>,
+) -> ApiResult<Json<TaskResponse>> {
+    Ok(Json(state.tasks.decide_claim(uuid("id", &id)?, decision).await?.into()))
 }
 
 async fn skip_release(

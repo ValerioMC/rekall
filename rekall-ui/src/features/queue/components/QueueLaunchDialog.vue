@@ -174,7 +174,7 @@ onMounted(() => {
           <h2 class="text-title font-semibold text-text">{{ title }}</h2>
           <p class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-small text-text-muted">
             <code class="anchor-chip px-1.5 py-0.5">{{ task.anchor }}</code>
-            <span class="min-w-0 break-words">{{ task.title }}</span>
+            <span class="min-w-0 [overflow-wrap:anywhere]">{{ task.title }}</span>
           </p>
         </div>
         <DialogCloseKey label="Close queue configuration" :disabled="saving" @click="dismiss" />
@@ -183,7 +183,7 @@ onMounted(() => {
       <div class="grid gap-3.5 p-4">
         <fieldset ref="fieldset" :disabled="saving" class="min-w-0">
           <legend class="mb-1 text-small font-medium text-text">Provider</legend>
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <label
               v-for="option in options()"
               :key="option.provider"
@@ -265,10 +265,7 @@ onMounted(() => {
         </div>
 
         <p v-if="error" ref="refusal" class="text-small text-danger" role="alert" tabindex="-1">{{ error }}</p>
-        <p class="text-small text-text-muted">
-          These settings are saved for this task.
-          {{ mode === 'add' ? 'The queue starts separately.' : 'Confirming starts the queue if it is idle.' }}
-        </p>
+        <p v-if="mode !== 'add'" class="text-small text-text-muted">Confirming starts the queue if it is idle.</p>
       </div>
 
       <footer class="flex justify-end gap-2 border-t border-border px-4 py-3">

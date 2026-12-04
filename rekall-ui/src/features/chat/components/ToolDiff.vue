@@ -33,7 +33,7 @@ const shown = computed(() => (expanded.value ? props.lines : props.lines.slice(0
     <div
       v-for="(line, index) in shown"
       :key="index"
-      class="flex gap-2 px-3 whitespace-pre-wrap"
+      class="flex gap-2 px-3 py-px whitespace-pre-wrap"
       :class="LOOKS[line.sign].row"
       :data-sign="line.sign"
     >
@@ -41,7 +41,7 @@ const shown = computed(() => (expanded.value ? props.lines : props.lines.slice(0
         LOOKS[line.sign].mark
       }}</span>
       <span v-if="LOOKS[line.sign].spoken" class="sr-only">{{ LOOKS[line.sign].spoken }}</span>
-      <span class="min-w-0 break-words">{{ line.text }}</span>
+      <span class="min-w-0 [overflow-wrap:anywhere]">{{ line.text }}</span>
     </div>
     <button
       v-if="hidden > 0 && !expanded"

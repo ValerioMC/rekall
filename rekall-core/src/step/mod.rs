@@ -6,6 +6,7 @@ mod model;
 mod service;
 mod view;
 
+pub use model::claim_decision::{ClaimDecision, ReviewOutcome};
 pub use model::flow_place::FlowPlace;
 pub use model::new_step::NewStep;
 pub use model::proposed::Proposed;

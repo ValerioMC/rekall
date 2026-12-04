@@ -2,10 +2,8 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 
-interface PendingSendBack {
-  readonly subject: string
-  readonly run: () => void | Promise<void>
-}
+type PendingSendBack = { subject: string; run: () => void | Promise<void> } |
+  { subject: string; taskTitle: string; run: (feedback: string) => Promise<boolean> }
 
 /**
  * Sending work back asks first when Settings says so. Every send back goes through `guard`, and
@@ -24,21 +22,29 @@ export const useSendBackGuardStore = defineStore('sendBackGuard', () => {
     pending.value = { subject, run }
   }
 
-  async function confirm(): Promise<void> {
+  function ask(subject: string, run: (feedback: string) => Promise<boolean>, taskTitle: string): void {
+    pending.value = { subject, run, taskTitle }
+  }
+
+  async function confirm(feedback = ''): Promise<void> {
     const waiting = pending.value
-    pending.value = null
-    if (!waiting) return
+    if (!waiting || confirming.value) return
     confirming.value = true
     try {
-      await waiting.run()
+      if ('taskTitle' in waiting) {
+        if (await waiting.run(feedback) && pending.value === waiting) pending.value = null
+      } else {
+        pending.value = null
+        await waiting.run()
+      }
     } finally {
       confirming.value = false
     }
   }
 
   function cancel(): void {
-    pending.value = null
+    if (!confirming.value) pending.value = null
   }
 
-  return { pending, confirming, guard, confirm, cancel }
+  return { pending, confirming, guard, ask, confirm, cancel }
 })

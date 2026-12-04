@@ -1348,6 +1348,102 @@ async fn only_a_claimed_step_can_be_sent_back() {
     assert!(world.services.steps.send_back(step.id).await.is_err());
 }
 
+#[tokio::test]
+async fn review_decision_restores_a_claim_and_its_original_step_detail() {
+    use rekall_core::step::{ClaimDecision, ReviewOutcome};
+
+    let world = world().await;
+    let project = world.project("vega", None, false).await;
+    let task = world.task(&project, "report-builder").await;
+    let step = world.step(&task, "Aggregate the rows", 0, TaskStepState::Open).await;
+    let steps = &world.services.steps;
+    steps.edit(step.id, StepEdit { body_markdown: Some("Sum by month"), ..StepEdit::default() }).await.unwrap();
+    let claim = steps.transition(Some("vega"), "report-builder", Some("1"), TaskStepState::Claimed).await.unwrap();
+    let sent_back = steps.decide_claim(step.id, ClaimDecision::SendBack {
+        revision: claim.updated_at,
+        feedback: Some("Group by week instead".into()),
+    }).await.unwrap();
+    assert_eq!(sent_back.body_markdown.as_deref(), Some("Group by week instead"));
+    assert_eq!(sent_back.passes[0].detail_markdown.as_deref(), Some("Sum by month"));
+
+    let restored = steps.decide_claim(step.id, ClaimDecision::Undo {
+        revision: sent_back.updated_at,
+        outcome: ReviewOutcome::SentBack,
+        claimed_at: claim.claimed_at,
+        running_at: claim.running_at,
+    }).await.unwrap();
+    assert_eq!(restored.state, TaskStepState::Claimed);
+    assert_eq!(restored.claimed_at, claim.claimed_at);
+    assert_eq!(restored.running_at, claim.running_at);
+    assert_eq!(restored.body_markdown, claim.body_markdown);
+    assert!(restored.passes.is_empty());
+
+    let accepted = steps.decide_claim(step.id, ClaimDecision::Accept { revision: restored.updated_at }).await.unwrap();
+    let undone = steps.decide_claim(step.id, ClaimDecision::Undo {
+        revision: accepted.updated_at,
+        outcome: ReviewOutcome::Accepted,
+        claimed_at: claim.claimed_at,
+        running_at: claim.running_at,
+    }).await.unwrap();
+    assert_eq!(undone.state, TaskStepState::Claimed);
+    assert_eq!(undone.done_at, None);
+}
+
+#[tokio::test]
+async fn review_decision_shows_task_feedback_and_refuses_undo_once_the_session_starts() {
+    use rekall_core::step::{ClaimDecision, ReviewOutcome};
+
+    let world = world().await;
+    let project = world.project("vega", None, false).await;
+    let task = world.task(&project, "report-builder").await;
+    let reviews = &world.services.review;
+    let mut tx = rekall_core::Tx::write(&world.services.ctx).await.unwrap();
+    reviews.claimed_by_wrapup_in(&mut tx, task.id).await.unwrap();
+    tx.commit().await.unwrap();
+
+    let claim = reloaded(&world, task.id).await;
+    let mut tx = rekall_core::Tx::write(&world.services.ctx).await.unwrap();
+    reviews.decide_claim_in(&mut tx, task.id, ClaimDecision::SendBack {
+        revision: claim.updated_at,
+        feedback: Some("Include the export result".into()),
+    }).await.unwrap();
+    tx.commit().await.unwrap();
+
+    let open = reloaded(&world, task.id).await;
+    assert_eq!(open.review_state, TaskStepState::Open);
+    let context = world.services.context.load_task("vega", "report-builder").await.unwrap();
+    assert_eq!(context.review_feedback.as_deref(), Some("Include the export result"));
+    let undo = ClaimDecision::Undo {
+        revision: open.updated_at,
+        outcome: ReviewOutcome::SentBack,
+        claimed_at: claim.claimed_at,
+        running_at: None,
+    };
+    let mut tx = rekall_core::Tx::write(&world.services.ctx).await.unwrap();
+    reviews.decide_claim_in(&mut tx, task.id, undo.clone()).await.unwrap();
+    tx.commit().await.unwrap();
+    let restored = reloaded(&world, task.id).await;
+    assert_eq!(restored.review_state, TaskStepState::Claimed);
+    assert_eq!(restored.claimed_at, claim.claimed_at);
+    assert_eq!(restored.review_feedback, None);
+
+    let mut tx = rekall_core::Tx::write(&world.services.ctx).await.unwrap();
+    reviews.decide_claim_in(&mut tx, task.id, ClaimDecision::SendBack {
+        revision: restored.updated_at,
+        feedback: None,
+    }).await.unwrap();
+    tx.commit().await.unwrap();
+    let open = reloaded(&world, task.id).await;
+    assert!(reviews.session_running(task.id, true).await.unwrap());
+    let mut tx = rekall_core::Tx::write(&world.services.ctx).await.unwrap();
+    assert!(reviews.decide_claim_in(&mut tx, task.id, ClaimDecision::Undo {
+        revision: open.updated_at,
+        outcome: ReviewOutcome::SentBack,
+        claimed_at: claim.claimed_at,
+        running_at: None,
+    }).await.is_err());
+}
+
 // ------------------------------------------------------------------------------ component references
 
 #[tokio::test]

@@ -54,8 +54,8 @@ describe('a run queue row', () => {
 
     expect(legacy.get('[data-testid="run-queue-model"]').text()).toBe('Queue model')
     expect(legacy.get('[data-testid="run-queue-effort"]').text()).toBe('Queue effort')
-    expect(explicit.get('[data-testid="run-queue-model"]').text()).toBe('Account default')
-    expect(explicit.get('[data-testid="run-queue-effort"]').text()).toBe('Account default')
+    expect(explicit.get('[data-testid="run-queue-model"]').text()).toBe('Account defaults')
+    expect(explicit.find('[data-testid="run-queue-effort"]').exists()).toBe(false)
   })
 
   it('lets a waiting task move both ways and come off, saying which way it moved', async () => {

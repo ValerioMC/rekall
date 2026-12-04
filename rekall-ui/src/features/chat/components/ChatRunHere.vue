@@ -5,6 +5,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import ChatGlyph from './ChatGlyph.vue'
 import { launchChoices } from '@/common/config/session-launch'
 import { useAsyncAction } from '@/composables/useAsyncAction'
+import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import { useRunProvider } from '@/features/claude/composables/useRunProvider'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useConsoleStore } from '@/stores/console.store'
@@ -44,7 +45,7 @@ async function openHere(): Promise<void> {
       </span>
       <h3 class="mt-4 text-title font-semibold text-text">No chat session on this task</h3>
       <p class="mt-2 mb-4 max-w-[46ch] text-small leading-relaxed text-text-muted">
-        Follow the conversation, tool calls and approval requests here.
+        Start {{ SESSION_PROVIDER_LABEL[provider] }} in this project and load the task context.
       </p>
       <AppButton
         v-if="selectedTask && folder"

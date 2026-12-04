@@ -28,6 +28,7 @@ pub struct Model {
     pub description: Option<String>,
     pub review_state: TaskStepState,
     pub claimed_at: Option<Instant>,
+    pub review_feedback: Option<String>,
     pub accepted_at: Option<Instant>,
     pub project_id: Id,
     pub tag_id: Option<Id>,
@@ -127,6 +128,7 @@ impl Model {
             description: None,
             review_state: TaskStepState::Open,
             claimed_at: None,
+            review_feedback: None,
             accepted_at: None,
             project_id,
             tag_id: None,
@@ -161,6 +163,7 @@ impl Model {
                 self.accepted_at = None;
             }
             TaskStepState::Claimed => {
+                self.review_feedback = None;
                 self.claimed_at = Some(now);
                 self.accepted_at = None;
             }

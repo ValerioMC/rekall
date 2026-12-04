@@ -215,7 +215,8 @@ export const TaskReviewSchema = z.object({
   reviewActive: z.boolean(),
   claimedAt: z.string().nullable(),
   acceptedAt: z.string().nullable(),
-  autoAccepted: z.boolean()
+  autoAccepted: z.boolean(),
+  updatedAt: z.string().optional()
 })
 
 export const TaskReviewEventSchema = z.object({

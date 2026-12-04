@@ -13,6 +13,7 @@ const SHORTCUTS: readonly Shortcut[] = [
   { keys: 'J  K', does: 'On Review, move between the claims' },
   { keys: 'A', does: 'On Review, accept the open claim' },
   { keys: 'S', does: 'On Review, send the open claim back' },
+  { keys: 'U', does: 'On Review, undo the last decision' },
   { keys: 'Esc', does: 'Close the sheet, dialog or palette in front' }
 ]
 </script>

@@ -37,7 +37,7 @@ function onKeydown(event: KeyboardEvent): void {
       @click="open = !open"
     >
       <span class="session-caret shrink-0" aria-hidden="true" />
-      Other {{ sessions.length }} {{ sessions.length === 1 ? 'session' : 'sessions' }}
+      Sessions <span class="font-mono tabular-nums text-text-muted">{{ sessions.length }}</span>
     </button>
 
     <Transition name="popover" @before-leave="(element) => element.setAttribute('inert', '')">
@@ -57,15 +57,15 @@ function onKeydown(event: KeyboardEvent): void {
             >
               <SessionProviderMark :provider="session.provider" :size="14" />
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-small font-medium text-text">{{ sessionSubject(session) }}</span>
-                <span class="mt-0.5 flex items-center gap-1.5 truncate font-mono text-micro text-anchor/80">
+                <span class="block text-small font-medium text-text [overflow-wrap:anywhere]">{{ sessionSubject(session) }}</span>
+                <span class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-micro text-anchor/80">
                   <span
                     class="size-1 shrink-0 rounded-full"
                     :style="{ backgroundColor: identityHue(session.projectId).base }"
                     aria-hidden="true"
                   />
                   <span class="min-w-0 truncate">{{ session.anchors }}</span>
-                  <span class="shrink-0 font-sans text-caption text-text-muted">{{ SESSION_PROVIDER_LABEL[session.provider] }}</span>
+                  <span class="shrink-0 font-sans text-caption text-text-muted">{{ SESSION_PROVIDER_LABEL[session.provider] }} · {{ session.kind === 'CHAT' ? 'Chat' : 'Terminal' }}</span>
                 </span>
               </span>
             </button>

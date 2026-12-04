@@ -30,7 +30,7 @@ const card = ref<HTMLElement | null>(null)
 const sentence = computed(() => describePermission(props.request.input, props.provider))
 
 function onKeydown(event: KeyboardEvent): void {
-  if (props.busy || event.metaKey || event.ctrlKey || event.altKey) return
+  if (props.busy || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
   const key = event.key.toLowerCase()
   if (key !== 'y' && key !== 'n') return
   event.preventDefault()
@@ -57,16 +57,10 @@ defineExpose({ focus })
     data-testid="chat-approval"
     @keydown="onKeydown"
   >
-    <p class="flex items-center gap-1.5 text-micro font-semibold text-warn">
-      <span class="relative grid size-2 place-items-center" aria-hidden="true">
-        <span class="absolute inline-flex size-2 animate-ping rounded-full bg-current/50" />
-        <span class="relative inline-flex size-1.5 rounded-full bg-current" />
-      </span>
-      Waiting for you
-    </p>
-    <p class="text-body font-semibold break-words text-text" aria-live="assertive" data-testid="chat-approval-sentence">{{ sentence }}</p>
+    <h3 class="text-small font-semibold text-warn">Permission needed</h3>
 
-    <div class="flex flex-col gap-2">
+    <div class="flex max-h-[min(34vh,18rem)] min-w-0 flex-col gap-2 overflow-auto overscroll-contain pr-2" tabindex="0" aria-label="Tool request details">
+      <p class="text-body font-medium text-text [overflow-wrap:anywhere]" aria-live="assertive" data-testid="chat-approval-sentence">{{ sentence }}</p>
       <ToolInputView :input="request.input" :line-limit="INPUT_LINE_LIMIT" />
     </div>
 
@@ -81,7 +75,7 @@ defineExpose({ focus })
         data-testid="chat-allow"
         @click="emit('allow')"
       >
-        Allow <kbd class="text-micro opacity-70">Y</kbd>
+        Allow <kbd class="text-micro">Y</kbd>
       </AppButton>
       <AppButton
         variant="danger"
@@ -91,7 +85,7 @@ defineExpose({ focus })
         data-testid="chat-deny"
         @click="emit('deny')"
       >
-        Deny <kbd class="text-micro opacity-70">N</kbd>
+        Deny <kbd class="text-micro">N</kbd>
       </AppButton>
     </div>
   </div>

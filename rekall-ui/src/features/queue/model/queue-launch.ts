@@ -21,7 +21,7 @@ export interface QueueLaunchDraft {
   readonly effort: string
 }
 
-const ACCOUNT_DEFAULT: SelectOption = { value: 'default', label: 'Account default' }
+export const ACCOUNT_DEFAULT: SelectOption = { value: 'default', label: 'Account default' }
 const CLAUDE_EFFORTS = CLAUDE_EFFORT_CHOICES.map((value) => ({ value, label: claudeEffortChoiceLabel(value) }))
 
 export function queueLaunchDefaults(provider: SessionProvider): QueueLaunchDraft {

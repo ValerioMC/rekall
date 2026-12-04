@@ -6,7 +6,7 @@ use rekall_store::task;
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
 use crate::step::model::step_rules::{apply_draft, awaits_acceptance, require_unstarted, titled, validated_body, validated_title};
-use crate::step::{NewStep, Staging, StepEdit, StepFlowRows, StepStreamEvent, TaskStepView, UnstartedStepsView};
+use crate::step::{ClaimDecision, NewStep, ReviewOutcome, Staging, StepEdit, StepFlowRows, StepStreamEvent, TaskStepView, UnstartedStepsView};
 use crate::timeentry::TimeEntryService;
 use crate::{in_read, in_write, load, Ctx, Tx};
 
@@ -262,11 +262,42 @@ impl TaskStepService {
             let before = self.require(&tx, id).await?;
             let mut step = before.clone();
             step.send_back(self.ctx.now())?;
-            let saved = repo::update_if_changed(tx.db(), &before, step, self.ctx.now()).await?;
-            let view = self.view_in(&tx, &saved).await?;
-            self.publish_in(&mut tx, saved.task_id).await?;
-            Ok(view)
+            self.save_review_in(&mut tx, &before, step).await
         })
+    }
+
+    pub async fn decide_claim(&self, id: Id, decision: ClaimDecision) -> Result<TaskStepView> {
+        in_write!(&self.ctx, |tx| {
+            let before = self.require(&tx, id).await?;
+            decision.check(before.state, before.updated_at)?;
+            let mut step = before.clone();
+            match decision {
+                ClaimDecision::Accept { .. } => {
+                    step.mark_state(TaskStepState::Done);
+                    self.time_entries.stop_if_running_in(&mut tx, step.task_id).await?;
+                }
+                ClaimDecision::SendBack { feedback, .. } => {
+                    step.send_back(self.ctx.now())?;
+                    step.body_markdown = validated_body(feedback.as_deref())?;
+                }
+                ClaimDecision::Undo { outcome, claimed_at, running_at, .. } => {
+                    if outcome == ReviewOutcome::SentBack {
+                        step.restore_sent_back_detail()?;
+                    }
+                    step.mark_state(TaskStepState::Claimed);
+                    step.claimed_at = claimed_at;
+                    step.running_at = running_at;
+                }
+            }
+            self.save_review_in(&mut tx, &before, step).await
+        })
+    }
+
+    async fn save_review_in(&self, tx: &mut Tx, before: &task_step::Model, step: task_step::Model) -> Result<TaskStepView> {
+        let saved = repo::update_if_changed(tx.db(), before, step, self.ctx.now()).await?;
+        let view = self.view_in(tx, &saved).await?;
+        self.publish_in(tx, saved.task_id).await?;
+        Ok(view)
     }
 
     pub async fn transition(

@@ -52,7 +52,7 @@ function moveBy(item: RunQueueItem, delta: number): void {
 <template>
   <section class="flex min-h-0 flex-col" aria-labelledby="queue-order-heading">
     <div class="flex items-center gap-2 px-6 pb-2 pt-4">
-      <h3 id="queue-order-heading" class="section-label">Order</h3>
+      <h3 id="queue-order-heading" class="text-small font-semibold text-text">Order</h3>
       <span class="font-mono text-caption tabular-nums text-text-subtle">
         {{ progress.waiting }} waiting<template v-if="progress.settled">, {{ progress.settled }} run</template>
       </span>
@@ -69,7 +69,11 @@ function moveBy(item: RunQueueItem, delta: number): void {
       </AppButton>
     </div>
 
-    <div class="min-h-[180px] flex-1 overflow-y-auto px-6 pb-3">
+    <div class="px-6 pb-3">
+      <QueueTaskPicker :excluded="excluded" :disabled="busy" @pick="emit('add', $event)" />
+    </div>
+
+    <div class="min-h-[140px] flex-1 overflow-y-auto px-6 pb-3">
       <div
         v-if="items.length === 0"
         class="flex flex-col items-start gap-1.5 rounded-card border border-dashed border-border px-5 py-8"
@@ -77,7 +81,7 @@ function moveBy(item: RunQueueItem, delta: number): void {
       >
         <p class="text-body font-medium text-text">Nothing queued</p>
         <p class="max-w-[46ch] text-small leading-relaxed text-text-muted">
-          Add the tasks you want run, in the order you want them. Choose launch settings for each task when you add it.
+          Add the first task to choose its provider, model and effort.
         </p>
       </div>
 
@@ -99,10 +103,6 @@ function moveBy(item: RunQueueItem, delta: number): void {
           @open="emit('open', item)"
         />
       </TransitionGroup>
-    </div>
-
-    <div class="border-t border-border px-6 py-3">
-      <QueueTaskPicker :excluded="excluded" :disabled="busy" @pick="emit('add', $event)" />
     </div>
   </section>
 </template>

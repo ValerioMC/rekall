@@ -17,18 +17,21 @@ export interface ClaimEvidence {
 
 /** What a claim shows under its title, so a person can weigh it without opening it. */
 export function claimFacts({ runs, commitCount, hasDeviation }: ClaimEvidence): ClaimFact[] {
-  const facts = [checkFact(runs), commitFact(commitCount)]
+  const facts: ClaimFact[] = []
+  const checks = checkFact(runs)
+  if (checks) facts.push(checks)
+  if (commitCount) facts.push(commitFact(commitCount))
   if (hasDeviation) facts.push({ id: 'deviation', tone: 'warn', text: 'Deviation' })
   return facts
 }
 
-function checkFact(runs: readonly CheckResult[]): ClaimFact {
+function checkFact(runs: readonly CheckResult[]): ClaimFact | null {
   const line = checksLine(runs)
-  if (line === null) return { id: 'checks', tone: 'plain', text: 'No checks' }
+  if (line === null) return null
   return { id: 'checks', tone: failedRuns(runs).length ? 'bad' : 'ok', text: line }
 }
 
 function commitFact(count: number): ClaimFact {
-  const text = count === 0 ? 'No commits' : `${count} ${count === 1 ? 'commit' : 'commits'}`
+  const text = `${count} ${count === 1 ? 'commit' : 'commits'}`
   return { id: 'commits', tone: 'plain', text }
 }

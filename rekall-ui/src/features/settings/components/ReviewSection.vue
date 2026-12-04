@@ -32,8 +32,8 @@ function setConfirmSendBack(value: boolean): void {
     <FormRow label="Open the next item after a decision" hint="Off leaves nothing selected on Review until you pick the next item.">
       <AppSwitch :model-value="reviewAutoAdvance" label="Open the next item after a decision" @update:model-value="setAutoAdvance" />
     </FormRow>
-    <FormRow label="Confirm before sending work back" hint="Asks once, wherever a step or a task is sent back: a project's task list, the task page and Review.">
-      <AppSwitch :model-value="reviewConfirmSendBack" label="Confirm before sending work back" @update:model-value="setConfirmSendBack" />
+    <FormRow label="Confirm send-back on task pages" hint="Ask for confirmation from the task page or project’s task list. Review opens its feedback form every time.">
+      <AppSwitch :model-value="reviewConfirmSendBack" label="Confirm send-back on task pages" @update:model-value="setConfirmSendBack" />
     </FormRow>
   </FormPanel>
 </template>

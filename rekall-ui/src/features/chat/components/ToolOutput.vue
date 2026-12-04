@@ -29,7 +29,7 @@ const shown = computed(() => (expanded.value ? lines.value : lines.value.slice(h
       Show all {{ lines.length }} lines
     </button>
     <pre
-      class="max-h-80 overflow-auto px-2 py-1.5 font-mono text-small whitespace-pre-wrap break-words"
+      class="max-h-80 overflow-auto overscroll-contain px-3 py-2 font-mono text-small whitespace-pre-wrap [overflow-wrap:anywhere]"
       :class="isError ? 'text-danger' : 'text-text-muted'"
       tabindex="0"
       >{{ shown.join('\n') }}</pre

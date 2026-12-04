@@ -44,7 +44,10 @@ const socket = useTerminalSocket({
   onOutput: (bytes) => xterm?.write(bytes),
   onReady: () => refitWhenReady(),
   onEnded: (frame) => {
-    xterm?.write(`\r\n\x1b[2m[ ${frame.detail || 'session ended'} ]\x1b[0m\r\n`)
+    if (xterm) {
+      xterm.options.cursorBlink = false
+      xterm.write(`\r\n[ ${frame.detail || 'Session ended'} ]\r\n`)
+    }
     emit('ended', frame)
   },
   onClose: () => {}
@@ -61,7 +64,6 @@ function ensureXterm(): Xterm {
       fontFamily: "'Fira Code Variable', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace",
       fontSize: 12.5,
       lineHeight: 1.25,
-      cursorBlink: true,
       theme: TERMINAL_THEME,
       scrollback: 5000
     })
@@ -102,6 +104,7 @@ function connectTo(id: TerminalId): void {
   if (!host.value) return
   const term = ensureXterm()
   term.reset()
+  term.options.cursorBlink = true
   socket.connect(id)
   connectedId = id
   refitWhenReady()

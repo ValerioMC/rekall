@@ -74,7 +74,7 @@ onMounted(() => void loadUsage())
   <aside class="flex min-h-0 flex-col gap-6 overflow-y-auto border-t border-border px-5 py-4 md:border-l md:border-t-0">
     <section aria-labelledby="queue-when-heading">
       <h3 id="queue-when-heading" class="section-label mb-2">When</h3>
-      <div class="relative flex gap-0.5 rounded-control bg-surface p-0.5" role="radiogroup" aria-label="When the queue starts">
+      <div class="relative flex gap-0.5 rounded-control border border-border bg-canvas p-0.5" role="radiogroup" aria-label="When the queue starts">
         <button
           v-for="choice in (['now', 'later'] as const)"
           :key="choice"
@@ -118,12 +118,12 @@ onMounted(() => void loadUsage())
         </template>
         <template v-else>Off: the queue runs until it is empty, whatever the usage.</template>
       </p>
-      <p v-if="watchedWindows.length" class="mb-1 text-caption text-text-subtle">Claude Code account windows</p>
-      <CeilingGauge v-model="ceiling" :windows="watchedWindows" :disabled="!ceilingOn" :now="now" />
+      <p v-if="ceilingOn && watchedWindows.length" class="mb-1 text-caption text-text-subtle">Claude Code account windows</p>
+      <CeilingGauge v-if="ceilingOn" v-model="ceiling" :windows="watchedWindows" :now="now" />
     </section>
 
     <section aria-labelledby="queue-shared-heading" class="flex flex-col gap-3" data-testid="run-queue-shared">
-      <h3 id="queue-shared-heading" class="section-label">Both providers</h3>
+      <h3 id="queue-shared-heading" class="section-label">All providers</h3>
       <div>
         <label for="queue-session-view" class="mb-1 block text-caption text-text-subtle">Session view</label>
         <AppSelect id="queue-session-view" v-model="sessionKind" :options="SESSION_VIEW_OPTIONS" data-testid="run-queue-session-view" />

@@ -333,6 +333,7 @@ impl ContextService {
             blueprint: None,
             sections: Vec::new(),
             description: task.description.clone(),
+            review_feedback: task.review_feedback.clone(),
         })
     }
 

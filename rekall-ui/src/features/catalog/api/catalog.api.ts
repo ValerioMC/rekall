@@ -19,6 +19,7 @@ import type {
   TaskKind
 } from '@/features/catalog/model/catalog'
 import type { ProjectStatus } from '@/features/catalog/model/project-status'
+import type { ClaimDecision } from '@/features/review/model/claim-decision'
 import type { TaskStatus } from '@/features/catalog/model/task-status'
 import type { TaskStepState } from '@/features/steps/model/task-step'
 import type { CompanyId, ProjectId, TagId, TaskId } from '@/model/branded'
@@ -182,6 +183,12 @@ export async function syncTaskTracker(id: TaskId): Promise<Task> {
 }
 
 /** Accept (`DONE`) or send back (`OPEN`) a stepless task's review line; other states are refused. */
+export async function decideTaskClaim(id: TaskId, decision: ClaimDecision): Promise<Task> {
+  return request(async () =>
+    TaskSchema.parse(await apiClient(`/api/tasks/${id}/review`, { method: 'POST', body: decision }))
+  )
+}
+
 export async function reviewTask(id: TaskId, reviewState: TaskStepState): Promise<Task> {
   return request(async () =>
     TaskSchema.parse(

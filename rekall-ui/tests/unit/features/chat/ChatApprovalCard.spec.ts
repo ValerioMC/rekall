@@ -27,6 +27,23 @@ describe('ChatApprovalCard', () => {
     card.unmount()
   })
 
+  it('summarizes a multi-file approval and leaves the paths in the scrollable details', () => {
+    const card = mountCard({
+      request: {
+        ...BASH,
+        input: {
+          tool: 'fileChanges',
+          changes: ['src/a.ts', 'src/b.ts'].map((path) => ({ path, kind: 'add', movedTo: null, diff: '+content' }))
+        }
+      }
+    })
+
+    expect(card.get('[data-testid=chat-approval-sentence]').text()).toBe('Claude wants to change 2 files')
+    expect(card.get('[aria-label="Tool request details"]').text()).toContain('src/a.ts')
+    expect(card.get('[aria-label="Tool request details"]').find('[data-testid=chat-allow]').exists()).toBe(false)
+    card.unmount()
+  })
+
   it('takes focus on itself, not on a key, when it appears', () => {
     const card = mountCard()
 

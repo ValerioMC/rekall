@@ -21,6 +21,7 @@ export interface TaskReview {
   readonly claimedAt: string | null
   readonly acceptedAt: string | null
   readonly autoAccepted: boolean
+  readonly updatedAt?: string
 }
 
 /** An earlier pass at a step: what it worked from, kept when its claim was sent back. */

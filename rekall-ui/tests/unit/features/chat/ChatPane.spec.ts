@@ -216,13 +216,28 @@ describe('the full-size chat', () => {
     showChatOf(TASK)
     const view = await mountPane()
 
-    expect(view.get('[data-testid=other-sessions]').text()).toBe('Other 1 session')
+    expect(view.get('[data-testid=other-sessions]').text()).toBe('Sessions 2')
     await view.get('[data-testid=other-sessions]').trigger('click')
-    await view.get('[data-testid=other-sessions-row]').trigger('click')
+    await view.findAll('[data-testid=other-sessions-row]').find((row) => row.text().includes('· Chat'))!.trigger('click')
     await flushPromises()
 
     expect(useConsoleStore().selectedTaskId).toBe(OTHER)
     expect(useChatStore().activeChatId).toBe(OTHER_CHAT)
+  })
+
+  it('opens a terminal in the full-size pane from the chat switcher', async () => {
+    const terminal = chatSession({ id: 'term-1' as TerminalId, taskId: OTHER, kind: 'TERMINAL' })
+    sessions(chatSession(), terminal)
+    showChatOf(TASK)
+    const view = await mountPane()
+
+    await view.get('[data-testid=other-sessions]').trigger('click')
+    expect(view.get('[data-testid=other-sessions-row]').text()).toContain('· Terminal')
+    await view.get('[data-testid=other-sessions-row]').trigger('click')
+    await flushPromises()
+
+    expect(useConsoleStore().selectedTaskId).toBe(OTHER)
+    expect(useTerminalStore().activeTerminalId).toBe(terminal.id)
   })
 
   it('shows a chat on no task under its project\'s name, which leads nowhere', async () => {
@@ -412,7 +427,7 @@ describe('the full-size chat', () => {
       expect(chatApi.answerPermission).toHaveBeenLastCalledWith(CHAT_ID, 'req-1', false)
     })
 
-    it('disables the message field with its reason once the session ended', async () => {
+    it('shows a read-only footer once the session ends', async () => {
       const view = await mountConversation()
 
       useTerminalStore().markEnded(CHAT_ID)
@@ -420,7 +435,8 @@ describe('the full-size chat', () => {
 
       expect(view.get('[data-testid=chat-status]').text()).toBe('ended')
       expect(view.get('[data-testid=chat-input]').attributes('disabled')).toBeDefined()
-      expect(view.get('[data-testid=chat-hint]').text()).toBe('Session ended')
+      expect(view.get('[data-testid=chat-ended-footer]').text()).toBe('Session ended')
+      expect(view.get('[data-testid=chat-input]').isVisible()).toBe(false)
     })
   })
 

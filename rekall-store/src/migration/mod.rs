@@ -85,6 +85,7 @@ mod m106_antigravity_provider;
 mod m107_knowledge_change_run;
 mod m108_step_session_provider;
 mod m109_project_auto_approve_steps;
+mod m110_task_review_feedback;
 mod migration_support;
 mod migrator;
 

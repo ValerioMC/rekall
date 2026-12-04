@@ -124,8 +124,8 @@ const label = computed(() => {
         </span>
       </template>
       <template v-else-if="queue.state === 'HOLDING'">
-        <span class="sr-only">Resumes</span>
-        <span class="font-mono tabular-nums">{{ clockLabel(queue.holdUntil, now) }}</span>
+        <span class="hidden @min-[43rem]:inline">Paused</span>
+        <span class="font-mono tabular-nums">{{ clockLabel(queue.holdUntil, now) || 'Waiting' }}</span>
       </template>
       <template v-else>
         <span class="sr-only @min-[43rem]:not-sr-only" data-testid="queue-beacon-name">Queue</span>

@@ -467,28 +467,44 @@ queue) is followed to its page, on the tab that shows the pane it asked for.
 
 ## Review
 
-Review is its own screen at `/review/:key?`: a feed of every claimed step and every task handed in
-whole, the longest waiting first. Each claim is a card that decides itself: the step's title, its
-anchor with the copy key, where it sits (company, project, step n of m), how long it has waited, and
-one line of what was found on it (the last run of its checks, how many commits are logged against it,
-a deviation when the plan was left), with Send back and Accept at its right. The claim in the URL is
-open and carries the evidence: what the step asked for (the wrapup, for a task handed in whole), the
-earlier passes it was sent back from, the deviation, each check with the end of its output when it
-failed, the commits, and the task's adherence in one line under a link to the task. Only the open
-claim has the amber Accept. The queue is the console's `reviewQueue`, so its length is the Needs me
-count, the badge on the Review entry of the menu and the header review segment, which is a link to
-this screen. After a decision the item leaves the queue and the next one in its order opens, or the
-one before it at the end; with auto-advance off nothing is open until a title is pressed. With nothing
-waiting the screen says "Nothing waits for you." over the large done seal.
+Review at `/review/:key?` lists claimed steps and tasks handed in whole, oldest first. The sticky
+header shows the total waiting, Previous and Next, and a filter that matches company, project, task,
+step or anchor. A row leads with the task title. Its step, company and project, anchor with a copy key,
+and claim age identify the piece of work. Checks, commits and deviations appear as facts when present.
 
-**Knowledge changes** follow the claims (`KnowledgeReviewGroup`): one row per project with changes waiting, how
-many, from which tasks, how many are out of date, and the key to that project's waiting changes, amber only when no
-claim waits. With changes and no claim the screen says "No claim waits for you." above them. The Review counts are
-claims only.
+Only the open claim shows **Accept** and **Send back**, beside the step brief or the task wrapup.
+Previous passes, check output, commits and deviations stay in the claim. The adherence line and a
+link to the task are below the evidence. At 1180px, checks and commits can sit beside the brief.
+The open claim has its key in the URL. After a decision the next waiting row opens in the current
+filter. With auto-advance off, the next row receives focus and opens when selected.
 
-The bare keys J and K move the open claim, A accepts it and S sends it back (through the same
-confirmation Settings asks for). They are ignored while a field has focus or the send-back question is
-open, and are listed in Settings under Keyboard.
+**Send back** opens a feedback form. Step feedback becomes the next pass's detail, and the previous
+brief moves into pass history. Feedback on a task handed in whole appears in the next task context.
+The last decision has an **Undo** key in the Review header, including when it clears the queue. Undo
+restores the claim and its original waiting time. For a sent-back step it also restores the brief
+and removes the pass that the send-back created. The server checks that the saved decision is still
+current before it restores anything.
+
+**Knowledge changes** follow the claims. They are grouped by project with links to the waiting
+changes. The Review count covers claims only. When the claims and knowledge changes are clear,
+the page shows **Nothing waits for you**.
+
+J and K move between claims, A accepts the open claim, S opens its feedback form, and U undoes the
+last decision. Review shortcuts are paused while typing or while a dialog is open. The task-page
+send-back confirmation remains configurable in Settings.
+
+### Run queue
+
+The queue panel puts the current state and its reason over the order. The task picker sits above the
+rows and opens the launch dialog with provider, model and effort. The rows wrap long task and step
+names, show the saved launch settings, and keep move, remove and watch next to the work they affect.
+A row using both account defaults shows them once. The footer keeps start, schedule and stop in view.
+
+At a usage ceiling the status names the reason and the resume time. The header dial shows a pause
+mark, and the beacon carries the resume time. The aside labels the readings displayed by the gauge
+as Claude Code account windows. The queue checks the provider for the task it is about to start.
+An active ceiling stays editable when a reading is unavailable. The gauge is hidden when the
+limit is off.
 
 ## The other sections
 
@@ -771,8 +787,8 @@ that opens it carries `aria-expanded`/`aria-controls` and a 44px hit area.
 A chat session (a headless `claude` or Codex app server, see [terminals.md](terminals.md)) has no
 terminal to draw: the console builds its transcript from the structured event stream, in
 `rekall-ui/src/features/chat/`. The store folds each event into a timeline by `seq` (`foldEvent`,
-idempotent, so a reconnect that replays an event changes nothing). A chat never becomes the terminal
-pane's active session; that pane and the Diagrams and Security drawers list terminals only.
+idempotent, so a reconnect that replays an event changes nothing). Full-size chat and terminal
+share a session switcher. The Diagrams and Security terminal drawers keep their own session lists.
 
 One follower, mounted once by `Bootstrap` (`useFollowSelectedChat`), holds the only chat
 `EventSource`, on screen or not. It is on the selected task's live chat, else on that task's ended one;
@@ -791,15 +807,16 @@ person on the page, as with a terminal. The URL names a task's chat by its task 
 by its session (`chat=…`), so a reload and Back work for both.
 
 - **Title row.** The task's title, which leads to its page (the project's name, leading nowhere, for
-  a chat on no task), the status, the provider and anchors, **Other N sessions** (the other live
-  chats; switching moves the bar's mark) and **Stop session**. A stopped task chat leaves the empty
-  view; a stopped chat on no task goes to its project's page.
+  a chat on no task), the status, provider and anchors, **Sessions** and **Stop session**. The
+  switcher labels live chats and terminals and opens either in the working-set pane.
+  Stop session is available for a live chat. An ended conversation keeps its transcript.
 - **Facts** (`ChatSessionFacts`): model, permissions, connections, context and cost, in a
   272 px column from 1060 px of width and in one strip under the title below that.
-- **Conversation.** A column of 748 px at most, with the approval card and the message field pinned
-  under it. Where the column reaches the dock (under 1100 px) the field's hint moves right.
-- **Tool calls.** The conversation shows what changed and what is being done, not command lines: a
-  file change is a card open on its diff (`ToolFileDiffs`), a command is its description alone.
+- **Conversation.** A column of 748px at most. A pending approval occupies the composer area and
+  gives its request details a scroll lane. **Allow** and **Deny** remain in view beneath the details.
+  An ended session has a compact read-only footer and can show that the next session is opening.
+- **Tool calls.** An expanded file change (`ToolFileDiffs`) shows the full path and wraps long diff
+  lines. Long tool output expands in its own scroll lane. Collapsed calls keep a one-line summary.
 - **Empty.** The view reads the session list when it appears and when the task changes. A task with no
   chat reads "No chat session on this task" with **Run here**, and shows the terminal view if that
   opens a terminal. A chat on no task that left the list reads "This chat session has closed".
@@ -810,6 +827,14 @@ waiting is read from its own timeline once it is followed, because the flag on t
 list is only refreshed on load and focus and would go stale after the answer. Stop sends the
 interrupt and the session keeps answering. In the approval card `Y` allows and `N` denies; in the
 message field `Enter` sends and `Shift+Enter` breaks the line.
+
+### Terminal sessions
+
+The full-size terminal uses the task title, provider, anchor and connection state in the same order as
+chat. The next line shows the working folder, permissions and connections. Long paths wrap. The
+session switcher opens another live chat or terminal. When the PTY exits, its output stays readable
+with a visible exit message and the actions **Restart** and **Close output**. The terminal float
+names the task first, then the provider and state. **Minimize** leaves it running in the dock.
 
 ## Scroll lanes
 

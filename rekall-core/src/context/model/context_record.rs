@@ -47,4 +47,5 @@ pub struct ContextRecord {
     /// The titles of the project's sections, in the console's order; their bodies stay out.
     pub sections: Vec<String>,
     pub description: Option<String>,
+    pub review_feedback: Option<String>,
 }

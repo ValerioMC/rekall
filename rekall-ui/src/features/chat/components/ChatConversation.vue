@@ -118,7 +118,7 @@ onMounted(async () => {
           <ChatApprovalCard
             v-if="pending"
             :key="pending.requestId"
-            class="mb-3"
+            class="mb-2"
             :request="pending"
             :provider="session.provider"
             :busy="answering"
@@ -129,7 +129,11 @@ onMounted(async () => {
           />
         </Transition>
 
+        <p v-if="status === 'ended'" class="min-h-9 pb-2 text-small text-text-muted @max-[1100px]/talk:pl-36" role="status" data-testid="chat-ended-footer">
+          {{ followingNext ? 'Opening the next session…' : 'Session ended' }}
+        </p>
         <ChatComposer
+          v-show="status !== 'ended' && !pending"
           ref="composer"
           :provider="session.provider"
           :state="composerState(status)"

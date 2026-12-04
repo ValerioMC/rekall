@@ -1,6 +1,7 @@
 import {
   createTask as apiCreateTask,
   deleteTask as apiDeleteTask,
+  decideTaskClaim as apiDecideTaskClaim,
   fetchTask,
   reviewTask as apiReviewTask,
   syncTaskTracker as apiSyncTaskTracker,
@@ -10,6 +11,7 @@ import type { TaskInput } from '@/features/catalog/api/catalog.api'
 import { convertTaskToEpic as apiConvertTaskToEpic } from '@/features/catalog/api/epic-conversion.api'
 import { createQuickTask as apiCreateQuickTask } from '@/features/catalog/api/quick-task.api'
 import type { QuickTaskInput, QuickTaskStarted } from '@/features/catalog/api/quick-task.api'
+import type { ClaimDecision } from '@/features/review/model/claim-decision'
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskReview } from '@/features/steps/model/task-step'
 import type { TaskStatus } from '@/features/catalog/model/task-status'
@@ -166,10 +168,17 @@ export function useTaskWrites(
             reviewActive: review.reviewActive,
             claimedAt: review.claimedAt,
             acceptedAt: review.acceptedAt,
-            autoAccepted: review.autoAccepted
+            autoAccepted: review.autoAccepted,
+            updatedAt: review.updatedAt ?? task.updatedAt
           }
         : task
     )
+  }
+
+  async function decideTaskClaim(id: TaskId, decision: ClaimDecision): Promise<string> {
+    const saved = await apiDecideTaskClaim(id, decision)
+    storeTask(saved)
+    return saved.updatedAt
   }
 
   async function acceptTask(id: TaskId): Promise<void> {
@@ -201,6 +210,7 @@ export function useTaskWrites(
     syncTaskTracker,
     applyTaskReview,
     applyTaskCreated,
+    decideTaskClaim,
     acceptTask,
     sendBackTask
   }

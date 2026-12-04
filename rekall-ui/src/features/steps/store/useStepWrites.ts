@@ -2,11 +2,13 @@ import {
   chooseSessionProvider as apiChooseSessionProvider,
   createStep as apiCreateStep,
   deleteStep as apiDeleteStep,
+  decideStepClaim as apiDecideStepClaim,
   moveStep as apiMoveStep,
   patchStep as apiPatchStep,
   sendBackStep as apiSendBackStep,
   setStepSession as apiSetStepSession
 } from '@/features/steps/api/steps.api'
+import type { ClaimDecision } from '@/features/review/model/claim-decision'
 import type { TaskStepPatch } from '@/features/steps/api/steps.api'
 import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { TaskStep } from '@/features/steps/model/task-step'
@@ -76,6 +78,12 @@ export function useStepWrites(state: ConsoleState, timers: ReturnType<typeof use
     upsertStep(await apiSendBackStep(id))
   }
 
+  async function decideStepClaim(id: TaskStepId, decision: ClaimDecision): Promise<string> {
+    const saved = await apiDecideStepClaim(id, decision)
+    upsertStep(saved)
+    return saved.updatedAt
+  }
+
   async function moveStep(id: TaskStepId, position: number): Promise<void> {
     const step = steps.value.find((candidate) => candidate.id === id)
     if (!step) return
@@ -113,6 +121,7 @@ export function useStepWrites(state: ConsoleState, timers: ReturnType<typeof use
     acceptStep: (id: TaskStepId) => saveStep(id, { done: true }),
     reopenStep: (id: TaskStepId) => saveStep(id, { done: false }),
     sendBackStep,
+    decideStepClaim,
     promoteStep: (id: TaskStepId) => saveStep(id, { draft: false }),
     returnStepToDraft: (id: TaskStepId) => saveStep(id, { draft: true }),
     moveStep,

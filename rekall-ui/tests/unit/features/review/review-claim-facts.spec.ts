@@ -7,9 +7,8 @@ function run(id: string, passed: boolean): CheckResult {
 }
 
 describe('claimFacts', () => {
-  it('says nothing ran when no check was run, and counts the commits', () => {
+  it('counts commits and omits the empty checks fact', () => {
     expect(claimFacts({ runs: [], commitCount: 2, hasDeviation: false })).toEqual([
-      { id: 'checks', tone: 'plain', text: 'No checks' },
       { id: 'commits', tone: 'plain', text: '2 commits' }
     ])
   })
@@ -26,9 +25,9 @@ describe('claimFacts', () => {
     expect(checks).toEqual({ id: 'checks', tone: 'ok', text: '2 checks passed' })
   })
 
-  it('names a single commit in the singular and none as none', () => {
-    expect(claimFacts({ runs: [], commitCount: 1, hasDeviation: false })[1]?.text).toBe('1 commit')
-    expect(claimFacts({ runs: [], commitCount: 0, hasDeviation: false })[1]?.text).toBe('No commits')
+  it('names a single commit and omits the empty commit fact', () => {
+    expect(claimFacts({ runs: [], commitCount: 1, hasDeviation: false })[0]?.text).toBe('1 commit')
+    expect(claimFacts({ runs: [], commitCount: 0, hasDeviation: false })).toEqual([])
   })
 
   it('adds the deviation in warn when the step left the plan', () => {

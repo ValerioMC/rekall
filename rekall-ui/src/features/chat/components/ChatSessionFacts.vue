@@ -20,7 +20,7 @@ defineProps<{
 
 <template>
   <dl
-    class="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border bg-surface px-5 py-2 text-small text-text @min-[1060px]/chat:order-last @min-[1060px]/chat:block @min-[1060px]/chat:w-[272px] @min-[1060px]/chat:overflow-y-auto @min-[1060px]/chat:border-b-0 @min-[1060px]/chat:border-l @min-[1060px]/chat:bg-transparent @min-[1060px]/chat:py-1"
+    class="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border bg-surface px-5 py-2 text-small text-text @min-[1060px]/chat:order-last @min-[1060px]/chat:block @min-[1060px]/chat:w-[272px] @min-[1060px]/chat:overflow-y-auto @min-[1060px]/chat:border-b-0 @min-[1060px]/chat:border-l @min-[1060px]/chat:bg-transparent @min-[1060px]/chat:py-3"
     data-testid="chat-facts"
   >
     <ChatFact v-if="session.model || session.effort" label="Model">

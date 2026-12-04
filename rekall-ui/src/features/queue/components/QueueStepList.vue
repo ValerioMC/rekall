@@ -36,7 +36,7 @@ function spokenState(step: RunQueueStep): string {
     >
       <QueueBead :state="stepBeadState(step)" size="md" :live="live" />
       <span
-        class="min-w-0 truncate"
+        class="min-w-0 [overflow-wrap:anywhere]"
         :class="step.state === 'NOT_NEEDED' ? 'text-text-muted' : 'text-text'"
         :title="step.title"
       >

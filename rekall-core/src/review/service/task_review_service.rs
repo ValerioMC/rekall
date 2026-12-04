@@ -3,9 +3,9 @@ use rekall_store::task;
 use rekall_store::TaskStepState;
 use rekall_store::repository as repo;
 
-use crate::step::TaskStepService;
+use crate::step::{ClaimDecision, TaskStepService};
 use crate::timeentry::TimeEntryService;
-use crate::{in_write, load, Ctx, Tx};
+use crate::{in_write, load, text_rule, Ctx, Tx};
 
 use crate::review::{TaskReviewEvent, TaskReviewView};
 
@@ -123,6 +123,30 @@ impl TaskReviewService {
         self.save_and_publish(tx, &before, task).await
     }
 
+    pub async fn decide_claim_in(&self, tx: &mut Tx, task_id: Id, decision: ClaimDecision) -> Result<()> {
+        let before = load::task_or_unknown(tx.db(), task_id).await?;
+        guard_active(tx, task_id).await?;
+        decision.check(before.review_state, before.updated_at)?;
+        let mut task = before.clone();
+        match decision {
+            ClaimDecision::Accept { .. } => {
+                task.mark_review_state(TaskStepState::Done);
+                self.settle_acceptance(tx, before, task).await?
+            }
+            ClaimDecision::SendBack { feedback, .. } => {
+                task.mark_review_state(TaskStepState::Open);
+                task.review_feedback = review_feedback(feedback.as_deref())?;
+                self.save_and_publish(tx, &before, task).await?
+            }
+            ClaimDecision::Undo { claimed_at, .. } => {
+                task.mark_review_state(TaskStepState::Claimed);
+                task.claimed_at = claimed_at;
+                self.save_and_publish(tx, &before, task).await?
+            }
+        };
+        Ok(())
+    }
+
     async fn settle_acceptance(&self, tx: &mut Tx, before: task::Model, accepted: task::Model) -> Result<TaskReviewView> {
         if before.review_state == TaskStepState::Done {
             return Err(RekallError::illegal(
@@ -144,6 +168,14 @@ impl TaskReviewService {
         tx.publish(TaskReviewEvent { task_id: task.id, review: view.clone() });
         Ok(view)
     }
+}
+
+fn review_feedback(feedback: Option<&str>) -> Result<Option<String>> {
+    text_rule::present(feedback)
+        .map(|body| text_rule::within(body, rekall_store::task_step::MAX_CHARACTERS, |length| {
+            format!("Review feedback is capped at {} characters and this is {length}.", rekall_store::task_step::MAX_CHARACTERS)
+        }))
+        .transpose()
 }
 
 async fn guard_active(tx: &Tx, task_id: Id) -> Result<()> {

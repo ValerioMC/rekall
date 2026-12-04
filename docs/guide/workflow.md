@@ -282,7 +282,10 @@ The tab reads newest first: what waits for the next run, then one group per pass
 
 ## Review queue and notifications
 
-**Review** (the checklist icon with a count, in the top bar) counts everything a session claimed and you have not reviewed, across every task: claimed steps, and tasks with no checklist whose wrapup claimed them. It lists them longest-waiting first, and a row opens the step on its steps pane, or the task on its description's review bar. It is built in the console from the same step and review frames the event stream already carries, so it moves as sessions claim and you accept, and it is not there while nothing waits.
+**Review** in the top bar counts claimed steps and whole tasks that are waiting for you. Open a row
+to read its evidence and accept it or send it back with feedback. Use **Next** and **Previous** to
+move between claims, or filter by company, project or task. The last decision can be undone from
+the Review header while the affected work is still in the state that decision left it in.
 
 Proposed [knowledge changes](projects.md#knowledge-changes) are not part of that count. Review lists them under the claims, one row per project with how many wait, the tasks they come from and how many are out of date, and the top bar counts them beside the claims.
 

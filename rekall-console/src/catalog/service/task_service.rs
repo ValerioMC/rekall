@@ -144,6 +144,14 @@ impl TaskService {
         })
     }
 
+    pub async fn decide_claim(&self, id: Id, decision: rekall_core::step::ClaimDecision) -> Result<TaskView> {
+        in_write!(&self.ctx, |tx| {
+            self.review.decide_claim_in(&mut tx, id, decision).await?;
+            let task = repo::task::require(tx.db(), id).await?;
+            response(&tx, &task).await
+        })
+    }
+
     /// Leaves the task unreleased when the console runs it, or lets the project's release graph be laid again.
     pub async fn skip_release(&self, id: Id, skipped: bool) -> Result<TaskView> {
         in_write!(&self.ctx, |tx| {

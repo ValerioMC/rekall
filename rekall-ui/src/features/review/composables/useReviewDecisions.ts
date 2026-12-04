@@ -1,118 +1,91 @@
-import { reactive, ref, watch } from 'vue'
-import { useConsoleStore } from '@/stores/console.store'
-import { usePreferencesStore } from '@/features/settings/store/preferences.store'
+import { ref, shallowRef } from 'vue'
+import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useSendBackGuardStore } from '@/features/review/store/sendBackGuard.store'
-import { useTaskPlan } from '@/features/steps/composables/useTaskPlan'
-import { useTaskReviewActions } from '@/features/task/composables/useTaskReviewActions'
+import { useConsoleStore } from '@/stores/console.store'
 import type { ReviewItem } from '@/features/catalog/model/review'
+import type { ClaimDecision } from '@/features/review/model/claim-decision'
 
 export type ReviewDecisionKind = 'accept' | 'send-back'
 
-export interface ReviewDecisions {
-  accept: (item: ReviewItem) => Promise<void>
-  sendBack: (item: ReviewItem) => Promise<void>
-  pendingOf: (key: string) => ReviewDecisionKind | null
-  consumeOutcome: (key: string) => ReviewDecisionKind | null
+interface LastDecision {
+  item: ReviewItem
+  kind: ReviewDecisionKind
+  undo: Extract<ClaimDecision, { action: 'undo' }>
 }
 
-export interface ReviewDecisionCallbacks {
-  onConfirmed?: (kind: ReviewDecisionKind, item: ReviewItem) => void
+interface ReviewDecisionCallbacks {
+  onConfirmed: (kind: ReviewDecisionKind, item: ReviewItem) => void
+  onUndone: (item: ReviewItem) => void
 }
 
-/**
- * Accepting or sending back a queue item: a claimed step through the plan, a task handed in whole
- * through its own actions. Tracks in-flight saves so buttons stay honest and classifies confirmed
- * store removals so the feed distinguishes acceptance from send-back.
- */
-export function useReviewDecisions(callbacks: ReviewDecisionCallbacks = {}): ReviewDecisions {
+export function useReviewDecisions(callbacks: ReviewDecisionCallbacks) {
   const store = useConsoleStore()
-  const preferences = usePreferencesStore()
   const sendBackGuard = useSendBackGuardStore()
-  const plan = useTaskPlan()
+  const { run } = useAsyncAction()
+  const pending = shallowRef<{ key: string; kind: ReviewDecisionKind } | null>(null)
+  const last = shallowRef<LastDecision | null>(null)
+  const undoing = ref(false)
 
-  const pending = reactive<Record<string, ReviewDecisionKind>>({})
-  const outcomes = new Map<string, ReviewDecisionKind>()
-  const guardedItem = ref<ReviewItem | null>(null)
-
-  function stepOf(item: ReviewItem) {
-    return store.steps.find((candidate) => candidate.id === item.stepId)
+  function write(item: ReviewItem, decision: ClaimDecision) {
+    return item.stepId ? store.decideStepClaim(item.stepId, decision) : store.decideTaskClaim(item.taskId, decision)
   }
 
-  function taskOf(item: ReviewItem) {
-    return store.tasks.find((candidate) => candidate.id === item.taskId)
-  }
-
-  function stillWaiting(key: string): boolean {
-    return store.reviewQueue.some((candidate) => candidate.key === key)
-  }
-
-  watch(
-    () => [sendBackGuard.pending !== null, sendBackGuard.confirming] as const,
-    ([awaiting, confirming]) => {
-      const item = guardedItem.value
-      if (!item) return
-      if (confirming) {
-        pending[item.key] = 'send-back'
-        return
+  async function apply(item: ReviewItem, kind: ReviewDecisionKind, feedback: string): Promise<boolean> {
+    if (pending.value || undoing.value) return false
+    const step = item.stepId ? store.steps.find((candidate) => candidate.id === item.stepId) : null
+    const record = item.stepId ? step : store.tasks.find((candidate) => candidate.id === item.taskId)
+    if (!record || record.claimedAt !== item.claimedAt) return false
+    const revision = record.updatedAt
+    pending.value = { key: item.key, kind }
+    try {
+      const decision = kind === 'accept' ? { action: 'accept', revision } as const : { action: 'sendBack', revision, feedback } as const
+      const saved = await run(() => write(item, decision))
+      if (saved === null) return false
+      last.value = {
+        item,
+        kind,
+        undo: {
+          action: 'undo',
+          outcome: kind === 'accept' ? 'accepted' : 'sentBack',
+          revision: saved,
+          claimedAt: record.claimedAt,
+          runningAt: step?.runningAt ?? null
+        }
       }
-      if (awaiting) return
-      delete pending[item.key]
-      guardedItem.value = null
-      if (stillWaiting(item.key)) outcomes.delete(item.key)
-      else callbacks.onConfirmed?.('send-back', item)
-    }
-  )
-
-  async function accept(item: ReviewItem): Promise<void> {
-    if (pending[item.key]) return
-    const step = stepOf(item)
-    const task = taskOf(item)
-    if (!step && !task) return
-    pending[item.key] = 'accept'
-    outcomes.set(item.key, 'accept')
-    try {
-      if (step) await plan.markForward(step)
-      else if (task) await useTaskReviewActions(() => task).accept()
+      callbacks.onConfirmed(kind, item)
+      if (kind === 'accept') void run(() => store.rereadTimerStoppedByAccept(item.taskId))
+      return true
     } finally {
-      delete pending[item.key]
-      if (stillWaiting(item.key)) outcomes.delete(item.key)
-      else callbacks.onConfirmed?.('accept', item)
+      pending.value = null
     }
   }
 
-  async function sendBack(item: ReviewItem): Promise<void> {
-    if (pending[item.key]) return
-    const step = stepOf(item)
-    const task = taskOf(item)
-    if (!step && !task) return
-    if (preferences.reviewConfirmSendBack) {
-      guardedItem.value = item
-      outcomes.set(item.key, 'send-back')
-      if (step) await plan.sendBack(step)
-      else if (task) await useTaskReviewActions(() => task).sendBack()
-      return
-    }
-    pending[item.key] = 'send-back'
-    outcomes.set(item.key, 'send-back')
+  function sendBack(item: ReviewItem): void {
+    if (pending.value || undoing.value || sendBackGuard.pending) return
+    sendBackGuard.ask(
+      `“${item.stepTitle ?? item.taskTitle}”`,
+      (feedback) => apply(item, 'send-back', feedback),
+      item.taskTitle
+    )
+  }
+
+  async function undoLast(): Promise<void> {
+    const decision = last.value
+    if (!decision || pending.value || undoing.value || sendBackGuard.pending) return
+    undoing.value = true
     try {
-      if (step) await plan.sendBack(step)
-      else if (task) await useTaskReviewActions(() => task).sendBack()
+      const restored = await run(() => write(decision.item, decision.undo))
+      if (restored === null) return
+      last.value = null
+      callbacks.onUndone(decision.item)
     } finally {
-      delete pending[item.key]
-      if (stillWaiting(item.key)) outcomes.delete(item.key)
-      else callbacks.onConfirmed?.('send-back', item)
+      undoing.value = false
     }
   }
 
   function pendingOf(key: string): ReviewDecisionKind | null {
-    return pending[key] ?? null
+    return pending.value?.key === key ? pending.value.kind : null
   }
 
-  function consumeOutcome(key: string): ReviewDecisionKind | null {
-    const outcome = outcomes.get(key) ?? null
-    outcomes.delete(key)
-    return outcome
-  }
-
-  return { accept, sendBack, pendingOf, consumeOutcome }
+  return { accept: (item: ReviewItem) => apply(item, 'accept', ''), sendBack, last, pending, pendingOf, undoing, undoLast }
 }

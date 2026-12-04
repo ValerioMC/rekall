@@ -9,6 +9,7 @@ import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import * as changesApi from '@/features/knowledge/api/changes.api'
+import type { ClaimDecision } from '@/features/review/model/claim-decision'
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { CommitReference } from '@/features/commits/model/commitReference'
@@ -83,12 +84,16 @@ function seed() {
     { id: 'cr1', taskId: 'rk-1' as TaskId, stepId: 's1' as TaskStepId, commitHash: '9f3c1abdeadbeef', comment: 'feat: cap the wrapup', createdAt: '2026-10-01T09:02:00Z' } as CommitReference
   ]
   store.isLoading = false
-  store.acceptStep = vi.fn().mockImplementation(async (id: string) => {
-    store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'DONE', done: true } : step))
+  store.decideStepClaim = vi.fn(async (id: TaskStepId, decision: ClaimDecision) => {
+    const state = decision.action === 'accept' ? 'DONE' : decision.action === 'sendBack' ? 'OPEN' : 'CLAIMED'
+    store.steps = store.steps.map((step) => step.id === id ? { ...step, state, done: state === 'DONE' } : step)
+    return '2026-10-01T11:00:00Z'
   })
-  store.sendBackStep = vi.fn().mockResolvedValue(undefined)
-  store.acceptTask = vi.fn().mockResolvedValue(undefined)
-  store.sendBackTask = vi.fn().mockResolvedValue(undefined)
+  store.decideTaskClaim = vi.fn(async (id, decision) => {
+    const reviewState = decision.action === 'accept' ? 'DONE' : decision.action === 'sendBack' ? 'OPEN' : 'CLAIMED'
+    store.tasks = store.tasks.map((task) => task.id === id ? { ...task, reviewState } : task)
+    return '2026-10-01T11:00:00Z'
+  })
   return store
 }
 
@@ -119,6 +124,7 @@ describe('ReviewPage', () => {
       routes: [
         { path: '/projects', name: 'projects', component: stub },
         { path: '/review/:key?', name: 'review', component: stub },
+        { path: '/projects/:id/knowledge/changes', component: stub },
         { path: '/task/:id/:tab?/:noteId?', name: 'task', component: stub }
       ]
     })
@@ -199,7 +205,7 @@ describe('ReviewPage', () => {
     const page = await mountAt('/review/rk-3')
 
     expect(page.get('[data-testid="review-brief"]').text()).toBe('Resume reads the stored session id.')
-    expect(page.findAll('[data-testid="review-accept"]')[2]!.text()).toContain('Accept task')
+    expect(page.get('[data-testid="review-accept"]').text()).toContain('Accept task')
   })
 
   it('shows the waiting knowledge changes even when no claim waits', async () => {
@@ -224,43 +230,74 @@ describe('ReviewPage', () => {
     await page.get('[data-testid="review-accept"]').trigger('click')
     await flushPromises()
 
-    expect(store.acceptStep).toHaveBeenCalledWith('s1')
+    expect(store.decideStepClaim).toHaveBeenCalledWith('s1', expect.objectContaining({ action: 'accept' }))
     expect(router.currentRoute.value.params.key).toBe('s2')
     expect(page.findAll('[data-testid="review-item"]')).toHaveLength(2)
   })
 
-  it('accepts a claim that is not open without opening it', async () => {
-    const store = seed()
+  it('shows decision keys only for the open claim and filters by company, project or task', async () => {
+    seed()
     const page = await mountAt('/review/s1')
 
-    await page.findAll('[data-testid="review-accept"]')[1]!.trigger('click')
+    expect(page.findAll('[data-testid="review-accept"]')).toHaveLength(1)
+    expect(page.get('[data-testid="review-item-title"]').text()).toBe('Task rk-1')
+    await page.get('[data-testid="review-filter"]').setValue('Task rk-2')
     await flushPromises()
-
-    expect(store.acceptStep).toHaveBeenCalledWith('s2')
+    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(1)
+    expect(router.currentRoute.value.params.key).toBe('s2')
+    await page.get('[data-testid="review-filter"]').setValue('missing')
+    expect(page.get('[data-testid="review-no-results"]').text()).toContain('No reviews match')
   })
 
   it('accepts a task handed in whole', async () => {
     const store = seed()
     const page = await mountAt('/review/rk-3')
 
-    await page.findAll('[data-testid="review-accept"]')[2]!.trigger('click')
+    await page.get('[data-testid="review-accept"]').trigger('click')
     await flushPromises()
 
-    expect(store.acceptTask).toHaveBeenCalledWith('rk-3')
+    expect(store.decideTaskClaim).toHaveBeenCalledWith('rk-3', expect.objectContaining({ action: 'accept' }))
   })
 
-  it('sends a claim back and moves on once the session has taken it', async () => {
+  it('saves send-back feedback and opens the next claim', async () => {
     const store = seed()
-    store.sendBackStep = vi.fn().mockImplementation(async (id: string) => {
-      store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'OPEN' } : step))
-    })
     const page = await mountAt('/review/s2')
 
-    await page.findAll('[data-testid="review-send-back"]')[1]!.trigger('click')
+    await page.get('[data-testid="review-send-back"]').trigger('click')
+    await useSendBackGuardStore().confirm('Retry the export.')
     await flushPromises()
 
-    expect(store.sendBackStep).toHaveBeenCalledWith('s2')
+    expect(store.decideStepClaim).toHaveBeenCalledWith('s2', expect.objectContaining({
+      action: 'sendBack',
+      feedback: 'Retry the export.'
+    }))
     expect(router.currentRoute.value.params.key).toBe('rk-3')
+    expect(page.get('[data-testid="review-last-decision"]').text()).toContain('Sent back Step s2')
+    await page.get('[data-testid="review-undo"]').trigger('click')
+    await flushPromises()
+
+    expect(store.decideStepClaim).toHaveBeenLastCalledWith('s2', {
+      action: 'undo', outcome: 'sentBack', revision: '2026-10-01T11:00:00Z',
+      claimedAt: '2026-10-01T09:10:00Z', runningAt: null
+    })
+    expect(router.currentRoute.value.params.key).toBe('s2')
+  })
+
+  it('can undo the last acceptance even when the queue is empty', async () => {
+    const store = seed()
+    store.steps = store.steps.filter((step) => step.id === 's1')
+    store.tasks = store.tasks.filter((task) => task.id === 'rk-1')
+    const page = await mountAt('/review/s1')
+
+    await page.get('[data-testid="review-accept"]').trigger('click')
+    await flushPromises()
+    expect(page.find('[data-testid="review-empty"]').exists()).toBe(true)
+    press('u')
+    await flushPromises()
+
+    expect(store.decideStepClaim).toHaveBeenLastCalledWith('s1', expect.objectContaining({ action: 'undo', outcome: 'accepted' }))
+    expect(router.currentRoute.value.params.key).toBe('s1')
+    expect(page.find('[data-testid="review-undo"]').exists()).toBe(false)
   })
 
   it('leaves nothing open after a decision when auto-advance is off', async () => {
@@ -277,22 +314,21 @@ describe('ReviewPage', () => {
     await page.findAll('[data-testid="review-item-title"]')[0]!.trigger('click')
     await flushPromises()
     expect(page.findAll('[data-testid="review-claim-body"]')).toHaveLength(1)
-    expect(store.acceptStep).toHaveBeenCalledOnce()
+    expect(store.decideStepClaim).toHaveBeenCalledOnce()
   })
 
-  it('asks before sending a claim back when Settings says so', async () => {
+  it('opens the feedback dialog for a claim even without the confirmation setting', async () => {
     const store = seed()
-    store.sendBackStep = vi.fn().mockResolvedValue(undefined)
-    usePreferencesStore().reviewConfirmSendBack = true
+    usePreferencesStore().reviewConfirmSendBack = false
     const page = await mountAt('/review/s2')
 
-    await page.findAll('[data-testid="review-send-back"]')[1]!.trigger('click')
+    await page.get('[data-testid="review-send-back"]').trigger('click')
     await flushPromises()
-    expect(store.sendBackStep).not.toHaveBeenCalled()
+    expect(store.decideStepClaim).not.toHaveBeenCalled()
     expect(useSendBackGuardStore().pending).not.toBeNull()
 
     await useSendBackGuardStore().confirm()
-    expect(store.sendBackStep).toHaveBeenCalledWith('s2')
+    expect(store.decideStepClaim).toHaveBeenCalledWith('s2', expect.objectContaining({ action: 'sendBack' }))
   })
 
   it('says nothing waits once the queue is empty', async () => {
@@ -308,12 +344,12 @@ describe('ReviewPage', () => {
   it('tracks pending acceptance, announces the confirmed exit and moves focus to the next claim', async () => {
     const store = seed()
     let finishAccept: (() => void) | null = null
-    store.acceptStep = vi.fn().mockImplementation(
+    store.decideStepClaim = vi.fn().mockImplementation(
       (id: string) =>
-        new Promise<void>((resolve) => {
+        new Promise<string>((resolve) => {
           finishAccept = () => {
             store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'DONE', done: true } : step))
-            resolve()
+            resolve('2026-10-01T11:00:00Z')
           }
         })
     )
@@ -331,7 +367,7 @@ describe('ReviewPage', () => {
 
     // A second press while saving does not fire a duplicate write.
     await acceptButton.trigger('click')
-    expect(store.acceptStep).toHaveBeenCalledTimes(1)
+    expect(store.decideStepClaim).toHaveBeenCalledTimes(1)
 
     finishAccept!()
     await flushPromises()
@@ -343,11 +379,12 @@ describe('ReviewPage', () => {
 
   it('keeps a failed acceptance in place and actionable for retry', async () => {
     const store = seed()
-    store.acceptStep = vi
+    store.decideStepClaim = vi
       .fn()
       .mockRejectedValueOnce(new Error('Database busy'))
       .mockImplementationOnce(async (id: string) => {
         store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'DONE', done: true } : step))
+        return '2026-10-01T11:00:00Z'
       })
     const page = await mountAt('/review/s1')
 
@@ -369,14 +406,16 @@ describe('ReviewPage', () => {
 
   it('keeps a failed send-back in place and actionable', async () => {
     const store = seed()
-    store.sendBackStep = vi.fn().mockRejectedValueOnce(new Error('Could not reach Rekall'))
+    store.decideStepClaim = vi.fn().mockRejectedValueOnce(new Error('Could not reach Rekall'))
     const page = await mountAt('/review/s1')
 
     await page.get('[data-testid="review-send-back"]').trigger('click')
     await flushPromises()
 
+    await useSendBackGuardStore().confirm('Keep this feedback')
+    await flushPromises()
     expect(page.findAll('[data-testid="review-item"]')).toHaveLength(3)
-    expect(page.get('[data-testid="review-send-back"]').attributes('disabled')).toBeUndefined()
+    expect(useSendBackGuardStore().pending).not.toBeNull()
     expect(page.get('[data-testid="review-announcement"]').text()).toBe('')
     expect(useToastStore().toasts[0]?.message).toBe('Could not reach Rekall')
   })
@@ -398,21 +437,17 @@ describe('ReviewPage', () => {
 
   it('clears guarded send-back state on cancel and announces after confirmed send-back', async () => {
     const store = seed()
-    store.sendBackStep = vi.fn().mockImplementation(async (id: string) => {
-      store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'OPEN' } : step))
-    })
-    usePreferencesStore().reviewConfirmSendBack = true
     const page = await mountAt('/review/s2')
 
-    await page.findAll('[data-testid="review-send-back"]')[1]!.trigger('click')
+    await page.get('[data-testid="review-send-back"]').trigger('click')
     await flushPromises()
     useSendBackGuardStore().cancel()
     await flushPromises()
 
-    expect(store.sendBackStep).not.toHaveBeenCalled()
+    expect(store.decideStepClaim).not.toHaveBeenCalled()
     expect(page.findAll('[data-testid="review-item"]')[1]!.attributes('data-deciding')).toBeUndefined()
 
-    await page.findAll('[data-testid="review-send-back"]')[1]!.trigger('click')
+    await page.get('[data-testid="review-send-back"]').trigger('click')
     await flushPromises()
     await useSendBackGuardStore().confirm()
     await flushPromises()
@@ -445,17 +480,18 @@ describe('ReviewPage', () => {
       press('a')
       await flushPromises()
 
-      expect(store.acceptStep).toHaveBeenCalledWith('s2')
+      expect(store.decideStepClaim).toHaveBeenCalledWith('s2', expect.objectContaining({ action: 'accept' }))
     })
 
-    it('sends the open claim back with S', async () => {
+    it('opens the send-back dialog with S', async () => {
       const store = seed()
       await mountAt('/review/s2')
 
       press('s')
       await flushPromises()
 
-      expect(store.sendBackStep).toHaveBeenCalledWith('s2')
+      expect(useSendBackGuardStore().pending).not.toBeNull()
+      expect(store.decideStepClaim).not.toHaveBeenCalled()
     })
 
     it('ignores the keys while a field has focus', async () => {
@@ -467,7 +503,7 @@ describe('ReviewPage', () => {
       press('a', field)
       await flushPromises()
 
-      expect(store.acceptStep).not.toHaveBeenCalled()
+      expect(store.decideStepClaim).not.toHaveBeenCalled()
     })
 
     it('ignores the keys while the send-back question is open', async () => {
@@ -481,7 +517,7 @@ describe('ReviewPage', () => {
       await flushPromises()
 
       expect(useSendBackGuardStore().pending).not.toBeNull()
-      expect(store.acceptStep).not.toHaveBeenCalled()
+      expect(store.decideStepClaim).not.toHaveBeenCalled()
     })
   })
 })

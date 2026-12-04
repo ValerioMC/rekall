@@ -102,7 +102,7 @@ function onInput(): void {
         v-if="open && matches.length"
         :id="listId"
         role="listbox"
-        class="absolute inset-x-0 bottom-full z-(--z-overlay) mb-1.5 max-h-[300px] origin-bottom overflow-y-auto rounded-card border border-border-strong bg-surface-raised py-1 shadow-modal"
+        class="absolute inset-x-0 top-full z-(--z-overlay) mt-1.5 max-h-[min(42vh,300px)] origin-top overflow-y-auto rounded-card border border-border-strong bg-surface-raised py-1 shadow-modal"
       >
         <li
           v-for="(task, index) in matches"
@@ -116,7 +116,7 @@ function onInput(): void {
           @mousedown.prevent="pick(task)"
           @mouseenter="active = index"
         >
-          <span class="truncate text-small text-text">{{ codedTitle(task) }}</span>
+          <span class="text-small text-text [overflow-wrap:anywhere]">{{ codedTitle(task) }}</span>
           <span class="flex items-baseline gap-2 text-caption">
             <span class="min-w-0 truncate font-mono text-anchor">{{ task.anchor }}</span>
             <span class="ml-auto shrink-0 text-text-subtle">{{ workLine(task) }}</span>

@@ -11,7 +11,7 @@ import { SESSION_PROVIDER_LABEL, sessionViewLabel } from '@/features/claude/mode
 import type { Terminal } from '@/features/claude/model/terminal'
 import AppButton from '@/components/ui/AppButton.vue'
 import QueueBead from '@/features/queue/components/QueueBead.vue'
-import { queueLaunchLabels } from '@/features/queue/model/queue-launch'
+import { ACCOUNT_DEFAULT, queueLaunchLabels } from '@/features/queue/model/queue-launch'
 import QueueStepList from '@/features/queue/components/QueueStepList.vue'
 import {
   finishedNote,
@@ -92,7 +92,7 @@ const MOVE_BUTTON =
     <span class="flex min-w-0 flex-col gap-0.5">
       <button
         type="button"
-        class="focus-ring w-fit max-w-full truncate rounded-control text-left text-body font-medium text-text transition-colors hover:text-accent"
+        class="focus-ring w-fit max-w-full rounded-control text-left text-body font-medium text-text [overflow-wrap:anywhere] transition-colors hover:text-accent"
         :aria-label="`Open ${item.taskTitle}`"
         data-testid="run-queue-open"
         @click="$emit('open')"
@@ -100,7 +100,7 @@ const MOVE_BUTTON =
         {{ item.taskTitle }}
       </button>
       <span class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-caption">
-        <span class="truncate font-mono text-anchor">{{ item.anchor }}</span>
+        <span class="max-w-full font-mono text-anchor [overflow-wrap:anywhere]">{{ item.anchor }}</span>
         <span class="shrink-0 transition-colors duration-(--motion-quick)" :class="STATE_TONE[item.state]">{{ STATE_WORD[item.state] }}</span>
       </span>
       <span class="mt-1 flex min-w-0 flex-wrap gap-1" role="group" aria-label="Saved launch settings">
@@ -108,12 +108,13 @@ const MOVE_BUTTON =
           <SessionProviderMark :provider="item.provider" :size="12" />
           {{ SESSION_PROVIDER_LABEL[item.provider] }}
         </span>
-        <span :class="TAG_CLASS" data-testid="run-queue-model" title="Model">
-          <span class="truncate">{{ launchLabels.model }}</span>
-        </span>
-        <span :class="TAG_CLASS" data-testid="run-queue-effort" title="Effort">{{ launchLabels.effort }}</span>
+        <span v-if="launchLabels.model === ACCOUNT_DEFAULT.label && launchLabels.effort === ACCOUNT_DEFAULT.label" :class="TAG_CLASS" data-testid="run-queue-model">Account defaults</span>
+        <template v-else>
+          <span :class="TAG_CLASS" data-testid="run-queue-model" title="Model">{{ launchLabels.model }}</span>
+          <span :class="TAG_CLASS" data-testid="run-queue-effort" title="Effort">{{ launchLabels.effort }}</span>
+        </template>
       </span>
-      <span v-if="reason" class="text-caption leading-snug text-text-muted" data-testid="run-queue-reason">{{ reason }}</span>
+      <span v-if="reason" class="text-caption leading-snug text-text-muted [overflow-wrap:anywhere]" data-testid="run-queue-reason">{{ reason }}</span>
       <span
         v-for="wait in unqueued"
         :key="wait.anchor"

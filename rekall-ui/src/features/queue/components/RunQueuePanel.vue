@@ -189,18 +189,13 @@ onMounted(async () => {
 <template>
   <AppDialog
     label="Run queue"
-    panel-class="flex flex-col max-h-[88vh] max-w-[920px]"
+    panel-class="flex flex-col max-h-[min(88vh,48rem)] max-w-[920px]"
     panel-testid="run-queue-panel"
     return-focus
     @dismiss="emit('close')"
   >
     <header class="flex items-center gap-3 border-b border-border px-6 py-4">
-      <div class="min-w-0">
-        <h2 class="text-title font-semibold tracking-[-0.01em] text-text">Run queue</h2>
-        <p class="text-small text-text-subtle">
-          Tasks run with their saved launch settings until their work is claimed.
-        </p>
-      </div>
+      <h2 class="min-w-0 flex-1 text-heading font-semibold text-text">Run queue</h2>
       <DialogCloseKey ref="closeButton" data-testid="run-queue-close" @click="emit('close')" />
     </header>
 
@@ -236,9 +231,6 @@ onMounted(async () => {
     </div>
 
     <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-canvas px-6 py-3">
-      <p v-if="progress.waiting === 0 && !armed" class="mr-auto text-small text-text-subtle">
-        Add a task to start the queue.
-      </p>
       <AppButton
         v-if="armed"
         variant="danger"

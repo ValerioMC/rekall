@@ -14,6 +14,7 @@ pub struct TaskReviewView {
     pub claimed_at: Option<Instant>,
     pub accepted_at: Option<Instant>,
     pub auto_accepted: bool,
+    pub updated_at: Instant,
 }
 
 impl TaskReviewView {
@@ -25,6 +26,7 @@ impl TaskReviewView {
             claimed_at: task.claimed_at,
             accepted_at: task.accepted_at,
             auto_accepted: task.auto_accepted,
+            updated_at: task.updated_at,
         }
     }
 }

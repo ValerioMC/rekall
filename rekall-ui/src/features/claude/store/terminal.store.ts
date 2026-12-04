@@ -51,6 +51,12 @@ export const useTerminalStore = defineStore('terminal', () => {
     return terminals.value.find((terminal) => terminal.taskId === taskId && terminal.live && terminal.kind === 'TERMINAL') ?? null
   }
 
+  function switchableSessions(excluding: TerminalId | null): Terminal[] {
+    return terminals.value
+      .filter((session) => session.live && session.id !== excluding && (session.kind === 'CHAT' || session.taskId !== null))
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+  }
+
   function upsert(terminal: Terminal): void {
     const known = terminals.value.some((candidate) => candidate.id === terminal.id)
     terminals.value = known
@@ -209,6 +215,7 @@ export const useTerminalStore = defineStore('terminal', () => {
     chatFallback,
     terminalForTask,
     liveTerminalForTask,
+    switchableSessions,
     upsert,
     load,
     openForTask,

@@ -36,7 +36,7 @@ onUnmounted(() => {
 <template>
   <template v-if="input.tool === 'bash'">
     <div class="flex items-start gap-2 rounded-control border border-border bg-(--color-well-top) px-2 py-1.5">
-      <pre class="min-w-0 flex-1 font-mono text-small whitespace-pre-wrap break-words text-text"><span class="select-none text-text-subtle">$ </span>{{ input.command }}</pre>
+      <pre class="min-w-0 flex-1 font-mono text-small whitespace-pre-wrap [overflow-wrap:anywhere] text-text"><span class="select-none text-text-subtle">$ </span>{{ input.command }}</pre>
       <button
         type="button"
         class="focus-ring relative grid size-6 shrink-0 cursor-pointer place-items-center rounded-control text-text-subtle hover:text-text hit-target"
@@ -51,7 +51,7 @@ onUnmounted(() => {
   </template>
 
   <template v-else-if="files.length > 0">
-    <span v-if="files.length === 1" class="min-w-0 truncate font-mono text-small text-text">{{ files[0]!.path }}</span>
+    <span v-if="files.length === 1" class="min-w-0 [overflow-wrap:anywhere] font-mono text-small text-text">{{ files[0]!.path }}</span>
     <ToolFileDiffs
       class="overflow-hidden rounded-control border border-border"
       :files="files"
@@ -64,11 +64,11 @@ onUnmounted(() => {
 
   <template v-else-if="input.tool === 'agent'">
     <div class="flex items-center gap-2">
-      <span class="min-w-0 truncate text-small text-text">{{ input.description }}</span>
+      <span class="min-w-0 [overflow-wrap:anywhere] text-small text-text">{{ input.description }}</span>
       <AppBadge v-if="input.subagentType" tone="neutral">{{ input.subagentType }}</AppBadge>
     </div>
     <pre
-      class="rounded-control border border-border bg-(--color-well-top) px-2 py-1.5 font-mono text-small whitespace-pre-wrap break-words text-text-muted"
+      class="rounded-control border border-border bg-(--color-well-top) px-2 py-1.5 font-mono text-small whitespace-pre-wrap [overflow-wrap:anywhere] text-text-muted"
       >{{ input.prompt }}</pre
     >
   </template>
@@ -81,7 +81,7 @@ onUnmounted(() => {
 
   <pre
     v-else-if="input.tool === 'other'"
-    class="rounded-control border border-border bg-(--color-well-top) px-2 py-1.5 font-mono text-small whitespace-pre-wrap break-words text-text-muted"
+    class="rounded-control border border-border bg-(--color-well-top) px-2 py-1.5 font-mono text-small whitespace-pre-wrap [overflow-wrap:anywhere] text-text-muted"
     >{{ input.text }}</pre
   >
 </template>

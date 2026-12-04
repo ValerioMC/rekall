@@ -61,12 +61,12 @@ const status = computed<QueueStatus | null>(() => {
       data-testid="run-queue-status"
     >
       <span
-        class="min-w-0 text-body font-semibold"
+        class="min-w-0 text-body font-semibold [overflow-wrap:anywhere]"
         :class="status.tone === 'holding' ? 'text-warn' : status.tone === 'running' ? 'text-accent' : 'text-text'"
       >
         {{ status.title }}
       </span>
-      <span class="min-w-0 text-small text-text-muted">{{ status.detail }}</span>
+      <span class="min-w-0 text-small text-text-muted [overflow-wrap:anywhere]">{{ status.detail }}</span>
     </div>
   </Transition>
 </template>
