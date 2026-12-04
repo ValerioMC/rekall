@@ -1,11 +1,9 @@
 export const SETTINGS_SECTIONS = [
   'general',
-  'connections',
   'data',
   'sessions',
   'review',
   'time',
-  'notifications',
   'appearance',
   'keyboard',
   'help',
@@ -17,11 +15,9 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
 export const SETTINGS_SECTION_LABEL: Readonly<Record<SettingsSection, string>> = {
   general: 'General',
   appearance: 'Appearance',
-  review: 'Review',
+  review: 'Review and notifications',
   sessions: 'Sessions and run queue',
-  notifications: 'Notifications',
   time: 'Time and usage',
-  connections: 'Connections',
   data: 'Data and backup',
   keyboard: 'Keyboard',
   help: 'Help',
@@ -34,25 +30,23 @@ export interface SettingsGroup {
 }
 
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
-  { label: 'Workspace', sections: ['general', 'connections', 'data'] },
-  { label: 'Work', sections: ['sessions', 'review', 'time', 'notifications'] },
+  { label: 'Workspace', sections: ['general', 'data'] },
+  { label: 'Work', sections: ['sessions', 'review', 'time'] },
   { label: 'Console', sections: ['appearance', 'keyboard'] },
   { label: 'Reference', sections: ['help', 'about'] }
 ]
 
 /** Words a section answers to in the tree's search, beyond its own name. */
 export const SETTINGS_SECTION_KEYWORDS: Readonly<Record<SettingsSection, string>> = {
-  general: 'database folder',
-  connections: 'accounts servers credentials',
-  data: 'backups restore unused images langfuse traces',
-  sessions: 'provider model effort permissions mcp protections claude codex antigravity agy queue terminal',
-  review: 'send back next item',
-  time: 'workday goal account usage warning',
-  notifications: 'background claimed',
-  appearance: 'density motion text scale page width',
-  keyboard: 'shortcuts',
-  help: 'commands tools rk',
-  about: 'version updates'
+  general: 'database folder location sqlite restart storage',
+  data: 'backups restore export import unused images pictures langfuse traces telemetry',
+  sessions: 'provider model effort permissions mcp protections guard claude codex antigravity agy queue terminal chat parallel ceiling',
+  review: 'send back next item advance accept decision confirm notifications notify background claimed alerts',
+  time: 'workday goal hours account usage warning percent meter tokens',
+  appearance: 'density compact comfortable motion reduced animation text scale size zoom page width theme',
+  keyboard: 'shortcuts keys hotkeys keybindings',
+  help: 'commands tools rk slash mcp examples context topics',
+  about: 'version updates update release'
 }
 
 function answersTo(section: SettingsSection, needle: string): boolean {

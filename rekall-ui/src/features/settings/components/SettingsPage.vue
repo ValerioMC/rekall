@@ -12,7 +12,6 @@ import BackupsSection from '@/features/settings/components/BackupsSection.vue'
 import CodexSection from '@/features/settings/components/CodexSection.vue'
 import SharedSessionSection from '@/features/settings/components/SharedSessionSection.vue'
 import ClaudeCodeSection from '@/features/settings/components/ClaudeCodeSection.vue'
-import ConnectionsSection from '@/features/settings/components/ConnectionsSection.vue'
 import DatabaseSection from '@/features/settings/components/DatabaseSection.vue'
 import GuardProtectionSection from '@/features/settings/components/GuardProtectionSection.vue'
 import HelpSection from '@/features/settings/components/HelpSection.vue'
@@ -44,7 +43,7 @@ onUnmounted(() => void claudeConnection.load().catch(() => undefined))
       <FindField v-model="needle" placeholder="Find a setting" label="Find a setting" />
     </template>
     <template #tree>
-      <SettingsTree :needle="needle" :section="section" :topic="helpTopic" />
+      <SettingsTree :needle="needle" :section="section" :topic="helpTopic" @clear="needle = ''" />
     </template>
 
     <Transition name="route-pane" @leave="(_element, done) => done()">
@@ -53,7 +52,10 @@ onUnmounted(() => void claudeConnection.load().catch(() => undefined))
         <HelpSection v-if="section === 'help'" :context-id="helpTopic" />
         <DatabaseSection v-else-if="section === 'general'" />
         <AppearanceSection v-else-if="section === 'appearance'" />
-        <ReviewSection v-else-if="section === 'review'" />
+        <template v-else-if="section === 'review'">
+          <ReviewSection />
+          <NotificationsSection />
+        </template>
         <template v-else-if="section === 'sessions'">
           <SharedSessionSection />
           <div class="grid grid-cols-2 gap-4 @max-[940px]:grid-cols-1" data-testid="provider-columns">
@@ -63,9 +65,7 @@ onUnmounted(() => void claudeConnection.load().catch(() => undefined))
           </div>
           <GuardProtectionSection />
         </template>
-        <NotificationsSection v-else-if="section === 'notifications'" />
         <TimeUsageSection v-else-if="section === 'time'" />
-        <ConnectionsSection v-else-if="section === 'connections'" />
         <template v-else-if="section === 'data'">
           <PictureCleanupPanel />
           <div class="grid grid-cols-2 items-start gap-4 @max-[940px]:grid-cols-1">

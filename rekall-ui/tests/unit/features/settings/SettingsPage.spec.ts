@@ -40,7 +40,7 @@ describe('the Settings screen', () => {
     expect(page.find('[data-testid="database-section"]').exists()).toBe(true)
     expect(page.findAll('[data-testid="settings-group"] > h2').map((group) => group.text())).toEqual(['Workspace', 'Work', 'Console', 'Reference'])
     expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual([
-      'General', 'Connections', 'Data and backup', 'Sessions and run queue', 'Review', 'Time and usage', 'Notifications', 'Appearance', 'Keyboard', 'Help', 'About'
+      'General', 'Data and backup', 'Sessions and run queue', 'Review and notifications', 'Time and usage', 'Appearance', 'Keyboard', 'Help', 'About'
     ])
   })
 
@@ -66,6 +66,17 @@ describe('the Settings screen', () => {
     expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual(['Data and backup'])
     await page.get('[data-testid="tree-find"]').setValue('zzz')
     expect(page.text()).toContain('No setting matches “zzz”.')
+    await page.get('[data-testid="settings-clear-search"]').trigger('click')
+    expect(page.findAll('[data-testid^="settings-node-"]')).toHaveLength(9)
+  })
+
+  it('finds a section by a word it answers to, such as provider or notify', async () => {
+    const page = await mountAt('/settings')
+
+    await page.get('[data-testid="tree-find"]').setValue('provider')
+    expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual(['Sessions and run queue'])
+    await page.get('[data-testid="tree-find"]').setValue('notify')
+    expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual(['Review and notifications'])
   })
 
   it('opens the section the address names', async () => {
@@ -123,6 +134,7 @@ describe('the Settings screen', () => {
   it('sets the review choices and the time goals in the preferences store, flagging clamped ranges locally', async () => {
     const preferences = usePreferencesStore()
     let page = await mountAt('/settings/review')
+    expect(page.find('[data-testid="notify-claims"]').exists()).toBe(true)
     const switches = page.findAll('main [role="switch"]')
     await switches[0]!.trigger('click')
     await switches[1]!.trigger('click')

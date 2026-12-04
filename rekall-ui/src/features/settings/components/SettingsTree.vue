@@ -7,6 +7,7 @@ import { SETTINGS_SECTION_LABEL, matchingSettingsGroups, type SettingsSection } 
 
 /** The sections of Settings in their groups, narrowed by the search, with the Help topics under Help while it is open. */
 const props = defineProps<{ needle: string; section: SettingsSection; topic: HelpContextId }>()
+defineEmits<{ clear: [] }>()
 
 const groups = computed(() => matchingSettingsGroups(props.needle))
 </script>
@@ -24,6 +25,9 @@ const groups = computed(() => matchingSettingsGroups(props.needle))
         </Transition>
       </template>
     </div>
-    <p v-if="!groups.length" class="px-2.5 py-9 text-center text-text-subtle">No setting matches “{{ needle }}”.</p>
+    <div v-if="!groups.length" class="flex flex-col items-center gap-2 px-2.5 py-9 text-center text-text-subtle" data-testid="settings-no-match">
+      <p>No setting matches “{{ needle }}”.</p>
+      <button type="button" class="rounded-control px-2 py-1 text-small text-text-muted underline underline-offset-2 hover:text-text" data-testid="settings-clear-search" @click="$emit('clear')">Show every section</button>
+    </div>
   </div>
 </template>
