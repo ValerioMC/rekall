@@ -75,9 +75,18 @@ function projectMark(project: Project): PaletteMark {
   return { kind: 'project', projectId: project.id, icon: project.icon, imageVersion: project.iconImageVersion }
 }
 
+function placeOf(companyName: string, projectTitle: string): string {
+  return `${companyName} / ${projectTitle}`
+}
+
 function ownerOf(project: Project | undefined): PaletteOwner | null {
   if (!project) return null
-  return { projectId: project.id, icon: project.icon, imageVersion: project.iconImageVersion, label: project.label }
+  return {
+    projectId: project.id,
+    icon: project.icon,
+    imageVersion: project.iconImageVersion,
+    label: placeOf(project.companyName, project.title)
+  }
 }
 
 function taskAnchor(task: Task): string {
@@ -132,7 +141,7 @@ function taskEntry(task: Task, project: Project | undefined, needs: number): Pal
     key: `task:${task.id}`,
     group: 'Tasks',
     title: task.title,
-    subtitle: task.projectLabel,
+    subtitle: placeOf(task.companyName, task.projectTitle),
     anchor: taskAnchor(task),
     status: taskStatus(task, needs),
     excerpt: null,

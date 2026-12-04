@@ -95,6 +95,7 @@ describe('the Review button', () => {
     const wrapper = mountButton()
 
     expect(wrapper.find('[data-testid="review-queue-count"]').text()).toBe('1')
+    expect(wrapper.get('[data-testid="review-queue-count"]').classes()).not.toContain('sr-only')
     expect(wrapper.get('[data-testid="review-queue-open"]').attributes('href')).toBe('/review')
   })
 })

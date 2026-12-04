@@ -21,8 +21,8 @@ import type { SessionKind, Terminal } from '@/features/claude/model/terminal'
 import type { TaskId } from '@/model/branded'
 
 /**
- * The two-level bar under the header: the projects with open tasks, then the open tasks of the
- * project in view. It shows on a task page, a project page and a full-size session while something
+ * The bar under the header: the projects with open tasks (a row of its own only while more than one
+ * project is open), then the open tasks of the project in view. It shows on a task page, a project page and a full-size session while something
  * is open, and marks the project and task on screen, however they were reached.
  */
 const route = useRoute()
@@ -59,6 +59,7 @@ const onBarPage = computed(
   () => route.name === 'task' || route.name === 'project-detail' || terminalShown.value || chatShown.value
 )
 const shown = computed(() => onBarPage.value && workingSet.groups.length > 0)
+const manyProjectsOpen = computed(() => workingSet.groups.reduce((total, company) => total + company.projects.length, 0) > 1)
 
 useWorkingSetKeys()
 
@@ -102,6 +103,7 @@ async function close(taskId: TaskId): Promise<void> {
 <template>
   <div v-if="shown" class="shrink-0" data-testid="working-set-bar">
     <WorkingSetProjectTabs
+      v-if="manyProjectsOpen"
       :groups="workingSet.groups"
       :current-project-id="projectIdInView"
       :review-counts="reviewCounts"

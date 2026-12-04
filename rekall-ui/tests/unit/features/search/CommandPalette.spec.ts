@@ -144,7 +144,7 @@ describe('the command palette', () => {
     const row = wrapper.get('[data-testid="palette-entry"]')
 
     expect(row.get('[data-testid="palette-anchor"]').text()).toBe('project:vega task:t2'.split(' ')[1])
-    expect(row.text()).toContain('vega')
+    expect(row.text()).toContain('Acme / Vega')
     wrapper.unmount()
   })
 

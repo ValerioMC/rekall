@@ -119,10 +119,10 @@ describe('paletteResults for a query', () => {
     expect(entry.target).toEqual({ kind: 'path', to: '/projects/vega' })
   })
 
-  it('shows a task with its project, its anchor and how many claims wait on it, else its status', () => {
+  it('shows a task with its company and project, its anchor and how many claims wait on it, else its status', () => {
     const [plain, waiting] = entriesOf('', { needsReview: new Map([['t2' as TaskId, 2]]) }, 'Tasks')
 
-    expect(plain).toMatchObject({ subtitle: 'vega', anchor: 'task:t1', status: { label: 'In progress', tone: 'neutral' } })
+    expect(plain).toMatchObject({ subtitle: 'Acme / Vega', anchor: 'task:t1', status: { label: 'In progress', tone: 'neutral' } })
     expect(plain!.mark).toMatchObject({ kind: 'project', projectId: 'vega' })
     expect(waiting).toMatchObject({ anchor: 'task:PR-2', status: { label: '2 to review', tone: 'progress' } })
     expect(plain!.target).toEqual({ kind: 'path', to: '/task/t1' })
@@ -133,7 +133,7 @@ describe('paletteResults for a query', () => {
 
     expect(entry.target).toEqual({ kind: 'path', to: '/task/t1/notes/d1' })
     expect(entry.subtitle).toBe('on Report builder')
-    expect(entry.owner).toMatchObject({ projectId: 'vega', label: 'vega' })
+    expect(entry.owner).toMatchObject({ projectId: 'vega', label: 'Acme / Vega Platform' })
   })
 
   it('lists the text the server found last, each hit leading to the tab that shows it', () => {
@@ -146,7 +146,7 @@ describe('paletteResults for a query', () => {
     expect(entries.map((entry) => entry.group)).toEqual(['In the text', 'In the text'])
     expect(entries.map((entry) => entry.target.to)).toEqual(['/task/t1/plan', '/task/t1/notes/d1'])
     expect(entries[0]).toMatchObject({ excerpt: 'The nightly settlement batch.', anchor: 'task:t1' })
-    expect(entries[0]!.owner).toMatchObject({ label: 'vega' })
+    expect(entries[0]!.owner).toMatchObject({ label: 'Acme / Vega Platform' })
   })
 })
 
@@ -163,7 +163,7 @@ describe('knowledge results', () => {
     expect(results.sections.map((section) => section.label)).toEqual(['Knowledge', 'In the text of tasks'])
     const [page, entry] = results.sections[0]!.entries
     expect(page).toMatchObject({ title: 'Monitoring', anchor: 'project:vega', mark: { kind: 'text', label: 'Page' } })
-    expect(page!.owner).toMatchObject({ label: 'vega' })
+    expect(page!.owner).toMatchObject({ label: 'Acme / Vega Platform' })
     expect(entry!.mark).toEqual({ kind: 'text', label: 'Where to find it' })
     expect(results.counts).toMatchObject({ Knowledge: 2, 'In the text': 1 })
   })

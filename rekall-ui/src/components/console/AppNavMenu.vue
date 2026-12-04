@@ -4,11 +4,13 @@ import { useRoute } from 'vue-router'
 import NavAlertCount from '@/components/console/NavAlertCount.vue'
 import NavPageIcon from '@/components/console/NavPageIcon.vue'
 import { useNavAlerts } from '@/composables/useNavAlerts'
-import { NAV_PAGES, activePageIn, alertLabel, alertTone, type NavAlertTone } from '@/model/nav-tab'
+import { NAV_PAGES, activePageIn, alertLabel, alertTone } from '@/model/nav-tab'
 
 /**
- * The header's one navigation: a key that names the page on display, sums the alerts and opens one
- * row per page, each saying what the page holds.
+ * The header's one navigation: a key that names the page on display and opens one row per page,
+ * each saying what the page holds and its count. The key itself wears only the risk count: what
+ * waits on the reader is the amber review segment of the status capsule, never shown twice. The
+ * sum of both is in its accessible name.
  */
 const route = useRoute()
 const alerts = useNavAlerts()
@@ -20,12 +22,16 @@ const open = ref(false)
 const routeName = computed(() => (typeof route.name === 'string' ? route.name : null))
 const current = computed(() => activePageIn(NAV_PAGES, routeName.value))
 const pending = computed(() => NAV_PAGES.reduce((total, page) => total + alerts(page.alert), 0))
-const pendingTone = computed<NavAlertTone>(() =>
-  NAV_PAGES.some((page) => alerts(page.alert) > 0 && alertTone(page.alert) === 'danger') ? 'danger' : 'accent'
+const risks = computed(() =>
+  NAV_PAGES.reduce((total, page) => (alertTone(page.alert) === 'danger' ? total + alerts(page.alert) : total), 0)
 )
+const alertSentences = computed(() =>
+  NAV_PAGES.filter((page) => alerts(page.alert) > 0).map((page) => alertLabel(page.alert, alerts(page.alert)))
+)
+const riskLabel = computed(() => alertLabel('open-vulnerabilities', risks.value))
 const keyLabel = computed(() => {
   const page = current.value ? `Screens: ${current.value.label}` : 'Screens'
-  return pending.value > 0 ? `${page}, ${pending.value} need attention` : page
+  return pending.value > 0 ? `${page}, ${pending.value} need attention: ${alertSentences.value.join(', ')}` : page
 })
 
 function menuItems(): HTMLElement[] {
@@ -106,8 +112,8 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onPointerDown, t
         <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
       </svg>
       <span class="text-body font-medium @max-[24rem]:sr-only" data-testid="nav-menu-label">{{ current?.label ?? 'Screens' }}</span>
-      <span v-if="pending > 0" aria-hidden="true">
-        <NavAlertCount :count="pending" :label="keyLabel" :tone="pendingTone" />
+      <span v-if="risks > 0" aria-hidden="true">
+        <NavAlertCount :count="risks" :label="riskLabel" tone="danger" icon="security" />
       </span>
       <svg class="size-3.5 text-text-subtle" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path d="m4 6.5 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />

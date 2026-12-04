@@ -19,7 +19,7 @@ Approved mockup: `.impeccable/mocks/section-menu/index.html`.
 - Provider report is a branch of the Time tree, not a view tab.
 - A page owns the routes of all its views, so the menu key names the page. Addresses stay as they are.
 - The search palette still finds every view by name.
-- The two counts and their sum on the menu key stay as they are.
+- The menu key wears only the risk count (advisories); the review count lives once, in the status capsule's amber segment, and each count also rides on its menu row. The sum is in the key's accessible name.
 
 ## Direction contract
 

@@ -128,7 +128,7 @@ const label = computed(() => {
         <span class="font-mono tabular-nums">{{ clockLabel(queue.holdUntil, now) }}</span>
       </template>
       <template v-else>
-        <span class="sr-only">Queue</span>
+        <span class="sr-only @min-[43rem]:not-sr-only" data-testid="queue-beacon-name">Queue</span>
         <span
           v-if="progress.waiting > 0"
           class="rounded-key bg-surface-hover px-1.5 font-mono text-micro tabular-nums leading-[15px] text-text-muted"

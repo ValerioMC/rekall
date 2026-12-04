@@ -100,13 +100,15 @@ console are gone; their tabs are on the task page.
 
 Back and Forward precede the menu and project switcher. The provider selector sits after centered search, before status.
 
-The menu key in the header is three lines, the name of the page on display, the alert total and a chevron
-(`AppNavMenu`, `nav-menu-label`); it opens one row per page, each with a line saying what the page holds
+The menu key in the header is three lines, the name of the page on display (hidden when the cell is
+under 24rem), the risk count (critical advisories, in the alarm tone and led by the shield, shown only when above zero)
+and a chevron (`AppNavMenu`, `nav-menu-label`); it opens one row per page, each with a line saying what the page holds
 (`NAV_PAGES`): Review, Projects (projects, companies, connections), Time (hours, calendar, provider
 tokens), Library (diagrams, exports, Claude files), Security and, under a hairline, Settings. A page owns
 the routes of all its views, so the key reads Projects on a company and Time on the provider tokens.
-Projects opens All projects. The review count rides on the Review row, and the key's accessible label
-names the page on display and sums every alert. A view with no row of its own is picked inside its page,
+Projects opens All projects. Each count rides on its own row. What waits on the reader is the
+amber review segment of the status capsule and appears once; the key's accessible label names the page
+on display, sums every alert and lists each in words. A view with no row of its own is picked inside its page,
 and ⌘K finds it by name under **Go to** (`viewsOf`). ⌘K opens the search:
 a row of group tabs (All, Projects, Tasks, Notes, Knowledge, Go to, In the text), each with how many it found, over the
 results. Nothing typed on All opens on **Your projects** (pinned, then recent) and **Waiting on you** (tasks
@@ -119,11 +121,19 @@ with pages and Where to find it entries, each led by its kind and showing its pr
 tabs. It opens on every screen, from ⌘K or a click on the `/rk` field (`CommandPalette`, mounted once by
 `Bootstrap`); a task opens its page, a note its Notes tab, a step hit its Plan with the step open, and a knowledge
 hit its page (`/projects/:id/knowledge/page/:pageId`, with `?entry=` for an entry, which the margin marks and scrolls
-to). It is how a person changes task, since there is no list to click.
+to). It is how a person changes task, since there is no list to click. A task row names its
+company and project (`Initech Labs / Auth Service`), and so does the owner of a note or text hit, so two
+projects with the same name in two companies tell apart. With no page-specific location the `/rk` field
+reads "Jump to a task, project, note or screen" and never an example anchor.
+
+The header sheds by the room its left cell has (container queries on `HeaderNavigation`): under 17rem
+the project switch goes, under 13rem the history arrows, and the menu key stays at any width, so every
+page is one move away. The review count in the capsule is never reduced to an icon. The run queue key
+names itself ("Queue") once the right cell passes 43rem.
 
 ## The working-set bar
 
-A two-level bar under the header, mounted once in `Bootstrap.vue`, for moving between the tasks a
+A bar under the header (two rows while more than one project has open tasks, one row otherwise), mounted once in `Bootstrap.vue`, for moving between the tasks a
 person keeps open, across projects, and between a project's task list and its tasks
 (`features/workingset`, `WorkingSetBar`). It shows on a task page, on a project page and on a
 full-size session while at least one task is open, and nowhere else (Settings, Time,
@@ -132,13 +142,14 @@ terminal in the pane (`useTerminalPaneShown`) or a chat in it (`useChatPaneShown
 that task and its project, the session fills the area under it, and a task that is not open has no
 tab marked and is not added. A chat on no task marks its project and no task tab, and not "All tasks".
 
-- **Level 1, `WorkingSetProjectTabs`:** one tab per project with an open task, grouped under its
-  company's name, each with the project mark, the count of its open tasks and, in amber, the count
-  of items waiting for review. The current project's tab has the gold rule.
+- **Level 1, `WorkingSetProjectTabs`:** shown only while more than one project has an open task. One
+  tab per project, grouped under its company's name, each with the project mark, the count of its open
+  tasks and, in soft gold, the count of items waiting for review. The current project's tab has the gold rule.
 - **Level 2, `WorkingSetTaskTabs`, for the project in view:** "All tasks N" first, which is the
   project's task list, then a tab per open task: the session key while the task has a live
   session, a dot in the task's own status colour, the activity mark, its code, a truncated title,
-  a Plan key and a cross on hover or focus. A plus goes to the task list, where another task is opened.
+  a Plan key and a cross, always shown. Tabs shrink to a floor of 10rem before the row scrolls. The
+  keys hint (`[ ]` step, `` ` `` back) ends this row from 1100px. A plus goes to the task list, where another task is opened.
   The activity mark (`TaskActivityMark`) is three bars, never a dot, so it is not read as a second
   status: moving bars in bright indigo while a step is running or the task's chat turn is working;
   still bars in indigo once a step was claimed or done, or a session is open on the task; short
@@ -150,7 +161,7 @@ tab marked and is not added. A chat on no task marks its project and no task tab
   sits beside the executed-step count (`3/7`), which includes claimed and done steps and excludes
   drafts. It appears when the task has at least one step outside draft, and goes straight to that
   task's Plan. Its label and tooltip give the full count and say how many wait for review. The
-  key lights up on that task's Plan, and a solid amber face takes precedence while review is due.
+  key lights up on that task's Plan, and a soft-gold face takes precedence while review is due.
 - **The session key** (mockups `.impeccable/mocks/terminal-tab/index.html` and
   `.impeccable/mocks/chat-tab/index.html`) is a button of its own beside the tab, a terminal glyph or
   a speech bubble after the kind of the task's live session; a task has one live session at most, so a

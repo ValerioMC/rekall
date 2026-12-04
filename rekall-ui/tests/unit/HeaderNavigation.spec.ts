@@ -37,6 +37,15 @@ describe('the header navigation', () => {
     expect(wrapper.find('[data-testid="header-session-provider"]').exists()).toBe(false)
   })
 
+  it('lets the history arrows and the project switch fold away by the room the cell has, never the menu key', async () => {
+    const { wrapper } = await mountNavigation()
+    const folding = (testId: string) => wrapper.get(`[data-testid="${testId}"]`).element.closest('.hidden') !== null
+
+    expect(folding('history-back')).toBe(true)
+    expect(folding('header-project-switch')).toBe(true)
+    expect(folding('nav-menu-trigger')).toBe(false)
+  })
+
   it('opens the Projects list from the menu', async () => {
     const { router, wrapper } = await mountNavigation()
     await wrapper.get('[data-testid="nav-menu-trigger"]').trigger('click')

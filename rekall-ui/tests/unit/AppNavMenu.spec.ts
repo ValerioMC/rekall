@@ -94,7 +94,9 @@ describe('the screen menu', () => {
   it('sums the alerts of every screen in its key label so folding never hides a warning', async () => {
     useVulnerabilityStore().exposures = [exposure('a', 'p'), exposure('b', 'p', { open: false })]
     const { wrapper } = await mountMenu('/')
-    expect(wrapper.get('[data-testid="nav-menu-trigger"]').attributes('aria-label')).toBe('Screens: Projects, 1 need attention')
+    expect(wrapper.get('[data-testid="nav-menu-trigger"]').attributes('aria-label')).toBe(
+      'Screens: Projects, 1 need attention: 1 critical advisory reaches your projects'
+    )
 
     await wrapper.get('[data-testid="nav-menu-trigger"]').trigger('click')
     await flushPromises()
@@ -102,10 +104,29 @@ describe('the screen menu', () => {
     expect(security?.get('[data-testid="nav-alert-count"]').attributes('aria-label')).toBe('1 critical advisory reaches your projects')
   })
 
+  it('wears only the risk count on the key, because what waits on the reader is the review segment', async () => {
+    useConsoleStore().tasks = [handedIn('a'), handedIn('b')]
+    useVulnerabilityStore().exposures = [exposure('a', 'p')]
+    const { wrapper } = await mountMenu('/projects')
+
+    const onKey = wrapper.get('[data-testid="nav-menu-trigger"]').findAll('[data-testid="nav-alert-count"]')
+
+    expect(onKey).toHaveLength(1)
+    expect(onKey[0]!.text()).toBe('1')
+    expect(onKey[0]!.attributes('aria-label')).toBe('1 critical advisory reaches your projects')
+  })
+
+  it('leaves the key bare when only reviews wait', async () => {
+    useConsoleStore().tasks = [handedIn('a')]
+    const { wrapper } = await mountMenu('/projects')
+
+    expect(wrapper.get('[data-testid="nav-menu-trigger"]').find('[data-testid="nav-alert-count"]').exists()).toBe(false)
+  })
+
   it('counts the review queue on Review and in the key label', async () => {
     useConsoleStore().tasks = [handedIn('a'), handedIn('b')]
     const { wrapper } = await mountMenu('/projects')
-    expect(wrapper.get('[data-testid="nav-menu-trigger"]').attributes('aria-label')).toContain('2 need attention')
+    expect(wrapper.get('[data-testid="nav-menu-trigger"]').attributes('aria-label')).toContain('2 need attention: 2 waiting for your review')
 
     await wrapper.get('[data-testid="nav-menu-trigger"]').trigger('click')
     await flushPromises()

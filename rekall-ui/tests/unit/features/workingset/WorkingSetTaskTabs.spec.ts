@@ -83,7 +83,7 @@ describe('the task tab row', () => {
     expect(tallies[0]?.classes()).toContain('key-quiet')
   })
 
-  it('fills the counter in amber and says so while claimed steps wait for review', () => {
+  it('tints the counter soft gold and says so while claimed steps wait for review', () => {
     const row = tabs(
       null,
       new Map(),
@@ -93,7 +93,8 @@ describe('the task tab row', () => {
     const tally = row.get('[data-testid="working-set-task-tally"]')
 
     expect(tally.attributes('data-waiting')).toBe('true')
-    expect(tally.classes()).toContain('key-gold')
+    expect(tally.classes()).toContain('bg-accent-soft')
+    expect(tally.classes()).not.toContain('key-gold')
     expect(tally.text()).toBe('3/7')
     expect(tally.attributes('title')).toBe('Open Plan for t1, 3 of 7 steps executed, 2 waiting for your review')
     expect(tally.attributes('aria-label')).toBe('Open Plan for t1, 3 of 7 steps executed, 2 waiting for your review')

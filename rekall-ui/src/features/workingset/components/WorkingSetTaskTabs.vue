@@ -70,6 +70,8 @@ function tabWidth(task: Task): string {
   if (tallyText(task)) return hasSession ? 'max-w-[302px]' : 'max-w-[274px]'
   return hasSession ? 'max-w-[278px]' : 'max-w-[250px]'
 }
+
+const TAB_FLOOR = 'min-w-40'
 </script>
 
 <template>
@@ -95,9 +97,10 @@ function tabWidth(task: Task): string {
     <div
       v-for="task in tasks"
       :key="task.id"
-      class="group/tab relative flex shrink-0 pr-1 transition-colors duration-(--motion-quick) hover:bg-surface hover:text-text"
+      class="group/tab relative flex shrink pr-1 transition-colors duration-(--motion-quick) hover:bg-surface hover:text-text"
       :class="[
         tabWidth(task),
+        TAB_FLOOR,
         currentTaskId === task.id ? 'text-text after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-accent' : 'text-text-muted'
       ]"
       data-testid="working-set-task-tab"
@@ -149,7 +152,7 @@ function tabWidth(task: Task): string {
         <a
           :href="href"
           class="focus-ring inline-flex h-[22px] shrink-0 items-center gap-1 self-center rounded-key px-1.5 font-mono text-caption tabular-nums"
-          :class="waitingCount(task) > 0 ? 'key-gold' : isExactActive ? 'key-lit' : 'key-quiet'"
+          :class="waitingCount(task) > 0 ? 'bg-accent-soft text-accent-strong' : isExactActive ? 'key-lit' : 'key-quiet'"
           :aria-current="isExactActive ? 'page' : undefined"
           :title="planLabel(task)"
           :aria-label="planLabel(task)"
@@ -165,8 +168,7 @@ function tabWidth(task: Task): string {
       </RouterLink>
       <button
         type="button"
-        class="focus-ring ml-1 grid size-[18px] shrink-0 cursor-pointer place-items-center self-center rounded-key text-text-subtle opacity-0 transition-opacity duration-(--motion-quick) hover:bg-surface-hover hover:text-text focus-visible:opacity-100 group-hover/tab:opacity-100"
-        :class="currentTaskId === task.id && 'opacity-100'"
+        class="focus-ring ml-1 grid size-[18px] shrink-0 cursor-pointer place-items-center self-center rounded-key text-text-subtle transition-colors duration-(--motion-quick) hover:bg-surface-hover hover:text-text"
         :aria-label="`Close ${task.code}`"
         :title="`Close ${task.code}`"
         data-testid="working-set-task-close"
@@ -187,5 +189,12 @@ function tabWidth(task: Task): string {
         <path d="M7 2.5v9M2.5 7h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
       </svg>
     </button>
+    <span
+      class="ml-auto shrink-0 self-center whitespace-nowrap pl-3 text-caption text-text-subtle max-[1099px]:hidden"
+      title="1-9 open a project, [ and ] step through the open tasks, ` goes back to the previous place"
+      data-testid="working-set-keys"
+    >
+      <span class="font-mono">[ ]</span> step · <span class="font-mono">`</span> back
+    </span>
   </div>
 </template>

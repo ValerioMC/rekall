@@ -87,6 +87,15 @@ describe('the working-set bar', () => {
     expect(bar.findAll('[data-testid="working-set-task"]').map((tab) => tab.attributes('aria-selected'))).toEqual(['false', 'true'])
   })
 
+  it('leaves the project row out while only one project has open tasks', async () => {
+    vi.mocked(api.fetchWorkingSet).mockResolvedValue({ tasks: [{ taskId: T1, projectId: VEGA }], places: [] })
+    await useWorkingSetStore().load()
+    const { bar } = await barAt('/task/t1/description')
+
+    expect(bar.find('[data-testid="working-set-projects"]').exists()).toBe(false)
+    expect(bar.findAll('[data-testid="working-set-task"]')).toHaveLength(1)
+  })
+
   it('shows the task list as the place on a project page', async () => {
     const { bar } = await barAt('/projects/vega')
 

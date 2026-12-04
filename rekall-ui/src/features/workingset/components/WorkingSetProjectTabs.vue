@@ -72,19 +72,12 @@ function nameOf(group: ProjectGroup): string {
         <span class="text-caption tabular-nums text-text-subtle" data-testid="working-set-open-count">{{ group.tasks.length }}</span>
         <span
           v-if="reviewCountOf(group) > 0"
-          class="rounded-full bg-accent px-1.5 text-caption font-medium leading-4 text-accent-ink"
+          class="rounded-full bg-accent-soft px-1.5 text-caption font-medium leading-4 text-accent-strong"
           data-testid="working-set-review-count"
         >
           {{ reviewCountOf(group) }}
         </span>
       </button>
     </template>
-    <span
-      class="ml-auto shrink-0 whitespace-nowrap pl-3 text-caption text-text-subtle"
-      title="1-9 open a project, [ and ] step through the open tasks, ` goes back to the previous place"
-      data-testid="working-set-keys"
-    >
-      <span class="font-mono">[ ]</span> step · <span class="font-mono">`</span> back
-    </span>
   </div>
 </template>

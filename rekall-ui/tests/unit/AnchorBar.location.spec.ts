@@ -85,7 +85,7 @@ describe('the anchor bar, at rest', () => {
     const wrapper = render()
 
     expect(wrapper.find('[data-testid="anchor-location"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="anchor-trigger"]').text()).toContain('project:vega task:setup')
+    expect(wrapper.get('[data-testid="anchor-trigger"]').text()).toContain('Jump to a task, project, note or screen')
     wrapper.unmount()
   })
 })

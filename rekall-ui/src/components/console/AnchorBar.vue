@@ -70,7 +70,7 @@ watch(saveState, (value, previous) => {
             </span>
           </template>
         </span>
-        <span v-else class="min-w-0 flex-1 truncate text-text-subtle">project:vega task:setup</span>
+        <span v-else class="min-w-0 flex-1 truncate font-sans text-text-subtle">Jump to a task, project, note or screen</span>
         <kbd
           class="shrink-0 rounded-key border border-b-2 border-border-strong bg-surface-raised px-1.5 font-mono text-micro leading-4 text-text-subtle max-[1099px]:hidden"
           aria-hidden="true"
