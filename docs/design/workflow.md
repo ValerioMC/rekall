@@ -223,7 +223,7 @@ description pane's place for it: the description as the main column (`EpicDescri
 the same autosave as a task's, `useDescriptionDraft`, in the page width the person chose) and beside it a
 384px column with the tasks' progress and the tasks, oldest first by the number in their code, each with its
 status pill and how far its steps are (filed, created or taken out through `setTaskEpic` on the ordinary
-task update). A task's page offers **Convert to epic** (`ConvertToEpicDialog`), which reads the preview and names what stays and what is deleted before it converts. The dossier shows one
+task update). A task's page offers **Convert to epic** (`ConvertToEpicDialog`), which reads the preview and names what stays, the tasks the steps become (claimed and approved ones Done, the rest In progress, with the commits logged on them) and what is deleted (routes and commits logged on the task itself, among others) before it converts. The dossier shows one
 `EpicDossierCard` in place of the description and steps cards. The navigator keeps epics on an `epics`
 `NavigatorFilingDrawer` ahead of the status groups (`NavigatorEpicRow`, from `partitionTasks`), closed
 until opened by hand or by selecting an epic (`useNavigatorShelves`), each with the status mix of its tasks;

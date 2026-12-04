@@ -9,9 +9,11 @@ const EpicConversionSchema = z.object({
   taskId: z.string().uuid().transform(asTaskId),
   steps: z.number().int(),
   stepsDone: z.number().int(),
+  stepsClaimed: z.number().int(),
   routes: z.number().int(),
   hasWrapup: z.boolean(),
   commits: z.number().int(),
+  stepCommits: z.number().int(),
   deviations: z.number().int(),
   waitsFor: z.number().int(),
   neededBy: z.number().int(),
@@ -22,7 +24,7 @@ const EpicConversionSchema = z.object({
   queued: z.boolean()
 })
 
-/** What turning the task into an epic would delete. */
+/** What turning the task into an epic would move to child tasks and delete. */
 export async function fetchEpicConversion(id: TaskId): Promise<EpicConversion> {
   return request(async () => EpicConversionSchema.parse(await apiClient(`/api/tasks/${id}/epic-conversion`)))
 }

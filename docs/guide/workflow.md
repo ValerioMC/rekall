@@ -129,9 +129,10 @@ epic after it, in full, marked `inherited`, with its description and notes as pa
   `epic`, and files an existing task under it with `rekall_join_epic`.
 - An epic belongs to no epic, takes no step, has no flow, is never run (no terminal, no Claude
   Code launch, no run queue) and is never laid on a deployment graph. A task with steps becomes one only through **Convert to epic** on its page, which
-  keeps the title, code, status, description, notes, label, issue and time and deletes what an epic
-  cannot hold (its steps and flow, wrapup, logged commits, deviations, dependencies, skills, pull request link and its own epic),
-  naming each before it converts; a task on the run queue is not converted. An epic with tasks cannot turn back into a task or move to another project.
+  keeps the title, code, status, description, notes, label, issue and time, turns each step into a task
+  of the epic in plan order (Done when the step is claimed or approved, In progress otherwise, with the commits logged on it)
+  and deletes what an epic cannot hold (the flow's routes, wrapup, commits logged on the task itself, deviations, dependencies, skills,
+  pull request link and its own epic), naming each before it converts; a task on the run queue is not converted. An epic with tasks cannot turn back into a task or move to another project.
   Deleting an epic leaves its tasks on their own.
 
 ## Dependencies

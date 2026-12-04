@@ -188,7 +188,7 @@ The guides describe each area as it behaves today, with its REST routes and prop
 | Wrapup | One state per task, rewritten whole each session; notes a session writes | [workflow](docs/guide/workflow.md#wrapup) |
 | Steps and flows | Planning, sending back claims, and the draft, open, running, claimed and done states. Flows route between steps, limit visits and open fresh Claude sessions. The step count on an open task tab opens its Plan. | [workflow](docs/guide/workflow.md#steps) |
 | Deployment graphs | A project's route from commit to running app, laid on a task | [workflow](docs/guide/workflow.md#deployment-graphs) |
-| Epics | A task that gathers other tasks and passes its brief to them | [workflow](docs/guide/workflow.md#epics) |
+| Epics | A task that gathers other tasks and passes its brief to them; converting a task with a plan turns its steps into tasks and moves their commits | [workflow](docs/guide/workflow.md#epics) |
 | Commits | A ledger of commits per task or step; commit on claim | [workflow](docs/guide/workflow.md#commits) |
 | Pull requests | A project that turns on **Merge through a pull request** pushes each task's branch and opens a GitHub pull request or GitLab merge request when its work is claimed, merges it with a merge commit when the task is accepted, and has a session resolve a conflict | [workflow](docs/guide/workflow.md#pull-request-flow) |
 | Review | Accept a claim, send a step back, and keep revisions of a description in a tab beside it (each aimed at the work or the plan), run as numbered passes that a session replies to; the review queue and its notifications | [workflow](docs/guide/workflow.md#description-review) |

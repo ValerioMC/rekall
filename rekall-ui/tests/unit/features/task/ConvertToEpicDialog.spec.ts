@@ -20,9 +20,11 @@ function conversion(over: Partial<EpicConversion> = {}): EpicConversion {
     taskId: id,
     steps: 0,
     stepsDone: 0,
+    stepsClaimed: 0,
     routes: 0,
     hasWrapup: false,
     commits: 0,
+    stepCommits: 0,
     deviations: 0,
     waitsFor: 0,
     neededBy: 0,
@@ -53,14 +55,18 @@ describe('ConvertToEpicDialog', () => {
     document.body.innerHTML = ''
   })
 
-  it('warns with each part that is deleted and converts when confirmed', async () => {
-    loaded.conversion = conversion({ steps: 12, stepsDone: 5, commits: 3 })
+  it('shows the steps as tasks with their status and moved commits, and warns only about the rest', async () => {
+    loaded.conversion = conversion({ steps: 3, stepsDone: 1, stepsClaimed: 1, routes: 2, commits: 2, stepCommits: 1 })
     const { wrapper, store } = render()
     await flushPromises()
 
+    const migrated = wrapper.get('[data-testid="conversion-migrated"]').text()
+    expect(migrated).toContain('3 in plan order, one per step')
+    expect(migrated).toContain('2 Done (claimed or approved) · 1 In progress')
+    expect(migrated).toContain('1 logged commit move with their step')
     expect(wrapper.findAll('[data-testid="conversion-loss"]').map((row) => row.text())).toEqual([
-      expect.stringContaining('12 steps (5 done)'),
-      expect.stringContaining('3 logged commits')
+      expect.stringContaining('2 routes between the steps'),
+      expect.stringContaining('1 logged commit on the task itself')
     ])
     expect(wrapper.get('[data-testid="convert-to-epic-confirm"]').text()).toBe('Convert and delete')
 
@@ -72,11 +78,23 @@ describe('ConvertToEpicDialog', () => {
     wrapper.unmount()
   })
 
+  it('asks for a plain confirmation when the steps move and nothing is deleted', async () => {
+    loaded.conversion = conversion({ steps: 2, stepsDone: 2, commits: 1, stepCommits: 1 })
+    const { wrapper } = render()
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="conversion-migrated"]').text()).toContain('2 Done (claimed or approved)')
+    expect(wrapper.find('[data-testid="conversion-losses"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="convert-to-epic-confirm"]').text()).toBe('Convert to epic')
+    wrapper.unmount()
+  })
+
   it('asks for a plain confirmation when nothing is deleted', async () => {
     loaded.conversion = conversion()
     const { wrapper } = render()
     await flushPromises()
 
+    expect(wrapper.find('[data-testid="conversion-migrated"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="conversion-losses"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="convert-to-epic-confirm"]').text()).toBe('Convert to epic')
     wrapper.unmount()

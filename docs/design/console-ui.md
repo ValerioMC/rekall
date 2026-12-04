@@ -456,7 +456,7 @@ pane. Description keeps the review bar, Fix wording and the revisions; on a task
 epic a card names the epic. An epic opens **Overview** at the existing Description address. The
 task table takes the main column, with aggregate progress above it and the editable shared
 description beside it. A narrower pane stacks the description below the table. A task's page
-offers **Convert to epic**, which lists what is carried over and what is deleted before it converts.
+offers **Convert to epic**, which lists what is carried over, the tasks the steps become (how many are Done and In progress, and the commits that move with them) and what is deleted before it converts.
 Time shows tracked time, sessions and tokens with the timer and the log of sessions.
 Deviations opens on the first and walks them by step. A task selected elsewhere (search, the review
 queue) is followed to its page, on the tab that shows the pane it asked for.

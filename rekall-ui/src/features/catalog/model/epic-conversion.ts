@@ -1,13 +1,15 @@
 import type { TaskId } from '@/model/branded'
 
-/** What turning a task into an epic would delete: the parts of a task an epic cannot hold. */
+/** What turning a task into an epic would move to child tasks and what it would delete. */
 export interface EpicConversion {
   readonly taskId: TaskId
   readonly steps: number
   readonly stepsDone: number
+  readonly stepsClaimed: number
   readonly routes: number
   readonly hasWrapup: boolean
   readonly commits: number
+  readonly stepCommits: number
   readonly deviations: number
   readonly waitsFor: number
   readonly neededBy: number
@@ -29,17 +31,28 @@ function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
 
-function planLoss(conversion: EpicConversion): ConversionLoss[] {
-  if (conversion.steps === 0) return []
-  const routes = conversion.routes > 0 ? ` and the flow of ${plural(conversion.routes, 'route')} between them` : ''
-  return [
-    {
-      key: 'plan',
-      what: 'Plan',
-      detail: `${plural(conversion.steps, 'step')} (${conversion.stepsDone} done)${routes}`,
-      count: conversion.steps
-    }
-  ]
+/** The child tasks the steps become, and the logged commits that follow their step. */
+export interface ConversionMigration {
+  readonly tasks: number
+  readonly done: number
+  readonly inProgress: number
+  readonly movedCommits: number
+}
+
+/** Null when the task has no steps. A claimed step is as Done as an approved one. */
+export function conversionMigration(conversion: EpicConversion): ConversionMigration | null {
+  if (conversion.steps === 0) return null
+  const done = conversion.stepsDone + conversion.stepsClaimed
+  return {
+    tasks: conversion.steps,
+    done,
+    inProgress: conversion.steps - done,
+    movedCommits: conversion.stepCommits
+  }
+}
+
+function routeLoss(conversion: EpicConversion): ConversionLoss[] {
+  return countedLoss('routes', 'Flow', `${plural(conversion.routes, 'route')} between the steps; the tasks keep no flow`, conversion.routes)
 }
 
 function dependencyLoss(conversion: EpicConversion): ConversionLoss[] {
@@ -62,10 +75,11 @@ function flagLoss(key: string, what: string, detail: string, present: boolean): 
 
 /** The rows of the warning, in the order the work goes. A part the task does not have is not listed. */
 export function conversionLosses(conversion: EpicConversion): readonly ConversionLoss[] {
+  const unmovedCommits = conversion.commits - conversion.stepCommits
   return [
-    ...planLoss(conversion),
+    ...routeLoss(conversion),
     ...flagLoss('wrapup', 'Wrapup', 'What the implementation looks like now', conversion.hasWrapup),
-    ...countedLoss('commits', 'Commits', `${plural(conversion.commits, 'logged commit')}; git keeps the commits`, conversion.commits),
+    ...countedLoss('commits', 'Commits', `${plural(unmovedCommits, 'logged commit')} on the task itself; git keeps the commits`, unmovedCommits),
     ...countedLoss('deviations', 'Deviations', 'They measure a plan, and the plan goes', conversion.deviations),
     ...dependencyLoss(conversion),
     ...countedLoss('skills', 'Skills', `${plural(conversion.skills, 'skill')} assigned to the task and its steps`, conversion.skills),

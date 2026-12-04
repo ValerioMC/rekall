@@ -121,7 +121,7 @@ export function useTaskWrites(
     storeTask(await apiUpdateTask(id, taskInput(task, { epicId })))
   }
 
-  /** The server deletes what an epic cannot hold, so the plan, wrapup and the rest are read again. */
+  /** The server turns the steps into tasks and deletes what an epic cannot hold, so everything is read again. */
   async function convertTaskToEpic(id: TaskId): Promise<void> {
     storeTask(await apiConvertTaskToEpic(id))
     steps.value = steps.value.filter((step) => step.taskId !== id)

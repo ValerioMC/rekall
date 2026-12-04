@@ -9,13 +9,14 @@ import { TASK_STATUS_LABEL } from '@/features/catalog/model/task-status'
 import type { Task } from '@/features/catalog/model/catalog'
 
 /**
- * Turns a task into an epic after naming what stays and what is deleted. A task with nothing to
- * lose gets a plain confirm; one on the run queue cannot be converted until it is taken off.
+ * Turns a task into an epic after naming what stays, which steps become tasks and what is deleted.
+ * A task with nothing to lose gets a plain confirm; one on the run queue cannot be converted until
+ * it is taken off.
  */
 const props = defineProps<{ task: Task }>()
 const emit = defineEmits<{ close: [] }>()
 
-const { conversion, losses, isConverting, convert } = useEpicConversion(props.task.id, () => emit('close'))
+const { conversion, migration, losses, isConverting, convert } = useEpicConversion(props.task.id, () => emit('close'))
 
 const carriedOver = computed(() => {
   const task = props.task
@@ -28,6 +29,23 @@ const carriedOver = computed(() => {
   if (kept.length > 0) rows.push({ key: 'kept', what: 'Label and issue', detail: kept.join(' · ') })
   return rows
 })
+
+const becomesTasks = computed(() => {
+  const plan = migration.value
+  if (!plan) return []
+  const statuses = [plan.done > 0 ? `${plan.done} Done (claimed or approved)` : '', plan.inProgress > 0 ? `${plan.inProgress} In progress` : ''].filter(Boolean)
+  const rows = [
+    { key: 'tasks', what: 'Tasks', detail: `${plan.tasks} in plan order, one per step` },
+    { key: 'status', what: 'Status', detail: statuses.join(' · ') }
+  ]
+  if (plan.movedCommits > 0) rows.push({ key: 'commits', what: 'Commits', detail: `${plan.movedCommits} logged commit${plan.movedCommits === 1 ? '' : 's'} move with their step` })
+  return rows
+})
+
+const sections = computed(() => [
+  { key: 'carried', title: 'Carried over', rows: carriedOver.value },
+  { key: 'migrated', title: 'Becomes tasks', rows: becomesTasks.value }
+].filter((section) => section.rows.length > 0))
 
 const confirmLabel = computed(() => (losses.value.length > 0 ? 'Convert and delete' : 'Convert to epic'))
 
@@ -46,7 +64,8 @@ async function confirm(): Promise<void> {
       </h2>
       <p class="mt-1.5 max-w-[520px] text-body leading-relaxed text-text-muted">
         An epic gathers tasks and shares a brief; it has no plan and is never run.
-        <template v-if="losses.length > 0">Everything an epic can hold moves over. The rest is deleted.</template>
+        <template v-if="migration">Each step becomes a task under it.</template>
+        <template v-if="losses.length > 0">What an epic cannot hold is deleted.</template>
       </p>
     </div>
 
@@ -55,10 +74,10 @@ async function confirm(): Promise<void> {
     </div>
 
     <template v-else>
-      <section class="px-6 pt-3" aria-label="Carried over">
-        <h3 class="eyebrow mb-1.5 text-caption">Carried over</h3>
-        <ul class="divide-y divide-border rounded-control border border-border bg-canvas" data-testid="conversion-carried">
-          <li v-for="row in carriedOver" :key="row.key" class="flex items-center gap-3 px-3 py-2 text-small">
+      <section v-for="section in sections" :key="section.key" class="px-6 pt-3" :aria-label="section.title">
+        <h3 class="eyebrow mb-1.5 text-caption">{{ section.title }}</h3>
+        <ul class="divide-y divide-border rounded-control border border-border bg-canvas" :data-testid="`conversion-${section.key}`">
+          <li v-for="row in section.rows" :key="row.key" class="flex items-center gap-3 px-3 py-2 text-small">
             <svg class="size-3 shrink-0 text-safe" viewBox="0 0 12 12" fill="none" aria-hidden="true">
               <path d="M2.5 6.2l2.4 2.4 4.6-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -86,7 +105,7 @@ async function confirm(): Promise<void> {
           </ul>
         </div>
       </section>
-      <p v-else class="px-6 pt-3 text-small text-text-muted">Nothing is deleted: the task has no steps, wrapup, commits or dependencies.</p>
+      <p v-else class="px-6 pt-3 text-small text-text-muted">Nothing is deleted: the task has no routes, wrapup, commits or dependencies of its own.</p>
 
       <p v-if="conversion.queued" class="px-6 pt-3 text-small text-danger" role="alert" data-testid="conversion-queued">
         This task is on the run queue. Take it off the queue before turning it into an epic.
