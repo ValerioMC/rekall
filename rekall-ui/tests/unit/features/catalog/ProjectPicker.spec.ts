@@ -16,7 +16,7 @@ function project(id: string, title: string, companyName: string, status: Project
     description: null,
     blueprintMarkdown: null,
     repoFolder: null,
-    autoCommit: false, mainBranch: null, pullRequestFlow: false, knowledgeProposals: true, reviewSessionWrites: false,
+    autoCommit: false, mainBranch: null, pullRequestFlow: false, knowledgeProposals: true, reviewSessionWrites: false, autoApproveSteps: false,
     companyId: companyName as CompanyId,
     companyName,
     taskCount: 3,

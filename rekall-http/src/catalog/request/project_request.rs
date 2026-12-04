@@ -19,6 +19,7 @@ pub struct ProjectRequest {
     pub pull_request_flow: Option<bool>,
     pub knowledge_proposals: Option<bool>,
     pub review_session_writes: Option<bool>,
+    pub auto_approve_steps: Option<bool>,
     pub company_id: Option<Id>,
 }
 
@@ -38,6 +39,7 @@ impl From<ProjectRequest> for ProjectCommand {
             pull_request_flow: request.pull_request_flow,
             knowledge_proposals: request.knowledge_proposals,
             review_session_writes: request.review_session_writes,
+            auto_approve_steps: request.auto_approve_steps,
             company_id: request.company_id,
         }
     }

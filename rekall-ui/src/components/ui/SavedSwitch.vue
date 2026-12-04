@@ -3,7 +3,7 @@ import { ref, useId } from 'vue'
 import AppSwitch from '@/components/ui/AppSwitch.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 
-/** One knowledge choice of a project, saved as it is switched and shown back as saved when the save is refused. */
+/** One choice of a project, saved as it is switched and shown back as saved when the save is refused. */
 const props = defineProps<{ modelValue: boolean; label: string; save: (enabled: boolean) => Promise<void> }>()
 
 const { run, isRunning } = useAsyncAction()

@@ -38,9 +38,9 @@ const beacon = 'p2' as ProjectId
 
 const projects: Project[] = [
   { id: vega, label: 'vega', taskKey: 'PR', title: 'Vega Platform', status: 'ACTIVE', icon: 'folder', iconImageVersion: null, description: null, blueprintMarkdown: null,
-    repoFolder: null, autoCommit: false, mainBranch: null, pullRequestFlow: false, knowledgeProposals: true, reviewSessionWrites: false, companyId: acme, companyName: 'acme', taskCount: 2, anchor: 'project:vega', updatedAt: '2026-08-12T10:00:00Z' },
+    repoFolder: null, autoCommit: false, mainBranch: null, pullRequestFlow: false, knowledgeProposals: true, reviewSessionWrites: false, autoApproveSteps: false, companyId: acme, companyName: 'acme', taskCount: 2, anchor: 'project:vega', updatedAt: '2026-08-12T10:00:00Z' },
   { id: beacon, label: 'beacon', taskKey: 'PR', title: 'Beacon', status: 'ACTIVE', icon: 'folder', iconImageVersion: null, description: null, blueprintMarkdown: null,
-    repoFolder: null, autoCommit: false, mainBranch: null, pullRequestFlow: false, knowledgeProposals: true, reviewSessionWrites: false, companyId: globex, companyName: 'globex', taskCount: 1, anchor: 'project:beacon', updatedAt: '2026-08-12T10:00:00Z' }
+    repoFolder: null, autoCommit: false, mainBranch: null, pullRequestFlow: false, knowledgeProposals: true, reviewSessionWrites: false, autoApproveSteps: false, companyId: globex, companyName: 'globex', taskCount: 1, anchor: 'project:beacon', updatedAt: '2026-08-12T10:00:00Z' }
 ]
 
 const validator = 't1' as TaskId

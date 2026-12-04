@@ -5,8 +5,8 @@ use sea_orm::{ActiveModelTrait, IntoActiveModel};
 use super::*;
 use crate::EventBus;
 
-/// The `knowledge` field of the context of `VG-12`, on a project that proposes or not.
-async fn knowledge_field(knowledge_proposals: bool) -> Option<String> {
+/// The field `name` of the context of `VG-12`, on a project that proposes knowledge and approves claims or not.
+async fn project_field(name: &str, knowledge_proposals: bool, auto_approve_steps: bool) -> Option<String> {
     let database = rekall_store::open_temporary().await.unwrap();
     let db = &database.conn;
     let now = Instant::now();
@@ -14,7 +14,7 @@ async fn knowledge_field(knowledge_proposals: bool) -> Option<String> {
     company.clone().into_active_model().insert(db).await.unwrap();
     let vega = project::Model {
         id: Id::random(), label: "vega".into(), title: "Vega".into(), status: ProjectStatus::Active, icon: "folder".into(), description: None,
-        blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals, review_session_writes: false,
+        blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals, review_session_writes: false, auto_approve_steps,
         task_key: "VG".into(), company_id: company.id, created_at: now, updated_at: now,
     };
     vega.clone().into_active_model().insert(db).await.unwrap();
@@ -25,12 +25,12 @@ async fn knowledge_field(knowledge_proposals: bool) -> Option<String> {
 
     let record = service.load(Some(AnchorEntity::Task), "VG-12").await.unwrap();
 
-    record.references[0].fields.iter().find(|(name, _)| name == "knowledge").map(|(_, value)| value.clone())
+    record.references[0].fields.iter().find(|(field, _)| field == name).map(|(_, value)| value.clone())
 }
 
 #[tokio::test]
 async fn a_project_that_proposes_knowledge_tells_the_session_to_before_its_last_wrapup() {
-    let told = knowledge_field(true).await.expect("the project carries the field");
+    let told = project_field("knowledge", true, false).await.expect("the project carries the field");
 
     assert!(told.starts_with("propose."), "{told}");
     assert!(told.contains("Before the wrapup that ends this session"), "{told}");
@@ -38,5 +38,18 @@ async fn a_project_that_proposes_knowledge_tells_the_session_to_before_its_last_
 
 #[tokio::test]
 async fn a_project_with_proposals_switched_off_carries_no_knowledge_field() {
-    assert_eq!(knowledge_field(false).await, None);
+    assert_eq!(project_field("knowledge", false, false).await, None);
+}
+
+#[tokio::test]
+async fn a_project_that_approves_claims_tells_the_session_nobody_reviews_its_steps() {
+    let told = project_field("auto-approve", true, true).await.expect("the project carries the field");
+
+    assert!(told.starts_with("on."), "{told}");
+    assert!(told.contains("done at once"), "{told}");
+}
+
+#[tokio::test]
+async fn a_project_that_leaves_claims_for_review_carries_no_auto_approve_field() {
+    assert_eq!(project_field("auto-approve", true, false).await, None);
 }

@@ -9,7 +9,7 @@ async fn a_project(db: &impl ConnectionTrait, company_name: &str, label: &str) -
     company.clone().into_active_model().insert(db).await.unwrap();
     let project = project::Model {
         id: Id::random(), label: label.into(), title: label.to_uppercase(), status: ProjectStatus::Active, icon: "folder".into(),
-        description: None, blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals: true, review_session_writes: false,
+        description: None, blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals: true, review_session_writes: false, auto_approve_steps: false,
         task_key: label.to_uppercase(), company_id: company.id, created_at: now, updated_at: now,
     };
     project.clone().into_active_model().insert(db).await.unwrap();

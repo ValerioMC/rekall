@@ -29,7 +29,7 @@ async fn world() -> World {
         description: None,
         blueprint_markdown: None,
         repo_folder: None,
-        auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals: true, review_session_writes: false, task_key: "AP".into(),
+        auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals: true, review_session_writes: false, auto_approve_steps: false, task_key: "AP".into(),
         company_id: company.id,
         created_at: now,
         updated_at: now,

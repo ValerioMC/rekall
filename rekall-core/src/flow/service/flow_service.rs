@@ -54,7 +54,10 @@ impl FlowService {
             refuse_route_of_repeated_claim(outcome.as_deref(), report.as_deref())?;
         }
         let started = self.is_start_in(tx, task.id, step_ref, target).await?;
-        let moved = self.steps.transition_in(tx, &task, step_ref, target).await?;
+        let mut moved = self.steps.transition_in(tx, &task, step_ref, target).await?;
+        if target == TaskStepState::Claimed {
+            moved = self.steps.approve_claim_in(tx, &task, moved).await?;
+        }
         let route = match (is_flow, target) {
             (true, TaskStepState::Running) => {
                 self.visits.enter_in(tx, &moved).await?;

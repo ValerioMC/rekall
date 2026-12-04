@@ -177,6 +177,14 @@ impl ContextService {
                     .into(),
             ));
         }
+        if project.auto_approve_steps {
+            fields.push((
+                "auto-approve".into(),
+                "on. A step claimed with `rekall_step` is done at once: nobody reviews it in the console between steps or \
+                 after the last one."
+                    .into(),
+            ));
+        }
         if project.knowledge_proposals {
             fields.push((
                 "knowledge".into(),

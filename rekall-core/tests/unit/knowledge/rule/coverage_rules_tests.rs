@@ -76,7 +76,7 @@ async fn a_project_counts_its_executed_tasks_and_lists_the_due_ones_oldest_first
     let vega = project::Model {
         id: Id::random(), label: "vega".into(), title: "Vega".into(), status: ProjectStatus::Active, icon: "folder".into(), description: None,
         blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false,
-        knowledge_proposals: true, review_session_writes: false, task_key: "VG".into(), company_id: company.id, created_at: at(0), updated_at: at(0),
+        knowledge_proposals: true, review_session_writes: false, auto_approve_steps: false, task_key: "VG".into(), company_id: company.id, created_at: at(0), updated_at: at(0),
     };
     vega.clone().into_active_model().insert(db).await.unwrap();
     let newer = stored(db, vega.id, 2, TaskStatus::Done).await;

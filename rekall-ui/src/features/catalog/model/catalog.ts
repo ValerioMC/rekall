@@ -42,6 +42,8 @@ export interface Project {
   readonly knowledgeProposals: boolean
   /** A page or component a session writes when asked waits for a person instead of being saved. */
   readonly reviewSessionWrites: boolean
+  /** A step a session claims is approved at once instead of waiting for a person. */
+  readonly autoApproveSteps: boolean
   readonly companyId: CompanyId
   readonly companyName: string
   readonly taskCount: number

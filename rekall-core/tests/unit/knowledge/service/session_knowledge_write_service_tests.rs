@@ -28,7 +28,7 @@ async fn world(review_session_writes: bool) -> World {
     let vega = project::Model {
         id: Id::random(), label: "vega".into(), title: "Vega".into(), status: ProjectStatus::Active, icon: "folder".into(),
         description: None, blueprint_markdown: None, repo_folder: Some("/work/vega".into()), auto_commit: false, main_branch: None,
-        pull_request_flow: false, knowledge_proposals: true, review_session_writes, task_key: "VG".into(), company_id: company.id,
+        pull_request_flow: false, knowledge_proposals: true, review_session_writes, auto_approve_steps: false, task_key: "VG".into(), company_id: company.id,
         created_at: now, updated_at: now,
     };
     vega.clone().into_active_model().insert(db).await.unwrap();

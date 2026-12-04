@@ -16,7 +16,7 @@ import { blankToNull, replaceById, trackSave } from '../../../stores/console/row
 type ProjectPagePatch = Partial<
   Pick<
     ProjectInput,
-    'blueprintMarkdown' | 'repoFolder' | 'autoCommit' | 'mainBranch' | 'pullRequestFlow' | 'knowledgeProposals' | 'reviewSessionWrites'
+    'blueprintMarkdown' | 'repoFolder' | 'autoCommit' | 'mainBranch' | 'pullRequestFlow' | 'knowledgeProposals' | 'reviewSessionWrites' | 'autoApproveSteps'
   >
 >
 
@@ -85,7 +85,8 @@ export function useProjectWrites(
         mainBranch: 'mainBranch' in patch ? patch.mainBranch! : current.mainBranch,
         pullRequestFlow: 'pullRequestFlow' in patch ? patch.pullRequestFlow! : current.pullRequestFlow,
         knowledgeProposals: patch.knowledgeProposals,
-        reviewSessionWrites: patch.reviewSessionWrites
+        reviewSessionWrites: patch.reviewSessionWrites,
+        autoApproveSteps: patch.autoApproveSteps
       })
       projects.value = replaceById(projects.value, saved)
       tasks.value = tasks.value.map((task) =>
@@ -123,6 +124,10 @@ export function useProjectWrites(
     return patchProject(id, { reviewSessionWrites })
   }
 
+  function saveProjectAutoApproveSteps(id: ProjectId, autoApproveSteps: boolean): Promise<void> {
+    return patchProject(id, { autoApproveSteps })
+  }
+
   return {
     createProject,
     updateProject,
@@ -134,6 +139,7 @@ export function useProjectWrites(
     saveProjectMainBranch,
     saveProjectPullRequestFlow,
     saveProjectKnowledgeProposals,
-    saveProjectReviewSessionWrites
+    saveProjectReviewSessionWrites,
+    saveProjectAutoApproveSteps
   }
 }

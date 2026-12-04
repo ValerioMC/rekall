@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import KnowledgeSwitch from '@/features/knowledge/components/KnowledgeSwitch.vue'
+import SavedSwitch from '@/components/ui/SavedSwitch.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import type { Project } from '@/features/catalog/model/catalog'
 
@@ -11,7 +11,7 @@ const store = useConsoleStore()
 
 <template>
   <section class="flex flex-col gap-5" aria-label="Knowledge" data-testid="settings-knowledge">
-    <KnowledgeSwitch
+    <SavedSwitch
       :model-value="project.knowledgeProposals"
       label="Propose knowledge when a session finishes"
       :save="(enabled) => store.saveProjectKnowledgeProposals(project.id, enabled)"
@@ -19,8 +19,8 @@ const store = useConsoleStore()
     >
       Before it writes the wrapup, a session reads what the knowledge base already says and proposes what the task adds.
       You accept or reject each change.
-    </KnowledgeSwitch>
-    <KnowledgeSwitch
+    </SavedSwitch>
+    <SavedSwitch
       :model-value="project.reviewSessionWrites"
       label="Review what sessions write"
       :save="(enabled) => store.saveProjectReviewSessionWrites(project.id, enabled)"
@@ -28,6 +28,6 @@ const store = useConsoleStore()
     >
       Pages and components a session writes when you ask (Autoconfigure, a page request, a folder scan) wait in Waiting
       changes instead of being saved at once.
-    </KnowledgeSwitch>
+    </SavedSwitch>
   </section>
 </template>

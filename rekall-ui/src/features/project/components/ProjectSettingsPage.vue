@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import FormPanel from '@/components/ui/FormPanel.vue'
-import ProjectChecksEditor from '@/features/check/components/ProjectChecksEditor.vue'
 import KnowledgeSettings from '@/features/knowledge/components/KnowledgeSettings.vue'
+import ProjectClaimsPane from '@/features/project/components/ProjectClaimsPane.vue'
 import ProjectGeneralPane from '@/features/project/components/ProjectGeneralPane.vue'
 import ProjectRepositoryGroup from '@/features/project/components/ProjectRepositoryGroup.vue'
 import ProjectSettingsRail from '@/features/project/components/ProjectSettingsRail.vue'
@@ -33,7 +33,7 @@ const pane = ref<SettingsPane>('general')
           <div v-else class="form-grid">
             <FormPanel v-if="pane === 'repository'"><ProjectRepositoryGroup :project="project" /></FormPanel>
             <FormPanel v-else-if="pane === 'taskManager'"><ProjectTaskManagerPane :project="project" /></FormPanel>
-            <FormPanel v-else-if="pane === 'checks'" class="col-span-full"><ProjectChecksEditor :project="project" /></FormPanel>
+            <FormPanel v-else-if="pane === 'claims'" class="col-span-full"><ProjectClaimsPane :project="project" /></FormPanel>
             <FormPanel v-else class="col-span-full"><KnowledgeSettings :project="project" /></FormPanel>
           </div>
         </div>

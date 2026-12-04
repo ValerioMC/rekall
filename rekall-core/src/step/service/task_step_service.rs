@@ -318,6 +318,18 @@ impl TaskStepService {
         repo::update_if_changed(tx.db(), &before, step, self.ctx.now()).await
     }
 
+    /// Approves the step a session just claimed when its project approves claims by itself, as
+    /// ticking it in the console would. Any other step is returned as it is.
+    pub async fn approve_claim_in(&self, tx: &Tx, task: &task::Model, claimed: task_step::Model) -> Result<task_step::Model> {
+        let project = load::project_of(tx.db(), task).await?;
+        if !project.auto_approve_steps {
+            return Ok(claimed);
+        }
+        let mut step = claimed.clone();
+        step.mark_state(TaskStepState::Done);
+        repo::update_if_changed(tx.db(), &claimed, step, self.ctx.now()).await
+    }
+
     /// A route arriving at a step: finished work there opens again for another pass. A draft is
     /// refused, since a person has not released it.
     pub async fn reopen_for_route_in(&self, tx: &Tx, step_id: Id) -> Result<task_step::Model> {

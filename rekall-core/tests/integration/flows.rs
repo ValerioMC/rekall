@@ -3,7 +3,8 @@
 
 mod support;
 
-use rekall_store::{task, task_step, SessionProvider, TaskStepState};
+use rekall_store::{project, task, task_step, SessionProvider, TaskStepState};
+use sea_orm::{ActiveModelTrait, IntoActiveModel};
 use rekall_core::flow::{FlowPlan, FlowRoute, PlannedRoute, PlannedStep, RouteTarget};
 use rekall_core::step::{FlowPlace, Staging, StepEdit, VisitBudget};
 use rekall_core::step::TaskStepView;
@@ -197,6 +198,51 @@ async fn a_plain_checklist_moves_without_recording_visits() {
 
     assert!(moved.route.is_none());
     assert!(moved.step.visits.is_empty());
+}
+
+async fn approve_claims_of(world: &World, project: project::Model) {
+    project::Model { auto_approve_steps: true, ..project }.into_active_model().reset_all().update(world.db()).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_claim_on_a_project_that_approves_by_itself_leaves_the_step_done() {
+    let world = world().await;
+    let project = world.project("vega", None, false).await;
+    approve_claims_of(&world, project.clone()).await;
+    let task = world.task(&project, "release").await;
+    world.step(&task, "Only", 0, TaskStepState::Open).await;
+
+    let moved = world.services.flow.transition(Some("vega"), "release", Some("1"), TaskStepState::Claimed, None, None).await.unwrap();
+
+    assert_eq!(moved.step.state, TaskStepState::Done);
+    assert!(moved.step.done_at.is_some());
+}
+
+#[tokio::test]
+async fn a_claim_on_a_project_that_does_not_approve_by_itself_stays_claimed() {
+    let world = world().await;
+    let project = world.project("vega", None, false).await;
+    let task = world.task(&project, "release").await;
+    world.step(&task, "Only", 0, TaskStepState::Open).await;
+
+    let moved = world.services.flow.transition(Some("vega"), "release", Some("1"), TaskStepState::Claimed, None, None).await.unwrap();
+
+    assert_eq!(moved.step.state, TaskStepState::Claimed);
+}
+
+#[tokio::test]
+async fn an_approved_claim_on_a_flow_still_follows_its_route() {
+    let world = world().await;
+    let pipeline = pipeline(&world).await;
+    let project = rekall_store::repository::project::require(world.db(), pipeline.task.project_id).await.unwrap();
+    approve_claims_of(&world, project).await;
+
+    start(&world, "1").await;
+    let moved = claim(&world, "1", None).await;
+
+    assert_eq!(moved.step.state, TaskStepState::Done);
+    let FlowRoute::Followed { next, .. } = moved.route.unwrap() else { panic!("expected a route") };
+    assert_eq!(next.id, pipeline.deploy.id);
 }
 
 #[tokio::test]

@@ -25,7 +25,7 @@ async fn world() -> World {
     let vega = project::Model {
         id: Id::random(), label: "vega".into(), title: "Vega".into(), status: ProjectStatus::Active, icon: "folder".into(), description: None,
         blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false,
-        knowledge_proposals: true, review_session_writes: false, task_key: "VG".into(), company_id: company.id, created_at: now, updated_at: now,
+        knowledge_proposals: true, review_session_writes: false, auto_approve_steps: false, task_key: "VG".into(), company_id: company.id, created_at: now, updated_at: now,
     };
     vega.clone().into_active_model().insert(db).await.unwrap();
     let mut monitor = rekall_store::task::Model::new("monitor".into(), "Monitor payments".into(), vega.id, now);

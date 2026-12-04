@@ -10,7 +10,7 @@ import { PROJECT } from './knowledge-fixtures'
 
 vi.mock('@/features/catalog/api/catalog.api')
 
-const vega = { id: PROJECT, label: 'vega', title: 'Vega', knowledgeProposals: true, reviewSessionWrites: false } as unknown as Project
+const vega = { id: PROJECT, label: 'vega', title: 'Vega', knowledgeProposals: true, reviewSessionWrites: false, autoApproveSteps: false } as unknown as Project
 
 const REVIEW_SWITCH = '[data-testid="review-session-writes-switch"] [role="switch"]'
 

@@ -40,6 +40,8 @@ pub struct Model {
     pub knowledge_proposals: bool,
     /// Whether a page or component a session writes directly waits for a person instead.
     pub review_session_writes: bool,
+    /// Whether a step a session claims is approved at once instead of waiting for a person.
+    pub auto_approve_steps: bool,
     pub company_id: Id,
     pub created_at: Instant,
     pub updated_at: Instant,

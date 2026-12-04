@@ -62,6 +62,7 @@ impl ProjectService {
                 pull_request_flow: false,
                 knowledge_proposals: true,
                 review_session_writes: false,
+                auto_approve_steps: false,
                 company_id: company.id,
                 created_at: now,
                 updated_at: now,
@@ -136,6 +137,7 @@ impl ProjectService {
         project.pull_request_flow = self.pull_request_flow_of(tx, project, command.pull_request_flow).await?;
         project.knowledge_proposals = command.knowledge_proposals.unwrap_or(project.knowledge_proposals);
         project.review_session_writes = command.review_session_writes.unwrap_or(project.review_session_writes);
+        project.auto_approve_steps = command.auto_approve_steps.unwrap_or(project.auto_approve_steps);
         project.status = command.status.unwrap_or(ProjectStatus::Active);
         project.icon = match command.icon.as_deref() {
             Some(icon) if !jstr::is_blank(icon) => jstr::trim(icon).to_string(),

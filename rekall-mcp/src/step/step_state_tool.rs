@@ -53,8 +53,8 @@ impl StepStateTool {
             moved.title,
             moved.state.name().to_lowercase()
         );
-        if moved.state == TaskStepState::Claimed {
-            out.push_str(&claim_note(raw_state, flow_move.route.as_ref()));
+        if moved.state.complete() {
+            out.push_str(&claim_note(raw_state, flow_move.route.as_ref(), moved.state == TaskStepState::Done));
             if let Some(line) = checks_passed {
                 out.push_str(line);
                 out.push('\n');
@@ -92,7 +92,7 @@ impl StepStateTool {
 
 /// What a claim means for the session. Mid-flow nobody reviews before the next step starts, so the
 /// answer must not read as a hand-off.
-fn claim_note(raw_state: &str, route: Option<&FlowRoute>) -> String {
+fn claim_note(raw_state: &str, route: Option<&FlowRoute>, approved: bool) -> String {
     match route {
         Some(FlowRoute::Followed { .. }) => {
             "\nClaimed. The flow does not wait for the review: carry on with the next step, and write the wrapup once the flow is finished.\n"
@@ -100,7 +100,9 @@ fn claim_note(raw_state: &str, route: Option<&FlowRoute>) -> String {
         }
         Some(FlowRoute::Ended { .. }) => "\nClaimed. Write the wrapup for this task now, describing the whole flow.\n".to_string(),
         None => {
-            let lead = if meant_done(raw_state) {
+            let lead = if approved {
+                "The project approves a claimed step by itself, so it is done: nobody reviews it in the console. "
+            } else if meant_done(raw_state) {
                 "Marked `claimed`, not done: a session cannot tick the last box. "
             } else {
                 "The work is finished and waiting for the console to accept it. "

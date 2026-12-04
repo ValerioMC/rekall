@@ -6,7 +6,9 @@ done` are how a session drives its own checklist as it works. `step:` takes the 
 
 - `start` marks that step **running**: call `rekall_step` with `state` `running`.
 - `done` marks it **claimed**: call `rekall_step` with `state` `claimed`. It does not tick the box.
-  Only I do that, in the console, once I have looked at the work.
+  Only I do that, in the console, once I have looked at the work, unless the project's context carries
+  an `auto-approve` field: then Rekall ticks the step done the moment it is claimed and the answer says
+  so. Nothing waits for my review there, so do not tell me that a claimed step is waiting for it.
 - `outcome:<name>` alongside `done`, on a flow, is what happened: pass it as `outcome`. Rekall routes
   by it to the next step (see **The flow**).
 - `report:"..."` alongside `done`, on a flow, is what you saw there: pass it as `report`. Give one with

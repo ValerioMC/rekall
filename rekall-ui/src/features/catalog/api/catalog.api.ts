@@ -45,6 +45,8 @@ export interface ProjectInput {
   knowledgeProposals?: boolean
   /** Left out, an update keeps the stored choice. */
   reviewSessionWrites?: boolean
+  /** Left out, an update keeps the stored choice. */
+  autoApproveSteps?: boolean
   companyId: CompanyId
 }
 

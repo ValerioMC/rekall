@@ -7,9 +7,9 @@ describe('the settings rail', () => {
     const rail = mount(ProjectSettingsRail, { props: { selected: 'general' } })
 
     expect(rail.get('[data-testid="settings-rail-general"]').attributes('aria-current')).toBe('page')
-    expect(rail.get('[data-testid="settings-rail-checks"]').attributes('aria-current')).toBeUndefined()
-    await rail.get('[data-testid="settings-rail-checks"]').trigger('click')
+    expect(rail.get('[data-testid="settings-rail-claims"]').attributes('aria-current')).toBeUndefined()
+    await rail.get('[data-testid="settings-rail-claims"]').trigger('click')
 
-    expect(rail.emitted('select')).toEqual([['checks']])
+    expect(rail.emitted('select')).toEqual([['claims']])
   })
 })
