@@ -7,6 +7,7 @@ import TagBadge from '@/components/ui/TagBadge.vue'
 import TaskMark from '@/features/catalog/components/TaskMark.vue'
 import EpicTaskPicker from '@/features/catalog/components/epic/EpicTaskPicker.vue'
 import { TASK_STATUS_LABEL, type TaskStatus } from '@/features/catalog/model/task-status'
+import { TASK_ROW_KIND_LABEL } from '@/features/task/model/task-row'
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import { taskMark } from '@/features/catalog/model/task-mark'
@@ -120,7 +121,9 @@ function attach(id: TaskId): void {
               </div>
             </td>
             <td class="border-b border-border pr-2">
-              <StatusPill :tone="STATUS_TONE[task.status]" data-testid="epic-task-status">{{ TASK_STATUS_LABEL[task.status] }}</StatusPill>
+              <StatusPill :tone="waitsOnYou ? 'progress' : STATUS_TONE[task.status]" data-testid="epic-task-status">
+                {{ waitsOnYou ? TASK_ROW_KIND_LABEL.review : TASK_STATUS_LABEL[task.status] }}
+              </StatusPill>
             </td>
             <td class="border-b border-border pr-2">
               <div class="flex flex-wrap items-center gap-x-2">
@@ -139,7 +142,6 @@ function attach(id: TaskId): void {
                   <span class="font-mono text-caption tabular-nums text-text-muted">{{ task.stepsDone }}/{{ task.stepCount }}</span>
                 </template>
                 <span v-else class="text-caption text-text-subtle">No checklist</span>
-                <span v-if="waitsOnYou" class="text-caption text-session-strong" data-testid="epic-task-claimed">Claimed</span>
               </div>
             </td>
             <td class="border-b border-border">

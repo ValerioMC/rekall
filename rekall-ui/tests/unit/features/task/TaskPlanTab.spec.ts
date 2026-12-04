@@ -194,7 +194,7 @@ describe('TaskPlanTab', () => {
     expect(tab.get('[data-testid="overview-title"]').text()).toBe('1 step waits for you')
     expect(tab.get('[data-testid="queue-waiting"]').text()).toContain('Step s2')
 
-    await tab.get('[data-testid="overview-review-next"]').trigger('click')
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
     const panel = tab.get('[data-testid="decision-panel"]')
     expect(panel.get('[data-testid="decision-state"]').text()).toBe('Claimed')
     expect(panel.get('[data-testid="decision-position"]').text()).toBe('Step 2 of 3')
@@ -209,7 +209,7 @@ describe('TaskPlanTab', () => {
   it('sends a claim back from the decision panel', async () => {
     const store = seed([makeStep('s1', 0, 'CLAIMED')])
     const tab = render()
-    await tab.get('[data-testid="overview-review-next"]').trigger('click')
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
 
     await tab.get('[data-testid="step-send-back"]').trigger('click')
     await flushPromises()
@@ -221,7 +221,7 @@ describe('TaskPlanTab', () => {
     const store = seed([makeStep('s1', 0, 'CLAIMED'), makeStep('s2', 1, 'OPEN')])
     store.acceptStep = vi.fn().mockRejectedValue(new Error('Could not accept step'))
     const tab = render()
-    await tab.get('[data-testid="overview-review-next"]').trigger('click')
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
 
     await tab.get('[data-testid="step-accept"]').trigger('click')
     await flushPromises()
@@ -237,7 +237,7 @@ describe('TaskPlanTab', () => {
     store.acceptStep = vi.fn(async () => {
       await tab.findAll('[data-testid="plan-step-title"]')[2]!.trigger('click')
     })
-    await tab.get('[data-testid="overview-review-next"]').trigger('click')
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
 
     await tab.get('[data-testid="step-accept"]').trigger('click')
     await flushPromises()
@@ -435,7 +435,7 @@ describe('TaskPlanTab', () => {
   it('hides the step list while a step is in focus and brings it back', async () => {
     seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'CLAIMED')])
     const tab = render()
-    await tab.get('[data-testid="overview-review-next"]').trigger('click')
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
     const list = tab.get('section[aria-label="Steps"]')
     expect(list.classes()).not.toContain('hidden')
 
@@ -536,7 +536,7 @@ describe('TaskPlanTab', () => {
     const store = seed([makeStep('s1', 0, 'CLAIMED')])
     store.commitReferences = [commitOn('s1')]
     const tab = render()
-    await tab.get('[data-testid="overview-review-next"]').trigger('click')
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
 
     expect(tab.find('[data-testid="step-evidence"]').exists()).toBe(true)
 

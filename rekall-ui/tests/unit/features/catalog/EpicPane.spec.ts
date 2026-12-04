@@ -86,6 +86,16 @@ describe('EpicPane', () => {
     wrapper.unmount()
   })
 
+  it('names a task that waits for review as awaiting review, in place of its stored status', async () => {
+    const store = seed()
+    store.tasks = [...store.tasks, task('t6' as TaskId, { epicId: epic, status: 'IN_PROGRESS', code: 'P-6', reviewActive: true, reviewState: 'CLAIMED' })]
+    const wrapper = render()
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid="epic-task-status"]').map((pill) => pill.text())).toEqual(['Done', 'In progress', 'Awaiting review'])
+    wrapper.unmount()
+  })
+
   it('says the status of each task, oldest task first', async () => {
     seed()
     const wrapper = render()

@@ -43,6 +43,9 @@ describe('the Decisions tab', () => {
 
     expect(page.text()).toContain('Nothing recorded yet')
     expect(page.text()).toContain('/rk task:VG-41 refine')
+    expect(page.find('[data-testid="decision-refine"]').exists()).toBe(true)
+    expect(page.find('[data-testid="decision-add"]').exists()).toBe(true)
+    expect(page.find('[data-testid="decisions-band"]').exists()).toBe(false)
     expect(page.find('[data-testid="decision-ledger"]').exists()).toBe(false)
     expect(page.find('[data-testid="segment-read"]').exists()).toBe(false)
   })

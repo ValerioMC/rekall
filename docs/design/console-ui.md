@@ -275,8 +275,7 @@ and project) with the task's actions at its right. **Edit task** leads the actio
 the same dialog as the row pencil and the `E` shortcut. The title sits alone beneath.
 **Run here** opens work on the task even when a step is selected.
 **Add to knowledge** (`AddToKnowledgeKey`) is on the header and on a step's panel: it opens an `ENRICH`
-session, the panel's one with the step's checklist number. It is offered on done tasks and steps too; without
-a project folder it is disabled, the header saying why in a line under the actions.
+session, the panel's one with the step's checklist number. It is offered on done tasks and steps too; without a project folder it is disabled, the header saying why in a line of muted text under the actions (a standing hint is never amber).
 The tab strip is Description, Plan,
 Changes, Wrapup, Notes, Time and Deviations, with counts where a count means something (steps,
 logged commits, notes, deviations) and an amber one on Plan while a step waits for review; at its
@@ -287,9 +286,8 @@ group offers Discuss, Plan here, Plan a flow and Replan as the task permits.
 The arrow keys walk the menu items only, so they pass over the separator, and a menu with no room
 under its key opens above it (`useAnchoredMenu`). A live discussion alone does not turn the key to
 Working; a running step does (`sessionAtWork`).
-Beside every tab sits the properties bar (`TaskRail`), 272px wide, folding to an icon bar that the
-browser remembers. Plan keeps its own choice and starts folded, so the steps and the step being read
-have the width; the other tabs start open. Open, it holds: the status pill that changes the status and the copyable `/rk` anchor on top,
+Beside every tab sits the properties bar (`TaskRail`), 272px wide, folding to an icon bar that names each group (Labels, Context, Git) under its icon and that the browser remembers. Plan keeps its own choice and starts folded, so the steps and the step being read
+have the width; the other tabs start open. Open, it holds: the status pill that changes the status and, on a line of its own so it is never cut, the copyable `/rk` anchor on top,
 then Labels (tag, skills, dependencies), Context (what `/rk` hands a session, as a total and a bar of
 its heaviest parts, with the tokens the task generated), Window (the context-fill badge of the task,
 shown only once a chat turn has recorded one) and Git (the branch and the commits, shown
@@ -309,7 +307,7 @@ standing line, for the step. The console store's `useContextFills` slice loads a
 opens (`GET /api/context-fill?taskId=`) and replaces it whole when a `context-fill` frame arrives. It is not
 `ContextSizeChip`, which measures what `/rk` hands a session, nor `TaskTokenChip`, which counts tokens generated.
 
-**Decisions** is a band over a find row over the ledger. The band says where the decisions stand and holds
+With no decision recorded, **Decisions** shows one empty state that holds the two ways to begin, **Refine** (the amber key) and **Add decision**, and the `/rk … refine` command; the band and the find row appear with the first decision. Otherwise it is a band over a find row over the ledger. The band says where the decisions stand and holds
 Refine and Add decision. The find row (`DecisionsFindRow`) holds what changes how the list is looked at: the
 search with its count, and the switch between **Ledger** and **As the session reads it**; the search is hidden
 over the session text and starts empty on another task. `searchDecisions` runs in the browser over the
@@ -319,10 +317,8 @@ underline with no fill (`DecisionFoundText`). What a closed row does not show ge
 opened row drops the line, except for the notes of an unanswered decision, which it has no place for.
 
 **Plan** is one row over a workspace. The row (`PlanBar`) spans the tab, never folds and stays
-whatever is selected or whichever view is open: the plan tube with the line that says who has to
-act (and the drafts still to promote), the adherence figures as one line (accepted first time, sent
-back, deviations, and the budgets spent when a flow has spent any), then Hide done (the list view
-only), Review next and List or Flow (when the steps have routes). The line of figures opens
+whatever is selected or whichever view is open: the plan tube (shorter below 68rem) with the line that says who has to act (plain text; below 68rem the "N of M done" tally leaves it, the tube and the list say it) (and the drafts still to promote), the adherence figures as one line (accepted first time, sent
+back, deviations, and the budgets spent when a flow has spent any), then Hide done (the list view only), **Review next**, the one amber key while a claim waits, and List or Flow (when the steps have routes). The line of figures opens
 **Plan adherence** as a panel over the workspace, at full size: its three figures with the help
 line, and a flow's visits against each budget. It takes no height while it is closed and closes on
 Escape or a press outside.
@@ -372,11 +368,9 @@ then folds to its header, a started one says **Started**, and nothing lands abov
 drafts, each a line that selects it: its title, whether a detail is written, its skills, routes (a
 count) and a new-session tag, with Promote, which waits for a detail, an arrow beside it that lists
 the sessions to promote into, and a handle that drags it onto the plan to be promoted where it lands.
-A draft is never written in the list. The line docked at the foot, with the skills and new-session keys, adds a
-draft (a new step is a draft) and opens it in the pane with the caret in its detail.
+A draft is never written in the list. The line docked at the foot is two lines (the name on the first; the skills key, New session and Add draft on the second), so the name is never cut. It adds a draft (a new step is a draft) and opens it in the pane with the caret in its detail.
 
-With the flow view the graph owns the whole workspace beside the picked step's routes and visits (a
-column of 340px). It opens fitted to the canvas; a flow of more than six ranks wraps into columns of
+With the flow view the graph owns the whole workspace beside the picked step's routes and visits (a column of 340px, where each route is the outcome on one line and its target on the next, so neither is cut). It opens fitted to the canvas; a flow of more than six ranks wraps into columns of
 equal height, read down and on to the right, with the routes that cross columns drawn out of the
 sides that face each other. Over the canvas, at the top left, the count of moves opens the list of
 them (each step the work entered with its move number and the outcome it left by, the open one
@@ -400,8 +394,7 @@ what waits for you ("1 step waits for you"). Under it a line of notices shows th
 promote and the deviations, when the task has them; then the review queue (Waiting for you,
 Working now, Up next, and Accepted, which opens by itself when nothing else is left), each row a
 step with what it holds (checks passed, commits, pass and claim time for a claim); then the flow to
-lay when the task can take one. The dock holds Review next, and Accept all once only claims are
-left, and is absent when nothing waits.
+lay when the task can take one. The dock holds Accept all, a plain key, once only claims are left, and is absent otherwise: Review next lives on the bar only.
 
 With a step selected, the frame holds its **decision**. The title is renamed in place: pressing it
 turns it into a field, saved as it is typed. The facts line says the state (a pill), the place, when
@@ -465,8 +458,7 @@ The other tabs hold the panes the console had, with the title row left to the pa
 keeps its author and age, the freshness tag, Versions, Wrapup here and the editor. Notes is a list
 of the task's notes (a ring marks one loaded on request, Add information, Delete) beside the note
 pane. Description keeps the review bar, Fix wording and the revisions; on a task that belongs to an
-epic a card names the epic. An epic opens **Overview** at the existing Description address. The
-task table takes the main column, with aggregate progress above it and the editable shared
+epic a card names the epic. An epic opens **Overview** at the existing Description address. The task table takes the main column (a task whose claim waits shows the soft amber **Awaiting review** pill in place of its stored status), with aggregate progress above it and the editable shared
 description beside it. A narrower pane stacks the description below the table. A task's page
 offers **Convert to epic**, which lists what is carried over, the tasks the steps become (how many are Done and In progress, and the commits that move with them) and what is deleted before it converts.
 Time shows tracked time, sessions and tokens with the timer and the log of sessions.

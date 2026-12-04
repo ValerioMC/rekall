@@ -54,7 +54,7 @@ watch(
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col" data-testid="decisions-tab">
-    <DecisionsBand :counts="counts">
+    <DecisionsBand v-if="counts.total > 0 || adding" :counts="counts">
       <template #actions>
         <RefineButton :task-id="task.id" :folder="task.projectRepoFolder" />
         <AppButton size="sm" :disabled="adding" data-testid="decision-add" @click="adding = true">Add decision</AppButton>
@@ -77,10 +77,14 @@ watch(
     <div v-else-if="!adding" class="grid flex-1 place-items-center p-10">
       <AppEmptyState
         title="Nothing recorded yet"
-        description="Choose Refine to work through open questions with your selected provider. Each question and confirmed answer appears here."
+        description="Refine has a session go through the open questions with you. Each question and its confirmed answer is recorded here as you talk."
       >
-        <p class="max-w-[56ch] text-small text-text-muted">
-          Start with <code class="rounded-key bg-surface-raised px-1.5 py-px font-mono text-small text-text-muted">/rk task:{{ task.code }} refine</code>.
+        <div class="flex items-center justify-center gap-2">
+          <RefineButton :task-id="task.id" :folder="task.projectRepoFolder" />
+          <AppButton size="sm" data-testid="decision-add" @click="adding = true">Add decision</AppButton>
+        </div>
+        <p class="mt-3 text-small text-text-muted">
+          Or in a terminal: <code class="rounded-key bg-surface-raised px-1.5 py-px font-mono text-small text-text-muted">/rk task:{{ task.code }} refine</code>
         </p>
       </AppEmptyState>
     </div>

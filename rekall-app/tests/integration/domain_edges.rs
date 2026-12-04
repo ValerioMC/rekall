@@ -171,6 +171,7 @@ const HTTP: LayeredCrate = LayeredCrate {
         ("component", &[]),
         ("connection", &["catalog", "section"]),
         ("context", &[]),
+        ("context_fill", &[]),
         ("decision", &[]),
         ("dependency", &[]),
         ("deviation", &[]),

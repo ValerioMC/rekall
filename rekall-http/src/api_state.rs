@@ -4,6 +4,7 @@ use std::sync::Arc;
 use rekall_core::commit::{CommitReferenceService, TaskChangesService};
 use rekall_core::connection::ConnectionCheckService;
 use rekall_core::context::ContextSizeService;
+use rekall_core::context_fill::ContextFillService;
 use rekall_core::diagram::DiagramService;
 use rekall_core::flow::{FlowService, StepLinkService, StepPlacementService};
 use rekall_core::inventory::DependencyInventoryService;
@@ -39,6 +40,7 @@ pub struct ApiState {
     pub commit_references: CommitReferenceService,
     pub task_changes: TaskChangesService,
     pub context_size: ContextSizeService,
+    pub context_fills: ContextFillService,
     pub search: SearchService,
     pub diagrams: DiagramService,
     pub sections: ProjectSectionService,
@@ -269,6 +271,7 @@ impl ApiState {
             commit_references: services.commit_references,
             task_changes: services.task_changes,
             context_size: services.context_size,
+            context_fills: services.context_fills,
             search: services.search,
             diagrams: services.diagrams,
             sections: services.sections,

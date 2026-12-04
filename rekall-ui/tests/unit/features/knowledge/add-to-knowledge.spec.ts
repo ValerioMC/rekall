@@ -96,7 +96,7 @@ describe('Add to knowledge', () => {
     store.isLoading = false
     const tab = mount(TaskPlanTab, { props: { task: task() }, attachTo: document.body, global: { plugins: [pinia], stubs } })
 
-    await tab.get('[data-testid="overview-review-next"]').trigger('click')
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
     await tab.get('[data-testid="decision-panel"] [data-testid="add-to-knowledge"]').trigger('click')
     await flushPromises()
 

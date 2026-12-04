@@ -68,7 +68,7 @@ async function confirm(): Promise<void> {
       </div>
       <p class="mt-1.5 max-w-[520px] text-body leading-relaxed text-text-muted">
         An epic gathers tasks and shares a brief; it has no plan and is never run.
-        <template v-if="migration">Each step becomes a task under it.</template>
+        <template v-if="migration">Each step becomes a task under it.{{ ' ' }}</template>
         <template v-if="losses.length > 0">What an epic cannot hold is deleted.</template>
       </p>
     </div>

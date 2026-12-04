@@ -49,12 +49,12 @@ useDismissable(host, open)
 
 <template>
   <div class="relative z-10 flex min-h-11 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-6 py-1.5" data-testid="plan-bar">
-    <PlanTube class="w-40 shrink-0" :done="done" :claimed="claimed" :total="total" :live="running" size="md" />
+    <PlanTube class="w-40 shrink-0 @max-[68rem]/task:w-28" :done="done" :claimed="claimed" :total="total" :live="running" size="md" />
     <p class="text-small text-text-muted" data-testid="plan-summary-line">
-      <b v-if="summary.lead" class="font-semibold" :class="summary.waitsForReader ? 'text-accent' : 'text-session-strong'">
+      <b v-if="summary.lead" class="font-semibold" :class="summary.waitsForReader ? 'text-text' : 'text-session-strong'">
         {{ summary.lead }}
       </b>
-      {{ summary.tally }}
+      <span class="@max-[68rem]/task:hidden">{{ summary.tally }}</span>
       <button
         v-if="draftCount > 0"
         type="button"
@@ -106,7 +106,7 @@ useDismissable(host, open)
     >
       {{ hideDone ? 'Show done' : 'Hide done' }}
     </AppButton>
-    <AppButton v-if="claimed > 0" size="sm" data-testid="plan-review-next" @click="$emit('review-next')">Review next</AppButton>
+    <AppButton v-if="claimed > 0" variant="primary" size="sm" data-testid="plan-review-next" @click="$emit('review-next')">Review next</AppButton>
     <SegmentedControl v-if="canShowFlow" v-model="view" :options="VIEWS" label="Show the steps as" size="sm" />
   </div>
 </template>

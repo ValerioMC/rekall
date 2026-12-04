@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import AppButton from '@/components/ui/AppButton.vue'
 import AppSelect, { type SelectOption } from '@/components/ui/AppSelect.vue'
 import CloseGlyph from '@/components/ui/CloseGlyph.vue'
 import { FLOW_END, isFlowEnd, type RouteTarget } from '@/features/flow/lib/route-target'
@@ -90,70 +91,60 @@ function renameOutcome(link: StepLink, event: Event): void {
   <section aria-labelledby="flow-routes-out" data-testid="flow-route-editor">
     <h4 id="flow-routes-out" class="eyebrow mb-2">When it ends</h4>
 
-    <ul v-if="step.links.length" class="mb-3 space-y-1.5">
-      <li
-        v-for="link in step.links"
-        :key="link.id"
-        class="flex items-center gap-1.5"
-        data-testid="flow-route-row"
-      >
-        <input
-          :value="link.outcome"
-          class="field h-8 w-[38%] min-w-0 rounded-control px-2 font-mono text-caption text-text"
-          :aria-label="`Outcome of the route to ${targetName(link)}`"
-          :disabled="busy"
-          @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
-          @blur="renameOutcome(link, $event)"
-        />
-        <span class="shrink-0 text-text-subtle" aria-hidden="true">→</span>
-        <div class="min-w-0 flex-1">
-          <AppSelect
-            :model-value="link.toStepId ?? FLOW_END"
-            :options="targets"
+    <ul v-if="step.links.length" class="mb-3 space-y-3">
+      <li v-for="link in step.links" :key="link.id" class="grid gap-1" data-testid="flow-route-row">
+        <div class="flex items-center gap-1.5">
+          <input
+            :value="link.outcome"
+            class="field h-8 min-w-0 flex-1 rounded-control px-2 font-mono text-caption text-text"
+            :aria-label="`Outcome of the route to ${targetName(link)}`"
             :disabled="busy"
-            @update:model-value="(value) => retarget(link, value as string)"
+            @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
+            @blur="renameOutcome(link, $event)"
           />
+          <button
+            type="button"
+            class="focus-ring grid size-8 shrink-0 cursor-pointer place-items-center rounded-control text-text-subtle transition-colors hover:bg-danger-soft hover:text-danger"
+            :aria-label="`Remove the route ${link.outcome}`"
+            :disabled="busy"
+            @click="emit('remove', link.id)"
+          >
+            <CloseGlyph />
+          </button>
         </div>
-        <button
-          type="button"
-          class="focus-ring grid size-8 shrink-0 cursor-pointer place-items-center rounded-control text-text-subtle transition-colors hover:bg-danger-soft hover:text-danger"
-          :aria-label="`Remove the route ${link.outcome}`"
-          :disabled="busy"
-          @click="emit('remove', link.id)"
-        >
-          <CloseGlyph />
-        </button>
+        <div class="flex items-center gap-1.5 pl-1">
+          <span class="shrink-0 text-text-subtle" aria-hidden="true">→</span>
+          <div class="min-w-0 flex-1">
+            <AppSelect
+              :model-value="link.toStepId ?? FLOW_END"
+              :options="targets"
+              :disabled="busy"
+              @update:model-value="(value) => retarget(link, value as string)"
+            />
+          </div>
+        </div>
       </li>
     </ul>
     <p v-else class="mb-3 text-caption text-text-subtle">
       No routes out. Reaching this step ends the flow at End.
     </p>
 
-    <form class="flex items-center gap-1.5" data-testid="flow-route-add" @submit.prevent="add">
+    <form class="grid gap-1" data-testid="flow-route-add" @submit.prevent="add">
       <input
         ref="outcomeField"
         v-model="newOutcome"
-        class="field h-8 w-[38%] min-w-0 rounded-control px-2 font-mono text-caption text-text"
+        class="field h-8 min-w-0 rounded-control px-2 font-mono text-caption text-text"
         placeholder="outcome"
         aria-label="Outcome of the new route, for example app-error"
         :disabled="busy || !targets.length"
       />
-      <span class="shrink-0 text-text-subtle" aria-hidden="true">→</span>
-      <div class="min-w-0 flex-1">
-        <AppSelect
-          v-model="newTarget"
-          :options="targets"
-          placeholder="Go to step…"
-          :disabled="busy || !targets.length"
-        />
+      <div class="flex items-center gap-1.5 pl-1">
+        <span class="shrink-0 text-text-subtle" aria-hidden="true">→</span>
+        <div class="min-w-0 flex-1">
+          <AppSelect v-model="newTarget" :options="targets" placeholder="Go to step…" :disabled="busy || !targets.length" />
+        </div>
+        <AppButton type="submit" size="sm" :disabled="busy || !canAdd">Add</AppButton>
       </div>
-      <button
-        type="submit"
-        class="key-gold focus-ring h-8 shrink-0 cursor-pointer rounded-key px-3 text-caption font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-        :disabled="busy || !canAdd"
-      >
-        Add
-      </button>
     </form>
     <p class="mt-2 text-micro leading-relaxed text-text-subtle">
       A session claims this step with the outcome that happened and the work moves to its step, or finishes at

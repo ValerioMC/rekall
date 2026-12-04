@@ -85,15 +85,15 @@ function toggle(): void {
         v-for="item in FOLDED_GROUPS"
         :key="item.glyph"
         type="button"
-        class="focus-ring relative grid size-9 cursor-pointer place-items-center rounded-control text-text-subtle transition-colors duration-(--motion-quick) hover:bg-surface-raised hover:text-text"
-        :title="item.label"
+        class="focus-ring relative flex w-11 cursor-pointer flex-col items-center gap-0.5 rounded-control py-1.5 text-text-subtle transition-colors duration-(--motion-quick) hover:bg-surface-raised hover:text-text"
         :aria-label="`Show the properties bar, at ${item.label}`"
         @click="toggle"
       >
         <TaskRailGlyph :name="item.glyph" />
+        <span class="text-caption" aria-hidden="true">{{ item.label }}</span>
         <span
           v-if="item.glyph === 'git' && commitCount > 0"
-          class="absolute bottom-0.5 right-0.5 min-w-4 rounded-full border border-border-strong bg-surface-raised px-1 text-center font-mono text-micro leading-3.5 text-text-muted"
+          class="absolute right-0.5 top-0.5 min-w-4 rounded-full border border-border-strong bg-surface-raised px-1 text-center font-mono text-micro leading-3.5 text-text-muted"
         >
           {{ commitCount }}
         </span>

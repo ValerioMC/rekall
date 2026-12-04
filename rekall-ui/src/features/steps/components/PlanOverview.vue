@@ -28,7 +28,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   select: [step: TaskStep]
-  'review-next': []
   'accept-all': []
   'show-drafts': []
   'open-deviation': [number: number]
@@ -149,21 +148,8 @@ const ICON_BUTTON =
       </div>
     </template>
 
-    <template v-if="groups.waiting.length" #dock>
-      <div class="flex items-center gap-2">
-        <AppButton :variant="readyToAcceptAll ? 'secondary' : 'primary'" data-testid="overview-review-next" @click="emit('review-next')">
-          Review next
-        </AppButton>
-        <AppButton
-          v-if="readyToAcceptAll"
-          variant="primary"
-          title="Accept every claimed step"
-          data-testid="steps-accept-task"
-          @click="emit('accept-all')"
-        >
-          Accept all
-        </AppButton>
-      </div>
+    <template v-if="groups.waiting.length && readyToAcceptAll" #dock>
+      <AppButton title="Accept every claimed step" data-testid="steps-accept-task" @click="emit('accept-all')">Accept all</AppButton>
     </template>
   </DossierFrame>
 </template>

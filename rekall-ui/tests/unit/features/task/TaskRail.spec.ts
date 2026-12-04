@@ -129,6 +129,7 @@ describe('TaskRail', () => {
     expect(usePreferencesStore().taskRailCollapsed).toBe(true)
     expect(wrapper.get('[data-testid="task-rail"]').attributes('data-collapsed')).toBe('true')
     expect(wrapper.find('[data-testid="rail-identity"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="task-rail-icons"]').text()).toContain('Labels')
 
     await wrapper.get('[data-testid="task-rail-icons"] button').trigger('click')
 

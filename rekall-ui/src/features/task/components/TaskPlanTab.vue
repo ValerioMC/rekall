@@ -376,7 +376,6 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
             :can-lay-graph="canLayGraph"
             :number-of="numberOf"
             @select="stepTo"
-            @review-next="reviewNext"
             @accept-all="plan.acceptAll"
             @show-drafts="showDrafts"
             @open-deviation="openDeviation"

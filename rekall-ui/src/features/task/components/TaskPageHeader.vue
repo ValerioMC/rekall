@@ -31,7 +31,7 @@ const epic = computed(() => isEpic(props.task))
       </nav>
       <TaskActions :task="task" />
     </div>
-    <p v-if="!task.projectRepoFolder" class="mt-1 text-right text-caption text-warn" data-testid="task-folder-reason">
+    <p v-if="!task.projectRepoFolder" class="mt-1 text-right text-caption text-text-muted" data-testid="task-folder-reason">
       {{ TASK_WITHOUT_FOLDER }}
     </p>
 
