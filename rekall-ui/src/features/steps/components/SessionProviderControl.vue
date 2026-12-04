@@ -8,10 +8,14 @@ import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/
 /**
  * The provider a session runs on, at the right edge of its header. A session that has not started
  * opens a menu of providers; once a step of it has run the provider is a fixed fact with a lock.
- * Width is read from the `plan` container: narrow keeps the mark and the caret.
+ * A session that stores no provider shows the one it would open on, with a dashed edge, and
+ * choosing any provider, that one included, stores it. Width is read from the `plan` container:
+ * narrow keeps the mark and the caret.
  */
 const props = defineProps<{
   provider: SessionProvider
+  /** The provider is stored on the session; false means it is the one the session would open on. */
+  pinned: boolean
   sessionNumber: number
   started: boolean
   /** The provider of the session above, which the menu says this one keeps the launch choices of. */
@@ -31,6 +35,7 @@ const label = computed(() => SESSION_PROVIDER_LABEL[props.provider])
 const providers = computed(options)
 const needsSetup = computed(() => providers.value.some((option) => option.unavailable))
 const launchRule = computed(() => {
+  if (!props.pinned) return 'Not chosen: it opens on the provider running at that moment. Choose one to fix it.'
   if (!props.before) return 'Starts with the model, effort and permissions you launch it with.'
   if (props.before === props.provider) {
     return `Same provider as Session ${props.sessionNumber - 1}: it keeps that session’s model, effort and permissions.`
@@ -41,7 +46,7 @@ const launchRule = computed(() => {
 function choose(candidate: SessionProvider, unavailable: string | null): void {
   if (unavailable) return
   close(true)
-  if (candidate !== props.provider) emit('choose', candidate)
+  if (candidate !== props.provider || !props.pinned) emit('choose', candidate)
 }
 
 watch(open, (isOpen) => emit('menu-open', isOpen))
@@ -77,10 +82,13 @@ watch(open, (isOpen) => emit('menu-open', isOpen))
         ref="trigger"
         type="button"
         class="focus-ring inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-key border py-0 pr-1.5 pl-[7px] text-small font-medium whitespace-nowrap transition-colors duration-(--motion-quick) @max-[400px]/plan:gap-[5px] @max-[400px]/plan:pr-[5px] @max-[400px]/plan:pl-1.5"
-        :class="open ? 'border-border-field bg-surface-raised text-text' : 'border-border bg-surface text-text-muted hover:border-border-strong hover:bg-surface-raised hover:text-text'"
+        :class="[
+          open ? 'border-border-field bg-surface-raised text-text' : 'border-border bg-surface text-text-muted hover:border-border-strong hover:bg-surface-raised hover:text-text',
+          !pinned && 'border-dashed'
+        ]"
         aria-haspopup="menu"
         :aria-expanded="open"
-        :aria-label="`Session ${sessionNumber} provider: ${label}. Change`"
+        :aria-label="`Session ${sessionNumber} provider: ${label}${pinned ? '' : ' (not chosen)'}. Change`"
         data-testid="session-provider"
         @click="toggle"
         @keydown.down.prevent="show"

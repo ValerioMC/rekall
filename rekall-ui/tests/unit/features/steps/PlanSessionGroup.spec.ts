@@ -159,8 +159,19 @@ describe('PlanSessionGroup', () => {
       )
     })
 
-    it('shows no control for a session whose opener stores no provider', () => {
+    it('offers the provider a session would open on when its opener stores none, and stores any choice', async () => {
       const group = mountGroup(sessionOf(2, [step('a', 'OPEN', true)]))
+
+      const control = group.get('[data-testid="session-provider"]')
+      expect(control.attributes('aria-label')).toBe('Session 2 provider: Claude Code (not chosen). Change')
+      await control.trigger('click')
+      document.body.querySelector<HTMLElement>('[data-provider-option="CLAUDE"]')!.click()
+      expect(group.emitted('choose-provider')?.[0]).toEqual(['CLAUDE'])
+      group.unmount()
+    })
+
+    it('shows nothing for a started session whose opener stores no provider, since none can be told', () => {
+      const group = mountGroup(sessionOf(2, [step('a', 'CLAIMED', true)]))
 
       expect(group.find('[data-testid="session-provider"]').exists()).toBe(false)
       expect(group.find('[data-testid="session-provider-locked"]').exists()).toBe(false)

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { preferredProvider } from '@/common/config/session-launch'
+import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import type { SessionProvider } from '@/features/claude/model/session-provider'
 import SessionProviderControl from '@/features/steps/components/SessionProviderControl.vue'
 import SessionProviderSeam from '@/features/steps/components/SessionProviderSeam.vue'
@@ -16,7 +18,8 @@ import { stepIsComplete, type TaskStep } from '@/features/steps/model/task-step'
  * in it is selected; once the whole plan is accepted nothing folds, so every step stays reachable.
  * A session none of whose steps has started has a grip on its header to move it whole; while any
  * session is held, all of them fold to their headers. The provider it runs on sits at the right of
- * its header, and a seam above it says when that differs from the session before.
+ * its header, and a seam above it says when that differs from the session before. A session that
+ * has not started and stores no provider shows the one it would open on, so it can still be chosen.
  */
 const props = defineProps<{
   session: StepSession
@@ -53,6 +56,12 @@ const open = computed(
     (folded.value ?? (standing.value !== 'accepted' || !props.workRemains || props.holdsSelection))
 )
 const opener = computed(() => props.session.steps[0])
+const terminals = useTerminalStore()
+const shownProvider = computed<SessionProvider | null>(() => {
+  if (props.session.provider) return props.session.provider
+  if (props.session.started) return null
+  return terminals.terminalForTask(opener.value?.taskId ?? null)?.provider ?? preferredProvider()
+})
 const canJoinAbove = computed(
   () => props.session.number > 1 && opener.value?.startsSession === true && !stepIsComplete(opener.value.state)
 )
@@ -167,8 +176,9 @@ function endsSession(step: TaskStep): boolean {
           <span class="@max-[400px]/plan:hidden">Join session above</span>
         </button>
         <SessionProviderControl
-          v-if="session.provider && !foldedForDrag"
-          :provider="session.provider"
+          v-if="shownProvider && !foldedForDrag"
+          :provider="shownProvider"
+          :pinned="session.provider !== null"
           :session-number="session.number"
           :started="session.started"
           :before="before"
