@@ -53,23 +53,34 @@ impl TaskService {
 
     /// A task that arrives with the issue it was imported from is not pushed back to its task manager.
     pub async fn create_in(&self, tx: &mut Tx, command: TaskCommand) -> Result<TaskView> {
-        let project = require_owning_project(tx, command.project_id).await?;
-        let mut task = task::Model::new(String::new(), trimmed_title(&command), project.id, self.ctx.now());
-        repo::task::assign_next_code(tx.db(), &mut task, &project).await?;
-        if let Some(label) = command.label.as_deref() {
-            task.label = Slug::of(Some(label))?;
-            require_label_free(tx, &task).await?;
-        }
-        apply_request(tx, &mut task, &command).await?;
-        task.quick = command.quick;
-        task.validate()?;
-        task.clone().into_active_model().insert(tx.db()).await?;
+        let task = self.insert_in(tx, &command).await?;
         if command.tracker_issue_key.is_none() {
             tx.publish(TaskCreatedEvent { task_id: task.id });
         } else {
             self.keep_imported_issue_in(tx, &task, &command).await?;
         }
         response(tx, &task).await
+    }
+
+    /// Creates the task with no issue in the project's task manager: nothing is published.
+    pub async fn create_local_in(&self, tx: &mut Tx, command: TaskCommand) -> Result<TaskView> {
+        let task = self.insert_in(tx, &command).await?;
+        response(tx, &task).await
+    }
+
+    async fn insert_in(&self, tx: &mut Tx, command: &TaskCommand) -> Result<task::Model> {
+        let project = require_owning_project(tx, command.project_id).await?;
+        let mut task = task::Model::new(String::new(), trimmed_title(command), project.id, self.ctx.now());
+        repo::task::assign_next_code(tx.db(), &mut task, &project).await?;
+        if let Some(label) = command.label.as_deref() {
+            task.label = Slug::of(Some(label))?;
+            require_label_free(tx, &task).await?;
+        }
+        apply_request(tx, &mut task, command).await?;
+        task.quick = command.quick;
+        task.validate()?;
+        task.clone().into_active_model().insert(tx.db()).await?;
+        Ok(task)
     }
 
     async fn keep_imported_issue_in(&self, tx: &mut Tx, task: &task::Model, command: &TaskCommand) -> Result<()> {

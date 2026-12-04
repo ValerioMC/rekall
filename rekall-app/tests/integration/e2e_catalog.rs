@@ -4,7 +4,7 @@
 mod support;
 
 use serde_json::json;
-use support::{app, id};
+use support::{a_git_repo_with_one_commit, app, id, uuid_value};
 
 #[tokio::test]
 async fn one_anchored_call_brings_back_the_task_its_project_and_every_note_on_it() {
@@ -405,4 +405,49 @@ async fn changing_a_project_key_writes_every_task_code_again_and_the_old_code_st
     assert_eq!(app.get_task(&task_id).await["code"], "REK-1");
     assert_contains!(app.call_tool("rekall_context", json!({ "anchors": "task:REK-1" })).await, "Task: First");
     assert_contains!(app.call_tool("rekall_context", json!({ "anchors": "task:RK-1" })).await, "No task 'RK-1'");
+}
+
+#[tokio::test]
+async fn epic_conversion_previews_claimed_steps_and_turns_each_step_into_a_task_with_its_commit() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let repo = a_git_repo_with_one_commit("Publish the settings");
+    let project_id = app.a_project_in(&acme, "vega", repo.path()).await;
+    let task_id = app.a_task(&project_id, "handoff").await;
+    app.a_step(&task_id, "Publish settings", Some("Ship the settings.")).await;
+    app.a_step(&task_id, "Review output", None).await;
+    app.a_step(&task_id, "Update the guide", None).await;
+    app.call_tool("rekall_step", json!({ "anchors": "task:VE-1", "step": "1", "state": "running" })).await;
+    app.call_tool("rekall_record_commit", json!({ "anchors": "task:VE-1", "step": "1" })).await;
+    app.call_tool("rekall_step", json!({ "anchors": "task:VE-1", "step": "1", "state": "claimed" })).await;
+    app.execute("UPDATE task_step SET state = 'DONE' WHERE title = 'Review output'", vec![]).await;
+
+    let preview = app.get(&format!("/api/tasks/{task_id}/epic-conversion")).await;
+    let converted = app.post_empty(&format!("/api/tasks/{task_id}/epic-conversion")).await;
+
+    assert_eq!(
+        (preview.get("steps"), preview.get("stepsDone"), preview.get("stepsClaimed"), preview.get("commits"), preview.get("stepCommits")),
+        (&json!(3), &json!(1), &json!(1), &json!(1), &json!(1))
+    );
+    assert_eq!((converted.status, converted.str("kind"), converted.str("id")), (200, "EPIC".to_string(), task_id.clone()));
+    let tasks = app.get("/api/tasks").await.list();
+    let children: Vec<(String, String)> = tasks
+        .iter()
+        .filter(|task| task["epicId"] == json!(task_id))
+        .map(|task| (task["title"].as_str().unwrap().to_string(), task["status"].as_str().unwrap().to_string()))
+        .collect();
+    assert_eq!(
+        children,
+        [("Publish settings", "DONE"), ("Review output", "DONE"), ("Update the guide", "IN_PROGRESS")]
+            .map(|(title, status)| (title.to_string(), status.to_string()))
+    );
+    let publish_settings = tasks.iter().find(|task| task["title"] == "Publish settings").unwrap();
+    assert_eq!(
+        app.count(
+            "SELECT COUNT(*) FROM commit_reference WHERE task_id = ? AND step_id IS NULL",
+            vec![uuid_value(publish_settings["id"].as_str().unwrap())]
+        )
+        .await,
+        1
+    );
 }

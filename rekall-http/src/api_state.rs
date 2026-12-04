@@ -207,6 +207,7 @@ impl ApiState {
             components: component_catalog.clone(),
             projects: projects.clone(),
         };
+        let epic_conversions = catalog::TaskEpicConversionService::new(ctx.clone(), tasks.clone(), services.time_entries.clone());
         let picture_cleanup = picture::PictureCleanupService::new(ctx.clone(), ports.pictures.clone());
         let pictures = picture::PictureService::new(ctx.clone(), ports.pictures);
         Self {
@@ -214,7 +215,7 @@ impl ApiState {
             logos: catalog::CompanyLogoService::new(ctx.clone()),
             projects,
             tasks,
-            epic_conversions: catalog::TaskEpicConversionService::new(ctx.clone(), services.time_entries.clone()),
+            epic_conversions,
             documents: note::DocumentService::new(ctx.clone()),
             tags: tag::TagService::new(ctx.clone()),
             skill_assignments: skill::SkillAssignmentService::new(ctx.clone()),

@@ -1,24 +1,26 @@
 //! Turns a task into an epic. The title, code, status, description, notes, label, issue and time
-//! stay; what an epic cannot hold is deleted in the same transaction. Nothing is converted while
-//! the task waits on the run queue.
+//! stay; each step becomes a task of the epic, in plan order, taking its step's commits; what an
+//! epic cannot hold is deleted in the same transaction. Nothing is converted while the task waits
+//! on the run queue.
 
 use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::repository as repo;
-use rekall_store::{task, TaskKind, TaskStepState};
+use rekall_store::{task, task_step, TaskKind, TaskStatus, TaskStepState};
 use rekall_core::timeentry::TimeEntryService;
 use rekall_core::{in_read, in_write, Ctx, Tx};
 
-use crate::catalog::{EpicConversionView, Snapshot, TaskView};
+use crate::catalog::{EpicConversionView, Snapshot, TaskCommand, TaskService, TaskView};
 
 #[derive(Clone)]
 pub struct TaskEpicConversionService {
     ctx: Ctx,
+    tasks: TaskService,
     time_entries: TimeEntryService,
 }
 
 impl TaskEpicConversionService {
-    pub fn new(ctx: Ctx, time_entries: TimeEntryService) -> Self {
-        Self { ctx, time_entries }
+    pub fn new(ctx: Ctx, tasks: TaskService, time_entries: TimeEntryService) -> Self {
+        Self { ctx, tasks, time_entries }
     }
 
     pub async fn preview(&self, id: Id) -> Result<EpicConversionView> {
@@ -33,10 +35,34 @@ impl TaskEpicConversionService {
             let before = repo::task::require(tx.db(), id).await?;
             require_convertible(&tx, &before).await?;
             self.time_entries.stop_if_running_in(&mut tx, id).await?;
-            delete_what_an_epic_cannot_hold(&tx, id).await?;
+            let steps = repo::task_step::list_of_task(tx.db(), id).await?;
             let epic = repo::update_if_changed(tx.db(), &before, as_epic(&before), self.ctx.now()).await?;
+            self.turn_steps_into_tasks_in(&mut tx, &epic, &steps).await?;
+            delete_what_an_epic_cannot_hold(&tx, id).await?;
             Snapshot::for_task(tx.db(), &epic).await?.task_response(&epic)
         })
+    }
+
+    async fn turn_steps_into_tasks_in(&self, tx: &mut Tx, epic: &task::Model, steps: &[task_step::Model]) -> Result<()> {
+        for step in steps {
+            let child = self.tasks.create_local_in(tx, child_command(epic, step)).await?;
+            for reference in repo::commit_reference::list_of_step(tx.db(), step.id).await? {
+                repo::commit_reference::move_to_task(tx.db(), reference, child.id).await?;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn child_command(epic: &task::Model, step: &task_step::Model) -> TaskCommand {
+    TaskCommand {
+        title: Some(step.title.clone()),
+        description: step.body_markdown.clone(),
+        status: Some(if step.state.complete() { TaskStatus::Done } else { TaskStatus::InProgress }),
+        project_id: Some(epic.project_id),
+        kind: Some(TaskKind::Task),
+        epic_id: Some(epic.id),
+        ..TaskCommand::default()
     }
 }
 
@@ -44,6 +70,7 @@ async fn lost_by(tx: &Tx, task: &task::Model) -> Result<EpicConversionView> {
     let steps = repo::task_step::list_of_task(tx.db(), task.id).await?;
     let dependencies = repo::task_dependency::list_involving(tx.db(), task.id).await?;
     let waits_for = dependencies.iter().filter(|dependency| dependency.task_id == task.id).count();
+    let commits = repo::commit_reference::list_of_task(tx.db(), task.id).await?;
     let epic = match task.epic_id {
         Some(epic_id) => Some(repo::task::require(tx.db(), epic_id).await?),
         None => None,
@@ -52,9 +79,11 @@ async fn lost_by(tx: &Tx, task: &task::Model) -> Result<EpicConversionView> {
         task_id: task.id,
         steps: steps.len(),
         steps_done: steps.iter().filter(|step| step.state == TaskStepState::Done).count(),
+        steps_claimed: steps.iter().filter(|step| step.state == TaskStepState::Claimed).count(),
         routes: repo::step_link::list_of_task(tx.db(), task.id).await?.len(),
         has_wrapup: repo::wrapup::find_of_task(tx.db(), task.id).await?.is_some(),
-        commits: repo::commit_reference::list_of_task(tx.db(), task.id).await?.len(),
+        commits: commits.len(),
+        step_commits: commits.iter().filter(|reference| reference.step_id.is_some()).count(),
         deviations: repo::task_deviation::list_of_task(tx.db(), task.id).await?.len(),
         waits_for,
         needed_by: dependencies.len() - waits_for,
