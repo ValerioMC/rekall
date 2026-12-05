@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import CopyAnchorButton from '@/components/console/CopyAnchorButton.vue'
+import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import PaneBlock from '@/components/ui/PaneBlock.vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
@@ -10,18 +10,8 @@ import type { ProviderReportPeriod } from '@/features/provider-report/model/prov
 import type { TaskId } from '@/model/branded'
 import ProviderReportToken from './ProviderReportToken.vue'
 
-const props = defineProps<{ period: ProviderReportPeriod }>()
+defineProps<{ period: ProviderReportPeriod }>()
 const router = useRouter()
-const sharedProjectNames = computed(() => {
-  const companyByProject = new Map<string, string>()
-  const shared = new Set<string>()
-  for (const { task } of props.period.tasks) {
-    const company = companyByProject.get(task.projectTitle)
-    if (company !== undefined && company !== task.companyName) shared.add(task.projectTitle)
-    companyByProject.set(task.projectTitle, task.companyName)
-  }
-  return shared
-})
 
 async function openRow(event: MouseEvent, id: TaskId): Promise<void> {
   if (event.target instanceof Element && event.target.closest('a, button')) return
@@ -59,8 +49,8 @@ async function openRow(event: MouseEvent, id: TaskId): Promise<void> {
             <RouterLink class="focus-ring text-text underline-offset-2 hover:underline" :to="{ name: 'task', params: { id: row.task.id, tab: 'description' } }">{{ row.task.title }}</RouterLink>
           </th>
           <td class="text-small text-text-muted">
-            <span v-if="sharedProjectNames.has(row.task.projectTitle)" class="block text-caption text-text-subtle">{{ row.task.companyName }}</span>
-            {{ row.task.projectTitle }}
+            <span v-if="row.task.companyName" class="block truncate text-caption text-text-subtle">{{ row.task.companyName }}</span>
+            <span class="block truncate">{{ row.task.projectTitle }}</span>
           </td>
           <td class="whitespace-nowrap text-small text-text-muted @max-[940px]:hidden">
             <time v-if="row.closedAt" class="text-safe" :datetime="row.closedAt">{{ reportCloseDate(row.closedAt) }}</time>
@@ -89,9 +79,12 @@ async function openRow(event: MouseEvent, id: TaskId): Promise<void> {
         </tr>
       </tbody>
     </table>
-    <div v-else class="px-4 py-9 text-center" data-testid="provider-empty">
-      <h3 class="text-title font-semibold text-text">{{ period.totalClosed.steps ? 'No tasks to list in this period' : 'No activity in this period' }}</h3>
-      <p class="mt-1 text-text-subtle">Choose another period to see its tasks.</p>
-    </div>
+    <AppEmptyState
+      v-else
+      class="m-4"
+      :title="period.totalClosed.steps ? 'No tasks to list in this period' : 'No activity in this period'"
+      description="Choose another period to see its tasks."
+      data-testid="provider-empty"
+    />
   </PaneBlock>
 </template>

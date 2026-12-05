@@ -4,6 +4,7 @@ import { onBeforeRouteLeave } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import LibrarySubNav from '@/features/diagram/components/LibrarySubNav.vue'
 import AppCatalogHeader from '@/features/catalog/components/AppCatalogHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import MemoryReviewPanel from './MemoryReviewPanel.vue'
@@ -30,6 +31,7 @@ const { asking, guard, askToLeave, confirm, cancel } = useDiscardGuard(dirty)
 
 const creating = ref(false)
 const confirmingDelete = ref(false)
+const loadFailed = ref(false)
 
 const groupOfOpenFile = computed(
   () => catalog.value?.memoryGroups.find((group) => group.memories.some((memory) => memory.path === selectedPath.value) || group.index?.path === selectedPath.value)?.id ?? 'global'
@@ -92,11 +94,20 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
+async function loadCatalog(): Promise<void> {
+  loadFailed.value = false
+  const ok = await run(async () => {
+    await store.load()
+    return true
+  })
+  if (ok === null) loadFailed.value = true
+}
+
 onBeforeRouteLeave(() => askToLeave())
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  void run(() => store.load())
+  void loadCatalog()
 })
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
@@ -156,9 +167,30 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             @reload="run(() => store.reloadFromDisk())"
             @overwrite="run(() => store.overwrite(), 'Overwritten.')"
           />
+          <div
+            v-else-if="!loaded && !loadFailed"
+            key="loading"
+            class="flex min-w-0 flex-1 flex-col gap-3 p-6"
+            role="status"
+            aria-busy="true"
+            aria-label="Reading the Claude folder"
+            data-testid="resource-loading"
+          >
+            <span class="sr-only">Reading the Claude folder…</span>
+            <span class="skeleton h-7 w-48 rounded-control" aria-hidden="true" />
+            <span v-for="row in 5" :key="row" class="skeleton h-9 rounded-control" aria-hidden="true" />
+          </div>
+          <div v-else-if="loadFailed && !loaded" key="error" class="grid min-w-0 flex-1 place-items-center p-8" data-testid="resource-error">
+            <AppEmptyState
+              title="The Claude folder could not be read"
+              description="Check that Rekall is running, then try again."
+            >
+              <AppButton size="sm" variant="secondary" data-testid="resource-retry" @click="loadCatalog">Retry</AppButton>
+            </AppEmptyState>
+          </div>
           <div v-else key="empty" class="grid min-w-0 flex-1 place-items-center p-8" data-testid="resource-empty">
             <AppEmptyState
-              :title="loaded ? 'Pick a file to read or edit' : 'Reading the Claude folder'"
+              title="Pick a file to read or edit"
               description="Instructions, memories, skills, commands and agents are plain markdown files. Changes are written straight to disk, where your next session reads them."
             />
           </div>

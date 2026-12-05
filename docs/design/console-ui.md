@@ -32,8 +32,8 @@ Its tree is `TimeSwitch` and a Week, Month or Year key over all time and the per
 (`lib/provider-selection.ts`), and a new grouping keeps all time or moves to its latest period.
 The pane has three figures and a table by provider with the full token breakdown
 (`ProviderReportByProvider`). All time adds every period side by side
-(`ProviderReportPeriods`); a period adds the tasks that consumed tokens or closed in it
-(`ProviderReportTasks`). Opening a task from that list goes to its description.
+(`ProviderReportPeriods`, scrollable horizontally and with an empty state when no periods exist); a period adds the tasks that consumed tokens or closed in it
+(`ProviderReportTasks`, showing each task's company beside its project). Opening a task from that list goes to its description.
 
 ## Structure
 
@@ -630,10 +630,10 @@ opens its day) and one table of company, project, task and closed steps (`Report
 day's longest tasks in their company's colour and a total per week. A day opens in the pane (`DayPane`) with its
 projects and tasks and the keys to the days around it and to its week.
 
-**Library** has Diagrams (a gallery grouped by project, and the
-viewer with the Walkthrough) and Claude files (a tree of Memories, Skills, Commands and Agents with
-an editor). **Security** is the overview with its alert banner, the Needs attention list and the
-project rail. **Settings** is a screen at `/settings/:section?/:topic?` whose tree lists the sections in four groups and narrows
+**Library** has Diagrams (a gallery grouped by project with company names, and the
+viewer with the Walkthrough), Exports (grouped by company and project) and Claude files (a tree of Memories, Skills, Commands and Agents with
+an editor, skeleton loading and retry on error). **Security** is the overview with its alert banner, the Needs attention list and the
+project rail (and narrow view picker, both naming each project's company). **Settings** is a screen at `/settings/:section?/:topic?` whose tree lists the sections in four groups and narrows
 them by a search of their names and what they hold (`matchingSettingsGroups`), under the key `Settings` in the
 menu. Workspace: General (the databases), Data and backup. Work: Sessions and run queue
 (below), Review and notifications (open the next item after a decision, confirm before sending work back, notify while Rekall is in the background), Time and usage

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import PaneBlock from '@/components/ui/PaneBlock.vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import { SESSION_PROVIDERS, SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
@@ -28,7 +29,8 @@ async function openRow(event: MouseEvent, start: string): Promise<void> {
       <h2 id="provider-report-periods" class="text-title font-semibold text-text">By {{ grouping }}</h2>
       <p class="text-small text-text-subtle">Pick one to see its tasks</p>
     </template>
-    <table class="report-table" aria-labelledby="provider-report-periods" data-testid="provider-periods">
+    <div v-if="periods.length" class="overflow-x-auto">
+      <table class="report-table" aria-labelledby="provider-report-periods" data-testid="provider-periods">
       <thead>
         <tr>
           <th scope="col" rowspan="2">Period, UTC</th>
@@ -93,6 +95,14 @@ async function openRow(event: MouseEvent, start: string): Promise<void> {
           </template>
         </tr>
       </tbody>
-    </table>
+      </table>
+    </div>
+    <AppEmptyState
+      v-else
+      class="m-4"
+      title="No periods recorded yet"
+      description="Token use and closed work appear here once a session runs."
+      data-testid="provider-periods-empty"
+    />
   </PaneBlock>
 </template>

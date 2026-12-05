@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import FigureStrip, { type Figure } from '@/components/ui/FigureStrip.vue'
 import PaneBlock from '@/components/ui/PaneBlock.vue'
 import PaneHeadline from '@/components/ui/PaneHeadline.vue'
@@ -193,8 +194,9 @@ async function copyReport(): Promise<void> {
             <Transition :name="periodTransition" @leave="(_element, done) => done()">
               <div :key="bodyKey" class="flex flex-col gap-5" data-testid="time-report-body">
                 <PaneBlock v-if="store.isLoading">
-                  <div class="flex flex-col gap-2 p-3" aria-hidden="true" data-testid="time-loading">
-                    <div v-for="row in 8" :key="row" class="skeleton h-9 rounded-control" />
+                  <div class="flex flex-col gap-2 p-3" role="status" aria-busy="true" aria-label="Loading time entries" data-testid="time-loading">
+                    <span class="sr-only">Loading time entries…</span>
+                    <div v-for="row in 8" :key="row" class="skeleton h-9 rounded-control" aria-hidden="true" />
                   </div>
                 </PaneBlock>
 
@@ -209,10 +211,12 @@ async function copyReport(): Promise<void> {
 
                 <Transition v-else name="fade-quick" @leave="(_element, done) => done()">
                   <PaneBlock v-if="nothingCounted" key="empty">
-                    <div class="flex flex-col items-center gap-2.5 px-5 py-9 text-center text-text-subtle" data-testid="time-empty">
-                      <h2 class="text-title font-semibold text-text">Nothing tracked in this period</h2>
-                      <p>Start a timer on a task and the hours land here, or tick a company in the list.</p>
-                    </div>
+                    <AppEmptyState
+                      class="m-4"
+                      title="Nothing tracked in this period"
+                      description="Start a timer on a task and the hours land here, or tick a company in the list."
+                      data-testid="time-empty"
+                    />
                   </PaneBlock>
 
                   <div v-else key="ledger" class="flex flex-col gap-5">
