@@ -27,7 +27,7 @@ async fn opening_twice_answers_the_same_set_and_closing_answers_the_neighbour() 
 
     let landing = app.delete(&format!("/api/working-set/tasks/{alpha}")).await;
     assert_eq!((landing.status, landing.str("taskId"), landing.str("projectId")), (200, beta.clone(), project.clone()));
-    assert_eq!(task_ids(&app.get("/api/working-set").await), [beta.clone()]);
+    assert_eq!(task_ids(&app.get("/api/working-set").await), std::slice::from_ref(&beta));
 
     let last = app.delete(&format!("/api/working-set/tasks/{beta}")).await;
     assert!(last.get("taskId").is_null(), "the last open task of a project lands on its task list");

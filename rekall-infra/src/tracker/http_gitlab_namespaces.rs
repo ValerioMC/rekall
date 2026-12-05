@@ -105,7 +105,7 @@ impl HttpGitlabNamespaces {
     async fn group_with_totals(&self, endpoint: &TrackerEndpoint, group: GitlabGroup) -> Result<GitlabNamespace, TrackerFailure> {
         let encoded = gitlab_project(&group.full_path);
         let one = ("per_page", "1".to_string());
-        let subgroups = self.total(endpoint, &format!("/groups/{encoded}/subgroups"), &[one.clone()]).await?;
+        let subgroups = self.total(endpoint, &format!("/groups/{encoded}/subgroups"), std::slice::from_ref(&one)).await?;
         let projects = self.total(endpoint, &format!("/groups/{encoded}/projects"), &[one, ("include_subgroups", "true".to_string())]).await?;
         Ok(GitlabNamespace { subgroup_count: subgroups, project_count: projects, ..group.into() })
     }

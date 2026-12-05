@@ -35,6 +35,7 @@ impl FlowService {
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) async fn transition_in(
         &self,
         tx: &mut Tx,

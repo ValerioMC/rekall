@@ -4,7 +4,7 @@ import ChangeScopeHeader from '@/features/commits/components/ChangeScopeHeader.v
 import type { ChangeSource } from '@/features/commits/lib/change-sources'
 import { ALL_CHANGES } from '@/features/commits/model/changeScope'
 
-const repository = { id: 'project', name: 'rekall', kind: 'project' } as ChangeSource['repository']
+const repository: ChangeSource['repository'] = { id: 'project', name: 'rekall', position: 0 }
 
 function source(hash: string, changes: Partial<ChangeSource> = {}): ChangeSource {
   return {

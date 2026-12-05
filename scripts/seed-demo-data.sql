@@ -645,6 +645,22 @@ SELECT printf('%08x-0000-4000-8000-%012x', 20, p.pn),
        0
 FROM tproject p JOIN tproject_template m ON m.n = p.tmpl WHERE p.pn % 2 = 1;
 
+------------------------------------------------------------------------------------------------
+-- Task keys, numbers and codes (`INA-3`): a project's key is the first two letters of its label plus
+-- a letter for each project that shares them, and its tasks are numbered from 1 in creation order.
+------------------------------------------------------------------------------------------------
+
+UPDATE project SET task_key = (
+    SELECT upper(substr(replace(p.label, '-', ''), 1, 2))
+           || char(64 + (SELECT COUNT(*) FROM project q
+                         WHERE substr(replace(q.label, '-', ''), 1, 2) = substr(replace(p.label, '-', ''), 1, 2)
+                           AND q.id <= p.id))
+    FROM project p WHERE p.id = project.id);
+
+UPDATE task SET number = (SELECT COUNT(*) FROM task t WHERE t.project_id = task.project_id AND t.id <= task.id);
+
+UPDATE task SET code = (SELECT task_key FROM project WHERE project.id = task.project_id) || '-' || number;
+
 COMMIT;
 
 SELECT 'companies' AS what, COUNT(*) AS rows FROM company

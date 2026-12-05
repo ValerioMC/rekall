@@ -77,7 +77,7 @@ describe('the anchor bar, at rest', () => {
     const wrapper = render()
     const chips = wrapper.findAll('[data-testid="anchor-location"] .anchor-chip')
 
-    expect(chips.map((chip) => chip.text())).toEqual(['company:Acme Robotics'])
+    expect(chips.map((chip) => chip.text())).toEqual(['company:"Acme Robotics"'])
     wrapper.unmount()
   })
 

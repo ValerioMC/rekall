@@ -227,7 +227,7 @@ async fn a_generate_terminal_on_a_project_alone_carries_no_task_and_marks_nothin
     let terminals = world.terminals(8);
     let mode = TerminalMode::Generate { request: "the order flow".into(), kinds: vec![DiagramKind::Sequence, DiagramKind::State] };
 
-    let view = terminals.open(TerminalOpening { mode: mode, ..opening_on(TerminalTarget::Project(project.id)) }).await.unwrap();
+    let view = terminals.open(TerminalOpening { mode, ..opening_on(TerminalTarget::Project(project.id)) }).await.unwrap();
     assert_eq!((view.project_id, view.task_id, view.task_code.clone()), (project.id, None, None));
     assert_eq!(view.anchors, "project:alpha");
     assert!(!terminals.has_live_terminal_for(task.id), "a project terminal is not on any task");
@@ -249,7 +249,7 @@ async fn an_explain_terminal_on_a_project_alone_asks_for_a_walkthrough() {
     let terminals = world.terminals(8);
     let mode = TerminalMode::Explain { request: "how an order is placed".into() };
 
-    let view = terminals.open(TerminalOpening { mode: mode, ..opening_on(TerminalTarget::Project(project.id)) }).await.unwrap();
+    let view = terminals.open(TerminalOpening { mode, ..opening_on(TerminalTarget::Project(project.id)) }).await.unwrap();
     assert_eq!((view.task_id, view.anchors.as_str()), (None, "project:alpha"));
 
     let recorder = Arc::new(Recorder::default());

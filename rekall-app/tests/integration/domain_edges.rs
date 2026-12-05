@@ -162,7 +162,7 @@ const HTTP: LayeredCrate = LayeredCrate {
         ("adherence", &[]),
         ("antigravity", &[]),
         ("backup", &[]),
-        ("catalog", &[]),
+        ("catalog", &["step"]),
         ("chat", &[]),
         ("check", &[]),
         ("claude", &["skill"]),

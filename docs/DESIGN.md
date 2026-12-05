@@ -132,7 +132,7 @@ is found by opening one folder per crate:
 | `wrapup`, `review`, `timeentry` | the wrapup, the review line, logged time. In Review, `TaskStepService` and `TaskReviewService` accept, send back and undo against the saved revision. Undo restores the claim timestamp and removes the send-back pass or task feedback. Review decisions are console actions. |
 | `picture` | the pictures a markdown text shows, kept as files in `images/` beside the database (D11): `PicturePath` and the `PictureStore` port in `rekall-core`, the `PictureReference` rule that finds them in a markdown text, `PictureService` in `rekall-console`, which names the folder after the owner (a task, a project's blueprint, a page or a component), judges the format by the content and turns a picture into the PNG an export prints, `PictureCleanupService` beside it, which deletes the pictures no text shows (§4.7), and `FolderPictureStore` in `rekall-infra`. Called `picture` so no module shadows the `image` crate; no table behind it: its folder in `rekall-store` holds only the queries that read every text column (`picture_text`) |
 | `commit`, `diagram`, `token`, `search`, `context` | logged commits and what they and the working tree changed, stored diagrams, token usage, search (task descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries; no table of its own), context assembly and its size. `TaskChangesService` keeps up to sixteen task-scoped Changes snapshots for five minutes. The file index carries metadata from capped patches, and hunk reads parse the selected file spans from the same captured patches. |
-| `context_fill` | the last share of its context window a chat held at the end of a turn, per task and per step (`ContextFillService`, the only writer of `context_fill`; the console reads it) |
+| `context_fill` | the last share of its context window a chat held at the end of a turn, per task and per step (`ContextFillService`, the only writer of `context_fill`; the console reads it with `GET /api/context-fill?taskId=`, which answers an empty list for a task with none) |
 | `quick` | the quick task: a task started from one line of text with its session opened at once, accepted without a review when Claude's wrapup lands; console and HTTP only, the acceptance itself is in `review` and `wrapup` |
 | `skill`, `tag`, `queue`, `claude` | skill assignments, tags, the run queue, what a session launch needs and the model catalog of the installed Claude Code |
 | `codex` | the Codex CLI port for the model catalog, account limits and Rekall setup. The console calls it through its service and HTTP routes. Infrastructure runs the CLI and its App Server. The header draws each installed provider reading with the same account usage meter. |
@@ -192,7 +192,7 @@ because SeaORM declares a relation from both ends. A dash means the crate has no
 | `adherence` | - | - | `deviation`, `flow`, `step`, `task` | nothing | - |
 | `antigravity` | - | nothing | nothing | nothing | - |
 | `backup` | - | nothing | nothing | nothing | - |
-| `catalog` | `task` | - | `commit`, `feedback`, `note`, `review`, `step`, `tag`, `task`, `timeentry`, `tracker`, `wrapup` | nothing | - |
+| `catalog` | `task` | - | `commit`, `feedback`, `note`, `review`, `step`, `tag`, `task`, `timeentry`, `tracker`, `wrapup` | `step` | - |
 | `check` | `catalog`, `step`, `task` | nothing | `catalog`, `step`, `task` | nothing | - |
 | `chat` | - | `claude` | `claude` | nothing | - |
 | `claude` | - | `catalog`, `connection`, `flow`, `step`, `task` | nothing | `skill` | - |

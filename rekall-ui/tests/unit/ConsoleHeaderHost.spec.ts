@@ -26,6 +26,7 @@ describe('the persistent console header', () => {
     })
     const wrapper = mountWithHeaderChrome(Shell, { global: { plugins: [router], stubs: { HeaderStatus: true } } })
     const trigger = () => document.querySelector('[data-testid="anchor-trigger"]')
+    await flushPromises()
     const bar = trigger()
     expect(trigger()?.textContent).toContain('project:vega')
 

@@ -2,7 +2,7 @@
 version: 1
 slug: "es-catalog-components-projectlistpage-vue-75f40c39"
 primary_target: "rekall-ui/src/features/catalog/components/ProjectListPage.vue"
-related_targets: ["rekall-ui/src/features/catalog/components/CompanyListPage.vue","rekall-ui/src/features/connection/components/ConnectionsPage.vue","rekall-ui/src/features/time/components/ReportPage.vue","rekall-ui/src/features/time/components/CalendarPage.vue","rekall-ui/src/features/settings/components/SettingsPage.vue"]
+related_targets: ["rekall-ui/src/features/catalog/components/CompanyPage.vue","rekall-ui/src/features/connection/components/ConnectionsPage.vue","rekall-ui/src/features/time/components/TimePage.vue","rekall-ui/src/features/settings/components/SettingsPage.vue"]
 ---
 
 # Projects, Companies, Connections, Time and Settings
