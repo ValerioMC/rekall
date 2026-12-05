@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -15,6 +15,7 @@ import TaskRail from '@/features/task/components/TaskRail.vue'
 import TaskTimeTab from '@/features/task/components/TaskTimeTab.vue'
 import TaskWidthMenu from '@/features/task/components/TaskWidthMenu.vue'
 import WrapupPane from '@/features/wrapup/components/WrapupPane.vue'
+import { useNarrowerThan } from '@/composables/useNarrowerThan'
 import { taskTabItems } from '@/features/task/lib/task-tab-items'
 import { tabOfPane, taskTabOf } from '@/features/task/model/task-tab'
 import { isEpic } from '@/features/catalog/model/catalog'
@@ -25,6 +26,9 @@ import { useTokenUsageStore } from '@/features/tokens/store/tokenUsage.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { asTaskId } from '@/model/branded'
 import { isSessionPane } from '@/model/console-location'
+
+/** Below this width the properties bar stays an icon bar and opens over the tab. */
+const RAIL_OVERLAY_BELOW_REM = 60
 
 /**
  * A task as a page at `/task/:id/:tab`. The route names the task: it is selected in the console
@@ -37,6 +41,8 @@ const router = useRouter()
 const deviations = useDeviationsStore()
 const tokenUsage = useTokenUsageStore()
 const preferences = usePreferencesStore()
+const page = ref<HTMLElement | null>(null)
+const railOverlays = useNarrowerThan(page, RAIL_OVERLAY_BELOW_REM)
 const { isLoading, selectedTask, selectedTaskSteps, selectedTaskCommitReferences } = storeToRefs(store)
 
 const taskId = computed(() => asTaskId(String(route.params.id)))
@@ -97,7 +103,7 @@ watch(
 </script>
 
 <template>
-  <div class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="task-page">
+  <div ref="page" class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="task-page">
     <div v-if="isLoading" class="px-6 pt-6" aria-hidden="true">
       <div class="skeleton h-4 w-48 rounded-control" />
       <div class="skeleton mt-4 h-7 w-2/3 rounded-control" />
@@ -113,8 +119,8 @@ watch(
 
     <div v-else-if="row" class="@container/task flex min-h-0 w-full min-w-0 flex-1 flex-col" data-testid="task-column">
       <TaskPageHeader :task="row.task" />
-      <div class="flex min-h-0 flex-1 border-t border-border">
-        <TaskRail :row="row" :on-plan="tab === 'plan'" />
+      <div class="relative flex min-h-0 flex-1 border-t border-border">
+        <TaskRail :row="row" :on-plan="tab === 'plan'" :overlay="railOverlays" />
         <div class="flex min-h-0 min-w-0 flex-1 flex-col">
           <SubNav :model-value="tab" :items="tabs" label="Task" class="px-6">
             <template #trailing><TaskWidthMenu v-model="preferences.taskWidth" /></template>

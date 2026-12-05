@@ -1004,7 +1004,9 @@
 
 /*
  * The header centers search when the side columns have room. Narrow headers reserve enough
- * space for the visible usage dials and their neighboring controls.
+ * space for the visible usage dials and their neighboring controls. A page that brings its own
+ * title and actions has no search to centre, so a narrow header gives the actions what they need.
+ * Below 56rem the menu key keeps a column of its own, so the search never sits over it.
  */
 @utility app-header-grid {
   --header-side-min: 30rem;
@@ -1035,6 +1037,36 @@
         --header-search-min: 13rem;
       }
     }
+  }
+
+  @container (max-width: 56rem) {
+    &,
+    &:has(.account-usage-meter) {
+      grid-template-columns:
+        minmax(var(--header-nav-min, 7rem), 1fr)
+        clamp(6rem, calc(100% - 2 * (var(--header-side-min) + 1rem)), 38.75rem)
+        minmax(18.5rem, 1fr);
+    }
+  }
+
+  @container (max-width: 72rem) {
+    &:has(> #app-header-extra [data-page-header]) {
+      grid-template-columns: minmax(var(--header-nav-min, 7rem), 1fr) minmax(0, 1fr) minmax(22rem, 1fr);
+    }
+  }
+}
+
+/* The Windows build draws its own window buttons beside the header, which leaves less room: the usage dials after the first give way. */
+@container (max-width: 48rem) {
+  .app-header-grid.header-window-controls .account-usage-meter ~ .account-usage-meter {
+    display: none;
+  }
+
+  .app-header-grid.header-window-controls:not(:has(> #app-header-extra [data-page-header])) {
+    grid-template-columns:
+      minmax(var(--header-nav-min, 7rem), 1fr)
+      clamp(5rem, calc(100% - 2 * (var(--header-side-min) + 1rem)), 38.75rem)
+      minmax(15rem, 1fr);
   }
 }
 

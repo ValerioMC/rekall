@@ -103,8 +103,8 @@ async function confirmDelete(): Promise<void> {
     </div>
 
     <template v-else>
-      <header class="texture-dots flex shrink-0 items-start gap-3.5 border-b border-border px-5 py-3.5">
-        <div class="min-w-0 flex-1">
+      <header class="texture-dots flex shrink-0 flex-wrap items-start gap-x-3.5 gap-y-2.5 border-b border-border px-5 py-3.5">
+        <div class="min-w-0 flex-[1_1_16rem]">
           <input
             v-model="draft.title"
             data-testid="note-title"

@@ -71,7 +71,7 @@ function hidden(element: Element): boolean {
   return (element as HTMLElement).style.display === 'none'
 }
 
-async function render(props: { onPlan?: boolean } = {}) {
+async function render(props: { onPlan?: boolean; overlay?: boolean } = {}) {
   const store = useConsoleStore()
   store.tasks = [task()]
   store.selectTask(taskId)
@@ -135,5 +135,24 @@ describe('TaskRail', () => {
 
     expect(usePreferencesStore().taskRailCollapsed).toBe(false)
     expect(wrapper.find('[data-testid="rail-identity"]').exists()).toBe(true)
+  })
+
+  it('stays an icon bar in a narrow column and opens over the tab without changing the remembered choice', async () => {
+    const wrapper = await render({ overlay: true })
+    const rail = (): string => wrapper.get('[data-testid="task-rail"]').attributes('data-collapsed')!
+
+    expect(rail()).toBe('true')
+    expect(wrapper.get('[data-testid="task-rail"]').classes()).toContain('absolute')
+
+    await wrapper.get('[data-testid="task-rail-toggle"]').trigger('click')
+
+    expect(rail()).toBe('false')
+    expect(wrapper.find('[data-testid="rail-identity"]').exists()).toBe(true)
+    expect(usePreferencesStore().taskRailCollapsed).toBe(false)
+
+    await wrapper.get('[data-testid="task-rail-toggle"]').trigger('click')
+
+    expect(rail()).toBe('true')
+    expect(usePreferencesStore().taskRailCollapsed).toBe(false)
   })
 })

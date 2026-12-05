@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useNarrowerThan } from '@/composables/useNarrowerThan'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import StepFlowView from '@/features/flow/components/StepFlowView.vue'
 import GraphAttachPanel from '@/features/graph/components/GraphAttachPanel.vue'
@@ -32,6 +33,9 @@ import type { TaskStepId } from '@/model/branded'
  * it, the decision panel of the selected step, which takes the rest and can take all of it. J and K step
  * through the list. Drafts sit under their own heading until they are promoted.
  */
+/** Below this width the steps and the open step cannot sit side by side and take the tab in turn. */
+const SPLIT_MIN_REM = 52
+
 const props = defineProps<{ task: Task }>()
 
 const plan = useTaskPlan()
@@ -64,6 +68,8 @@ const {
 } = plan
 
 const focused = ref(false)
+const tabEl = ref<HTMLElement | null>(null)
+const narrow = useNarrowerThan(tabEl, SPLIT_MIN_REM)
 const draftsEl = ref<InstanceType<typeof StepDraftShelf> | null>(null)
 const listEl = ref<HTMLElement | null>(null)
 
@@ -87,7 +93,13 @@ const hasChecklist = computed(() => checklistSteps.value.length > 0)
 const showsPanel = computed(
   () => view.value === 'list' && (hasChecklist.value || handedIn.value || draftSteps.value.length > 0)
 )
-const listHidden = computed(() => focused.value && selectedStep.value !== null && view.value === 'list')
+const hasOpenStep = computed(() => selectedStep.value !== null || selectedDraft.value !== null)
+const listHidden = computed(() => {
+  if (view.value !== 'list') return false
+  return narrow.value ? hasOpenStep.value : focused.value && selectedStep.value !== null
+})
+const showsAside = computed(() => showsPanel.value && !(narrow.value && hasChecklist.value && !hasOpenStep.value))
+const splitsTab = computed(() => showsAside.value && !listHidden.value)
 const neighbours = computed(() =>
   selectedDraft.value
     ? neighboursOf(draftSteps.value, selectedDraft.value.id)
@@ -121,6 +133,11 @@ async function stepTo(step: TaskStep): Promise<void> {
   select(step)
   await nextTick()
   revealRow(step.id, 'auto', 'nearest')
+}
+
+function toggleFocus(): void {
+  if (narrow.value) showOverview()
+  else focused.value = !focused.value
 }
 
 function showOverview(): void {
@@ -222,7 +239,7 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
 </script>
 
 <template>
-  <div class="@container flex min-h-0 flex-1 flex-col" data-testid="plan-tab">
+  <div ref="tabEl" class="@container flex min-h-0 flex-1 flex-col" data-testid="plan-tab">
     <PlanBar
       v-if="hasChecklist"
       v-model:hide-done="hideDone"
@@ -241,13 +258,13 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
     <div class="flex min-h-0 flex-1">
       <section
         class="flex min-h-0 min-w-0 flex-col"
-        :class="[showsPanel ? 'w-105 shrink-0 border-r border-border' : 'flex-1', listHidden && 'hidden']"
+        :class="[splitsTab ? 'w-105 shrink-0 border-r border-border' : 'flex-1', listHidden && 'hidden']"
         aria-label="Steps"
       >
         <Transition name="route-pane" @leave="(_element, done) => done()">
           <StepFlowView v-if="view === 'flow' && hasChecklist" :task="task" :steps="checklistSteps" @open-detail="openFromFlow" />
 
-          <div v-else ref="listEl" class="min-h-0 min-w-0 flex-1 overflow-y-auto pb-6 pt-1" :class="showsPanel ? 'px-3' : 'px-6 pt-4'">
+          <div v-else ref="listEl" class="min-h-0 min-w-0 flex-1 overflow-y-auto pb-6 pt-1" :class="splitsTab ? 'px-3' : 'px-6 pt-4'">
             <template v-if="hasNoSteps">
               <GraphAttachPanel :task="task" :has-steps="false" @attached="showAttachedGraph" />
               <p v-if="handedIn" class="py-6 text-small text-text-muted" data-testid="plan-handed-in">
@@ -323,7 +340,7 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
         />
       </section>
 
-      <aside v-if="showsPanel" class="flex min-h-0 min-w-0 flex-1 flex-col bg-surface" data-testid="plan-decision">
+      <aside v-if="showsAside" class="flex min-h-0 min-w-0 flex-1 flex-col bg-surface" data-testid="plan-decision">
         <Transition name="route-pane" @leave="(_element, done) => done()">
           <StepDecisionPanel
             v-if="selectedStep"
@@ -342,7 +359,7 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
             @mark-done="plan.markForward(selectedStep)"
             @select="stepTo"
             @overview="showOverview"
-            @toggle-focus="focused = !focused"
+            @toggle-focus="toggleFocus"
             @open-deviation="openDeviation"
           >
             <template #controls><TaskWidthMenu v-model="preferences.taskWidth" /></template>

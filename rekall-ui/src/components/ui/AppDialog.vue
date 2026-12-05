@@ -7,6 +7,7 @@ import { enterDialog, isTopDialog, leaveDialog } from '@/common/a11y/dialog-stac
 /*
  * The one modal shell: backdrop, panel, Escape, focus trap and the modal gate. What goes inside,
  * which element takes focus first and what dismissing means stay with the dialog that uses it.
+ * A panel taller than the window scrolls inside it, so no dialog loses its title or its buttons.
  */
 const props = withDefaults(
   defineProps<{
@@ -88,7 +89,7 @@ defineExpose({ panel })
       ref="panel"
       :class="[
         placement === 'center'
-          ? 'dialog-panel w-full overflow-hidden rounded-card border border-border-strong bg-surface shadow-modal'
+          ? 'dialog-panel max-h-[calc(100dvh-2.5rem)] w-full overflow-y-auto overflow-x-hidden rounded-card border border-border-strong bg-surface shadow-modal'
           : 'slide-over-panel absolute inset-y-0 right-0 flex w-full flex-col border-l border-border-strong bg-surface shadow-modal',
         panelClass
       ]"

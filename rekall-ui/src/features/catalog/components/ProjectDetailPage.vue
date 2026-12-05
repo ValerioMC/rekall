@@ -176,7 +176,7 @@ watch([graphs, tab], () => {
           </template>
         </ScopeBar>
         <SubNav class="mt-3 shrink-0" :model-value="tab" :items="tabItems" label="Project pages" />
-        <div class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] py-4">
+        <div class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] py-4">
           <Transition name="fade-quick" mode="out-in">
             <ProjectTasksSection v-if="tab === 'tasks'" key="tasks" />
             <KnowledgeHistory

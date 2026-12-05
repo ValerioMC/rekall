@@ -67,6 +67,22 @@ in the build by the terminal, session, run queue and usage stores. A number the 
 
 Every screen is a page header, optional tabs and a body, and the body is always as wide as the window: no screen is held to a centred column. A body is a ledger (a table whose title column takes what the others leave), a workbench (an index beside the main area, with an optional inspector), a grid of cards that adds columns as the window grows, or a form grid (`form-grid`: `FormPanel` cards side by side, each setting a `FormRow` with its name and hint on the left and its control on the right). Only prose is centred, and only inside a document pane that itself fills: the page-width menu (Narrow, Standard, Wide or Full, one choice for every document) sets the width of the text, and the editor's read view takes it from there. Form fields are never stretched across a wide window. Projects, Companies, Connections, Time and Settings have no page header or tabs: they are a tree beside a pane ([the tree screens](#the-other-sections)), and the Settings pane stops at 1040px.
 
+### Narrow windows, text scale and page width
+
+The console is used down to an 800px window at every text scale (90% to 125%) with no horizontal page scroll. A threshold is written in `rem`, so it moves with the text scale: a column that folds at 60rem folds at 960px, and at 1200px when the text is 125%. A component asks its own width, not the window's (`useNarrowerThan`, which compares an element with a number of rem at the current scale), so the dock or a terminal float taking width folds it too. Below its threshold each piece gives up one thing and keeps the rest:
+
+| Piece | Below | What it does |
+|---|---|---|
+| Header (`app-header-grid`) | 56rem | The menu key keeps a column of its own (7rem; 11rem under the macOS traffic lights), the search shrinks to 8rem, the status capsule keeps 20rem. |
+| Header of a page with its own title and actions (Security, Library) | 72rem | The actions keep 22rem, so they are never cut or drawn under the window buttons. |
+| Header with the Windows window buttons | 48rem | The usage dials after the first are left out; the Provider tokens page has all of them. |
+| Task page (`TaskPage`, `TaskRail`) | 60rem | The properties bar stays an icon bar and opens over the tab on request; it closes on Escape or a press outside, and the remembered choice is untouched. |
+| Plan tab (`TaskPlanTab`) | 52rem | The steps and the open step take the tab in turn: the overview is left out, opening a step hides the list, and Back to the overview returns to it. |
+| Project task ledger (`task-columns.ts`) | 910px / 830px of the list's own width | Updated, then Plan, leave the columns; the optional columns already leave earlier. |
+| Note header (`NotePane`) | 16rem of title | The kind and Delete controls wrap under the title. |
+
+Density (comfortable or compact) and page width (Narrow to Full) change only the height of a ledger row and the width of a reading column: they never fold anything, and a narrow window wins over a wide page width.
+
 ### Screen map
 
 | Mockup route | Real route | Screen |
@@ -287,7 +303,7 @@ The arrow keys walk the menu items only, so they pass over the separator, and a 
 under its key opens above it (`useAnchoredMenu`). A live discussion alone does not turn the key to
 Working; a running step does (`sessionAtWork`).
 Beside every tab sits the properties bar (`TaskRail`), 272px wide, folding to an icon bar that names each group (Labels, Context, Git) under its icon and that the browser remembers. Plan keeps its own choice and starts folded, so the steps and the step being read
-have the width; the other tabs start open. Open, it holds: the status pill that changes the status and, on a line of its own so it is never cut, the copyable `/rk` anchor on top,
+have the width; the other tabs start open. In a column narrower than 60rem the bar stays an icon bar whatever was chosen and opens over the tab (see Narrow windows). Open, it holds: the status pill that changes the status and, on a line of its own so it is never cut, the copyable `/rk` anchor on top,
 then Labels (tag, skills, dependencies), Context (what `/rk` hands a session, as a total and a bar of
 its heaviest parts, with the tokens the task generated), Window (the context-fill badge of the task,
 shown only once a chat turn has recorded one) and Git (the branch and the commits, shown

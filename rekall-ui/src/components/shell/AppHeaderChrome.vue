@@ -17,6 +17,7 @@ const clearsTrafficLights = platform === 'macos'
   >
     <div
       class="app-header-grid grid h-full min-w-0 flex-1 items-center gap-4 px-3"
+      :class="{ 'header-window-controls': drawsWindowButtons, '[--header-nav-min:11rem]': clearsTrafficLights }"
     >
       <div class="flex min-w-0 items-center gap-4 self-stretch">
         <div v-if="clearsTrafficLights" class="w-16 shrink-0 self-stretch" aria-hidden="true"></div>

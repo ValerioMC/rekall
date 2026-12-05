@@ -15,7 +15,12 @@ const ids = (width: number, hidden: OptionalTaskColumn[] = [], rows = full): str
 
 describe('columnsFor', () => {
   it('draws only the columns every list needs when it is narrow', () => {
-    expect(ids(900)).toEqual(['peek', 'mark', 'task', 'title', 'status', 'plan', 'updated', 'actions'])
+    expect(ids(940)).toEqual(['peek', 'mark', 'task', 'title', 'status', 'plan', 'updated', 'actions'])
+  })
+
+  it('drops Updated and then Plan when the list is narrower than they need', () => {
+    expect(ids(880)).toEqual(['peek', 'mark', 'task', 'title', 'status', 'plan', 'actions'])
+    expect(ids(710)).toEqual(['peek', 'mark', 'task', 'title', 'status', 'actions'])
   })
 
   it('adds columns as the list widens', () => {
@@ -48,7 +53,7 @@ describe('columnAbsence', () => {
 
 describe('gridTemplate', () => {
   it('joins the tracks of the columns drawn', () => {
-    expect(gridTemplate(columnsFor({ width: 900, hidden: new Set(), rows: full }))).toBe(
+    expect(gridTemplate(columnsFor({ width: 940, hidden: new Set(), rows: full }))).toBe(
       '24px 16px 72px minmax(240px, 1fr) 136px 150px 66px 84px'
     )
   })

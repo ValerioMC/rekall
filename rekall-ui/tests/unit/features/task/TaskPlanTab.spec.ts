@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { defineComponent, h, type PropType } from 'vue'
+import type { Ref } from 'vue'
 import type * as VueRouter from 'vue-router'
 import TaskActions from '@/features/task/components/TaskActions.vue'
 import TaskPlanTab from '@/features/task/components/TaskPlanTab.vue'
@@ -18,6 +19,11 @@ vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal<typeof VueRouter>()),
   useRouter: () => ({ push })
 }))
+vi.mock('@/composables/useNarrowerThan', async () => {
+  const { ref } = await import('vue')
+  const narrow = ref(false)
+  return { useNarrowerThan: () => narrow, narrowForTest: narrow }
+})
 vi.mock('@/features/adherence/api/adherence.api', () => ({
   fetchTaskAdherence: vi.fn(async () => ({
     stepsTotal: 0, stepsDone: 0, stepsClaimed: 0, acceptedFirstTime: 0, sentBack: 0, passesTotal: 0,
@@ -445,6 +451,25 @@ describe('TaskPlanTab', () => {
 
     await tab.get('[data-testid="decision-focus"]').trigger('click')
     expect(list.classes()).not.toContain('hidden')
+  })
+
+  it('gives a narrow tab to the steps or to the open step in turn', async () => {
+    const { narrowForTest } = (await import('@/composables/useNarrowerThan')) as unknown as { narrowForTest: Ref<boolean> }
+    narrowForTest.value = true
+    seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'CLAIMED')])
+    const tab = render()
+    const list = tab.get('section[aria-label="Steps"]')
+    expect(tab.find('[data-testid="plan-decision"]').exists()).toBe(false)
+    expect(list.classes()).not.toContain('hidden')
+
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
+    expect(tab.find('[data-testid="plan-decision"]').exists()).toBe(true)
+    expect(list.classes()).toContain('hidden')
+
+    await tab.get('[data-testid="decision-overview"]').trigger('click')
+    expect(tab.find('[data-testid="plan-decision"]').exists()).toBe(false)
+    expect(list.classes()).not.toContain('hidden')
+    narrowForTest.value = false
   })
 
   it('steps through the list with J and K and the arrows in the panel header', async () => {

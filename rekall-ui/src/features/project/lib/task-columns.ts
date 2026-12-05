@@ -9,6 +9,8 @@ export interface TaskColumn {
   readonly track: string
   readonly sortKey?: ProjectTaskSortKey
   readonly alignEnd?: boolean
+  /** The narrowest list, in pixels, that draws a column every wider list needs. */
+  readonly shownFrom?: number
 }
 
 interface OptionalColumn extends TaskColumn {
@@ -37,12 +39,12 @@ const COLUMNS_IN_ORDER: readonly (TaskColumn | OptionalColumn)[] = [
   STEP,
   TAG,
   { id: 'status', label: 'Status', track: '136px', sortKey: 'status' },
-  { id: 'plan', label: 'Plan', track: '150px', sortKey: 'plan' },
+  { id: 'plan', label: 'Plan', track: '150px', sortKey: 'plan', shownFrom: 830 },
   DELIVERY,
   NOTES,
   TOKENS,
   TIME,
-  { id: 'updated', label: 'Updated', track: '66px', sortKey: 'updated', alignEnd: true },
+  { id: 'updated', label: 'Updated', track: '66px', sortKey: 'updated', alignEnd: true, shownFrom: 910 },
   { id: 'actions', label: 'Actions', track: '84px' }
 ]
 
@@ -59,9 +61,10 @@ export interface ColumnChoice {
 
 /** The columns a list this wide draws, in order. */
 export function columnsFor({ width, hidden, rows }: ColumnChoice): TaskColumn[] {
-  return COLUMNS_IN_ORDER.filter(
-    (column) => !isOptional(column) || (!hidden.has(column.id) && width >= column.minWidth && rows.some(column.hasValue))
-  )
+  return COLUMNS_IN_ORDER.filter((column) => {
+    if (!isOptional(column)) return width >= (column.shownFrom ?? 0)
+    return !hidden.has(column.id) && width >= column.minWidth && rows.some(column.hasValue)
+  })
 }
 
 /** Why a column that is ticked is not on screen, or null when nothing keeps it off. */

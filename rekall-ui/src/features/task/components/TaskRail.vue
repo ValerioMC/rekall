@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import CommitReferenceRail from '@/features/commits/components/CommitReferenceRail.vue'
+import { useDismissable } from '@/composables/useDismissable'
 import TaskLabelsStrip from '@/features/catalog/components/TaskLabelsStrip.vue'
 import ContextFillBadge from '@/features/context-fill/components/ContextFillBadge.vue'
 import ContextSizeGroup from '@/features/context/components/ContextSizeGroup.vue'
@@ -19,9 +20,10 @@ import type { TaskRow } from '@/features/task/model/task-row'
  * The task's properties beside every tab, grouped so the tabs keep their height: status and
  * anchor, labels, the context a session gets, and the git work. It folds to an icon bar, and the
  * choice is remembered per browser. The Plan tab remembers its own choice and starts folded, so the
- * steps and the step being read have the width.
+ * steps and the step being read have the width. In a narrow column it stays an icon bar and opens
+ * over the tab on request, so the tab keeps its width.
  */
-const props = defineProps<{ row: TaskRow; onPlan?: boolean }>()
+const props = defineProps<{ row: TaskRow; onPlan?: boolean; overlay?: boolean }>()
 
 const FOLDED_GROUPS: readonly { readonly glyph: TaskRailGlyphName; readonly label: string }[] = [
   { glyph: 'labels', label: 'Labels' },
@@ -35,7 +37,10 @@ const consoleStore = useConsoleStore()
 const { selectedTaskCommitReferences } = storeToRefs(consoleStore)
 
 const task = computed(() => props.row.task)
-const collapsed = computed(() => (props.onPlan ? preferences.planRailCollapsed : preferences.taskRailCollapsed))
+const rail = ref<HTMLElement | null>(null)
+const peeking = ref(false)
+const rememberedCollapsed = computed(() => (props.onPlan ? preferences.planRailCollapsed : preferences.taskRailCollapsed))
+const collapsed = computed(() => (props.overlay ? !peeking.value : rememberedCollapsed.value))
 const width = computed(() => {
   if (collapsed.value) return 'w-13'
   return isEpic(task.value) ? 'w-46 @min-[65rem]/task:w-54 @min-[77.5rem]/task:w-62' : 'w-68'
@@ -52,16 +57,26 @@ watch(
   { immediate: true }
 )
 
+useDismissable(rail, peeking)
+
+watch(
+  () => [props.overlay, task.value.id],
+  () => (peeking.value = false)
+)
+
 function toggle(): void {
-  if (props.onPlan) preferences.planRailCollapsed = !preferences.planRailCollapsed
+  if (props.overlay) peeking.value = !peeking.value
+  else if (props.onPlan) preferences.planRailCollapsed = !preferences.planRailCollapsed
   else preferences.taskRailCollapsed = !preferences.taskRailCollapsed
 }
 </script>
 
 <template>
+  <div v-if="overlay" class="w-13 shrink-0" aria-hidden="true" />
   <aside
-    class="flex min-h-0 shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-(--motion-move)"
-    :class="width"
+    ref="rail"
+    class="flex min-h-0 flex-col border-r border-border bg-surface transition-[width] duration-(--motion-move)"
+    :class="[width, overlay ? 'absolute inset-y-0 left-0 z-(--z-sticky)' : 'shrink-0', { 'shadow-lift': overlay && !collapsed }]"
     aria-label="Task properties"
     data-testid="task-rail"
     :data-collapsed="collapsed"
