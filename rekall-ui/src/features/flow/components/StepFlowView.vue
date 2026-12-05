@@ -4,6 +4,8 @@ import AppConfirm from '@/components/ui/AppConfirm.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
 import { useAsyncAction } from '@/composables/useAsyncAction'
+import { useAdherenceStore } from '@/features/adherence/store/adherence.store'
+import { litSteps, type LoopEmphasis } from '@/features/flow/lib/loop-emphasis'
 import { readFlow } from '@/features/flow/lib/step-flow'
 import type { Point } from '@/features/diagram/lib/viewport'
 import type { RouteTarget } from '@/features/flow/lib/route-target'
@@ -17,10 +19,12 @@ import FlowMoves from './FlowMoves.vue'
 /**
  * A task's steps as a flow: the graph with the count of moves on it, beside the picked step's
  * routes and visits. Everything is read from the steps, so a session's move redraws it live.
+ * A departure picked on the plan bar lights its steps on the canvas and quiets the rest.
  */
 const props = defineProps<{
   task: Task
   steps: readonly TaskStep[]
+  emphasis?: LoopEmphasis | null
 }>()
 
 const emit = defineEmits<{ 'open-detail': [id: TaskStepId] }>()
@@ -41,6 +45,12 @@ watch(
 )
 
 const flow = computed(() => readFlow(props.steps))
+const adherence = useAdherenceStore()
+const deviationSteps = computed(() => adherence.ofTask(props.task.id)?.deviationSteps ?? [])
+const deviated = computed(
+  () => new Set(flow.value.steps.filter((_step, place) => deviationSteps.value.includes(place + 1)).map((step) => step.id))
+)
+const lit = computed(() => (props.emphasis ? litSteps(props.emphasis, flow.value, deviationSteps.value) : null))
 const selectedId = ref<TaskStepId | null>(null)
 const selected = computed(() => flow.value.steps.find((step) => step.id === selectedId.value) ?? null)
 
@@ -114,6 +124,8 @@ async function reset(): Promise<void> {
         <FlowCanvas
           :flow="flow"
           :selected-id="selectedId"
+          :lit="lit"
+          :deviated="deviated"
           @select="(id) => (selectedId = id)"
           @place="placeStep"
           @connect="drawRoute"

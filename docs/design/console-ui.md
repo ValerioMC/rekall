@@ -351,10 +351,10 @@ opened row drops the line, except for the notes of an unanswered decision, which
 
 **Plan** is one row over a workspace. The row (`PlanBar`) spans the tab, never folds and stays
 whatever is selected or whichever view is open: the plan tube (shorter below 68rem) with the line that says who has to act (plain text; below 68rem the "N of M done" tally leaves it, the tube and the list say it) (and the drafts still to promote), the adherence figures as one line (accepted first time, sent
-back, deviations, and the budgets spent when a flow has spent any), then Hide done (the list view only), **Review next**, the one amber key while a claim waits, and List or Flow (when the steps have routes). The line of figures opens
+back, returned, deviations, and the budgets spent when a flow has spent any; each departure is a key on the flow view, see below), then Hide done (the list view only), **Review next**, the one amber key while a claim waits, and List or Flow (when the steps have routes). The line of figures opens
 **Plan adherence** as a panel over the workspace, at full size: its three figures with the help
-line, and a flow's visits against each budget. It takes no height while it is closed and closes on
-Escape or a press outside.
+line, and a flow's visits against each budget. The panel opens from the chevron that ends the
+line. It takes no height while it is closed and closes on Escape or a press outside.
 
 Under it, with the list view, the left zone is the step list, a column of 420px that keeps its
 width whether or not a step is selected. The steps are grouped by the Claude session they run in
@@ -412,6 +412,25 @@ out and in with the level between, and Fit. Zooming holds until Fit is pressed. 
 drawing and its grid together. A press on the canvas or direct camera input interrupts that movement,
 and either Reduced motion preference makes Fit immediate. The List and Flow modes fade inside the
 stable Plan toolbar. The selected step's inspector reveals beside the graph.
+
+The flow view shows where the plan was not followed, so the loop of a failed pass reads at a glance
+(`StepFlowView`, `FlowCanvas`, `FlowNode`, `FlowLoopRegion`, `loop-regions`, `loop-emphasis`). A
+**return** is a route that sent the work back to an earlier step it had already entered
+(`readFlow().laps`; the forward move after it is not one). Its route is red and three quarters of a
+point heavier for each lap after the first, up to four laps, its pill red, and it leaves the left of its step and comes in by the
+left of the one above instead of crossing the forward routes between them (`flow-layout`, back
+routes only). A dashed red plate with a faint tint holds the two steps and the pill, captioned
+**returned ×N**; it is drawn only while the steps stand within 720 by 520px of each other, so a flow
+wrapped into columns or a dragged step keeps the red route and loses the plate. A step that was sent
+back carries a notch for each pass at it (yellow for a send-back, green for the accepted one,
+indigo for the pass a session has in hand), the last five and a count of the earlier ones, and a
+step the task records a deviation on carries a small diamond. Both are in the step's accessible
+name. On this view each departure on the plan bar (sent back, returned, deviation, budget spent)
+is a key: hovered or focused it lights its steps, routes and plates and quiets the rest to between a fifth
+and a third of their strength; pressed it holds them lit, and pressing it again lets go. Nothing is lit in the
+list view, where the figures are text. The quieting is an opacity change under the motion tokens,
+so Reduced motion makes it immediate. No new token or request is involved: laps are read from the
+steps' visits, passes from the steps, deviations from the adherence figures already loaded.
 
 The right zone is one frame with two fillings, so nothing moves when a step is chosen. Its header
 holds a lead mark, a title, the keys for the previous and next step (the J and K keys do the same,

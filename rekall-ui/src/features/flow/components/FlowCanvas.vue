@@ -6,6 +6,7 @@ import type { Point } from '@/features/diagram/lib/viewport'
 import { layoutFlow, placeSteps, type FlowLayout, type PlacedRoute } from '@/features/flow/lib/flow-layout'
 import { FLOW_END, type RouteTarget } from '@/features/flow/lib/route-target'
 import { pillBox, placeGates } from '@/features/flow/lib/route-gate'
+import { loopRegions } from '@/features/flow/lib/loop-regions'
 import {
   routeSessionMark,
   sessionMarkOf,
@@ -19,6 +20,7 @@ import { isCanvasBackground } from '@/features/flow/composables/useFlowPan'
 import type { StepLink } from '@/features/steps/model/task-step'
 import type { StepLinkId, TaskStepId } from '@/model/branded'
 import FlowNode from './FlowNode.vue'
+import FlowLoopRegion from './FlowLoopRegion.vue'
 import FlowTerminal from './FlowTerminal.vue'
 import FlowZoomControls from './FlowZoomControls.vue'
 
@@ -29,10 +31,17 @@ import FlowZoomControls from './FlowZoomControls.vue'
  * running toward the step it stands on. Steps drag to where the person
  * wants them; the handle under a step draws a route to another step or to End. A press on the empty
  * canvas pans the graph. It opens fitted to the canvas, and zooming holds until Fit is pressed.
+ * A route that sent the work back to a step it had entered is drawn as a return: warn, heavier for
+ * each lap, with the steps it runs between held in a plate that counts the returns. A departure
+ * lit from the plan bar keeps its steps and routes at full strength and quiets the rest.
  */
 const props = defineProps<{
   flow: StepFlow
   selectedId: TaskStepId | null
+  /** Steps a departure from the plan bar lights; null when none is lit. */
+  lit?: ReadonlySet<TaskStepId> | null
+  /** Steps that carry a deviation from the plan. */
+  deviated?: ReadonlySet<TaskStepId>
 }>()
 
 const emit = defineEmits<{
@@ -111,6 +120,26 @@ function isLive(placed: PlacedRoute): boolean {
   return placed.linkId !== null && placed.linkId === props.flow.lastRouteId
 }
 
+function lapsOf(placed: PlacedRoute): number {
+  return placed.linkId === null ? 0 : (props.flow.laps.get(placed.linkId) ?? 0)
+}
+
+function isReturn(placed: PlacedRoute): boolean {
+  return lapsOf(placed) > 0
+}
+
+function routeWidth(placed: PlacedRoute): number {
+  const MOST_EXTRA_LAPS = 3
+  return isReturn(placed) ? 2.5 + Math.min(lapsOf(placed) - 1, MOST_EXTRA_LAPS) * 0.75 : 2.5
+}
+
+function isQuiet(placed: PlacedRoute): boolean {
+  if (!props.lit) return false
+  return !(props.lit.has(placed.from as TaskStepId) && props.lit.has(placed.to as TaskStepId))
+}
+
+const regions = computed(() => loopRegions(layout.value, props.flow.laps))
+
 function isPending(placed: PlacedRoute): boolean {
   return !isLive(placed) && !isWalked(placed)
 }
@@ -131,11 +160,12 @@ function touchesSelection(placed: PlacedRoute): boolean {
 }
 
 /** Each arrowhead is its own marker, because a marker cannot take the colour of the path that uses it. */
-type ArrowKind = 'pending' | 'walked' | 'live' | 'focus'
-const arrowKinds: readonly ArrowKind[] = ['pending', 'walked', 'live', 'focus']
+type ArrowKind = 'pending' | 'walked' | 'live' | 'focus' | 'return'
+const arrowKinds: readonly ArrowKind[] = ['pending', 'walked', 'live', 'focus', 'return']
 
 function arrowKind(placed: PlacedRoute): ArrowKind {
   if (touchesSelection(placed)) return 'focus'
+  if (isReturn(placed)) return 'return'
   if (isLive(placed)) return 'live'
   return isWalked(placed) ? 'walked' : 'pending'
 }
@@ -240,6 +270,12 @@ onMounted(revealCurrent)
         class="absolute left-0 top-0 origin-top-left transition-none"
         :style="{ width: `${layout.width}px`, height: `${layout.height}px`, transform }"
       >
+        <FlowLoopRegion
+          v-for="region in regions"
+          :key="region.key"
+          :region="region"
+          :quiet="lit !== null && lit !== undefined && !region.steps.every((id) => lit!.has(id))"
+        />
         <svg
           class="pointer-events-none absolute inset-0 overflow-visible"
           :width="layout.width"
@@ -268,9 +304,11 @@ onMounted(revealCurrent)
             :class="[
               routeClass(placed),
               touchesSelection(placed) && 'flow-route-focus',
+              isReturn(placed) && 'flow-route-return',
+              isQuiet(placed) && 'flow-route-quiet',
               routeMarks.get(placed.key)?.kind === 'shared' && 'flow-route-shared'
             ]"
-            :style="{ '--session-accent': routeMarks.get(placed.key)?.accent }"
+            :style="{ '--session-accent': routeMarks.get(placed.key)?.accent, '--lap-width': routeWidth(placed) }"
           >
             <path v-if="isPending(placed)" class="flow-route-track" :d="routePaths.get(placed.key)" />
             <path
@@ -295,7 +333,12 @@ onMounted(revealCurrent)
           v-for="placed in labelled"
           :key="`label-${placed.key}`"
           class="flow-outcome pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-          :class="[routeClass(placed), touchesSelection(placed) && 'flow-route-focus']"
+          :class="[
+            routeClass(placed),
+            touchesSelection(placed) && 'flow-route-focus',
+            isReturn(placed) && 'flow-route-return',
+            isQuiet(placed) && 'flow-route-quiet'
+          ]"
           :style="{ left: `${placed.labelAt.x}px`, top: `${placed.labelAt.y}px` }"
           data-testid="flow-outcome"
         >
@@ -351,6 +394,8 @@ onMounted(revealCurrent)
           :aimed="drag.connecting.value?.over === step.id"
           :dragging="drag.live.value.has(step.id)"
           :session="sessionMarkOf(flow, step.id)"
+          :dim="lit !== null && lit !== undefined && !lit.has(step.id)"
+          :deviated="deviated?.has(step.id)"
           @select="selectStep(step.id)"
           @move-start="drag.startMove(step.id, $event)"
           @connect-start="drag.startConnect(step.id, $event)"
@@ -403,6 +448,16 @@ onMounted(revealCurrent)
   stroke: color-mix(in srgb, var(--session-accent) 60%, var(--color-border-field));
 }
 
+.flow-route-return .flow-route {
+  stroke: var(--color-danger);
+  stroke-width: var(--lap-width);
+  filter: none;
+}
+
+.flow-route-quiet {
+  opacity: 0.2;
+}
+
 .flow-route-focus .flow-route {
   stroke: var(--color-anchor);
 }
@@ -441,6 +496,10 @@ onMounted(revealCurrent)
 
 .flow-arrowhead-focus {
   fill: var(--color-anchor);
+}
+
+.flow-arrowhead-return {
+  fill: var(--color-danger);
 }
 
 .flow-pending {
@@ -484,6 +543,15 @@ onMounted(revealCurrent)
 .flow-outcome.flow-route-live {
   border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
   color: var(--color-accent-strong);
+}
+
+.flow-outcome.flow-route-return {
+  border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
+  color: var(--color-danger);
+}
+
+.flow-outcome.flow-route-quiet {
+  opacity: 0.35;
 }
 
 .flow-outcome.flow-route-focus {

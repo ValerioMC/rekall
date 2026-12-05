@@ -6,11 +6,13 @@ import { useConnectionsStore } from '@/features/connection/store/connections.sto
 import type { Box } from '@/features/diagram/lib/viewport'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { StepSessionMark } from '@/features/flow/lib/session-marks'
+import { passesOf, passesSummary, type PassKind } from '@/features/adherence/lib/adherence-figures'
 
 /**
  * One step on the flow canvas: its number, seal and title and how many times the work has entered
  * it. The step the work stands on is lit. Dragged by its body to move it; its handle starts a route.
  * With more than one session, a ribbon marks the step that opens one and a chip and stripe the rest.
+ * A step sent back shows a notch for each pass, and one the plan departed from carries a diamond.
  */
 const props = defineProps<{
   step: TaskStep
@@ -23,6 +25,10 @@ const props = defineProps<{
   dragging?: boolean
   /** The Claude session the step runs in; null when the task has only one. */
   session?: StepSessionMark | null
+  /** A departure is lit on the canvas and this step is not part of it. */
+  dim?: boolean
+  /** The task records a deviation from the plan on this step. */
+  deviated?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -62,10 +68,22 @@ const plateClass = computed(() => {
   return 'panel-slate'
 })
 
+const MOST_NOTCHES = 5
+const passes = computed(() => (props.step.passes.length ? passesOf(props.step) : []))
+const notches = computed(() => passes.value.slice(-MOST_NOTCHES))
+const notchesHidden = computed(() => passes.value.length - notches.value.length)
+const notchTone: Record<PassKind, string> = {
+  'sent-back': 'flow-notch-sent-back',
+  accepted: 'flow-notch-accepted',
+  'in-hand': 'flow-notch-in-hand'
+}
+
 const label = computed(() => {
   const parts = [`Step ${props.step.position + 1}, ${props.step.title}`, props.step.state.toLowerCase()]
   if (props.session) parts.push(props.session.description)
   if (props.current) parts.push('the work stands here')
+  if (props.step.passes.length) parts.push(passesSummary(props.step))
+  if (props.deviated) parts.push('the plan departed from here')
   parts.push(visits.value === 1 ? 'entered once' : `entered ${visits.value} times`)
   if (props.step.maxVisits !== null) parts.push(`at most ${props.step.maxVisits}`)
   return parts.join(', ')
@@ -74,8 +92,8 @@ const label = computed(() => {
 
 <template>
   <div
-    class="group/node absolute"
-    :class="dragging ? 'z-10' : 'z-[1]'"
+    class="group/node flow-node absolute"
+    :class="[dragging ? 'z-10' : 'z-[1]', dim && 'flow-node-dim']"
     :style="{ left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px` }"
   >
     <button
@@ -142,6 +160,32 @@ const label = computed(() => {
         </span>
         <span v-if="current" class="flow-tag text-accent" data-testid="flow-node-current">here</span>
         <span
+          v-if="notches.length"
+          class="flex items-center gap-0.5"
+          :title="passesSummary(step)"
+          data-testid="flow-node-passes"
+        >
+          <span v-if="notchesHidden" class="font-mono text-micro text-text-subtle">+{{ notchesHidden }}</span>
+          <i
+            v-for="(kind, place) in notches"
+            :key="place"
+            class="flow-notch"
+            :class="notchTone[kind]"
+            :data-pass="kind"
+          />
+        </span>
+        <svg
+          v-if="deviated"
+          viewBox="0 0 12 12"
+          class="size-3 shrink-0 text-text-muted"
+          role="img"
+          aria-label="Deviation from the plan"
+          data-testid="flow-node-deviation"
+        >
+          <title>The plan departed from here</title>
+          <path d="M6 1.2 10.8 6 6 10.8 1.2 6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        </svg>
+        <span
           v-if="connection"
           class="flex min-w-0 items-center gap-1 font-mono text-text-muted"
           :title="`Reaches ${connection.title}`"
@@ -185,6 +229,33 @@ const label = computed(() => {
 </template>
 
 <style scoped>
+.flow-node {
+  transition: opacity var(--motion-quick) ease;
+}
+
+.flow-node-dim {
+  opacity: 0.35;
+}
+
+.flow-notch {
+  display: block;
+  width: 5px;
+  height: 12px;
+  border-radius: 1px;
+}
+
+.flow-notch-sent-back {
+  background: var(--color-warn);
+}
+
+.flow-notch-accepted {
+  background: var(--color-safe);
+}
+
+.flow-notch-in-hand {
+  background: var(--color-accent);
+}
+
 .flow-node-selected {
   box-shadow:
     0 0 0 2px var(--color-canvas),

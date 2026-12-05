@@ -28,6 +28,10 @@ export interface StepFlow {
   readonly trail: readonly FlowMove[]
   /** Routes the work has left by at least once. */
   readonly walked: ReadonlySet<StepLinkId>
+  /** How many times each route sent the work back to an earlier step it had already entered. */
+  readonly laps: ReadonlyMap<StepLinkId, number>
+  /** The laps of every route together: how often the flow went back. */
+  readonly returns: number
   /** The route the last move came in by, or the one that ended the flow: the one a live view animates. */
   readonly lastRouteId: StepLinkId | null
   /** How many Claude sessions the checklist runs in; markers are drawn only when there is more than one. */
@@ -45,6 +49,7 @@ export function readFlow(all: readonly TaskStep[]): StepFlow {
   const steps = all.filter((step) => step.state !== 'DRAFT')
   const trail = movesOf(steps)
   const current = trail.find((move) => move.open)?.step ?? null
+  const laps = lapsOf(steps, trail)
   return {
     ...sessionFacts(steps),
     isFlow: steps.some((step) => step.links.length > 0),
@@ -55,6 +60,8 @@ export function readFlow(all: readonly TaskStep[]): StepFlow {
     endedFromId: current === null ? (trail[trail.length - 1]?.step.id ?? null) : null,
     trail,
     walked: walkedRoutes(trail),
+    laps,
+    returns: [...laps.values()].reduce((sum, count) => sum + count, 0),
     lastRouteId: lastRoute(trail)
   }
 }
@@ -134,6 +141,20 @@ function walkedRoutes(trail: readonly FlowMove[]): Set<StepLinkId> {
     if (link) walked.add(link.id)
   }
   return walked
+}
+
+function lapsOf(steps: readonly TaskStep[], trail: readonly FlowMove[]): Map<StepLinkId, number> {
+  const laps = new Map<StepLinkId, number>()
+  const entered = new Set<TaskStepId>()
+  for (const move of trail) {
+    entered.add(move.step.id)
+    const link = routeTaken(move)
+    const target = link?.toStepId ? steps.find((step) => step.id === link.toStepId) : undefined
+    if (link && target && target.position <= move.step.position && entered.has(target.id)) {
+      laps.set(link.id, (laps.get(link.id) ?? 0) + 1)
+    }
+  }
+  return laps
 }
 
 /**

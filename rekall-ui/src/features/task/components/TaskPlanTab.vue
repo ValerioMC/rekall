@@ -18,6 +18,8 @@ import TaskHandedInPanel from '@/features/task/components/TaskHandedInPanel.vue'
 import TaskWidthMenu from '@/features/task/components/TaskWidthMenu.vue'
 import { columnMaxWidth } from '@/features/task/model/task-width'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
+import type { LoopEmphasis } from '@/features/flow/lib/loop-emphasis'
+import { readFlow } from '@/features/flow/lib/step-flow'
 import { useTaskPlan } from '@/features/steps/composables/useTaskPlan'
 import { isTypingTarget, neighboursOf } from '@/features/steps/lib/step-navigation'
 import { sessionPlaces } from '@/features/steps/lib/step-places'
@@ -69,6 +71,8 @@ const {
 } = plan
 
 const focused = ref(false)
+const emphasis = ref<LoopEmphasis | null>(null)
+const returned = computed(() => readFlow(checklistSteps.value).returns)
 const tabEl = ref<HTMLElement | null>(null)
 const narrow = useNarrowerThan(tabEl, SPLIT_MIN_REM)
 const draftsEl = ref<InstanceType<typeof StepDraftShelf> | null>(null)
@@ -243,12 +247,14 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
       v-if="hasChecklist"
       v-model:hide-done="hideDone"
       v-model:view="view"
+      v-model:emphasis="emphasis"
       v-bind="counts"
       :task-id="task.id"
       :steps="allSteps"
       :running-number="runningNumber"
       :draft-count="draftSteps.length"
       :can-show-flow="isFlow"
+      :returned="returned"
       :list-keys="view === 'list'"
       @show-drafts="showDrafts"
       @review-next="reviewNext"
@@ -261,7 +267,13 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
         aria-label="Steps"
       >
         <Transition name="route-pane" @leave="(_element, done) => done()">
-          <StepFlowView v-if="view === 'flow' && hasChecklist" :task="task" :steps="checklistSteps" @open-detail="openFromFlow" />
+          <StepFlowView
+            v-if="view === 'flow' && hasChecklist"
+            :task="task"
+            :steps="checklistSteps"
+            :emphasis="emphasis"
+            @open-detail="openFromFlow"
+          />
 
           <div v-else ref="listEl" class="min-h-0 min-w-0 flex-1 overflow-y-auto pb-6 pt-1" :class="splitsTab ? 'px-3' : 'px-6 pt-4'">
             <template v-if="hasNoSteps">

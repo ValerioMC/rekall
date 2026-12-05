@@ -39,6 +39,23 @@ describe('a checklist read as a flow', () => {
     expect(flow.lastRouteId).toBe('fix-fixed')
   })
 
+  it('counts the routes that sent the work back to a step it had entered, and no forward move', () => {
+    const flow = readFlow(releaseFlow())
+
+    expect([...flow.laps]).toEqual([['fix-fixed', 1]])
+    expect(flow.returns).toBe(1)
+  })
+
+  it('counts a return each time the same route is taken again', () => {
+    const again = releaseFlow().map((step) =>
+      step.id === 'fix'
+        ? { ...step, visits: [...step.visits, { ...step.visits[0]!, id: 'fix-9' as never, ordinal: 9, outcome: 'fixed' }] }
+        : step
+    )
+
+    expect(readFlow(again).laps.get('fix-fixed' as never)).toBe(2)
+  })
+
   it('leaves drafts out and begins at the first step on the checklist', () => {
     const flow = readFlow([flowStep('draft', 0, 'DRAFT'), flowStep('first', 1)])
 

@@ -50,7 +50,7 @@ describe('the plan bar', () => {
   it('opens the full panel over the workspace from the figures and closes it on Escape', async () => {
     const bar = await render()
 
-    await bar.get('[data-testid="adherence-figures"]').trigger('click')
+    await bar.get('[data-testid="adherence-open"]').trigger('click')
     expect(bar.get('[data-testid="plan-adherence"]').text()).toContain('Plan adherence')
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
@@ -66,6 +66,30 @@ describe('the plan bar', () => {
     const bar = await render()
 
     expect(bar.get('[data-testid="adherence-budgets-spent-chip"]').text()).toBe('1 budget spent')
+  })
+
+  it('lights a departure on the flow while it is hovered and holds it once pressed', async () => {
+    const bar = await render({ view: 'flow', listKeys: false, returned: 1 })
+
+    await bar.get('[data-testid="adherence-light-returned"]').trigger('pointerenter')
+    expect(bar.emitted('update:emphasis')?.at(-1)).toEqual(['returned'])
+
+    await bar.get('[data-testid="adherence-light-returned"]').trigger('pointerleave')
+    expect(bar.emitted('update:emphasis')?.at(-1)).toEqual([null])
+
+    await bar.get('[data-testid="adherence-light-sent-back"]').trigger('click')
+    await bar.get('[data-testid="adherence-light-sent-back"]').trigger('pointerleave')
+    expect(bar.emitted('update:emphasis')?.at(-1)).toEqual(['sent-back'])
+    expect(bar.get('[data-testid="adherence-light-sent-back"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('lights nothing while the list is shown, and names a return only when the flow went back', async () => {
+    const list = await render({ returned: 2 })
+    const flow = await render({ view: 'flow', listKeys: false })
+
+    expect(list.find('[data-testid="adherence-light-sent-back"]').exists()).toBe(false)
+    expect(list.get('[data-testid="adherence-figures"]').text()).toContain('2 returned')
+    expect(flow.get('[data-testid="adherence-figures"]').text()).not.toContain('returned')
   })
 
   it('offers Hide done only while the list is shown', async () => {

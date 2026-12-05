@@ -11,6 +11,8 @@ const LABEL_FONT_SIZE = 11
 const MARGIN = 32
 /** How far a loop leaves the side of a dragged step before it turns back. */
 const LOOP_REACH = 44
+/** How far a route that goes back up the flow leaves the left of its steps; short enough to stay inside the margin. */
+const RETURN_REACH = 28
 /** A flow of more ranks than this wraps into columns, so it fits a window instead of scrolling a tall strip. */
 const MAX_RANKS_UNWRAPPED = 6
 const MAX_RANKS_PER_COLUMN = 5
@@ -120,7 +122,8 @@ export function layoutFlow<StepId extends string, LinkId extends string>(
   const routes: PlacedRoute<StepId, LinkId>[] = drawn.map(({ edge, ...route }) => {
     const at = graph.edge(edge)
     const points = at.points ?? []
-    return { ...route, points, labelAt: { x: at.x ?? points[0]?.x ?? 0, y: at.y ?? points[0]?.y ?? 0 } }
+    const placed = { ...route, points, labelAt: { x: at.x ?? points[0]?.x ?? 0, y: at.y ?? points[0]?.y ?? 0 } }
+    return goesBack(placed, nodes) ? aroundTheLeft(placed, nodes) : placed
   })
   const size = graph.graph()
   const laid: FlowLayout<StepId, LinkId> = {
@@ -132,6 +135,29 @@ export function layoutFlow<StepId extends string, LinkId extends string>(
     height: size.height ?? 0
   }
   return wrap ? wrapIntoColumns(laid) : laid
+}
+
+function goesBack<StepId extends string, LinkId extends string>(
+  route: PlacedRoute<StepId, LinkId>,
+  nodes: ReadonlyMap<StepId, Box>
+): boolean {
+  const from = nodes.get(route.from as StepId)
+  const to = nodes.get(route.to as StepId)
+  return route.kind === 'route' && from !== undefined && to !== undefined && to.y + to.height <= from.y
+}
+
+/** A route back up the flow leaves the left of its step and returns by the left of the one above, clear of the forward routes between them. */
+function aroundTheLeft<StepId extends string, LinkId extends string>(
+  route: PlacedRoute<StepId, LinkId>,
+  nodes: ReadonlyMap<StepId, Box>
+): PlacedRoute<StepId, LinkId> {
+  const from = nodes.get(route.from as StepId)!
+  const to = nodes.get(route.to as StepId)!
+  const reach = Math.min(from.x, to.x) - RETURN_REACH
+  const start = { x: from.x, y: from.y + from.height / 2 }
+  const end = { x: to.x, y: to.y + to.height / 2 }
+  const points = [start, { x: reach, y: start.y }, { x: reach, y: end.y }, end]
+  return { ...route, points, labelAt: { x: reach, y: (start.y + end.y) / 2 } }
 }
 
 /** The layout cut by rank into columns of equal height. Routes that cross columns are redrawn between their boxes. */

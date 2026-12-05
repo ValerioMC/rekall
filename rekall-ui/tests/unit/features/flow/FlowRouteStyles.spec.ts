@@ -56,7 +56,7 @@ describe('the route states on the flow canvas', () => {
   it('draws every arrowhead in user-space units so the line weight does not scale it', () => {
     const markers = [...canvas().element.querySelectorAll('marker')]
 
-    expect(markers).toHaveLength(4)
+    expect(markers).toHaveLength(5)
     expect(markers.every((marker) => marker.getAttribute('markerUnits') === 'userSpaceOnUse')).toBe(true)
   })
 })
