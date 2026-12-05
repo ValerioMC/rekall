@@ -20,7 +20,7 @@ defineEmits<{ open: [] }>()
     data-testid="hunk-origin"
     @click="$emit('open')"
   >
-    <span v-if="source.kind === 'working-tree'" class="size-1.5 shrink-0 rounded-full bg-session motion-safe:animate-pulse" aria-hidden="true" />
+    <span v-if="source.kind === 'working-tree'" class="size-1.5 shrink-0 rounded-full bg-session animate-pulse" aria-hidden="true" />
     <span class="shrink-0 font-mono text-micro">{{ source.commitHash?.slice(0, 7) ?? 'working tree' }}</span>
     <span v-if="stepNumber !== null" class="shrink-0 rounded-key border border-border-strong px-1 font-mono text-micro text-text-muted" data-testid="hunk-origin-step">{{ stepNumber }}</span>
     <span v-if="source.kind === 'commit'" class="min-w-0 truncate">{{ source.subject }}</span>

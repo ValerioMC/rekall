@@ -75,18 +75,10 @@ const countLabel = computed(() => `${props.references.length} commit${props.refe
       </span>
     </button>
 
-    <div
-      class="grid transition-[grid-template-rows] duration-(--motion-move) ease-out"
-      :class="expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
-    >
-      <div class="overflow-hidden" data-testid="commit-rail-panel">
-        <div
-          class="pb-1 pt-0.5 transition-opacity duration-(--motion-move)"
-          :class="expanded ? 'opacity-100' : 'opacity-0'"
-        >
-          <CommitReferenceList :references="references" show-step-tag />
-        </div>
+    <Transition name="disclosure" @leave="(_element, done) => done()">
+      <div v-if="expanded" class="pb-1 pt-0.5" data-testid="commit-rail-panel">
+        <CommitReferenceList :references="references" show-step-tag />
       </div>
-    </div>
+    </Transition>
   </div>
 </template>

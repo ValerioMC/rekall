@@ -82,11 +82,11 @@ const leaving = computed(() => props.phase === 'launching' || props.phase === 'w
 
 <style scoped>
 .run-play-away {
-  animation: run-play-away 380ms cubic-bezier(0.55, 0, 0.75, 0.2) forwards;
+  animation: run-play-away var(--motion-slow) var(--ease-exit) forwards;
 }
 
 .run-label-away {
-  animation: run-label-away 180ms ease-out forwards;
+  animation: run-label-away var(--motion-quick) ease-out forwards;
 }
 
 .run-ring {
@@ -97,11 +97,11 @@ const leaving = computed(() => props.phase === 'launching' || props.phase === 'w
 .run-ring-open {
   stroke-dasharray: 28 72;
   opacity: 0.8;
-  animation: dial-sweep 800ms linear infinite;
+  animation: dial-sweep var(--motion-spin) linear infinite;
 }
 
 .run-seal {
-  animation: fade-in 140ms ease-out both;
+  animation: fade-in var(--motion-quick) ease-out both;
 }
 
 .run-seal :deep(.seal[data-state]),
@@ -112,7 +112,7 @@ const leaving = computed(() => props.phase === 'launching' || props.phase === 'w
 
 .run-working,
 .run-label-in {
-  animation: fade-in 260ms ease-out both;
+  animation: fade-in var(--motion-move) ease-out both;
 }
 
 @keyframes run-play-away {

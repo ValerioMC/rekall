@@ -98,9 +98,8 @@ describe('the flow canvas camera', () => {
     expect(parseFloat(surface.element.style.transform.slice('translate('.length))).toBeCloseTo(intermediate + 20)
   })
 
-  it.each(['console', 'system'])('fits immediately with %s motion reduction', async (preference) => {
-    if (preference === 'console') document.documentElement.dataset.motion = 'reduced'
-    else vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList)
+  it('fits immediately when motion is reduced', async () => {
+    document.documentElement.dataset.motion = 'reduced'
     const pane = canvas()
     const level = () => pane.get('[data-testid="flow-zoom-level"]').text()
 

@@ -213,6 +213,6 @@ async function launch(): Promise<void> {
   }
 }
 .nudge {
-  animation: launch-nudge 380ms ease;
+  animation: launch-nudge var(--motion-slow) ease;
 }
 </style>

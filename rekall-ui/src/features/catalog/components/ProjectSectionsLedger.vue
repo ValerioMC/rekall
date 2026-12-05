@@ -39,7 +39,7 @@ defineProps<{ projectId: ProjectId; rows: readonly SectionRow[] }>()
           </span>
           <span v-if="row.count" class="font-mono">{{ row.count }}</span>
         </div>
-        <svg class="size-3.5 -translate-x-1 text-text-subtle opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100 motion-reduce:transition-none" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="size-3.5 -translate-x-1 text-text-subtle opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m5 3 4 4-4 4" />
         </svg>
       </li>

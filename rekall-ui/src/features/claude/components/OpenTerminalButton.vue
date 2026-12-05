@@ -332,16 +332,16 @@ onBeforeUnmount(() => {
 <style scoped>
 /* Accelerating, like something leaving: the mark eases out of rest and is gone past the edge. */
 .run-play-away {
-  animation: run-play-away 380ms cubic-bezier(0.55, 0, 0.75, 0.2) forwards;
+  animation: run-play-away var(--motion-slow) var(--ease-exit) forwards;
 }
 
 .run-label-away {
-  animation: run-label-away 180ms ease-out forwards;
+  animation: run-label-away var(--motion-quick) ease-out forwards;
 }
 
 .run-play-return,
 .run-label-return {
-  animation: fade-in 220ms ease-out;
+  animation: fade-in var(--motion-move) ease-out;
 }
 
 /* The ring rotates about its own centre, not the SVG origin. */
@@ -353,12 +353,12 @@ onBeforeUnmount(() => {
 .run-ring-open {
   stroke-dasharray: 28 72;
   opacity: 0.8;
-  animation: dial-sweep 800ms linear infinite;
+  animation: dial-sweep var(--motion-spin) linear infinite;
 }
 
 /* The bezel fades in under the seal's own stamp, so only the disc and the check carry the motion. */
 .run-seal {
-  animation: fade-in 140ms ease-out both;
+  animation: fade-in var(--motion-quick) ease-out both;
 }
 
 /* The key clips its overflow for the play mark's exit, so a seal's light must fade within the
@@ -371,7 +371,7 @@ onBeforeUnmount(() => {
 
 .run-working,
 .run-label-in {
-  animation: fade-in 260ms ease-out both;
+  animation: fade-in var(--motion-move) ease-out both;
 }
 
 @keyframes run-play-away {
@@ -392,18 +392,6 @@ onBeforeUnmount(() => {
   to {
     opacity: 0;
     transform: translateX(6px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .run-play-away,
-  .run-label-away {
-    animation: none;
-    opacity: 0;
-  }
-
-  .run-ring-open {
-    animation: none;
   }
 }
 

@@ -184,6 +184,15 @@ Flat: tonal layering for structure, light only for state. Surfaces step up throu
 
 Three corners and a pill: 3px for a keycap or chip, 5px for a control or a row, 8px for a card or a dialog, and a full radius for status pills, the plan tube and the dock. A state never has a pressable key's shape, which is why a status pill is round and a key is not. Borders are one pixel hairlines; a thick coloured edge on a rounded card is not used (the keycap's thicker bottom edge is a key, not an accent border).
 
+### Motion
+
+Motion has three jobs: show a state change (a seal closes, a row leaves Review, a pill turns), keep place when something opens or closes (a dialog, a popover, a disclosure, a peek, a pane), and answer a press or a save. Anything else does not move, and nothing a person does by keyboard at speed (opening the palette, walking a list, switching its scope) animates at all.
+
+The vocabulary is `--motion-press`, `-quick`, `-move`, `-slow` (90, 140, 220, 320 ms), `--ease-enter` (settles), `--ease-exit` (accelerates away), `--ease-move` (eases both ends), and, for something alive, `--motion-loop` (1.7 s breath) and `--motion-spin` (800 ms sweep). A pane, popover or dialog arrives with opacity and a few pixels of transform, and leaves faster than it came. The one-off signature choreographies of the step seal, the task mark and the run dial keep their own timing and still use the three curves.
+
+**The Transform And Opacity Rule.** What moves is `transform` and `opacity`. Colour, border colour and shadow may change on hover and press, and a measure bar (the plan tube, a usage gauge) may change its fill, because that is the value. Nothing animates height, margin or position, and nothing overshoots: a curve never leaves 0 to 1 and a stamp lands without a rebound.
+**The One Switch Rule.** `data-motion` on the document is `reduced` when the Motion setting says Reduced or the system asks for less motion, and the stylesheet and scripts read nothing else. Under it every transition lands at once and every loop stops, and each state still ends in its new look.
+
 ## Components
 
 ### Buttons
@@ -257,5 +266,5 @@ While the server replaces a stale `/rk` command at startup, a status segment at 
 - **Don't** introduce a palette, a typeface or a new token family; a redesign changes structure and hierarchy, never the world.
 - **Don't** use amber, cyan or the status colours for decoration, series colours or selection that is not "here".
 - **Don't** add a light theme or a mobile layout; both are out of scope.
-- **Don't** put a bracketed font size, a bracketed radius or a numeric `duration-*` in a component; the tokens spec fails on them.
+- **Don't** put a bracketed font size, a bracketed radius, a numeric `duration-*`, a literal `cubic-bezier`, `transition-all` or a `prefers-reduced-motion` query in a component; the tokens spec fails on them.
 - **Don't** let Claude's work read as accepted: only the console marks a step done, and the UI must make the claimed state legible as waiting.

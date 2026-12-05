@@ -221,7 +221,7 @@ function toggle(): void {
   background: var(--color-text-muted);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
   transition:
-    transform var(--motion-move) cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform var(--motion-move) var(--ease-enter),
     background-color var(--motion-move) ease,
     box-shadow var(--motion-move) ease;
 }
@@ -244,20 +244,6 @@ function toggle(): void {
   }
   to {
     opacity: 0.45;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .auto-commit,
-  .auto-commit-track,
-  .auto-commit-graph,
-  .auto-commit-knob {
-    transition: none;
-  }
-
-  .auto-commit-switch-busy .auto-commit-knob {
-    animation: none;
-    opacity: 0.6;
   }
 }
 

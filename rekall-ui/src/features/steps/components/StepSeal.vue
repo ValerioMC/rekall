@@ -5,7 +5,7 @@
  *   DRAFT    crop marks around a pencil: still being set, not on the list yet.
  *   OPEN     a hairline ring, the path not yet walked. The next one is a reticle: aimed at.
  *   RUNNING  the reticle comes alive. A comet orbits the bezel, each tick lights as it passes,
- *            and the core breathes on the pane's 1.7s beat.
+ *            and the core breathes on the loop beat.
  *   CLAIMED  a seal waiting for its stamp: the check is drawn but the ring is left open on the
  *            side facing the title, away from the rail that enters at twelve. Under the pointer
  *            the ring closes and the seal fills, which is what Accept does.
@@ -197,7 +197,7 @@ onUnmounted(() => {
   transition:
     fill var(--motion-move) ease,
     stroke var(--motion-move) ease,
-    stroke-dasharray var(--motion-slow) cubic-bezier(0.3, 0.7, 0.2, 1),
+    stroke-dasharray var(--motion-slow) var(--ease-enter),
     opacity var(--motion-move) ease;
 }
 
@@ -249,7 +249,7 @@ onUnmounted(() => {
   stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  transition: stroke-dashoffset var(--motion-slow) cubic-bezier(0.3, 0.7, 0.2, 1);
+  transition: stroke-dashoffset var(--motion-slow) var(--ease-enter);
 }
 
 :is([data-seal-host]:hover, [data-seal-host]:focus-within) .seal-crop {
@@ -407,7 +407,7 @@ onUnmounted(() => {
 
 .seal[data-state='RUNNING'] .seal-core {
   fill: var(--color-accent-strong);
-  animation: dial-core 1.7s ease-in-out infinite;
+  animation: dial-core var(--motion-loop) ease-in-out infinite;
 }
 
 /* ---- Claimed -------------------------------------------------------------------------- */
@@ -439,7 +439,7 @@ onUnmounted(() => {
 }
 
 [data-outcome='accept'] .seal[data-state='CLAIMED'] .seal-disc {
-  animation: seal-stamp var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1);
+  animation: seal-stamp var(--motion-move) var(--ease-enter);
 }
 
 :is([data-seal-host]:hover, [data-seal-host]:focus-visible) > .seal[data-state='CLAIMED'] .seal-check,
@@ -481,12 +481,12 @@ onUnmounted(() => {
 /* ---- Arrivals: one each, on a change of state ----------------------------------------- */
 
 .seal[data-arrive='DONE'] .seal-disc {
-  animation: seal-stamp 460ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: seal-stamp 460ms var(--ease-enter);
 }
 
 .seal[data-arrive='DONE'] .seal-check,
 .seal[data-arrive='CLAIMED'] .seal-check {
-  animation: seal-draw 380ms cubic-bezier(0.4, 0, 0.2, 1) 160ms both;
+  animation: seal-draw 380ms var(--ease-move) 160ms both;
 }
 
 .seal[data-arrive='DONE'] .seal-engrave {
@@ -496,11 +496,11 @@ onUnmounted(() => {
 .seal-ripple {
   stroke: var(--seal);
   stroke-width: 1.4;
-  animation: seal-ripple 760ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation: seal-ripple 760ms var(--ease-enter) both;
 }
 
 .seal[data-arrive='CLAIMED'] .seal-ring {
-  animation: seal-close-in 560ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  animation: seal-close-in 560ms var(--ease-enter) both;
 }
 
 @keyframes seal-orbit {
@@ -533,9 +533,6 @@ onUnmounted(() => {
   0% {
     transform: scale(0.55);
   }
-  60% {
-    transform: scale(1.1);
-  }
   100% {
     transform: scale(1);
   }
@@ -567,18 +564,6 @@ onUnmounted(() => {
   }
   to {
     stroke-dasharray: 78 22;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .seal[data-state='RUNNING'] .seal-ticks path,
-  .seal-comet,
-  .seal[data-state='RUNNING'] .seal-core {
-    animation: none;
-  }
-
-  .seal[data-state='RUNNING'] .seal-ticks path {
-    opacity: 0.6;
   }
 }
 

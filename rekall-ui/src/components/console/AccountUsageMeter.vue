@@ -287,10 +287,8 @@ function dismiss(): void {
   stroke-dashoffset: -38;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) .ring-sweep {
-    animation: ring-sweep 1.2s linear infinite;
-  }
+:root:not([data-motion='reduced']) .ring-sweep {
+  animation: ring-sweep 1.2s linear infinite;
 }
 
 @keyframes ring-sweep {

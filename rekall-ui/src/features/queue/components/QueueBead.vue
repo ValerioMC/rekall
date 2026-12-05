@@ -71,13 +71,7 @@ onUnmounted(() => clearTimeout(popTimer))
 
 <style scoped>
 .bead-live {
-  animation: step-pulse 1.7s ease-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bead-live {
-    animation: none;
-  }
+  animation: step-pulse var(--motion-loop) ease-out infinite;
 }
 
 :root[data-motion='reduced'] .bead-live {

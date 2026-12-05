@@ -27,7 +27,7 @@ function dropHere(event: DragEvent): void {
 
 <template>
   <div
-    class="mx-2 my-1 flex items-center gap-2.5 rounded-control border px-3 text-caption font-medium transition-[min-height,background-color] duration-(--motion-quick)"
+    class="mx-2 my-1 flex items-center gap-2.5 rounded-control border px-3 text-caption font-medium transition-[background-color,border-color] duration-(--motion-quick)"
     :class="
       active
         ? 'min-h-14 border-session bg-session/15 text-session-strong'

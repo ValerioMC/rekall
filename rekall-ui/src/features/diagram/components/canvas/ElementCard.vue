@@ -82,12 +82,12 @@ function onKeydown(event: KeyboardEvent): void {
   cursor: pointer;
   outline: none;
   transition:
-    transform var(--motion-slow) cubic-bezier(0.16, 1, 0.3, 1),
+    transform var(--motion-slow) var(--ease-enter),
     opacity var(--motion-quick) ease;
 }
 
 .card-arrive {
-  animation: card-arrive 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: card-arrive var(--motion-slow) var(--ease-enter) both;
   animation-delay: var(--arrive-delay);
   transform-box: fill-box;
   transform-origin: center;
@@ -97,12 +97,6 @@ function onKeydown(event: KeyboardEvent): void {
   from {
     opacity: 0;
     transform: translateY(6px) scale(0.97);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card-arrive {
-    animation: none;
   }
 }
 

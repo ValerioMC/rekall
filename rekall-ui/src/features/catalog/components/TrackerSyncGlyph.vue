@@ -23,8 +23,8 @@ defineProps<{ state: TrackerSyncState }>()
       <svg
         v-else
         key="arrows"
-        class="size-3.5 motion-reduce:opacity-60"
-        :class="state === 'syncing' && 'animate-spin motion-reduce:animate-none'"
+        class="size-3.5"
+        :class="state === 'syncing' && 'animate-spin syncing-arrows'"
         viewBox="0 0 24 24"
         fill="none"
       >
@@ -56,5 +56,8 @@ defineProps<{ state: TrackerSyncState }>()
 .tracker-sync-glyph-leave-to {
   opacity: 0;
   transform: scale(0.55);
+}
+:root[data-motion='reduced'] .syncing-arrows {
+  opacity: 0.6;
 }
 </style>

@@ -10,7 +10,7 @@ const classes = computed(() => [
   'rounded-card border border-border bg-gradient-to-b from-surface-raised to-surface shadow-[var(--shadow-raised)]',
   props.padded ? 'p-5' : '',
   props.interactive
-    ? 'transition-all duration-(--motion-quick) hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lift'
+    ? 'transition-[transform,border-color,box-shadow] duration-(--motion-quick) hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lift'
     : ''
 ])
 </script>

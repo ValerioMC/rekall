@@ -37,7 +37,7 @@ const emit = defineEmits<{ 'update:modelValue': [view: DescriptionView] }>()
         :aria-label="running ? 'A revision is running' : 'Needs a run'"
         data-testid="view-revisions-attention"
       >
-        <span v-if="running" class="absolute inline-flex size-2 animate-ping rounded-full bg-accent/60 motion-reduce:animate-none" data-testid="view-revisions-running" />
+        <span v-if="running" class="absolute inline-flex size-2 animate-ping rounded-full bg-accent/60" data-testid="view-revisions-running" />
         <span class="relative inline-flex size-1.5 rounded-full bg-accent" />
       </span>
     </button>

@@ -197,13 +197,20 @@
 
 :root {
   /*
-   * Four tempos. A press answers at once, a hover or colour change at quick, a pane or popover
-   * moves at move, a seal or reveal takes slow. Choreographed keyframes keep their own timing.
+   * The motion vocabulary. Four tempos: a press answers at once, a hover or colour change at quick,
+   * a pane or popover moves at move, a seal or reveal takes slow. Three curves: an arrival settles
+   * (enter), a departure accelerates away (exit), a move between two places eases both ends (move).
+   * Two loops, for something alive: a breath (loop) and a sweep (spin). Nothing overshoots.
    */
   --motion-press: 90ms;
   --motion-quick: 140ms;
   --motion-move: 220ms;
   --motion-slow: 320ms;
+  --motion-loop: 1.7s;
+  --motion-spin: 800ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.55, 0, 0.75, 0.2);
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* The sunk well a seal or task mark sits in, and the green metal it turns once done. */
   --color-well-top: #080b10;
@@ -1162,50 +1169,48 @@
 
 /* Dialogs arrive rather than appear. Short enough that it never delays the first keystroke. */
 @utility rise {
-  animation: rise 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: rise var(--motion-quick) var(--ease-enter);
 }
 
 @utility fade-in {
-  animation: fade-in 120ms ease-out;
+  animation: fade-in var(--motion-quick) ease-out;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) .route-pane-enter-active {
-    transition: opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
-  }
+:root:not([data-motion='reduced']) .route-pane-enter-active {
+  transition: opacity var(--motion-quick) var(--ease-enter);
+}
 
-  :root:not([data-motion='reduced']) .route-pane-enter-from {
-    opacity: 0.8;
-  }
+:root:not([data-motion='reduced']) .route-pane-enter-from {
+  opacity: 0.8;
+}
 
-  :root:not([data-motion='reduced']) .disclosure-enter-active {
-    transition:
-      opacity var(--motion-quick) ease-out,
-      transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
-  }
+:root:not([data-motion='reduced']) .disclosure-enter-active {
+  transition:
+    opacity var(--motion-quick) ease-out,
+    transform var(--motion-quick) var(--ease-enter);
+}
 
-  :root:not([data-motion='reduced']) .disclosure-enter-from {
-    opacity: 0.65;
-    transform: translateY(-4px);
-  }
+:root:not([data-motion='reduced']) .disclosure-enter-from {
+  opacity: 0.65;
+  transform: translateY(-4px);
+}
 
-  /* Previous/next date or month stepping inside a report or calendar pane. */
-  :root:not([data-motion='reduced']) .date-step-next-enter-active,
-  :root:not([data-motion='reduced']) .date-step-prev-enter-active {
-    transition:
-      opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1),
-      transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
-  }
+/* Previous/next date or month stepping inside a report or calendar pane. */
+:root:not([data-motion='reduced']) .date-step-next-enter-active,
+:root:not([data-motion='reduced']) .date-step-prev-enter-active {
+  transition:
+    opacity var(--motion-quick) var(--ease-enter),
+    transform var(--motion-quick) var(--ease-enter);
+}
 
-  :root:not([data-motion='reduced']) .date-step-next-enter-from {
-    opacity: 0.72;
-    transform: translateX(6px);
-  }
+:root:not([data-motion='reduced']) .date-step-next-enter-from {
+  opacity: 0.72;
+  transform: translateX(6px);
+}
 
-  :root:not([data-motion='reduced']) .date-step-prev-enter-from {
-    opacity: 0.72;
-    transform: translateX(-6px);
-  }
+:root:not([data-motion='reduced']) .date-step-prev-enter-from {
+  opacity: 0.72;
+  transform: translateX(-6px);
 }
 
 /* Local pane swaps may settle vertically inside their own shell. */
@@ -1314,7 +1319,7 @@
 .nav-row-move {
   transition:
     opacity var(--motion-move) ease,
-    transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1);
+    transform var(--motion-move) var(--ease-enter);
 }
 
 .nav-row-enter-from {
@@ -1338,150 +1343,148 @@
   position: absolute;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) {
-    .review-claim-move {
-      transition: transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1);
-    }
+:root:not([data-motion='reduced']) {
+  .review-claim-move {
+    transition: transform var(--motion-move) var(--ease-enter);
+  }
 
-    .review-claim-enter-active {
-      transition:
-        opacity var(--motion-quick) ease-out,
-        transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
-    }
+  .review-claim-enter-active {
+    transition:
+      opacity var(--motion-quick) ease-out,
+      transform var(--motion-quick) var(--ease-enter);
+  }
 
-    .review-claim-enter-from {
-      opacity: 0;
-      transform: translateY(-4px);
-    }
+  .review-claim-enter-from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 
-    .review-claim-leave-active {
-      transition: opacity var(--motion-quick) ease-in;
-    }
+  .review-claim-leave-active {
+    transition: opacity var(--motion-quick) ease-in;
+  }
 
-    .review-claim-leave-to {
-      opacity: 0;
-    }
+  .review-claim-leave-to {
+    opacity: 0;
+  }
 
-    /* Focal moment: a confirmed acceptance stamps the seal in gold, then glides out above the rising list. */
-    .review-claim-leave-active[data-outcome='accept'] {
-      z-index: 1;
-      border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border-strong));
-      transition:
-        border-color var(--motion-press) ease-out,
-        opacity var(--motion-move) ease-in var(--motion-press),
-        transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-press);
-    }
+  /* Focal moment: a confirmed acceptance stamps the seal in gold, then glides out above the rising list. */
+  .review-claim-leave-active[data-outcome='accept'] {
+    z-index: 1;
+    border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border-strong));
+    transition:
+      border-color var(--motion-press) ease-out,
+      opacity var(--motion-move) ease-in var(--motion-press),
+      transform var(--motion-move) var(--ease-enter) var(--motion-press);
+  }
 
-    .review-claim-leave-to[data-outcome='accept'] {
-      opacity: 0;
-      transform: translateX(14px);
-    }
+  .review-claim-leave-to[data-outcome='accept'] {
+    opacity: 0;
+    transform: translateX(14px);
+  }
 
-    /* Quieter outcome cue: sending a claim back recedes softly beneath the rising list. */
-    .review-claim-leave-active[data-outcome='send-back'] {
-      z-index: 0;
-      transition:
-        opacity var(--motion-quick) ease-in,
-        transform var(--motion-quick) ease-in;
-    }
+  /* Quieter outcome cue: sending a claim back recedes softly beneath the rising list. */
+  .review-claim-leave-active[data-outcome='send-back'] {
+    z-index: 0;
+    transition:
+      opacity var(--motion-quick) ease-in,
+      transform var(--motion-quick) ease-in;
+  }
 
-    .review-claim-leave-to[data-outcome='send-back'] {
-      opacity: 0;
-      transform: translateX(-6px);
-    }
+  .review-claim-leave-to[data-outcome='send-back'] {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
 
-    .dialog-enter-active {
-      transition: opacity var(--motion-quick) ease-out;
-    }
+  .dialog-enter-active {
+    transition: opacity var(--motion-quick) ease-out;
+  }
 
-    .dialog-leave-active {
-      transition: opacity var(--motion-press) ease-in;
-    }
+  .dialog-leave-active {
+    transition: opacity var(--motion-press) ease-in;
+  }
 
-    .dialog-enter-active > .dialog-panel {
-      transition: transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
-    }
+  .dialog-enter-active > .dialog-panel {
+    transition: transform var(--motion-quick) var(--ease-enter);
+  }
 
-    .dialog-leave-active > .dialog-panel {
-      transition: transform var(--motion-press) ease-in;
-    }
+  .dialog-leave-active > .dialog-panel {
+    transition: transform var(--motion-press) ease-in;
+  }
 
-    .dialog-enter-from > .dialog-panel,
-    .dialog-leave-to > .dialog-panel {
-      transform: translateY(6px) scale(0.985);
-    }
+  .dialog-enter-from > .dialog-panel,
+  .dialog-leave-to > .dialog-panel {
+    transform: translateY(6px) scale(0.985);
+  }
 
-    .slide-over-enter-active {
-      overflow-x: clip;
-      transition: opacity var(--motion-move) ease-out;
-    }
+  .slide-over-enter-active {
+    overflow-x: clip;
+    transition: opacity var(--motion-move) ease-out;
+  }
 
-    .slide-over-leave-active {
-      overflow-x: clip;
-      transition: opacity var(--motion-quick) ease-in;
-    }
+  .slide-over-leave-active {
+    overflow-x: clip;
+    transition: opacity var(--motion-quick) ease-in;
+  }
 
-    .slide-over-enter-active > .slide-over-panel {
-      transition: transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1);
-    }
+  .slide-over-enter-active > .slide-over-panel {
+    transition: transform var(--motion-move) var(--ease-enter);
+  }
 
-    .slide-over-leave-active > .slide-over-panel {
-      transition: transform var(--motion-quick) ease-in;
-    }
+  .slide-over-leave-active > .slide-over-panel {
+    transition: transform var(--motion-quick) ease-in;
+  }
 
-    .slide-over-enter-from > .slide-over-panel,
-    .slide-over-leave-to > .slide-over-panel {
-      transform: translateX(24px);
-    }
+  .slide-over-enter-from > .slide-over-panel,
+  .slide-over-leave-to > .slide-over-panel {
+    transform: translateX(24px);
+  }
 
-    .dialog-enter-from,
-    .dialog-leave-to,
-    .slide-over-enter-from,
-    .slide-over-leave-to,
-    .popover-enter-from,
-    .popover-leave-to,
-    .toast-enter-from,
-    .toast-leave-to {
-      opacity: 0;
-    }
+  .dialog-enter-from,
+  .dialog-leave-to,
+  .slide-over-enter-from,
+  .slide-over-leave-to,
+  .popover-enter-from,
+  .popover-leave-to,
+  .toast-enter-from,
+  .toast-leave-to {
+    opacity: 0;
+  }
 
-    .popover-enter-active {
-      transition:
-        opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1),
-        transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
-    }
+  .popover-enter-active {
+    transition:
+      opacity var(--motion-quick) var(--ease-enter),
+      transform var(--motion-quick) var(--ease-enter);
+  }
 
-    .popover-leave-active {
-      transition:
-        opacity var(--motion-press) ease-in,
-        transform var(--motion-press) ease-in;
-    }
+  .popover-leave-active {
+    transition:
+      opacity var(--motion-press) ease-in,
+      transform var(--motion-press) ease-in;
+  }
 
-    .popover-enter-from,
-    .popover-leave-to {
-      transform: scale(0.98);
-    }
+  .popover-enter-from,
+  .popover-leave-to {
+    transform: scale(0.98);
+  }
 
-    .toast-enter-active {
-      transition:
-        opacity var(--motion-move) ease-out,
-        transform var(--motion-move) ease-out;
-    }
+  .toast-enter-active {
+    transition:
+      opacity var(--motion-move) ease-out,
+      transform var(--motion-move) ease-out;
+  }
 
-    .toast-leave-active {
-      transition:
-        opacity var(--motion-quick) ease-in,
-        transform var(--motion-quick) ease-in;
-    }
+  .toast-leave-active {
+    transition:
+      opacity var(--motion-quick) ease-in,
+      transform var(--motion-quick) ease-in;
+  }
 
-    .toast-enter-from {
-      transform: translateY(8px);
-    }
+  .toast-enter-from {
+    transform: translateY(8px);
+  }
 
-    .toast-leave-to {
-      transform: translateY(4px);
-    }
+  .toast-leave-to {
+    transform: translateY(4px);
   }
 }
 
@@ -1507,8 +1510,8 @@
 .company-band-enter-active,
 .connection-band-enter-active {
   transition:
-    opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1),
-    transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
+    opacity var(--motion-quick) var(--ease-enter),
+    transform var(--motion-quick) var(--ease-enter);
 }
 
 .company-band-leave-active,
@@ -1532,14 +1535,14 @@
  */
 .project-list-move,
 .connection-list-move {
-  transition: transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--motion-move) var(--ease-enter);
 }
 
 .project-list-enter-active,
 .connection-list-enter-active {
   transition:
-    opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1),
-    transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
+    opacity var(--motion-quick) var(--ease-enter),
+    transform var(--motion-quick) var(--ease-enter);
 }
 
 .project-list-enter-from,
@@ -1551,8 +1554,8 @@
 /* Swapping the Projects table between By company bands and Flat comparison. */
 .projects-view-enter-active {
   transition:
-    opacity var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1),
-    transform var(--motion-quick) cubic-bezier(0.16, 1, 0.3, 1);
+    opacity var(--motion-quick) var(--ease-enter),
+    transform var(--motion-quick) var(--ease-enter);
 }
 
 .projects-view-leave-active {
@@ -1574,7 +1577,7 @@
 }
 
 @utility settle {
-  animation: settle 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: settle var(--motion-slow) var(--ease-enter);
 }
 
 /* The running dock's live mark: a hand sweeping a dial, not a dot repeating one motif app-wide.
@@ -1649,7 +1652,7 @@
 }
 
 @utility session-caret-busy {
-  animation: caret-busy 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: caret-busy 1s var(--ease-move) infinite;
 }
 
 @keyframes caret-blink {
@@ -1703,7 +1706,7 @@
  * never has a heartbeat in it.
  */
 @utility step-node-running {
-  animation: step-pulse 1.7s ease-in-out infinite;
+  animation: step-pulse var(--motion-loop) ease-in-out infinite;
 }
 
 /*
@@ -1734,7 +1737,7 @@
     45% 100%;
   background-repeat: no-repeat;
   box-shadow: 0 0 8px -1px color-mix(in srgb, var(--color-accent) 55%, transparent);
-  animation: ledger-sheen 1.7s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: ledger-sheen var(--motion-loop) ease-in-out infinite;
 }
 
 @keyframes ledger-sheen {
@@ -1819,10 +1822,7 @@
 
 @keyframes settle {
   0% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.5);
+    transform: scale(1.4);
   }
   100% {
     transform: scale(1);
@@ -1851,57 +1851,6 @@
 }
 
 @layer utilities {
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-delay: 0ms !important;
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-delay: 0ms !important;
-      transition-duration: 0.01ms !important;
-    }
-
-    #app,
-    .session-orb,
-    .time-dial::before,
-    .time-dial::after,
-    .session-caret,
-    .session-caret-busy,
-    .ledger-running,
-    .step-node-running {
-      animation: none !important;
-    }
-
-    .session-orb {
-      opacity: 1;
-      box-shadow: none;
-    }
-
-    .animate-ping {
-      animation: none !important;
-      opacity: 0;
-    }
-
-    .company-band-enter-from,
-    .company-band-leave-to,
-    .connection-band-enter-from,
-    .connection-band-leave-to,
-    .project-list-enter-from,
-    .connection-list-enter-from,
-    .projects-view-enter-from,
-    .review-claim-enter-from,
-    .review-claim-leave-to,
-    .step-list-enter-from,
-    .step-list-leave-to,
-    .nav-row-enter-from,
-    .pane-enter-from,
-    .pane-leave-to,
-    .detail-enter-from,
-    .detail-leave-to {
-      transform: none;
-    }
-  }
 
   /* Motion set to Reduced in Settings: the loops stop and every state change lands at once. */
   :root[data-motion='reduced'] *,

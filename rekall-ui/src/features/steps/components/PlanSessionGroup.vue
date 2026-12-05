@@ -131,7 +131,7 @@ function endsSession(step: TaskStep): boolean {
           <svg v-if="standing === 'accepted'" class="size-3" viewBox="0 0 12 12" fill="none">
             <path d="M2.5 6.3l2.4 2.4 4.6-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span v-else class="size-[7px] rounded-full bg-current" :class="standing === 'working' && 'animate-pulse motion-reduce:animate-none'" />
+          <span v-else class="size-[7px] rounded-full bg-current" :class="standing === 'working' && 'animate-pulse'" />
         </span>
         <span class="flex min-w-0 items-baseline gap-2.5">
           <b class="text-body font-semibold whitespace-nowrap text-text">Session {{ session.number }}</b>

@@ -43,7 +43,7 @@ const landing = computed(() => (props.placed.self ? { x: props.placed.fromX, y: 
 
 .pulse-token {
   transform: translate(var(--x1), var(--y1));
-  animation: pulse-travel 720ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: pulse-travel 720ms var(--ease-move) both;
 }
 
 .is-self .pulse-token {
@@ -102,21 +102,6 @@ const landing = computed(() => (props.placed.self ? { x: props.placed.fromX, y: 
   to {
     opacity: 0;
     transform: scale(2.6);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pulse-token,
-  .is-self .pulse-token {
-    animation: none;
-  }
-
-  .is-self .pulse-token {
-    transform: translate(var(--x0), var(--y1));
-  }
-
-  .pulse-ring {
-    animation: none;
   }
 }
 

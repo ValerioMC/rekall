@@ -105,16 +105,14 @@ function choose(candidate: SessionProvider): void {
   display: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) .provider-mark-enter-active {
-    transition:
-      transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
-      opacity var(--motion-quick) ease-out;
-  }
+:root:not([data-motion='reduced']) .provider-mark-enter-active {
+  transition:
+    transform var(--motion-move) var(--ease-enter),
+    opacity var(--motion-quick) ease-out;
+}
 
-  :root:not([data-motion='reduced']) .provider-mark-enter-from {
-    opacity: 0.65;
-    transform: translateY(3px) scale(0.9);
-  }
+:root:not([data-motion='reduced']) .provider-mark-enter-from {
+  opacity: 0.65;
+  transform: translateY(3px) scale(0.9);
 }
 </style>

@@ -83,6 +83,23 @@ The console is used down to an 800px window at every text scale (90% to 125%) wi
 
 Density (comfortable or compact) and page width (Narrow to Full) change only the height of a ledger row and the width of a reading column: they never fold anything, and a narrow window wins over a wide page width.
 
+### Motion
+
+One vocabulary, defined in `DESIGN.md` (Motion). The shared transitions in `main.css` are the whole set a component uses by name:
+
+| Name | Where | What moves |
+|---|---|---|
+| `route-pane` | A tab or pane replacing another (task tabs, settings sections, project panes, peek) | Opacity from 0.8 |
+| `disclosure` | A row, group or panel opening in place (tree, ledger row, commit rail, advisory card) | Opacity and 4px of transform |
+| `dialog`, `slide-over` | Dialogs, confirms, side sheets | Opacity and 6px of transform; a sheet slides from its edge |
+| `popover` | Menus, the dock, the usage meter | Opacity and a few pixels from the key |
+| `fade-quick` | A field, notice or hint appearing | Opacity |
+| `date-step-*`, `review-claim-*`, `step-list`, `project-list`, `company-band` | Stepping a month, a claim leaving Review, a step reordering, a table regrouping | Opacity and transform; the next claim takes the row's place |
+
+The command palette does not animate when it opens, closes or changes scope. Under Reduced motion every one lands at once.
+
+**One switch.** `usePreferenceEffects` writes `data-motion` on the document: `reduced` when the Motion setting is Reduced or `prefers-reduced-motion` is on (it follows a change of the system setting), `full` otherwise. The stylesheet has one block under `:root[data-motion='reduced']` that cuts every transition and animation to an instant and stops the loops, and components add to it only to restore a resting state. Scripts ask `motionIsReduced()` (`common/config/motion.ts`) for scroll behaviour and the camera of the flow and diagram canvases. No component carries a `prefers-reduced-motion` query or a `motion-reduce:` variant, and `design-tokens.spec.ts` fails on one, on a literal `cubic-bezier` and on `transition-all`.
+
 ### Screen map
 
 | Mockup route | Real route | Screen |
@@ -660,7 +677,7 @@ the `/rk` commands of the topic with the MCP tool each calls, the tools a sessio
 outside Rekall requests to paste. Project label and Task code fill every command and request, and a search finds across topics;
 the catalog is `settings/model/help-context.ts`. The browser-side choices live in `usePreferencesStore`, saved in
 `localStorage` through `common/config/ui-preferences.ts`: Reduced motion sets `data-motion` on the
-document, where the stylesheet drops the loops and keeps every state change; the text scale is the
+document (`reduced` also when the system asks for less motion), where the stylesheet drops the loops and keeps every state change; the text scale is the
 document's font size; every send back goes through `sendBackGuard`. A session's concurrency, terminal
 command and retention have no home in the server's settings and are not offered.
 
@@ -744,7 +761,9 @@ half a pixel apart.
 | Type, `text-micro` … `text-hero` | 11, 11.5, 12.5, 13.5, 15, 19, 26, 34 px | Micro is the floor and never prose. `code` and `kbd` are `max(0.92em, 11px)`, and a company monogram keeps 11px at any size. Body leading is 1.4; text inherits it, and the markdown panes set their own |
 | Corners, `rounded-key` / `-control` / `-card` | 3, 5, 8 px | A button, chip or kbd; a field, row or icon square; a card, dialog or header capsule. A status pill, a dot, a switch or a gauge is `full`: a state never has a key's shape |
 | Relief, `--shadow-key` / `--shadow-raised` | lip + contact; + a short cast | A key is a flat face with a one-pixel edge, a lip and a contact shadow; a raised card adds a short soft cast. Surfaces carry no gradient, inner shade or halo |
-| Tempo, `--motion-press` … `--motion-slow` | 90, 140, 220, 320 ms | Press, hover, a pane moving, a seal. Choreographed keyframes keep their own |
+| Tempo, `--motion-press` … `--motion-slow` | 90, 140, 220, 320 ms | Press, hover, a pane moving, a seal. The seal, task mark and run dial choreographies keep their own timing |
+| Curves, `--ease-enter` / `-exit` / `-move` | settle, accelerate away, ease both ends | Every transition and keyframe names one of them; none overshoots |
+| Loops, `--motion-loop` / `--motion-spin` | 1.7 s, 800 ms | The breath of anything alive (seal core, dial, live bead, ledger sheen) and a sweep (spinner, dial ring) |
 | `--color-text-subtle` | `#8c96a6` | 4.5:1 up to `surface-hover`, so small hints stay readable. Never faded further with an opacity modifier |
 | `--color-session` | `#8a90ff` | 4.9:1 on `surface-hover`, so a session's name in that colour stays readable on a hovered row |
 | Disabled | surface tone, `text-subtle`, hairline | A disabled key, field or add row drops to the surface tone and Subtle text (5.9:1), never to an opacity. A busy key (`aria-busy`) keeps its face |

@@ -68,14 +68,6 @@ const elapsed = computed(() => formatDuration(Math.max(0, (now.value - props.gen
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .drawing-progress::after {
-    animation: none;
-    width: 100%;
-    opacity: 0.6;
-  }
-}
-
 :root[data-motion='reduced'] .drawing-progress::after {
   animation: none;
   width: 100%;

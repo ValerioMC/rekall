@@ -133,23 +133,21 @@ onMounted(() => input.value?.focus())
       />
     </div>
     <PaletteScopes :scope="scope" :counts="results.counts" @select="scope = $event" />
-    <Transition name="popover" @leave="(_element, done) => done()">
-      <div :key="scope" class="flex min-h-0 origin-top flex-col">
-        <PaletteList
-          v-if="entries.length > 0"
-          :sections="sections"
-          :scope="scope"
-          :terms="terms"
-          :active-key="active?.key ?? null"
-          @pick="open"
-          @hover="select"
-          @widen="narrowTo"
-        />
-        <p v-else class="px-4 py-5 text-small text-text-muted" role="status" data-testid="palette-empty">
-          {{ emptyMessage }}
-        </p>
-      </div>
-    </Transition>
+    <div :key="scope" class="flex min-h-0 flex-col">
+      <PaletteList
+        v-if="entries.length > 0"
+        :sections="sections"
+        :scope="scope"
+        :terms="terms"
+        :active-key="active?.key ?? null"
+        @pick="open"
+        @hover="select"
+        @widen="narrowTo"
+      />
+      <p v-else class="px-4 py-5 text-small text-text-muted" role="status" data-testid="palette-empty">
+        {{ emptyMessage }}
+      </p>
+    </div>
     <p class="flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-caption text-text-subtle" aria-hidden="true">
       <span><kbd class="font-mono">&#8593;</kbd> <kbd class="font-mono">&#8595;</kbd> walk</span>
       <span><kbd class="font-mono">&#9166;</kbd> open</span>

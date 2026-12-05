@@ -54,7 +54,7 @@ function counts(namespace: GitlabNamespace): string[] {
   >
     <span class="grid size-7 shrink-0 place-items-center rounded-control" :class="classes.tile" aria-hidden="true">
       <GitlabNamespaceGlyph v-if="verdict.state === 'blank'" kind="GROUP" />
-      <span v-else-if="verdict.state === 'checking'" class="size-3.5 animate-spin rounded-full border-2 border-border-strong border-t-text-muted motion-reduce:animate-none" />
+      <span v-else-if="verdict.state === 'checking'" class="size-3.5 animate-spin rounded-full border-2 border-border-strong border-t-text-muted" />
       <GitlabNamespaceGlyph v-else-if="found" :kind="found.kind" />
       <svg v-else-if="isRefusal" class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 4 8 8M12 4l-8 8" /></svg>
       <svg v-else class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2.5 14 13H2z" /><path d="M8 7v3M8 11.6v.1" /></svg>

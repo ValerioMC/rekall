@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { motionIsReduced } from '@/common/config/motion'
 import { useNarrowerThan } from '@/composables/useNarrowerThan'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import StepFlowView from '@/features/flow/components/StepFlowView.vue'
@@ -124,9 +125,7 @@ function revealRow(id: TaskStepId, behavior: ScrollBehavior, block: ScrollLogica
 }
 
 function planScrollBehavior(): ScrollBehavior {
-  const reduced = preferences.motion === 'reduced' ||
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  return reduced ? 'auto' : 'smooth'
+  return motionIsReduced() ? 'auto' : 'smooth'
 }
 
 async function stepTo(step: TaskStep): Promise<void> {

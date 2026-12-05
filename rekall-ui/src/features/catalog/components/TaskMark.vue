@@ -198,7 +198,7 @@ onUnmounted(() => {
   transition:
     fill var(--motion-move) ease,
     stroke var(--motion-move) ease,
-    stroke-dasharray var(--motion-slow) cubic-bezier(0.3, 0.7, 0.2, 1),
+    stroke-dasharray var(--motion-slow) var(--ease-enter),
     opacity var(--motion-move) ease;
 }
 
@@ -306,7 +306,7 @@ onUnmounted(() => {
 
 .mark[data-state='LIVE'] .mark-core {
   fill: var(--color-accent-strong);
-  animation: dial-core 1.7s ease-in-out infinite;
+  animation: dial-core var(--motion-loop) ease-in-out infinite;
 }
 
 /* ---- Live, with a claim waiting ----------------------------------------------------------- */
@@ -373,23 +373,23 @@ onUnmounted(() => {
 /* ---- Arrivals: one each, on a change of state ----------------------------------------- */
 
 .mark[data-arrive='CLAIMED'] .mark-ring {
-  animation: mark-close-in 520ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  animation: mark-close-in 520ms var(--ease-enter) both;
 }
 
 .mark[data-arrive='CLAIMED'] .mark-check,
 .mark[data-arrive='LIVE_CLAIMED'] .mark-check,
 .mark[data-arrive='ACCEPTED'] .mark-check {
-  animation: mark-draw 360ms cubic-bezier(0.4, 0, 0.2, 1) 140ms both;
+  animation: mark-draw 360ms var(--ease-move) 140ms both;
 }
 
 .mark[data-arrive='ACCEPTED'] .mark-disc {
-  animation: mark-stamp 440ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: mark-stamp 440ms var(--ease-enter);
 }
 
 .mark-ripple {
   stroke: var(--color-safe);
   stroke-width: 1.2;
-  animation: mark-ripple 700ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation: mark-ripple 700ms var(--ease-enter) both;
 }
 
 @keyframes mark-orbit {
@@ -428,9 +428,6 @@ onUnmounted(() => {
 @keyframes mark-stamp {
   0% {
     transform: scale(0.55);
-  }
-  60% {
-    transform: scale(1.12);
   }
   100% {
     transform: scale(1);

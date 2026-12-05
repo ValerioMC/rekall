@@ -172,16 +172,14 @@ watch(open, (isOpen) => emit('menu-open', isOpen))
   display: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) .settle-enter-active {
-    transition:
-      transform var(--motion-move) cubic-bezier(0.16, 1, 0.3, 1),
-      opacity var(--motion-quick) ease-out;
-  }
+:root:not([data-motion='reduced']) .settle-enter-active {
+  transition:
+    transform var(--motion-move) var(--ease-enter),
+    opacity var(--motion-quick) ease-out;
+}
 
-  :root:not([data-motion='reduced']) .settle-enter-from {
-    opacity: 0.4;
-    transform: scale(0.7);
-  }
+:root:not([data-motion='reduced']) .settle-enter-from {
+  opacity: 0.4;
+  transform: scale(0.7);
 }
 </style>

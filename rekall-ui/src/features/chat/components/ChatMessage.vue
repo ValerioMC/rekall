@@ -55,12 +55,6 @@ const isCommand = computed(() => props.role === 'user' && props.text.startsWith(
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chat-caret {
-    animation: none;
-  }
-}
-
 :root[data-motion='reduced'] .chat-caret {
   animation: none;
 }

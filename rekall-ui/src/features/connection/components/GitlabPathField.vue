@@ -77,7 +77,7 @@ function onEscape(event: KeyboardEvent): void {
         @keydown.esc="onEscape"
       />
       <span class="grid w-8 shrink-0 place-items-center" aria-hidden="true">
-        <span v-if="path.verdict.value.state === 'checking'" class="size-3.5 animate-spin rounded-full border-2 border-border-strong border-t-text-muted motion-reduce:animate-none" />
+        <span v-if="path.verdict.value.state === 'checking'" class="size-3.5 animate-spin rounded-full border-2 border-border-strong border-t-text-muted" />
         <svg v-else-if="verdictStatus === 'FOUND'" class="size-4 text-safe" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3.5 8.5 3 3 6-7" /></svg>
         <svg v-else-if="isRefused" class="size-4 text-danger" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 4 8 8M12 4l-8 8" /></svg>
         <svg v-else-if="verdictStatus" class="size-4 text-warn" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2.5 14 13H2z" /><path d="M8 7v3M8 11.6v.1" /></svg>

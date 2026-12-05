@@ -150,10 +150,8 @@ const TAG = 'inline-flex h-[18px] items-center rounded-key border px-1.5 text-mi
 </template>
 
 <style scoped>
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) .decision-fresh {
-    animation: decision-arrive 2.8s cubic-bezier(0.22, 1, 0.36, 1);
-  }
+:root:not([data-motion='reduced']) .decision-fresh {
+  animation: decision-arrive 2.8s var(--ease-enter);
 }
 
 @keyframes decision-arrive {

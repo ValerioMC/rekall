@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
@@ -8,6 +8,13 @@ import { usePreferenceEffects } from '@/features/settings/composables/usePrefere
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 
 const KEY = 'rekall.ui.preferences'
+
+const EffectsHost = defineComponent({
+  setup() {
+    usePreferenceEffects()
+    return () => null
+  }
+})
 
 describe('the stored UI preferences', () => {
   beforeEach(() => {
@@ -73,13 +80,7 @@ describe('the stored UI preferences', () => {
   })
 
   it('applies Reduced motion and text scale to the document synchronously when changed', () => {
-    const Host = defineComponent({
-      setup() {
-        usePreferenceEffects()
-        return () => null
-      }
-    })
-    const wrapper = mount(Host)
+    const wrapper = mount(EffectsHost)
     const preferences = usePreferencesStore()
 
     expect(document.documentElement.dataset.motion).toBe('full')
@@ -91,6 +92,27 @@ describe('the stored UI preferences', () => {
     expect(document.documentElement.style.fontSize).toBe('110%')
 
     wrapper.unmount()
+    delete document.documentElement.dataset.motion
+    document.documentElement.style.fontSize = ''
+  })
+
+  it('reduces motion when the system asks for it, while the setting stays Full motion, and follows the system as it changes', () => {
+    let listener: (event: MediaQueryListEvent) => void = () => undefined
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: (_type: string, next: (event: MediaQueryListEvent) => void) => { listener = next },
+      removeEventListener: () => undefined
+    }))
+    const wrapper = mount(EffectsHost)
+
+    expect(usePreferencesStore().motion).toBe('full')
+    expect(document.documentElement.dataset.motion).toBe('reduced')
+
+    listener({ matches: false } as MediaQueryListEvent)
+    expect(document.documentElement.dataset.motion).toBe('full')
+
+    wrapper.unmount()
+    vi.unstubAllGlobals()
     delete document.documentElement.dataset.motion
     document.documentElement.style.fontSize = ''
   })

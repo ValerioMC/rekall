@@ -426,12 +426,6 @@ onMounted(revealCurrent)
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .flow-route-run {
-    display: none;
-  }
-}
-
 :root[data-motion='reduced'] .flow-route-run {
   display: none;
 }

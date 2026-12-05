@@ -139,12 +139,6 @@ onMounted(access.listen)
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .connection-pulse {
-    animation: none;
-  }
-}
-
 :root[data-motion='reduced'] .connection-pulse {
   animation: none;
 }

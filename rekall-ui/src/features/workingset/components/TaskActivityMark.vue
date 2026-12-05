@@ -45,7 +45,7 @@ const BAR_COLOR: Readonly<Record<TaskActivity, string>> = {
   transform-origin: bottom;
   transform: scaleY(var(--rest));
   transition:
-    transform var(--motion-move) cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform var(--motion-move) var(--ease-enter),
     background-color var(--motion-move) ease;
 }
 
@@ -65,18 +65,16 @@ const BAR_COLOR: Readonly<Record<TaskActivity, string>> = {
   --rest: 0.7;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) .activity-mark-working .activity-bar {
-    animation: activity-bar 900ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
-  }
+:root:not([data-motion='reduced']) .activity-mark-working .activity-bar {
+  animation: activity-bar 900ms ease-in-out infinite;
+}
 
-  :root:not([data-motion='reduced']) .activity-mark-working .activity-bar:nth-child(2) {
-    animation-delay: -300ms;
-  }
+:root:not([data-motion='reduced']) .activity-mark-working .activity-bar:nth-child(2) {
+  animation-delay: -300ms;
+}
 
-  :root:not([data-motion='reduced']) .activity-mark-working .activity-bar:nth-child(3) {
-    animation-delay: -600ms;
-  }
+:root:not([data-motion='reduced']) .activity-mark-working .activity-bar:nth-child(3) {
+  animation-delay: -600ms;
 }
 
 @keyframes activity-bar {

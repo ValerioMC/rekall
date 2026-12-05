@@ -113,11 +113,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .nudge-back {
-  animation: rocker-nudge-back var(--motion-move) cubic-bezier(0.3, 0.7, 0.2, 1);
+  animation: rocker-nudge-back var(--motion-move) var(--ease-enter);
 }
 
 .nudge-forward {
-  animation: rocker-nudge-forward var(--motion-move) cubic-bezier(0.3, 0.7, 0.2, 1);
+  animation: rocker-nudge-forward var(--motion-move) var(--ease-enter);
 }
 
 @keyframes rocker-nudge-back {

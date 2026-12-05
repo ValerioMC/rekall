@@ -205,21 +205,21 @@ onUnmounted(() => clearTimeout(arrivalTimer))
 </template>
 
 <style scoped>
-/* One orbit every 1.7s, the beat the running step seal and the live-step rail already keep. */
+/* One orbit per loop beat, the beat the running step seal and the live-step rail already keep. */
 .dial-comet {
   transform-origin: 11px 11px;
-  animation: dial-orbit 1.7s linear infinite;
+  animation: dial-orbit var(--motion-loop) linear infinite;
 }
 
 .dial-core {
   transform-box: fill-box;
   transform-origin: center;
-  animation: dial-breathe 1.7s ease-in-out infinite;
+  animation: dial-breathe var(--motion-loop) ease-in-out infinite;
 }
 
 /* The slice being worked breathes on the same beat; only opacity moves. */
 .dial-slice[data-slice='current'] {
-  animation: dial-slice-pulse 1.7s ease-in-out infinite;
+  animation: dial-slice-pulse var(--motion-loop) ease-in-out infinite;
 }
 
 @keyframes dial-slice-pulse {
@@ -228,15 +228,6 @@ onUnmounted(() => clearTimeout(arrivalTimer))
     opacity: 0.45;
   }
   50% {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dial-comet,
-  .dial-core,
-  .dial-slice[data-slice='current'] {
-    animation: none;
     opacity: 1;
   }
 }

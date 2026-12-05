@@ -17,6 +17,12 @@ const RULES: ReadonlyArray<{ readonly name: string; readonly pattern: RegExp }> 
   { name: 'subtle text faded further with an opacity modifier', pattern: /\btext-text-subtle\/\d+/ },
   { name: 'a pixel font size in a style block instead of var(--text-…)', pattern: /font-size:\s*\d+(\.\d+)?px/ },
   { name: 'a numeric transition duration instead of a --motion tempo', pattern: /(?<=[\s"'`:])duration-\d+(?=[\s"'`])/ },
+  { name: 'a cubic-bezier curve instead of --ease-enter, --ease-exit or --ease-move', pattern: /^(?!\s*--ease-).*cubic-bezier\(/ },
+  { name: 'transition-all instead of the properties that change', pattern: /\btransition-all\b/ },
+  {
+    name: 'a prefers-reduced-motion media query or motion-safe/motion-reduce variant instead of data-motion="reduced"',
+    pattern: /@media[^{]*prefers-reduced-motion|\bmotion-(safe|reduce):/
+  },
   {
     name: 'a :global(:root…) prefix before a descendant selector (Vue scoped CSS drops the descendant)',
     pattern: /:global\(:root[^)]*\)\s+\S/

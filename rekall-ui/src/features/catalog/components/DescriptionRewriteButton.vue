@@ -84,6 +84,6 @@ const caption = computed(() => (phase.value === 'launching' ? 'Starting' : phase
   opacity: 0.8;
   transform-box: fill-box;
   transform-origin: center;
-  animation: dial-sweep 800ms linear infinite;
+  animation: dial-sweep var(--motion-spin) linear infinite;
 }
 </style>

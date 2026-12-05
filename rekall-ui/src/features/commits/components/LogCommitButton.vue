@@ -217,6 +217,6 @@ function togglePicker(): void {
   }
 }
 .nudge {
-  animation: commit-nudge 380ms ease;
+  animation: commit-nudge var(--motion-slow) ease;
 }
 </style>

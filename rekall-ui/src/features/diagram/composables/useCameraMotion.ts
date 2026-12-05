@@ -1,19 +1,13 @@
 import { onScopeDispose, type Ref } from 'vue'
+import { motionIsReduced } from '@/common/config/motion'
 import { interpolate, type Camera } from '@/features/diagram/lib/viewport'
 
 export function useCameraMotion(camera: Ref<Camera>, duration: number) {
-  const systemMotion = typeof window === 'undefined'
-    ? undefined
-    : window.matchMedia?.('(prefers-reduced-motion: reduce)')
   let frame: number | null = null
 
   function stop(): void {
     if (frame !== null) cancelAnimationFrame(frame)
     frame = null
-  }
-
-  function motionIsReduced(): boolean {
-    return document.documentElement.dataset.motion === 'reduced' || systemMotion?.matches === true
   }
 
   function animateTo(next: Camera, settled?: () => void): void {

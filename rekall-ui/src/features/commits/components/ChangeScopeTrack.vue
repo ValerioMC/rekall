@@ -107,7 +107,7 @@ function classOf(target: ChangeScope): string {
         data-testid="scope-working-tree"
         @click="emit('select', { kind: 'working-tree', repositoryId: tree.repository.id })"
       >
-        <span class="size-1.5 rounded-full bg-session motion-safe:animate-pulse" aria-hidden="true" />
+        <span class="size-1.5 rounded-full bg-session animate-pulse" aria-hidden="true" />
         Working tree
         <span v-if="several" class="max-w-24 truncate text-caption font-normal text-text-subtle">{{
           tree.repository.name

@@ -62,16 +62,6 @@ const firstKind = computed(() => props.summary.kinds[0] ?? 'flowchart')
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .is-arrived {
-    animation: none;
-  }
-
-  .diagram-card:hover {
-    transform: none;
-  }
-}
-
 :root[data-motion='reduced'] .is-arrived {
   animation: none;
 }

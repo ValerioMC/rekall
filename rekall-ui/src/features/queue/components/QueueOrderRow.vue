@@ -133,7 +133,7 @@ const MOVE_BUTTON =
         @click="toggleSteps"
       >
         <svg
-          class="size-3 transition-transform motion-reduce:transition-none"
+          class="size-3 transition-transform"
           :class="stepsOpen ? 'rotate-90' : ''"
           viewBox="0 0 16 16"
           fill="none"
@@ -205,13 +205,6 @@ const MOVE_BUTTON =
 .step-list-leave-active {
   position: static;
   width: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .step-list-enter-active,
-  .step-list-leave-active {
-    transition: none;
-  }
 }
 
 :root[data-motion='reduced'] .step-list-enter-active,
