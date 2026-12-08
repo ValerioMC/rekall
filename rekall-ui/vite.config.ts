@@ -20,7 +20,14 @@ export default defineConfig({
     // by git. `rekall-app` embeds this folder into `rekall-server` at compile time, which is how
     // one binary serves the UI, the API and MCP.
     outDir: fileURLToPath(new URL('./dist', import.meta.url)),
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        // Rollup otherwise puts its CommonJS helpers in highlight.js's chunk, and every mermaid
+        // diagram chunk would download highlight.js to reach them.
+        manualChunks: (id) => (id.includes('commonjsHelpers') ? 'commonjs-helpers' : undefined)
+      }
+    }
   },
   server: {
     port: 5173,

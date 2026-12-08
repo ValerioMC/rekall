@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { highlightLine, type CodeToken } from '@/features/diagram/lib/code-highlight'
+import { highlightLine, highlighterReady, type CodeToken } from '@/features/diagram/lib/code-highlight'
 import { linkWords } from '@/features/diagram/lib/code-words'
 import type { SourceExcerpt } from '@/features/diagram/model/diagram'
 
@@ -49,7 +49,7 @@ function tokensOf(number: number, text: string): CodeToken[] {
   const known = highlighted.get(number)
   if (known) return known
   const tokens = highlightLine(text, props.excerpt.language)
-  highlighted.set(number, tokens)
+  if (highlighterReady()) highlighted.set(number, tokens)
   return tokens
 }
 
