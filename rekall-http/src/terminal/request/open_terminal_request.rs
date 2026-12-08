@@ -2,7 +2,7 @@ use rekall_console::terminal::OpenTerminalCommand;
 use rekall_core::claude::{RewriteStyle, SessionKind, SessionProvider, TerminalMode, TerminalTarget};
 use rekall_core::vulnerability::rule::rules;
 use rekall_diagram::DiagramKind;
-use rekall_kernel::{jstr, RekallError};
+use rekall_kernel::{jstr, Id, RekallError};
 use serde::Deserialize;
 
 use crate::terminal::TerminalModeName;
@@ -10,7 +10,8 @@ use crate::terminal::TerminalModeName;
 /// What the console sends to open a terminal. `model` and `effort` are optional; a
 /// malformed or blank model, or an unknown effort, leaves the account default. A missing `mode` is
 /// [`TerminalMode::Work`], and a missing `kind` is a terminal session; `PLAN_FLOW` asks for a flow rather than a checklist, `REPLAN` for the task's draft and open steps to be redesigned, with the `request` as what the plan missed when there is one; `REVISE` for the pending entries of the task's thread to be evaluated; `REFINE` for the task to be gone through with the person and its decisions recorded; `DISCUSS` for the task to be talked over, nothing executed; `GENERATE` and
-/// `EXPLAIN` need a `request`, and `kinds` names the diagram types a generation draws; `ASSESS`
+/// `EXPLAIN` need a `request`, and `kinds` names the diagram types a generation draws;
+/// `RECONCILE_DIAGRAM` needs the `diagramId` of the stored diagram to bring back in line with the code; `ASSESS`
 /// needs the GHSA id of the `advisory` to judge, and `ASSESS_ALL` judges every one not judged yet;
 /// `AUTOCONFIGURE` has a project's session learn how to contribute to it; `CONSOLIDATE` has it propose how to restructure what the project already says; `SCAN_COMPONENTS` has it record the project's components; `ENRICH` has a task's session propose what the task, or its `step` (its number on the checklist), adds to the knowledge base; `HARVEST` has a project's session build it from the executed tasks; `REWRITE_FIX` and
 /// `REWRITE_RESTRUCTURE` have a task's session replace its description, whatever else the request carries.
@@ -27,6 +28,7 @@ pub struct OpenTerminalRequest {
     pub kinds: Option<Vec<String>>,
     pub advisory: Option<String>,
     pub step: Option<i32>,
+    pub diagram_id: Option<String>,
 }
 
 impl OpenTerminalRequest {
@@ -55,6 +57,7 @@ impl OpenTerminalRequest {
             Some(TerminalModeName::Discuss) => Ok(TerminalMode::Discuss),
             Some(TerminalModeName::Generate) => Ok(TerminalMode::Generate { request: self.diagram_request()?, kinds: self.diagram_kinds()? }),
             Some(TerminalModeName::Explain) => Ok(TerminalMode::Explain { request: self.diagram_request()? }),
+            Some(TerminalModeName::ReconcileDiagram) => Ok(TerminalMode::ReconcileDiagram { diagram_id: self.reconciled_diagram()? }),
             Some(TerminalModeName::Inventory) => Ok(TerminalMode::Inventory),
             Some(TerminalModeName::Assess) => Ok(TerminalMode::Assess { advisory: rules::ghsa_id(self.advisory.as_deref())? }),
             Some(TerminalModeName::AssessAll) => Ok(TerminalMode::AssessAll),
@@ -84,6 +87,11 @@ impl OpenTerminalRequest {
             Some(request) => Ok(request.to_string()),
             None => Err(RekallError::illegal("Say what the diagram should show before generating it.")),
         }
+    }
+
+    fn reconciled_diagram(&self) -> Result<Id, RekallError> {
+        let text = self.diagram_id.as_deref().filter(|id| !jstr::is_blank(id)).ok_or_else(|| RekallError::illegal("Say which diagram to reconcile: `diagramId`."))?;
+        text.trim().parse::<Id>().map_err(|_| RekallError::illegal(format!("'{text}' is not a diagram id.")))
     }
 
     /// The types asked for, in order and without repeats.

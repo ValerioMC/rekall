@@ -85,6 +85,15 @@ fn an_explain_request_needs_something_to_explain() {
 }
 
 #[test]
+fn a_reconcile_request_names_a_diagram_by_its_id() {
+    let id = Id::random();
+    let request = parsed(&format!(r#"{{"mode":"RECONCILE_DIAGRAM","diagramId":" {id} "}}"#));
+    assert_eq!(request.mode().unwrap(), TerminalMode::ReconcileDiagram { diagram_id: id });
+    assert!(matches!(parsed(r#"{"mode":"RECONCILE_DIAGRAM"}"#).mode(), Err(RekallError::IllegalArgument(_))));
+    assert!(matches!(parsed(r#"{"mode":"RECONCILE_DIAGRAM","diagramId":"order-flow"}"#).mode(), Err(RekallError::IllegalArgument(_))));
+}
+
+#[test]
 fn an_inventory_request_opens_an_inventory_terminal() {
     assert_eq!(parsed(r#"{"mode":"INVENTORY"}"#).mode().unwrap(), TerminalMode::Inventory);
 }

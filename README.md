@@ -150,7 +150,7 @@ An anchor brings back the record, everything it references resolved in full with
 
 | Tool | Access | Effect |
 |------|--------|--------|
-| `rekall_context` | read | Resolve anchors, return markdown, opening with the saved developer profile |
+| `rekall_context` | read | Resolve anchors, return markdown, opening with the saved developer profile; `diagram:<id>` loads a stored diagram with the drift of its code links |
 | `rekall_wrapup` | write | Replace one task's wrapup |
 | `rekall_step` | write | Move one step: `open` to `running` to `claimed`; on a flow, a claim's `outcome` follows that route and its `report` reaches the step it leads to |
 | `rekall_record_commit` | write | Log a commit of the project's repo folder, or of one component's repository, against one task or step |

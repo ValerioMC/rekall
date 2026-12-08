@@ -93,6 +93,15 @@ fn an_explain_terminal_asks_for_a_walkthrough_of_the_request() {
 }
 
 #[test]
+fn a_reconcile_terminal_names_the_diagram_it_brings_back_in_line_with_the_code() {
+    let diagram_id = rekall_kernel::Id::random();
+    let mode = TerminalMode::ReconcileDiagram { diagram_id };
+    assert_eq!(mode.first_line("project:vega"), format!("/rk project:vega reconcile diagram:{diagram_id}"));
+    assert!(mode.works_on_a_project() && !mode.follows_steps());
+    assert_eq!(mode.to_string(), "RECONCILE_DIAGRAM");
+}
+
+#[test]
 fn an_inventory_terminal_asks_the_session_to_record_the_projects_dependencies() {
     let mode = TerminalMode::Inventory;
     assert_eq!(mode.first_line("project:vega"), "/rk project:vega inventory");

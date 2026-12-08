@@ -14,6 +14,8 @@ pub enum TerminalModeName {
     Discuss,
     Generate,
     Explain,
+    #[serde(rename = "RECONCILE_DIAGRAM")]
+    ReconcileDiagram,
     Inventory,
     Assess,
     #[serde(rename = "ASSESS_ALL")]

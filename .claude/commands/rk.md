@@ -1,6 +1,6 @@
 ---
 description: Load a Rekall working context by anchor, e.g. /rk task:RK-12
-argument-hint: "company:|project:|task: <label or code> ...  [wrapup [\"how to write it\"]] | [note \"what to keep\"] | [section \"Title\" [\"what it holds\"]] | [plan [flow]] | [replan] | [refine] | [discuss] | [revise] | [rewrite fix|restructure] | [generate [kinds:sequence,state] \"what to diagram\"] | [explain \"what to walk through\"] | [inventory] | [assess [advisory:GHSA-xxxx-xxxx-xxxx]] | [components] | [autoconfigure] | [consolidate] | [[step:N] enrich] | [harvest] | [merge [pull-request base:<branch>]] | [step:N start|done [outcome:<name>] [report:\"what you saw\"]]   (labels and codes, not titles)"
+argument-hint: "company:|project:|task: <label or code> ...  [wrapup [\"how to write it\"]] | [note \"what to keep\"] | [section \"Title\" [\"what it holds\"]] | [plan [flow]] | [replan] | [refine] | [discuss] | [revise] | [rewrite fix|restructure] | [generate [kinds:sequence,state] \"what to diagram\"] | [explain \"what to walk through\"] | [reconcile diagram:<id>] | [inventory] | [assess [advisory:GHSA-xxxx-xxxx-xxxx]] | [components] | [autoconfigure] | [consolidate] | [[step:N] enrich] | [harvest] | [merge [pull-request base:<branch>]] | [step:N start|done [outcome:<name>] [report:\"what you saw\"]]   (labels and codes, not titles)"
 allowed-tools: mcp__rekall__rekall_context, mcp__rekall__rekall_wrapup, mcp__rekall__rekall_step, mcp__rekall__rekall_propose_step, mcp__rekall__rekall_propose_flow, mcp__rekall__rekall_replan, mcp__rekall__rekall_feedback, mcp__rekall__rekall_description, mcp__rekall__rekall_delete_step, mcp__rekall__rekall_read_steps, mcp__rekall__rekall_edit_step, mcp__rekall__rekall_record_commit, mcp__rekall__rekall_note, mcp__rekall__rekall_decision, mcp__rekall__rekall_project_section, mcp__rekall__rekall_read_sections, mcp__rekall__rekall_read_knowledge, mcp__rekall__rekall_propose_knowledge, mcp__rekall__rekall_component, mcp__rekall__rekall_read_components, mcp__rekall__rekall_search, mcp__rekall__rekall_diagram, mcp__rekall__rekall_inventory, mcp__rekall__rekall_vulnerabilities, mcp__rekall__rekall_assess_vulnerability, Read, Grep, Glob, WebFetch
 ---
 
@@ -17,6 +17,7 @@ planning or noting.
 |---|---|
 | `generate` | `generating.md` |
 | `explain` | `explaining.md` |
+| `reconcile` | `reconciling.md` |
 | `inventory` | `inventorying.md` |
 | `assess` | `assessing.md` |
 | `autoconfigure` | `autoconfiguring.md` |
@@ -46,7 +47,7 @@ below point to it.
 Call `rekall_context` with `anchors` set to exactly the arguments above, unchanged.
 
 - Do not call any other tool first. The anchors are already qualified, there is nothing to look up.
-- The entities are `company`, `project` and `task`. If one was wrong, say which and stop.
+- The entities are `company`, `project` and `task`; `note:` and `diagram:` load on request. If one was wrong, say which and stop.
 - A note that arrives `loaded="on request"` is a title, a line and a `note:` anchor. Load it with
   `rekall_context` and that anchor only if the work needs it.
 - The value is the record's **label**, never its title: `project:vega`, not `project:"Vega Platform"`.

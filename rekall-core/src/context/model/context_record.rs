@@ -7,7 +7,7 @@ use crate::step::TaskStepView;
 use crate::task::TaskReferenceView;
 use crate::wrapup::{Freshness, WrapupView};
 
-use crate::context::{ContextCommitView, ContextSkillView, DocumentView, StepConnectionView};
+use crate::context::{ContextCommitView, ContextDiagramView, ContextSkillView, DocumentView, StepConnectionView};
 
 /// One record of a loaded context, materialised so it renders with no database behind it.
 ///
@@ -48,4 +48,6 @@ pub struct ContextRecord {
     pub sections: Vec<String>,
     pub description: Option<String>,
     pub review_feedback: Option<String>,
+    /// A diagram loaded by its own anchor, with its stored document and drift.
+    pub diagram: Option<ContextDiagramView>,
 }

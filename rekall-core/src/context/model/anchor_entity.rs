@@ -8,10 +8,11 @@ pub enum AnchorEntity {
     Project,
     Task,
     Note,
+    Diagram,
 }
 
 impl AnchorEntity {
-    const ALL: [AnchorEntity; 4] = [Self::Company, Self::Project, Self::Task, Self::Note];
+    const ALL: [AnchorEntity; 5] = [Self::Company, Self::Project, Self::Task, Self::Note, Self::Diagram];
 
     pub fn parse(text: &str) -> Result<Self> {
         match text.to_lowercase().as_str() {
@@ -19,6 +20,7 @@ impl AnchorEntity {
             "project" | "projects" | "progetto" | "progetti" => Ok(Self::Project),
             "task" | "tasks" | "issue" | "issues" | "attivita" => Ok(Self::Task),
             "note" | "notes" | "nota" | "document" => Ok(Self::Note),
+            "diagram" | "diagrams" | "diagramma" => Ok(Self::Diagram),
             _ => Err(RekallError::unknown_anchor(format!(
                 "No entity matches '{text}'. Known entities: {}",
                 Self::known_names()
@@ -32,6 +34,7 @@ impl AnchorEntity {
             Self::Project => "project",
             Self::Task => "task",
             Self::Note => "note",
+            Self::Diagram => "diagram",
         }
     }
 

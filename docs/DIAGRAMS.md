@@ -293,3 +293,8 @@ A diagram with a drifted link is `DRIFTED`. One with none is `FRESH` when a diff
 (`POST /api/diagrams/{id}/relink`) moves every `SHIFTED` link and records the new `HEAD`. It is
 refused when any link drifted another way, which needs a reconcile, or while the cited files carry
 uncommitted changes.
+
+Whatever else drifted is reconciled by a session: `/rk <anchors> reconcile diagram:<id>` (terminal mode
+`RECONCILE_DIAGRAM`, `diagramId` beside it) loads the diagram through `rekall_context` with its drift
+report and its stored document, reads what moved, and sends the whole document again with `diagram`
+set to its id, which replaces it in place (`.claude/rk/reconciling.md`).

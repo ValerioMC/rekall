@@ -12,6 +12,7 @@ mod components;
 mod pages;
 mod documents;
 mod deviations;
+mod diagrams;
 mod decisions;
 mod thread;
 mod flow;

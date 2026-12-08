@@ -1,4 +1,5 @@
 use rekall_diagram::DiagramKind;
+use rekall_kernel::Id;
 
 use crate::claude::model::rewrite_style::RewriteStyle;
 
@@ -12,6 +13,7 @@ pub const REQUEST_MAX_CHARACTERS: usize = 2000;
 /// evaluate the pending entries of the task's thread; `Refine` has it go through the task with the person and only record what is settled;
 /// `Discuss` has it talk the task over as the person leads, writing only what they agree and executing nothing; `Generate` has it draw `request`
 /// as Mermaid sheets of the `kinds` asked for; `Explain` has it write a walkthrough of `request`;
+/// `ReconcileDiagram` has it bring the stored diagram `diagram_id` back in line with the code;
 /// `Inventory` has it record the project's dependencies; `Assess` has it judge whether `advisory`
 /// really reaches the project, `AssessAll` every advisory not judged yet; `Autoconfigure` has it
 /// learn from the project's repository how to contribute and store that as the project's sections;
@@ -36,6 +38,7 @@ pub enum TerminalMode {
     Discuss,
     Generate { request: String, kinds: Vec<DiagramKind> },
     Explain { request: String },
+    ReconcileDiagram { diagram_id: Id },
     Inventory,
     Assess { advisory: String },
     AssessAll,
@@ -65,6 +68,7 @@ impl TerminalMode {
                 format!("/rk {anchors} generate{} \"{}\"", kinds_term(kinds), one_line(request))
             }
             TerminalMode::Explain { request } => format!("/rk {anchors} explain \"{}\"", one_line(request)),
+            TerminalMode::ReconcileDiagram { diagram_id } => format!("/rk {anchors} reconcile diagram:{diagram_id}"),
             TerminalMode::Inventory => format!("/rk {anchors} inventory"),
             TerminalMode::Assess { advisory } => format!("/rk {anchors} assess advisory:{advisory}"),
             TerminalMode::AssessAll => format!("/rk {anchors} assess"),
@@ -85,7 +89,7 @@ impl TerminalMode {
     pub fn works_on_a_project(&self) -> bool {
         matches!(
             self,
-            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Harvest | TerminalMode::ScanComponents
+            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::ReconcileDiagram { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Harvest | TerminalMode::ScanComponents
         )
     }
 
@@ -126,6 +130,7 @@ impl std::fmt::Display for TerminalMode {
             TerminalMode::Discuss => "DISCUSS",
             TerminalMode::Generate { .. } => "GENERATE",
             TerminalMode::Explain { .. } => "EXPLAIN",
+            TerminalMode::ReconcileDiagram { .. } => "RECONCILE_DIAGRAM",
             TerminalMode::Inventory => "INVENTORY",
             TerminalMode::Assess { .. } => "ASSESS",
             TerminalMode::AssessAll => "ASSESS_ALL",

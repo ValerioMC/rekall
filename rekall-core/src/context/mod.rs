@@ -9,6 +9,7 @@ mod service;
 mod view;
 
 pub use view::context_commit_view::ContextCommitView;
+pub use view::context_diagram_view::ContextDiagramView;
 pub use model::context_record::ContextRecord;
 pub use model::context_renderer::ContextRenderer;
 pub use model::session_pictures::SessionPictures;

@@ -47,6 +47,7 @@ impl ContextRenderer {
             .with_connections(&record.connection_lookup)
             .with_tasks(&record.task_lookup);
         out.push_str(&self.render_description(record.description.as_deref(), &mut references));
+        out.push_str(&self.render_diagram(record.diagram.as_ref()));
         out.push_str(&self.render_review_feedback(record.review_feedback.as_deref()));
         out.push_str(&self.render_skills(&record.skills));
         out.push_str(&self.render_components(&record.components));

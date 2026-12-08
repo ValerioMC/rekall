@@ -783,6 +783,10 @@ async fn a_generated_diagram_reports_its_drift_and_relinks_shifted_lines_but_not
     assert_eq!(summaries.list()[0]["canRelinkLines"], json!(true));
     let shifted = app.get(&format!("/api/diagrams/{diagram}/drift")).await;
     assert_eq!(shifted.body.pointer("/driftedLinks/0/kind"), Some(&json!({ "type": "SHIFTED", "startLine": 4, "endLine": 6 })));
+    let context = app.call_tool("rekall_context", json!({ "anchors": format!("project:shop diagram:{}", &diagram[..8]) })).await;
+    assert!(context.contains("## Diagram: Orders"), "{context}");
+    assert!(context.contains(r#"<diagram-drift status="DRIFTED""#) && context.contains("shifted to lines 4-6"), "{context}");
+    assert!(context.contains("<diagram-document>"), "{context}");
     let past_the_end = app.get(&format!("/api/diagrams/{diagram}/source?file=src/order.rs&start=4&end=9")).await;
     assert_eq!(past_the_end.get("outOfRange"), &json!(true));
     assert_eq!(app.post(&format!("/api/diagrams/{diagram}/relink"), json!({})).await.status, 409, "the shift is not committed yet");

@@ -1,6 +1,7 @@
 //! Drift through the service: a generated diagram records the commit it was written at, its code
 //! links are held against the folder and the git diff since, and shift-only drift is relinked in
-//! place while edited code is refused for a reconcile.
+//! place while edited code is refused for a reconcile. A `diagram:` anchor loads it with that
+//! drift for the session that reconciles it.
 
 mod support;
 
@@ -9,6 +10,7 @@ use std::path::Path;
 
 use rekall_kernel::RekallError;
 use rekall_core::diagram::{DiagramFreshness, DiagramService, DiagramTarget, GeneratedDiagram, LinkDriftKind};
+use rekall_core::context::{AnchorEntity, ContextRenderer};
 use rekall_core::ProjectRef;
 use sea_orm::ConnectionTrait;
 use serde_json::json;
@@ -184,4 +186,38 @@ async fn summaries_list_the_drift_of_a_projects_diagrams() {
     assert_eq!(summaries.len(), 1);
     assert_eq!((summaries[0].status, summaries[0].drifted_count), (DiagramFreshness::Drifted, 1));
     assert!(world.services.diagram_drift.summaries(Some(rekall_kernel::Id::random())).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_diagram_anchor_loads_its_drift_and_document_by_id_or_by_prefix() {
+    let world = world().await;
+    let folder = repository();
+    let id = written(&world, folder.path()).await;
+    fs::write(folder.path().join("src/broker.rs"), broker(2, "let token = issue();")).unwrap();
+
+    for value in [id.to_string(), id.to_string()[..8].to_uppercase()] {
+        let record = world.services.context.load(Some(AnchorEntity::Diagram), &value).await.unwrap();
+        assert_eq!((record.kind.as_str(), record.anchor.clone()), ("Diagram", format!("diagram:{id}")));
+        assert_eq!(record.related, vec!["project:vega"]);
+        let developer = world.services.context.developer().await.unwrap();
+        let out = ContextRenderer.render(&developer, &[record]);
+        assert!(out.contains(r#"<diagram-drift status="DRIFTED""#), "{out}");
+        assert!(out.contains("shifted to lines 5-8"), "{out}");
+        assert!(out.contains("<diagram-document>\n{\"scenario\""), "{out}");
+        assert!(out.contains("- `commit`: `"), "{out}");
+    }
+}
+
+#[tokio::test]
+async fn a_diagram_anchor_that_is_too_short_unknown_or_ambiguous_is_refused() {
+    let world = world().await;
+    world.project("vega", None, false).await;
+    world.services.diagrams.write_generated(generated()).await.unwrap();
+    let context = &world.services.context;
+
+    assert!(matches!(context.load(Some(AnchorEntity::Diagram), "abc").await, Err(RekallError::UnknownAnchor(_))));
+    assert!(matches!(context.load(Some(AnchorEntity::Diagram), "ffffffff").await, Err(RekallError::UnknownAnchor(_))));
+    world.services.diagrams.write_generated(generated()).await.unwrap();
+    world.database.conn.execute_unprepared("UPDATE diagram SET id = '00000000' || substr(id, 9)").await.unwrap();
+    assert!(matches!(context.load(Some(AnchorEntity::Diagram), "00000000").await, Err(RekallError::AmbiguousAnchor { .. })));
 }
