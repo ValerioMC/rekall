@@ -131,7 +131,16 @@ console are gone; their tabs are on the task page.
 
 ### The header menu
 
-Back and Forward precede the menu and project switcher. The provider selector sits after centered search, before status.
+Back and Forward precede the menu and project switcher, as one rocker with the trail key between them. The provider selector sits after centered search, before status.
+
+The trail key (`HistoryArrows`, `HistoryTrail`; mockup `.impeccable/mocks/history-trail/index.html`, direction B)
+opens the window's history as one trail: earlier places above, the current one tinted amber and marked *here*,
+places ahead below, each with its kind, where it belongs and how many places away it is. A pick is one move
+(`goTo`), and the places after it stay as Forward. ⌘⌥↓ (Alt+↓) opens it from anywhere, next to the arrows'
+⌘⌥← ⌘⌥→, unless a modal is open. Focus opens on the place one back, so ↵ at once equals Back; ↑ goes further
+back, ↓ comes forward, Esc closes and returns focus to the key. The current place takes no ↵. A place deleted
+since stays on the spine where it sits, dimmed and tagged *deleted*, and cannot be picked. The trail shows the
+8 nearest places on each side and cuts the rest into one line (`+ 4 older places · Back reaches them`).
 
 The menu key in the header is three lines, the name of the page on display (hidden when the cell is
 under 24rem), the risk count (critical advisories, in the alarm tone and led by the shield, shown only when above zero)
@@ -160,8 +169,9 @@ projects with the same name in two companies tell apart. With no page-specific l
 reads "Jump to a task, project, note or screen" and never an example anchor.
 
 The header sheds by the room its left cell has (container queries on `HeaderNavigation`): under 17rem
-the project switch goes, under 13rem the history arrows, and the menu key stays at any width, so every
-page is one move away. The review count in the capsule is never reduced to an icon. The run queue key
+the project switch goes, under 13rem the arrows fold into the trail key, whose trail then carries ‹ and › in
+its head, and the trail key and the menu key stay at any width, so every page and every visited place is one
+move away. The header sits on the overlay layer, so what opens from it covers a task rail laid over the page. The review count in the capsule is never reduced to an icon. The run queue key
 names itself ("Queue") once the right cell passes 43rem.
 
 ## The working-set bar
