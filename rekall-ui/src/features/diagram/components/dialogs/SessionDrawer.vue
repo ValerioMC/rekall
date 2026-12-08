@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
-import TerminalScreen from '@/features/claude/components/TerminalScreen.vue'
+import { AsyncTerminalScreen as TerminalScreen } from '@/features/claude/components/AsyncTerminalScreen'
 import CloseGlyph from '@/components/ui/CloseGlyph.vue'
 import { sessionTitle } from '@/common/format/session-title'
 import type { Terminal } from '@/features/claude/model/terminal'
