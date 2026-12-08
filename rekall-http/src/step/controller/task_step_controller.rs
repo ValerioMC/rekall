@@ -43,7 +43,7 @@ async fn edit(State(state): State<ApiState>, Path(id): Path<String>, JsonBody(re
             .steps
             .edit(
                 id,
-                StepEdit { title: request.title.as_deref(), body_markdown: request.body_markdown.as_deref(), done: request.done, draft: request.draft },
+                StepEdit { title: request.title.as_deref(), guide_markdown: None, body_markdown: request.body_markdown.as_deref(), done: request.done, draft: request.draft },
             )
             .await?,
     ))

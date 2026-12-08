@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::{check, claude, commit, component, context, context_fill, decision, deviation, diagram, feedback, flow, inventory, knowledge, note, review, search, section, step, task, timeentry, token, vulnerability, wrapup, Ctx};
+use crate::{check, claude, commit, component, context, context_fill, decision, deviation, diagram, feedback, flow, inventory, knowledge, note, profile, review, search, section, step, task, timeentry, token, vulnerability, wrapup, Ctx};
 
 /// Every service, built once over one context: what a controller or a tool is handed.
 #[derive(Clone)]
@@ -29,6 +29,7 @@ pub struct Services {
     pub session_writes: knowledge::SessionKnowledgeWriteService,
     pub knowledge_sources: knowledge::KnowledgeSourceService,
     pub components: component::ProjectComponentService,
+    pub developer_profile: profile::DeveloperProfileService,
     pub time_entries: timeentry::TimeEntryService,
     pub token_usage: token::TokenUsageService,
     pub context_fills: context_fill::ContextFillService,
@@ -87,6 +88,7 @@ impl Services {
             session_writes: knowledge::SessionKnowledgeWriteService::new(ctx.clone()),
             knowledge_sources: knowledge::KnowledgeSourceService::new(ctx.clone()),
             components: component::ProjectComponentService::new(ctx.clone()),
+            developer_profile: profile::DeveloperProfileService::new(ctx.clone()),
             renderer: context::ContextRenderer,
             session_pictures: context::SessionPictures::default(),
             context_size: context::ContextSizeService::new(ctx.clone(), context.clone(), context::SessionPictures::default()),

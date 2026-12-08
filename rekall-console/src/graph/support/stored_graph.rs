@@ -48,6 +48,7 @@ impl StoredGraph {
             .collect();
         Ok(PlannedStep {
             title: step.title.clone(),
+            guide: None,
             detail: step.body_markdown.clone(),
             routes,
             max_visits: step.max_visits.map(VisitBudget::new).transpose()?,

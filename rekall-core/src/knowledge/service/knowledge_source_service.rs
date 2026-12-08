@@ -101,7 +101,7 @@ async fn planned_number(db: &impl ConnectionTrait, task: &task::Model, steps: &[
 }
 
 fn source_step(number: i32, step: &task_step::Model) -> SourceStepView {
-    SourceStepView { number, title: step.title.clone(), state: step.state, body_markdown: step.body_markdown.clone() }
+    SourceStepView { number, title: step.title.clone(), state: step.state, guide_markdown: step.guide_markdown.clone(), body_markdown: step.body_markdown.clone() }
 }
 
 async fn commits_of(db: &impl ConnectionTrait, task: &task::Model, steps: &[task_step::Model], scope: Option<i32>) -> Result<Vec<SourceCommitView>> {

@@ -3,7 +3,7 @@
 //! epic cannot hold is deleted in the same transaction. Nothing is converted while the task waits
 //! on the run queue.
 
-use rekall_kernel::{Id, RekallError, Result};
+use rekall_kernel::{jstr, Id, RekallError, Result};
 use rekall_store::repository as repo;
 use rekall_store::{task, task_step, TaskKind, TaskStatus, TaskStepState};
 use rekall_core::timeentry::TimeEntryService;
@@ -57,13 +57,23 @@ impl TaskEpicConversionService {
 fn child_command(epic: &task::Model, step: &task_step::Model) -> TaskCommand {
     TaskCommand {
         title: Some(step.title.clone()),
-        description: step.body_markdown.clone(),
+        description: child_description(step),
         status: Some(if step.state.complete() { TaskStatus::Done } else { TaskStatus::InProgress }),
         project_id: Some(epic.project_id),
         kind: Some(TaskKind::Task),
         epic_id: Some(epic.id),
         ..TaskCommand::default()
     }
+}
+
+/// The step's guide and detail, both kept, the blank ones left out.
+fn child_description(step: &task_step::Model) -> Option<String> {
+    let parts: Vec<&str> = [step.guide_markdown.as_deref(), step.body_markdown.as_deref()]
+        .into_iter()
+        .flatten()
+        .filter(|text| !jstr::is_blank(text))
+        .collect();
+    (!parts.is_empty()).then(|| parts.join("\n\n---\n\n"))
 }
 
 async fn lost_by(tx: &Tx, task: &task::Model) -> Result<EpicConversionView> {

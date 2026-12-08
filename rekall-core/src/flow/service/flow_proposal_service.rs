@@ -80,7 +80,7 @@ impl FlowProposalService {
     pub async fn lay_in(&self, tx: &mut Tx, task_id: Id, plan: &FlowPlan) -> Result<ProposedFlow> {
         let mut drafts = Vec::with_capacity(plan.steps.len());
         for planned in &plan.steps {
-            let new_step = NewStep { starts_session: planned.starts_session, ..NewStep::titled(&planned.title, planned.detail.as_deref()) };
+            let new_step = NewStep { starts_session: planned.starts_session, guide_markdown: planned.guide.as_deref(), ..NewStep::titled(&planned.title, planned.detail.as_deref()) };
             let draft = self.steps.add_in(tx, task_id, new_step).await?;
             if planned.max_visits.is_some() {
                 self.placement.limit_visits_in(tx, draft.id, planned.max_visits).await?;

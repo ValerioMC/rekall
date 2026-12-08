@@ -4,6 +4,7 @@ use crate::flow::PlannedRoute;
 fn step(title: &str, routes: &[(&str, Option<usize>)]) -> PlannedStep {
     PlannedStep {
         title: title.into(),
+        guide: None,
         detail: None,
         routes: routes.iter().map(|(outcome, to)| PlannedRoute { outcome: (*outcome).into(), to: *to }).collect(),
         max_visits: None,

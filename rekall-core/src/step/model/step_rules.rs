@@ -57,6 +57,19 @@ pub(in crate::step) fn validated_title(title: Option<&str>) -> Result<String> {
 }
 
 /// A step's detail is optional: blank clears it.
+pub(in crate::step) fn validated_guide(guide: Option<&str>) -> Result<Option<String>> {
+    text_rule::present(guide)
+        .map(|guide| {
+            text_rule::within(guide, MAX_CHARACTERS, |length| {
+                format!(
+                    "A step's guide is capped at {MAX_CHARACTERS} characters and this one is {length}. Keep it to what \
+                     the developer needs to review the step, and move the rest into a note."
+                )
+            })
+        })
+        .transpose()
+}
+
 pub(in crate::step) fn validated_body(body: Option<&str>) -> Result<Option<String>> {
     text_rule::present(body)
         .map(|body| {

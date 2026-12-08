@@ -7,6 +7,7 @@ pub fn step(position: i32, title: &str, state: TaskStepState, detail: Option<&st
         id: Id::random(),
         task_id: Id::random(),
         title: title.into(),
+        guide_markdown: None,
         body_markdown: detail.map(str::to_string),
         state,
         done: state == TaskStepState::Done,

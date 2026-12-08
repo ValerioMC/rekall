@@ -12,6 +12,8 @@ pub struct TaskStepView {
     pub id: Id,
     pub task_id: Id,
     pub title: String,
+    /// What the step is for, explained to the developer; never sent in a working session's checklist.
+    pub guide_markdown: Option<String>,
     pub body_markdown: Option<String>,
     pub state: TaskStepState,
     pub done: bool,
@@ -46,6 +48,7 @@ impl TaskStepView {
             id: step.id,
             task_id: step.task_id,
             title: step.title.clone(),
+            guide_markdown: step.guide_markdown.clone(),
             body_markdown: step.body_markdown.clone(),
             state: step.state,
             done: step.is_done(),

@@ -17,7 +17,7 @@ fn a_wrapup(task_id: Id, written: Instant) -> wrapup::Model {
 
 fn a_step(task_id: Id, state: TaskStepState) -> task_step::Model {
     task_step::Model {
-        id: Id::random(), task_id, title: "Step".into(), body_markdown: None, state, running_at: None, claimed_at: None, done_at: None,
+        id: Id::random(), task_id, title: "Step".into(), guide_markdown: None, body_markdown: None, state, running_at: None, claimed_at: None, done_at: None,
         position: 0, passes_json: "[]".into(), flow_x: None, flow_y: None, max_visits: None, starts_session: false, session_provider: None, connection_id: None,
         created_at: at(0), updated_at: at(0),
     }

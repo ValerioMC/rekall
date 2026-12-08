@@ -122,6 +122,22 @@ async fn plan_of_five_states(world: &World, task_id: Id) -> Vec<task_step::Model
 }
 
 #[tokio::test]
+async fn a_step_with_a_guide_becomes_a_task_described_by_its_guide_then_its_detail() {
+    let world = world().await;
+    let task = task_in(&world, "handoff", TaskKind::Task, None).await;
+    let mut guided = step_in(&world, task.id, 0, "Publish settings", Some("Ship them."), TaskStepState::Open).await;
+    guided.guide_markdown = Some("Settings reach every client.".into());
+    guided.into_active_model().reset_all().update(&world.ctx.db).await.unwrap();
+    step_in(&world, task.id, 1, "Nothing written", None, TaskStepState::Open).await;
+
+    let epic = world.conversion.convert(task.id).await.unwrap();
+
+    let children = children_of(&world, epic.id).await;
+    assert_eq!(children[0].description.as_deref(), Some("Settings reach every client.\n\n---\n\nShip them."));
+    assert_eq!(children[1].description, None);
+}
+
+#[tokio::test]
 async fn every_step_becomes_a_task_of_the_epic_in_plan_order_with_its_title_and_detail() {
     let world = world().await;
     let task = task_in(&world, "handoff", TaskKind::Task, None).await;

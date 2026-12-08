@@ -5,6 +5,8 @@ use crate::step::VisitBudget;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlannedStep {
     pub title: String,
+    /// What the step is for, explained to the developer reviewing it.
+    pub guide: Option<String>,
     pub detail: Option<String>,
     pub routes: Vec<PlannedRoute>,
     /// How many times the flow may enter it; `None` sets no limit.

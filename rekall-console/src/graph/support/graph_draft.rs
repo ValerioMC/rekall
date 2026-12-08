@@ -26,6 +26,7 @@ impl GraphDraft {
         for step in steps {
             planned.push(PlannedStep {
                 title: step.title.as_deref().map(jstr::strip).unwrap_or_default().to_string(),
+                guide: None,
                 detail: step.detail.as_deref().filter(|detail| !jstr::is_blank(detail)).map(str::to_string),
                 routes: routes_of(step, &positions)?,
                 max_visits: step.max_visits.map(VisitBudget::new).transpose()?,

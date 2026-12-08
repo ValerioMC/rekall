@@ -121,7 +121,7 @@ fn planned_step(step: StepArgument) -> Result<PlannedStep, ToolError> {
         .map(|route| Ok(PlannedRoute { to: target_index(&step.title, &route.to)?, outcome: route.outcome }))
         .collect::<Result<Vec<_>, ToolError>>()?;
     let max_visits = step.max_visits.map(VisitBudget::new).transpose().map_err(|e| told(e, ""))?;
-    Ok(PlannedStep { title: step.title, detail: step.detail, routes, max_visits, starts_session: step.new_session })
+    Ok(PlannedStep { title: step.title, guide: None, detail: step.detail, routes, max_visits, starts_session: step.new_session })
 }
 
 /// The zero-based step a route's `to` names, or `None` for the end of the flow.

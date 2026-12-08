@@ -78,8 +78,9 @@ async fn step_hits(tx: &Tx, term: &str, scope: Option<Id>) -> Result<Vec<SearchH
         if hits.len() == PER_KIND {
             break;
         }
-        let shown = if contains(step.body_markdown.as_deref(), term) { step.body_markdown.as_deref() } else { Some(step.title.as_str()) };
-        let hit = SearchHit::on_task(SearchHitKind::Step, &task, step.title.clone(), excerpt(shown, term));
+        let texts = [step.guide_markdown.as_deref(), step.body_markdown.as_deref()];
+        let shown = texts.into_iter().find(|text| contains(*text, term)).flatten().unwrap_or(&step.title);
+        let hit = SearchHit::on_task(SearchHitKind::Step, &task, step.title.clone(), excerpt(Some(shown), term));
         hits.push(SearchHit { step_id: Some(step.id), ..hit });
     }
     Ok(hits)

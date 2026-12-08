@@ -17,7 +17,7 @@ fn sources() -> TaskSourcesView {
         status: serde_json::from_value(json!("DONE")).unwrap(),
         step_number: None,
         description: Some("Watch the payment service.".into()),
-        steps: vec![SourceStepView { number: 1, title: "Cluster".into(), state: TaskStepState::Done, body_markdown: Some("In `payments-prod`.".into()) }],
+        steps: vec![SourceStepView { number: 1, title: "Cluster".into(), state: TaskStepState::Done, guide_markdown: None, body_markdown: Some("In `payments-prod`.".into()) }],
         wrapup: Some("Metrics are scraped.".into()),
         notes: vec![SourceNoteView { title: "alerts.md".into(), body_markdown: "Alert at 2s.".into() }],
         decisions: vec![],

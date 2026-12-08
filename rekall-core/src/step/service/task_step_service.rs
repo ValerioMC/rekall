@@ -5,7 +5,7 @@ use rekall_store::repository as repo;
 use rekall_store::task;
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
-use crate::step::model::step_rules::{apply_draft, awaits_acceptance, require_unstarted, titled, validated_body, validated_title};
+use crate::step::model::step_rules::{apply_draft, awaits_acceptance, require_unstarted, titled, validated_body, validated_guide, validated_title};
 use crate::step::{ClaimDecision, NewStep, ReviewOutcome, Staging, StepEdit, StepFlowRows, StepStreamEvent, TaskStepView, UnstartedStepsView};
 use crate::timeentry::TimeEntryService;
 use crate::{in_read, in_write, load, Ctx, Tx};
@@ -68,6 +68,7 @@ impl TaskStepService {
         if step.opens_session() {
             step.session_provider = task.last_work_provider;
         }
+        step.guide_markdown = validated_guide(new_step.guide_markdown)?;
         step.body_markdown = validated_body(new_step.body_markdown)?;
         step.validate()?;
         let saved = step.into_active_model().insert(tx.db()).await?;
@@ -157,10 +158,11 @@ impl TaskStepService {
         task_label: &str,
         step_ref: Option<&str>,
         title: Option<&str>,
+        guide: Option<&str>,
         detail: Option<&str>,
     ) -> Result<TaskStepView> {
-        if title.is_none() && detail.is_none() {
-            return Err(RekallError::illegal("Give a new title, a new detail or both. Nothing was changed."));
+        if title.is_none() && guide.is_none() && detail.is_none() {
+            return Err(RekallError::illegal("Give a new title, guide or detail. Nothing was changed."));
         }
         in_write!(&self.ctx, |tx| {
             let task = load::resolve_task(tx.db(), project_label, task_label).await?;
@@ -169,6 +171,9 @@ impl TaskStepService {
             let mut step = before.clone();
             if title.is_some() {
                 step.title = self.free_title_in(&tx, &before, title).await?;
+            }
+            if guide.is_some() {
+                step.guide_markdown = validated_guide(guide)?;
             }
             if detail.is_some() {
                 step.body_markdown = validated_body(detail)?;
@@ -194,12 +199,15 @@ impl TaskStepService {
     /// A console edit. Ticking a claimed step done accepts the claim, which also stops the task's
     /// timer; ticking an open step by hand leaves it running.
     pub async fn edit(&self, id: Id, edit: StepEdit<'_>) -> Result<TaskStepView> {
-        let StepEdit { title, body_markdown, done, draft } = edit;
+        let StepEdit { title, guide_markdown, body_markdown, done, draft } = edit;
         in_write!(&self.ctx, |tx| {
             let before = self.require(&tx, id).await?;
             let mut step = before.clone();
             if title.is_some() {
                 step.title = validated_title(title)?;
+            }
+            if guide_markdown.is_some() {
+                step.guide_markdown = validated_guide(guide_markdown)?;
             }
             if body_markdown.is_some() {
                 step.body_markdown = validated_body(body_markdown)?;

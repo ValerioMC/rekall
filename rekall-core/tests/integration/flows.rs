@@ -392,6 +392,7 @@ async fn lifting_the_budget_lets_the_flow_go_round_again() {
 fn planned(title: &str, routes: &[(&str, Option<usize>)]) -> PlannedStep {
     PlannedStep {
         title: title.into(),
+        guide: None,
         detail: Some(format!("What {title} does.")),
         routes: routes.iter().map(|(outcome, to)| PlannedRoute { outcome: (*outcome).into(), to: *to }).collect(),
         max_visits: None,

@@ -52,7 +52,7 @@ impl McpTool for StepEditTool {
         let detail = args.optional_string("detail");
         let rewritten = self
             .steps
-            .rewrite(target.project_label.as_deref(), &target.task_code, Some(&step), title.as_deref(), detail.as_deref())
+            .rewrite(target.project_label.as_deref(), &target.task_code, Some(&step), title.as_deref(), None, detail.as_deref())
             .await
             .map_err(|e| told(e, QUALIFY_WITH_PROJECT))?;
         Ok(report(&rewritten))

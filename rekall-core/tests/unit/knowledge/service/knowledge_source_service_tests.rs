@@ -75,7 +75,7 @@ async fn world() -> World {
 async fn a_step(db: &DatabaseConnection, task_id: Id, position: i32, title: &str, state: TaskStepState, detail: &str) -> task_step::Model {
     let now = Instant::now();
     let step = task_step::Model {
-        id: Id::random(), task_id, title: title.into(), body_markdown: Some(detail.into()), state, running_at: None, claimed_at: None,
+        id: Id::random(), task_id, title: title.into(), guide_markdown: None, body_markdown: Some(detail.into()), state, running_at: None, claimed_at: None,
         done_at: None, position, passes_json: "[]".into(), flow_x: None, flow_y: None, max_visits: None, starts_session: false, session_provider: None,
         connection_id: None, created_at: now, updated_at: now,
     };

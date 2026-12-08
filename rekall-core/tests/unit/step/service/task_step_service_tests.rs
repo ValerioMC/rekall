@@ -107,3 +107,58 @@ async fn a_step_added_by_hand_takes_the_same_default() {
 
     assert_eq!(providers_of(&world).await, [Some(SessionProvider::Claude), Some(SessionProvider::Claude), None]);
 }
+
+fn guide_and_detail(step: &TaskStepView) -> (Option<&str>, Option<&str>) {
+    (step.guide_markdown.as_deref(), step.body_markdown.as_deref())
+}
+
+#[tokio::test]
+async fn a_proposed_step_keeps_its_guide_apart_from_its_detail() {
+    let world = world(&[]).await;
+    let step = NewStep { guide_markdown: Some("Totals feed the report header"), ..NewStep::titled("Aggregate", Some("Sum by month")) };
+
+    let proposed = world.service.propose(Some("vega"), "alpha", step, Staging::Ready).await.unwrap();
+
+    assert_eq!(guide_and_detail(&proposed.step), (Some("Totals feed the report header"), Some("Sum by month")));
+}
+
+#[tokio::test]
+async fn a_rewrite_changes_only_the_side_it_is_given() {
+    let world = world(&[]).await;
+    let step = NewStep { guide_markdown: Some("Why"), ..NewStep::titled("Aggregate", Some("How")) };
+    world.service.propose(Some("vega"), "alpha", step, Staging::Ready).await.unwrap();
+
+    let guided = world.service.rewrite(Some("vega"), "alpha", Some("1"), None, Some("Why, again"), None).await.unwrap();
+    let detailed = world.service.rewrite(Some("vega"), "alpha", Some("1"), None, None, Some("How, again")).await.unwrap();
+
+    assert_eq!(guide_and_detail(&guided), (Some("Why, again"), Some("How")));
+    assert_eq!(guide_and_detail(&detailed), (Some("Why, again"), Some("How, again")));
+}
+
+#[tokio::test]
+async fn a_console_edit_with_an_empty_guide_clears_it_and_keeps_the_detail() {
+    let world = world(&[]).await;
+    let step = NewStep { guide_markdown: Some("Why"), ..NewStep::titled("Aggregate", Some("How")) };
+    let added = world.service.add(world.task_id, step).await.unwrap();
+
+    let edited = world.service.edit(added.id, StepEdit { guide_markdown: Some("  "), ..StepEdit::default() }).await.unwrap();
+
+    assert_eq!(guide_and_detail(&edited), (None, Some("How")));
+}
+
+#[tokio::test]
+async fn sending_a_claim_back_and_undoing_it_leaves_the_guide_in_place() {
+    let world = world(&[TaskStepState::Claimed]).await;
+    let claimed = world.service.find_by_task(world.task_id).await.unwrap().remove(0);
+    let guided = world.service.edit(claimed.id, StepEdit { guide_markdown: Some("Why"), body_markdown: Some("How"), ..StepEdit::default() }).await.unwrap();
+
+    let sent_back = world.service
+        .decide_claim(guided.id, ClaimDecision::SendBack { revision: guided.updated_at, feedback: Some("Group by week".into()) })
+        .await
+        .unwrap();
+    let undo = ClaimDecision::Undo { revision: sent_back.updated_at, outcome: ReviewOutcome::SentBack, claimed_at: guided.claimed_at, running_at: guided.running_at };
+    let restored = world.service.decide_claim(guided.id, undo).await.unwrap();
+
+    assert_eq!(guide_and_detail(&sent_back), (Some("Why"), Some("Group by week")));
+    assert_eq!(guide_and_detail(&restored), (Some("Why"), Some("How")));
+}

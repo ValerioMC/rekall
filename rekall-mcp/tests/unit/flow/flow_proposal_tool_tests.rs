@@ -18,6 +18,7 @@ fn routes_name_a_step_by_its_number_or_the_end() {
         vec![
             PlannedStep {
                 title: "Test".into(),
+                guide: None,
                 detail: Some("Run them".into()),
                 routes: vec![
                     PlannedRoute { outcome: "passed".into(), to: None },
@@ -28,6 +29,7 @@ fn routes_name_a_step_by_its_number_or_the_end() {
             },
             PlannedStep {
                 title: "Fix".into(),
+                guide: None,
                 detail: None,
                 routes: vec![PlannedRoute { outcome: "fixed".into(), to: Some(0) }],
                 max_visits: Some(VisitBudget::new(3).unwrap()),
