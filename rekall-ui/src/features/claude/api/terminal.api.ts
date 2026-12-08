@@ -47,6 +47,7 @@ export async function openTerminal(target: TerminalTarget, input: OpenTerminalIn
           kind: input.kind ?? 'TERMINAL',
           request: input.request ?? null,
           kinds: input.kinds ?? null,
+          diagramId: input.diagramId ?? null,
           advisory: input.advisory ?? null,
           step: input.step ?? null
         }

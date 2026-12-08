@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { apiClient } from '@/api/client'
 import { openTerminal } from '@/features/claude/api/terminal.api'
-import type { TaskId } from '@/model/branded'
+import type { DiagramId, ProjectId, TaskId } from '@/model/branded'
 
 vi.mock('@/api/client', () => ({ apiClient: vi.fn(async () => ({})), request: (operation: () => Promise<unknown>) => operation() }))
 
@@ -15,6 +15,18 @@ describe('opening a terminal', () => {
     expect(apiClient).toHaveBeenLastCalledWith(
       '/api/tasks/t1/terminals',
       expect.objectContaining({ body: expect.objectContaining({ mode: 'ENRICH', step: sent }) })
+    )
+  })
+
+  it('sends the diagramId when reconciling a diagram', async () => {
+    await openTerminal(
+      { projectId: 'p1' as ProjectId },
+      { skipPermissions: false, mode: 'RECONCILE_DIAGRAM', diagramId: 'd1' as DiagramId }
+    ).catch(() => undefined)
+
+    expect(apiClient).toHaveBeenLastCalledWith(
+      '/api/projects/p1/terminals',
+      expect.objectContaining({ body: expect.objectContaining({ mode: 'RECONCILE_DIAGRAM', diagramId: 'd1' }) })
     )
   })
 })

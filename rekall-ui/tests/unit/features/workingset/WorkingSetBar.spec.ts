@@ -125,9 +125,15 @@ describe('the working-set bar', () => {
     expect(key.attributes('aria-current')).toBeUndefined()
   })
 
-  it('is hidden on other pages and while nothing is open', async () => {
+  it('is hidden on other pages, while a project diagram is open full-screen, and while nothing is open', async () => {
     const { bar: settings } = await barAt('/settings')
     expect(settings.find('[data-testid="working-set-bar"]').exists()).toBe(false)
+
+    const { bar: diagramsGallery } = await barAt('/projects/vega/diagrams')
+    expect(diagramsGallery.find('[data-testid="working-set-bar"]').exists()).toBe(true)
+
+    const { bar: diagramOpen } = await barAt('/projects/vega/diagrams?diagram=d1')
+    expect(diagramOpen.find('[data-testid="working-set-bar"]').exists()).toBe(false)
 
     vi.mocked(api.fetchWorkingSet).mockResolvedValue({ tasks: [], places: [] })
     await useWorkingSetStore().load()

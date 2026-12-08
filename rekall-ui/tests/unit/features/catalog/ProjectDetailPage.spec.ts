@@ -9,6 +9,8 @@ import * as componentsApi from '@/features/project/api/project-components.api'
 import * as catalogApi from '@/features/catalog/api/catalog.api'
 import * as graphsApi from '@/features/graph/api/deployment-graphs.api'
 import * as connectionsApi from '@/features/connection/api/connections.api'
+import * as diagramsApi from '@/features/diagram/api/diagrams.api'
+import * as terminalApi from '@/features/claude/api/terminal.api'
 import * as entriesApi from '@/features/knowledge/api/entries.api'
 import * as coverageApi from '@/features/knowledge/api/coverage.api'
 import * as versionsApi from '@/features/knowledge/api/versions.api'
@@ -26,6 +28,9 @@ import type { CompanyId, ConnectionId, ProjectConnectionId, ProjectId, ProjectSe
 vi.mock('@/features/project/api/project-sections.api')
 vi.mock('@/features/project/api/project-components.api')
 vi.mock('@/features/connection/api/connections.api')
+vi.mock('@/features/diagram/api/diagrams.api')
+vi.mock('@/features/diagram/composables/useDiagramStream', () => ({ useDiagramStream: vi.fn() }))
+vi.mock('@/features/claude/api/terminal.api')
 vi.mock('@/features/graph/api/deployment-graphs.api')
 vi.mock('@/features/knowledge/api/entries.api')
 vi.mock('@/features/knowledge/api/coverage.api')
@@ -117,6 +122,17 @@ beforeEach(() => {
   vi.mocked(graphsApi.fetchDeploymentGraphs).mockResolvedValue([])
   vi.mocked(connectionsApi.fetchProjectConnections).mockResolvedValue([])
   vi.mocked(connectionsApi.fetchConnections).mockResolvedValue([])
+  vi.mocked(diagramsApi.fetchDiagrams).mockResolvedValue([])
+  vi.mocked(diagramsApi.fetchDiagramDriftSummaries).mockResolvedValue([])
+  vi.mocked(terminalApi.fetchTerminals).mockResolvedValue([])
+  vi.mocked(diagramsApi.fetchDiagramDrift).mockResolvedValue({
+    diagramId: 'd-1' as never,
+    status: 'FRESH',
+    commitHash: null,
+    currentHead: null,
+    canRelinkLines: false,
+    driftedLinks: []
+  })
   vi.mocked(entriesApi.fetchEntries).mockResolvedValue([])
   vi.mocked(coverageApi.fetchCoverage).mockResolvedValue({ executed: 0, covered: 0, due: 0 })
   vi.mocked(versionsApi.fetchVersions).mockResolvedValue([])
@@ -241,5 +257,37 @@ describe('the project page', () => {
 
     expect(versionsApi.fetchVersions).toHaveBeenCalledWith(PROJECT)
     expect(page.get('[data-testid="knowledge-history"]').text()).toContain('History of Blueprint')
+  })
+
+  it('counts the project’s diagrams on the tab and gives an open diagram the whole screen', async () => {
+    const summary = {
+      id: 'd-1' as never,
+      projectId: PROJECT,
+      taskId: null,
+      title: 'How connections work',
+      question: 'How do connections work?',
+      kinds: ['sequence' as const],
+      walkthrough: true,
+      commitHash: null,
+      createdAt: '2026-12-01T10:00:00Z',
+      updatedAt: '2026-12-01T10:00:00Z'
+    }
+    vi.mocked(diagramsApi.fetchDiagrams).mockResolvedValue([summary])
+    vi.mocked(diagramsApi.fetchDiagram).mockResolvedValue({
+      ...summary,
+      scenario: null,
+      explanation: null,
+      sheets: [{ title: 'Flow', kind: 'sequence', mermaid: 'sequenceDiagram\nA->>B: hi', links: {}, walkthrough: null }]
+    })
+
+    const page = await render('diagrams')
+    expect(page.get('[data-testid="sub-nav-diagrams"] [data-testid="sub-nav-count"]').text()).toBe('1')
+    expect(page.find('[data-testid="scope-trigger"]').exists()).toBe(true)
+
+    await routerUnderTest!.push({ path: `/projects/${PROJECT}/diagrams`, query: { diagram: 'd-1' } })
+    await settle()
+
+    expect(page.find('[data-testid="scope-trigger"]').exists()).toBe(false)
+    expect(page.find('[data-testid="sub-nav-diagrams"]').exists()).toBe(false)
   })
 })

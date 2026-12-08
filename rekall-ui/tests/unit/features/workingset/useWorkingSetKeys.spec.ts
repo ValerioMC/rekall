@@ -133,4 +133,14 @@ describe('the working-set keys', () => {
 
     expect(router.currentRoute.value.params.id).toBe('t3')
   })
+
+  it('stands down while a diagram is open so [ and ] step chapters or sheets', async () => {
+    const router = await keysAt('/projects/vega/diagrams?diagram=d1')
+
+    await press(']')
+    await press('[')
+    await press('1')
+
+    expect(router.currentRoute.value.fullPath).toBe('/projects/vega/diagrams?diagram=d1')
+  })
 })

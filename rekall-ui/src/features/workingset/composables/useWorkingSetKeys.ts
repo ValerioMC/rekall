@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useModalGate } from '@/composables/useModalGate'
 import { useWorkingSetNavigation } from '@/features/workingset/composables/useWorkingSetNavigation'
 import { stepThroughTasks } from '@/features/workingset/lib/step-through-tasks'
@@ -13,6 +14,7 @@ const PROJECT_KEY = /^[1-9]$/
  * dialog is open or a field has the keyboard, and nothing with Cmd, Ctrl or Alt held.
  */
 export function useWorkingSetKeys(): void {
+  const route = useRoute()
   const workingSet = useWorkingSetStore()
   const { taskInView, placeToVisit, visit } = useWorkingSetNavigation()
   const { isModalOpen } = useModalGate()
@@ -45,6 +47,7 @@ export function useWorkingSetKeys(): void {
   }
 
   function onKeydown(event: KeyboardEvent): void {
+    if (typeof route.query.diagram === 'string') return
     if (isModalOpen.value > 0 || event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return
     if (PROJECT_KEY.test(event.key)) pickProject(event.key)
     else if (event.key === '[') stepTask(-1)

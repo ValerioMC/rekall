@@ -55,8 +55,11 @@ const shownKind = computed<SessionKind | null>(() => {
   if (terminalShown.value) return 'TERMINAL'
   return chatShown.value ? 'CHAT' : null
 })
+const diagramOpen = computed(
+  () => route.name === 'project-detail' && route.params.tab === 'diagrams' && typeof route.query.diagram === 'string'
+)
 const onBarPage = computed(
-  () => route.name === 'task' || route.name === 'project-detail' || terminalShown.value || chatShown.value
+  () => !diagramOpen.value && (route.name === 'task' || route.name === 'project-detail' || terminalShown.value || chatShown.value)
 )
 const shown = computed(() => onBarPage.value && workingSet.groups.length > 0)
 const manyProjectsOpen = computed(() => workingSet.groups.reduce((total, company) => total + company.projects.length, 0) > 1)

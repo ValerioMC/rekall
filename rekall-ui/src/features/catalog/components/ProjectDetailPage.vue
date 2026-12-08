@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import ConsoleHeader from '@/components/console/ConsoleHeader.vue'
 import ProjectScopeMeta from '@/features/catalog/components/ProjectScopeMeta.vue'
 import ScopeBar from '@/features/catalog/components/ScopeBar.vue'
@@ -12,6 +12,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useDeploymentGraphsStore } from '@/features/graph/store/deploymentGraphs.store'
+import { useDiagramStore } from '@/features/diagram/store/diagram.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
@@ -42,8 +43,10 @@ const ProjectGraphsPage = defineAsyncComponent(() => import('@/features/graph/co
 const props = defineProps<{ id: string; tab?: string; view?: string; record?: string; sub?: string; entry?: string }>()
 
 const store = useConsoleStore()
+const route = useRoute()
 const router = useRouter()
 const tab = computed(() => projectTabOf(props.tab))
+const diagramOpen = computed(() => tab.value === 'diagrams' && typeof route.query.diagram === 'string')
 
 const projectId = computed(() => asProjectId(props.id))
 const project = computed(() => store.projects.find((candidate) => candidate.id === projectId.value) ?? null)
@@ -53,6 +56,7 @@ const projectTasks = computed(() =>
 
 const sectionsStore = useProjectSectionsStore()
 const graphsStore = useDeploymentGraphsStore()
+const diagramsStore = useDiagramStore()
 const componentsStore = useProjectComponentsStore()
 const connectionsStore = useConnectionsStore()
 const knowledgeChanges = useKnowledgeChangesStore()
@@ -64,6 +68,7 @@ const { run } = useAsyncAction()
 const knowledgeAddress = computed(() => knowledgeAddressOf(props))
 const blueprintState = computed<BlueprintState>(() => ({ subject: 'BLUEPRINT', markdown: project.value?.blueprintMarkdown ?? '' }))
 const graphs = computed(() => graphsStore.graphsOf(projectId.value))
+const projectDiagrams = computed(() => diagramsStore.summaries.filter((summary) => summary.projectId === projectId.value))
 const bindings = computed(() => connectionsStore.projectConnectionsOf(projectId.value))
 const graphId = ref<DeploymentGraphId | null>(null)
 const settingUpGraph = ref(false)
@@ -74,6 +79,7 @@ const tabItems = computed<SubNavItem<ProjectTab>[]>(() => {
   const counts: Partial<Record<ProjectTab, number>> = {
     tasks: projectTasks.value.length,
     knowledge: knowledgeChanges.pendingCountOf(projectId.value),
+    diagrams: projectDiagrams.value.length,
     deployment: graphs.value.length,
     connections: bindings.value.length
   }
@@ -127,6 +133,7 @@ watch(
     recentProjects.remember(id)
     void run(() => sectionsStore.load(id))
     void run(() => graphsStore.load(id))
+    if (!diagramsStore.loaded) void run(() => diagramsStore.load())
     void run(() => componentsStore.load(id))
     void loadConnections()
   },
@@ -142,7 +149,7 @@ watch([graphs, tab], () => {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col page-scroll bg-canvas">
+  <div class="flex min-h-0 flex-1 flex-col bg-canvas" :class="{ 'page-scroll': !diagramOpen }">
     <template v-if="!store.isLoading && !project">
       <ConsoleHeader />
       <div class="page-column py-6">
@@ -163,21 +170,30 @@ watch([graphs, tab], () => {
     <template v-else>
       <ConsoleHeader :anchor="project.anchor" />
 
-      <div class="page-column flex min-h-[540px] flex-1 basis-0 flex-col" data-testid="project-workspace">
-        <ScopeBar>
-          <template #switcher>
-            <ScopeSwitcher :company-id="project.companyId" :project-id="project.id" @select="openProject" />
-          </template>
-          <template #meta>
-            <Transition name="route-pane" @leave="(_element, done) => done()">
-              <div :key="project.id" class="flex min-w-0 items-center gap-2.5">
-                <ProjectScopeMeta :project="project" />
-              </div>
-            </Transition>
-          </template>
-        </ScopeBar>
-        <SubNav class="mt-3 shrink-0" :model-value="tab" :items="tabItems" label="Project pages" />
-        <div class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] py-4">
+      <div
+        class="flex min-h-0 flex-1 flex-col"
+        :class="diagramOpen ? 'relative' : 'page-column min-h-[540px] basis-0'"
+        data-testid="project-workspace"
+      >
+        <template v-if="!diagramOpen">
+          <ScopeBar>
+            <template #switcher>
+              <ScopeSwitcher :company-id="project.companyId" :project-id="project.id" @select="openProject" />
+            </template>
+            <template #meta>
+              <Transition name="route-pane" @leave="(_element, done) => done()">
+                <div :key="project.id" class="flex min-w-0 items-center gap-2.5">
+                  <ProjectScopeMeta :project="project" />
+                </div>
+              </Transition>
+            </template>
+          </ScopeBar>
+          <SubNav class="mt-3 shrink-0" :model-value="tab" :items="tabItems" label="Project pages" />
+        </template>
+        <div
+          class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]"
+          :class="{ 'py-4': !diagramOpen }"
+        >
           <Transition name="fade-quick" mode="out-in">
             <ProjectTasksSection v-if="tab === 'tasks'" key="tasks" />
             <KnowledgeHistory

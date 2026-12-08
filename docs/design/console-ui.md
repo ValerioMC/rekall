@@ -80,6 +80,7 @@ The console is used down to an 800px window at every text scale (90% to 125%) wi
 | Plan tab (`TaskPlanTab`) | 52rem | The steps and the open step take the tab in turn: the overview is left out, opening a step hides the list, and Back to the overview returns to it. |
 | Project task ledger (`task-columns.ts`) | 910px / 830px of the list's own width | Updated, then Plan, leave the columns; the optional columns already leave earlier. |
 | Note header (`NotePane`) | 16rem of title | The kind and Delete controls wrap under the title. |
+| Walkthrough workbench (`WalkthroughWorkbench`) | 62.5rem / 50rem | Under 62.5rem the article column fixes at 340px; under 50rem the article, diagram and live source panes stack vertically. |
 
 Density (comfortable or compact) and page width (Narrow to Full) change only the height of a ledger row and the width of a reading column: they never fold anything, and a narrow window wins over a wide page width.
 
@@ -108,7 +109,7 @@ The command palette does not animate when it opens, closes or changes scope. Und
 | none | `/`, `/work`, `/work/board` | Redirect to the project list, so an old link does not 404 |
 | `#/task/:id/:tab` | `/task/:id/:tab` | Task page, tab `description`, `decisions`, `plan`, `wrapup`, `notes`, `time` or `deviations` |
 | `#/review/:key` | `/review/:key?` | Review queue |
-| `#/projects`, `#/projects/:id/:tab` | `/projects`, `/projects/:id/:tab` | All projects, project page |
+| `#/projects`, `#/projects/:id/:tab` | `/projects`, `/projects/:id/:tab` | All projects, project page (`/projects/:id/diagrams?diagram=<id>` opens a project diagram or walkthrough full-screen) |
 | `.impeccable/mocks/company-tree/index.html` | `/summary/:id` | Project summary beside the tree |
 | `.impeccable/mocks/knowledge/index.html` | `/projects/:id/knowledge/:view?/:record?/:sub?`, `/projects/:id/blueprint/history` | Knowledge tab, waiting changes and version history; `/projects/:id/pages` and `/components` redirect to it |
 | `#/companies` | `/companies/:id?` | Company |
@@ -116,7 +117,7 @@ The command palette does not animate when it opens, closes or changes scope. Und
 | `#/time/report` | `/report` | Time, as the report or one day |
 | `.impeccable/mocks/section-menu/index.html` | `/provider-report` | Time, as the provider tokens |
 | `#/time/calendar` | `/calendar` | Time, as the calendar |
-| `#/library/diagrams` | `/diagrams` | Diagram gallery and viewer |
+| `#/library/diagrams` | `/diagrams` | Cross-project diagram gallery, walkthrough workbench and canvas viewer |
 | `#/library/claude` | `/claude` | Claude files |
 | `#/security` | `/security` | Security |
 | `#/settings/:section/:topic` | `/settings/:section?/:topic?` | Settings |
@@ -185,7 +186,7 @@ names itself ("Queue") once the right cell passes 43rem.
 
 A bar under the header (two rows while more than one project has open tasks, one row otherwise), mounted once in `Bootstrap.vue`, for moving between the tasks a
 person keeps open, across projects, and between a project's task list and its tasks
-(`features/workingset`, `WorkingSetBar`). It shows on a task page, on a project page and on a
+(`features/workingset`, `WorkingSetBar`). It shows on a task page, on a project page (except while a diagram is open full-screen on `/projects/:id/diagrams?diagram=<id>`) and on a
 full-size session while at least one task is open, and nowhere else (Settings, Time,
 Companies and the rest leave it and the set alone). A full-size session is `/console` with a task's
 terminal in the pane (`useTerminalPaneShown`) or a chat in it (`useChatPaneShown`): the bar marks
@@ -230,7 +231,7 @@ tab marked and is not added. A chat on no task marks its project and no task tab
   task list when that task is no longer open. Closing the task in view goes to its neighbour in the
   same project (the one opened after it, else the one before it), else to the task list; the server
   decides that so every client lands the same way.
-- **Keys**, bare like the console's others, off in a dialog, in a field and with Cmd, Ctrl or Alt
+- **Keys**, bare like the console's others, off in a dialog, in a field, while `?diagram=` is open (so `[` and `]` step chapters or sheets) and with Cmd, Ctrl or Alt
   held: `1` to `9` open the n-th project of the bar, `[` and `]` step through the open tasks across
   projects and wrap, and the backtick flips to the previous place. The previous place is kept in
   memory and is not saved.
@@ -641,7 +642,12 @@ On a project page a choice goes to that project on the tab already open. What ea
 is the page's; the switcher only hands back a `ScopeTarget`. The project page is a route per tab (`/projects/:id/:tab`): Tasks (the ledger
 narrowed to the project through `projectTasks.focusProject`), Blueprint, Knowledge, Diagrams,
 Deployment, Connections and Settings; Blueprint and Deployment keep what the old page held beyond
-the mockup's six.
+the mockup's six. The **Diagrams** tab (`ProjectDiagramsTab`, mockup `.impeccable/mocks/walkthrough/index.html`)
+counts the project's diagrams, checks drift against the project folder on open, carries **Import**,
+**Generate** and **Explain code** pre-scoped to the project, shows pending generation and reconciliation
+cards above the grid, and opens a diagram or walkthrough full-screen at `/projects/:id/diagrams?diagram=<id>`
+(hiding the scope bar, project tabs and working-set bar, with a back key returning to `<Project> · Diagrams`).
+Walkthroughs live on **Project → Diagrams** and **Library → Diagrams**, with no separate task-page tab.
 The company is named beside a project in the
 projects table, on the project page, the project summary, the ⌘K palette and the task composer's project menu.
 
@@ -710,8 +716,10 @@ opens its day) and one table of company, project, task and closed steps (`Report
 day's longest tasks in their company's colour and a total per week. A day opens in the pane (`DayPane`) with its
 projects and tasks and the keys to the days around it and to its week.
 
-**Library** has Diagrams (a gallery grouped by project with company names, and the
-viewer with the Walkthrough), Exports (grouped by company and project) and Claude files (a tree of Memories, Skills, Commands and Agents with
+**Library** has Diagrams (a cross-project gallery grouped by project with company names and drift chips,
+opening into the three-pane `WalkthroughWorkbench` or full-bleed `DiagramViewer` with drift and reconcile
+controls, sharing `useDiagramWorkspace` and `DiagramModals` with `ProjectDiagramsTab`), Exports (grouped by
+company and project) and Claude files (a tree of Memories, Skills, Commands and Agents with
 an editor, skeleton loading and retry on error). **Security** is the overview with its alert banner, the Needs attention list and the
 project rail (and narrow view picker, both naming each project's company). **Settings** is a screen at `/settings/:section?/:topic?` whose tree lists the sections in four groups and narrows
 them by a search of their names and what they hold (`matchingSettingsGroups`), under the key `Settings` in the

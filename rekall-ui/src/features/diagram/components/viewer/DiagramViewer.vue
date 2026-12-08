@@ -39,6 +39,7 @@ const props = defineProps<{
   reconcilingOn: string | null
   relinking: boolean
   relinkRefusal: string | null
+  backLabel?: string
 }>()
 
 const emit = defineEmits<{ back: []; open: [id: DiagramId]; remove: []; relink: []; reconcile: []; watch: [] }>()
@@ -185,6 +186,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     :relinking="relinking"
     :relink-refusal="relinkRefusal"
     :task-anchor="taskAnchor"
+    :back-label="backLabel"
     @back="emit('back')"
     @canvas="changeMode('diagram')"
     @remove="emit('remove')"
@@ -232,6 +234,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           :siblings="siblings"
           :project-anchor="projectAnchor"
           :task-anchor="taskAnchor"
+          :back-label="backLabel"
           @back="emit('back')"
           @open="emit('open', $event)"
           @remove="emit('remove')"

@@ -22,15 +22,19 @@ import type { Diagram, DiagramDrift } from '@/features/diagram/model/diagram'
  * a narrow column, the supporting sequence above the live source in the rest of the screen, all
  * three moving together. Drift sits under the header with the action that answers it.
  */
-const props = defineProps<{
-  diagram: Diagram
-  drift: DiagramDrift | null
-  /** The anchors of the session reconciling this diagram now, or null. */
-  reconcilingOn: string | null
-  relinking: boolean
-  relinkRefusal: string | null
-  taskAnchor: string | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    diagram: Diagram
+    drift: DiagramDrift | null
+    /** The anchors of the session reconciling this diagram now, or null. */
+    reconcilingOn: string | null
+    relinking: boolean
+    relinkRefusal: string | null
+    taskAnchor: string | null
+    backLabel?: string
+  }>(),
+  { backLabel: 'Diagrams' }
+)
 
 const emit = defineEmits<{ back: []; canvas: []; remove: []; relink: []; reconcile: []; watch: [] }>()
 
@@ -143,12 +147,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     <header class="flex min-h-12 shrink-0 flex-wrap items-center gap-2.5 border-b border-border px-4 py-1.5">
       <button
         class="focus-ring inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control pl-1.5 pr-2 text-small text-text-muted transition-colors hover:bg-surface-raised hover:text-text"
-        title="All diagrams (Backspace)"
+        :title="`${backLabel} (Backspace)`"
         data-testid="diagram-back"
         @click="emit('back')"
       >
         <svg viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
-        Diagrams
+        {{ backLabel }}
       </button>
       <h2 class="min-w-0 truncate text-title font-semibold text-text">{{ diagram.title }}</h2>
       <span class="whitespace-nowrap text-small text-text-subtle" data-testid="workbench-meta">{{ meta }}</span>

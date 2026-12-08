@@ -8,14 +8,18 @@ import type { DiagramId } from '@/model/branded'
  * What is open and how to leave it: back to the gallery, a switch to another diagram of the
  * same project, the question it answers, the scenario it follows and where it belongs.
  */
-defineProps<{
-  diagram: Diagram
-  /** Shown above the picture; none while a walkthrough opens on it in its own card. */
-  scenario: DiagramScenario | null
-  siblings: readonly DiagramSummary[]
-  projectAnchor: string | null
-  taskAnchor: string | null
-}>()
+withDefaults(
+  defineProps<{
+    diagram: Diagram
+    /** Shown above the picture; none while a walkthrough opens on it in its own card. */
+    scenario: DiagramScenario | null
+    siblings: readonly DiagramSummary[]
+    projectAnchor: string | null
+    taskAnchor: string | null
+    backLabel?: string
+  }>(),
+  { backLabel: 'All diagrams' }
+)
 
 const emit = defineEmits<{ back: []; open: [id: DiagramId]; remove: [] }>()
 
@@ -38,8 +42,8 @@ function onKeydown(event: KeyboardEvent): void {
     <div class="flex min-w-0 items-center gap-1.5">
       <button
         class="focus-ring grid size-7 shrink-0 place-items-center rounded-control text-text-muted transition-colors hover:bg-surface-raised hover:text-text"
-        aria-label="Back to all diagrams"
-        title="All diagrams (Backspace)"
+        :aria-label="`Back to ${backLabel}`"
+        :title="`${backLabel} (Backspace)`"
         data-testid="diagram-back"
         @click="emit('back')"
       >
