@@ -208,6 +208,44 @@ async fn a_generated_diagram_without_a_scenario_is_refused_and_not_stored() {
     assert!(world.services.diagrams.list().await.unwrap().is_empty());
 }
 
+fn walked_order_flow() -> serde_json::Value {
+    let mut walked = order_flow();
+    walked["sheets"][0]["walkthrough"] = json!({ "messages": { "#1": { "explain": "The service charges the card first." } } });
+    walked
+}
+
+#[tokio::test]
+async fn a_generated_walkthrough_returns_its_explanation_in_the_view() {
+    let world = world().await;
+    let project = world.project("shop", None, false).await;
+    world.task(&project, "orders").await;
+    let mut walked = walked_order_flow();
+    walked["explanation"] = json!({
+        "answer": "An order is charged before it is stored, so no unpaid order exists.",
+        "invariants": ["No order row exists without a receipt."],
+        "chapters": [{ "title": "Charge the card", "summary": "Payments answers with a receipt.", "fromMessage": 1, "toMessage": 2 }]
+    });
+
+    let written = world.services.diagrams.write_generated(on_task(walked)).await.unwrap();
+
+    let explanation = world.services.diagrams.get(written.diagram.summary.id).await.unwrap().explanation.unwrap();
+    assert_eq!(explanation.chapters[0].title, "Charge the card");
+    assert_eq!(written.diagram.explanation, Some(explanation));
+}
+
+#[tokio::test]
+async fn a_generated_walkthrough_without_an_explanation_is_refused_and_not_stored() {
+    let world = world().await;
+    let project = world.project("shop", None, false).await;
+    world.task(&project, "orders").await;
+
+    let refused = world.services.diagrams.write_generated(on_task(walked_order_flow())).await.unwrap_err();
+
+    assert!(matches!(refused, RekallError::IllegalArgument(_)));
+    assert!(refused.message().contains("\nexplanation: "), "{refused}");
+    assert!(world.services.diagrams.list().await.unwrap().is_empty());
+}
+
 #[tokio::test]
 async fn a_generated_diagram_lands_on_the_anchored_task_and_its_project() {
     let world = world().await;

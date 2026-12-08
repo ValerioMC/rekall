@@ -3,7 +3,8 @@
 The format a session uses to answer a question about what a piece of software does. A diagram opens
 on a **scenario**, the one concrete case it follows, and holds one or more **Mermaid** sheets; each
 sheet can tie the elements it draws to the code that
-implements them. Rekall stores the document as it arrives and draws it with its own code. A session
+implements them. A walkthrough also carries an **explanation**: the written answer to the question,
+the rules that hold, and the chapters its sequence is read in. Rekall stores the document as it arrives and draws it with its own code. A session
 never produces HTML, SVG, Vue or styling, only this document.
 
 The types, the reader and the rules live in `rekall-diagram` (`DiagramDocument`, `DocumentCodec`,
@@ -39,6 +40,7 @@ marked as guidance.
 | Field | Required | Meaning |
 |---|---|---|
 | `scenario` | yes, from a session | The case the diagram follows. See Scenario |
+| `explanation` | yes, on a walkthrough from a session | The developer's answer, rules and chapters. See Explanation |
 | `sheets` | yes | The sheets, each as below |
 
 A sheet:
@@ -67,6 +69,44 @@ before the first box: who does what, where, with which values, and what they see
   document without it is refused at `scenario`.
 - A diagram imported in the console (a pasted Mermaid sheet) needs none, and one stored before
   scenarios existed still opens without one.
+
+## Explanation
+
+A walkthrough answers the developer's question before it draws an arrow. The console shows the
+explanation beside the sequence: the answer first, then the rules, then the chapters, each of which
+plays its range of messages.
+
+```json
+{
+  "answer": "A connection is bound to a project once, and its secret never leaves the credential broker except to a short-lived session a terminal is opened with.",
+  "invariants": ["No column or prompt ever holds a raw credential: only the broker hands one out, to a session token."],
+  "chapters": [
+    { "title": "Bind a shared connection", "summary": "The project page binds a company connection; only its id is stored.", "sheet": 0, "fromMessage": 1, "toMessage": 4 },
+    { "title": "Open a broker session for the terminal", "summary": "Launching a terminal mints a token the helpers trade for the secret.", "sheet": 0, "fromMessage": 5, "toMessage": 9 }
+  ]
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `answer` | yes | The direct answer to the question, in prose: what the mechanism does, which part owns which decision, and why it is split that way. Not blank, at most 4 000 characters |
+| `invariants` | no | Up to 8 rules that hold across the feature, each not blank and at most 400 characters |
+| `chapters` | yes, from a session | Up to 12 stages, in reading order, each as below |
+
+A chapter:
+
+| Field | Meaning |
+|---|---|
+| `title` | The stage, as a developer would name it. Not blank, at most 160 characters |
+| `summary` | What this stage decides and why, not blank and at most 1 000 characters |
+| `sheet` | The index in `sheets` (counted from 0) of the sequence sheet it plays on. Default 0 |
+| `fromMessage`, `toMessage` | The contiguous range of messages it groups, numbered as `#n` links are: from 1, `toMessage` not before `fromMessage` and not past the sheet's last message |
+
+- A diagram a session writes through `rekall_diagram` that carries a `walkthrough` has to carry an
+  `explanation` with at least one chapter: one without it is refused at `explanation`, one without
+  chapters at `explanation.chapters`.
+- A diagram imported in the console, and a walkthrough stored before explanations existed, open
+  without one.
 
 ## Types
 
@@ -158,6 +198,10 @@ played; a walkthrough is what gives the steps their words.
 | `external` | Ids of the participants that live outside the project's code (a client, a database, an HTTP API). Each has to be a participant of the sheet |
 | `messages` | `#n` to what the reader is told at that message. Only messages, by number, never participant ids |
 
+A dashed reply that only carries a value back needs no entry: its value belongs in the call's
+`output`, and the console does not stop on it. A reply gets an entry when it explains a branch or a
+refusal of its own.
+
 A message entry holds at least one of:
 
 | Field | Meaning |
@@ -175,6 +219,13 @@ A-7* gives `qty: 2` going in and order 42 coming back.
 
 ## Writing a good diagram (guidance)
 
+- On a walkthrough, write the `explanation` before the arrows: the answer a colleague would give at
+  the whiteboard, the rules a change could break, and chapters cut where a decision, a validation, a
+  transaction, a security boundary or an external effect hands over to the next stage. A question
+  about how a feature works covers every phase it has on sheet 0, grouped into chapters; `opens` is
+  for detail a reader may skip.
+- Draw the calls that carry meaning. A hop that only forwards (a controller handing its body
+  straight to a service) is collapsed into the call it forwards to.
 - Write the scenario first, from the code's real entry point: the screen, command or job that starts
   what the question asks about. The first sheet's first message is that trigger, and the messages
   carry the example's values (`order 42`, `qty: 2`) wherever the code makes them concrete.

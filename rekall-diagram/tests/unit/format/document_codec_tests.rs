@@ -66,3 +66,38 @@ fn a_document_stored_without_a_scenario_still_reads() {
     assert_eq!(document.scenario, None);
     assert!(!DocumentCodec::write(&document).contains("scenario"));
 }
+
+#[test]
+fn an_explanation_is_trimmed_and_reads_back_the_same() {
+    let document = DocumentCodec::from_value(json!({
+        "explanation": {
+            "answer": " Bound once, brokered per terminal. ",
+            "invariants": [" No column holds a raw credential. "],
+            "chapters": [{ "title": " Bind ", "summary": " Binds it. ", "fromMessage": 1, "toMessage": 1 }]
+        },
+        "sheets": [{ "mermaid": "sequenceDiagram\n  A->>B: hi" }]
+    }))
+    .unwrap();
+    let explanation = document.explanation.as_ref().unwrap();
+    assert_eq!(explanation.answer, "Bound once, brokered per terminal.");
+    assert_eq!(explanation.invariants, vec!["No column holds a raw credential."]);
+    assert_eq!((explanation.chapters[0].title.as_str(), explanation.chapters[0].summary.as_str()), ("Bind", "Binds it."));
+    assert_eq!(explanation.chapters[0].sheet, 0);
+    assert_eq!(DocumentCodec::parse(&DocumentCodec::write(&document)).unwrap(), document);
+}
+
+#[test]
+fn a_document_stored_without_an_explanation_still_reads() {
+    let document = DocumentCodec::parse(r#"{"sheets":[{"mermaid":"sequenceDiagram\n A->>B: hi"}]}"#).unwrap();
+    assert_eq!(document.explanation, None);
+    assert!(!DocumentCodec::write(&document).contains("explanation"));
+}
+
+#[test]
+fn a_chapter_field_the_format_does_not_define_is_refused() {
+    let refused = DocumentCodec::from_value(json!({
+        "explanation": { "answer": "a", "chapters": [{ "title": "t", "summary": "s", "fromMessage": 1, "toMessage": 1, "beats": 3 }] },
+        "sheets": [{ "mermaid": "pie" }]
+    }));
+    assert!(refused.unwrap_err().to_string().contains("unknown field `beats`"));
+}

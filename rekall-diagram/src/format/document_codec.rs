@@ -1,11 +1,12 @@
 use std::collections::BTreeMap;
 
-use crate::document::{DiagramDocument, DiagramSheet, Scenario, Walkthrough, WalkthroughMessage};
+use crate::document::{DiagramDocument, DiagramExplanation, DiagramSheet, Scenario, Walkthrough, WalkthroughChapter, WalkthroughMessage};
 
 use super::DocumentFormatError;
 
-/// Reads and writes the JSON form. Reading also normalises: titles, keys, scenario and walkthrough
-/// texts are trimmed, a blank one is none, and the Mermaid loses the blank lines around it.
+/// Reads and writes the JSON form. Reading also normalises: titles, keys, scenario, explanation and
+/// walkthrough texts are trimmed, a blank optional one is none, and the Mermaid loses the blank lines
+/// around it.
 pub struct DocumentCodec;
 
 impl DocumentCodec {
@@ -27,6 +28,7 @@ impl DocumentCodec {
     fn normalise(document: DiagramDocument) -> DiagramDocument {
         DiagramDocument {
             scenario: document.scenario.map(Self::normalise_scenario),
+            explanation: document.explanation.map(Self::normalise_explanation),
             sheets: document.sheets.into_iter().map(Self::normalise_sheet).collect(),
         }
     }
@@ -37,6 +39,18 @@ impl DocumentCodec {
             example: scenario.example.trim().to_string(),
             outcome: scenario.outcome.trim().to_string(),
         }
+    }
+
+    fn normalise_explanation(explanation: DiagramExplanation) -> DiagramExplanation {
+        DiagramExplanation {
+            answer: explanation.answer.trim().to_string(),
+            invariants: explanation.invariants.iter().map(|invariant| invariant.trim().to_string()).collect(),
+            chapters: explanation.chapters.into_iter().map(Self::normalise_chapter).collect(),
+        }
+    }
+
+    fn normalise_chapter(chapter: WalkthroughChapter) -> WalkthroughChapter {
+        WalkthroughChapter { title: chapter.title.trim().to_string(), summary: chapter.summary.trim().to_string(), ..chapter }
     }
 
     fn normalise_sheet(sheet: DiagramSheet) -> DiagramSheet {

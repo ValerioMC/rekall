@@ -46,6 +46,10 @@ impl McpTool for DiagramTool {
                 "scenario",
                 "The one concrete case the diagram follows, read before any sheet: `{\"situation\":\"In the Plan tab of RK-12 you drag step 4 above step 2\",\"example\":\"step 4 moves to position 2 and stops opening a session\",\"outcome\":\"the checklist reads 1, 4, 2, 3\"}`.",
             )
+            .optional_object(
+                "explanation",
+                "Required on a walkthrough: the developer's answer before any arrow, `{\"answer\":\"A connection is bound once and its secret only reaches a terminal through a short-lived broker session…\",\"invariants\":[\"No column or prompt ever holds a raw credential.\"],\"chapters\":[{\"title\":\"Bind a shared connection\",\"summary\":\"…\",\"sheet\":0,\"fromMessage\":1,\"toMessage\":4}]}`.",
+            )
             .required_object_array(
                 "sheets",
                 "One to eight sheets: `[{\"title\":\"Checkout\",\"mermaid\":\"sequenceDiagram\\n…\",\"links\":{\"S\":[{\"file\":\"src/order.rs\",\"startLine\":10,\"endLine\":80}]}}]`.",
@@ -61,8 +65,10 @@ impl McpTool for DiagramTool {
         let args = Arguments::of(arguments);
         let target = target_of(&Anchor::parse_all(Some(&args.required_string("anchors")?))?)?;
         let mut document = json!({ "sheets": sheets_argument(args.value("sheets"))? });
-        if let Some(scenario) = scenario_argument(args.value("scenario"))? {
-            document["scenario"] = scenario;
+        for name in ["scenario", "explanation"] {
+            if let Some(object) = object_argument(name, args.value(name))? {
+                document[name] = object;
+            }
         }
         let generated = GeneratedDiagram {
             target,
@@ -102,14 +108,15 @@ fn sheets_argument(argument: Option<&Value>) -> Result<Value, ToolError> {
     }
 }
 
-/// The scenario as an object, or as a string holding one; left out, the document is refused for it.
-fn scenario_argument(argument: Option<&Value>) -> Result<Option<Value>, ToolError> {
+/// An object argument as an object, or as a string holding one; left out, the validator decides
+/// whether the document needed it.
+fn object_argument(name: &str, argument: Option<&Value>) -> Result<Option<Value>, ToolError> {
     match argument {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(text)) => serde_json::from_str(text)
             .map(Some)
-            .map_err(|error| ToolError::Illegal(format!("'scenario' is a string that is not a JSON object: {error}"))),
-        Some(scenario) => Ok(Some(scenario.clone())),
+            .map_err(|error| ToolError::Illegal(format!("'{name}' is a string that is not a JSON object: {error}"))),
+        Some(object) => Ok(Some(object.clone())),
     }
 }
 
@@ -141,6 +148,9 @@ fn written_report(written: &GeneratedDiagramView) -> String {
         plural(linked),
         summary.id
     );
+    if let Some(chapters) = chapter_count(written) {
+        out.push_str(&format!(" Its walkthrough reads in {chapters} chapter{}.", plural(chapters)));
+    }
     if !written.sources_checked {
         out.push_str(
             " The project has no folder, so its links were not held against the code and the console cannot open \
@@ -148,6 +158,10 @@ fn written_report(written: &GeneratedDiagramView) -> String {
         );
     }
     out
+}
+
+fn chapter_count(written: &GeneratedDiagramView) -> Option<usize> {
+    written.diagram.explanation.as_ref().map(|explanation| explanation.chapters.len()).filter(|count| *count > 0)
 }
 
 fn plural(count: usize) -> &'static str {

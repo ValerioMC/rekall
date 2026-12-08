@@ -1,9 +1,9 @@
 use serde_json::json;
 
-use super::{diagram_id, scenario_argument, sheets_argument, target_of};
+use super::{diagram_id, object_argument, sheets_argument, target_of, written_report};
 use crate::protocol::ToolError;
 use crate::tool::Anchor;
-use rekall_core::diagram::DiagramTarget;
+use rekall_core::diagram::{DiagramSummaryView, DiagramTarget, DiagramView, GeneratedDiagramView};
 use rekall_core::ProjectRef;
 
 fn anchors(raw: &str) -> Vec<Anchor> {
@@ -67,8 +67,42 @@ fn a_diagram_reference_has_to_be_an_id() {
 #[test]
 fn a_scenario_comes_as_an_object_or_a_string_holding_one() {
     let scenario = json!({"situation": "You drag step 4 above step 2", "example": "RK-12", "outcome": "1, 4, 2, 3"});
-    assert_eq!(scenario_argument(Some(&scenario)).unwrap(), Some(scenario.clone()));
-    assert_eq!(scenario_argument(Some(&json!(scenario.to_string()))).unwrap(), Some(scenario));
-    assert_eq!(scenario_argument(None).unwrap(), None);
-    assert!(matches!(scenario_argument(Some(&json!("drag a step"))), Err(ToolError::Illegal(_))));
+    assert_eq!(object_argument("scenario", Some(&scenario)).unwrap(), Some(scenario.clone()));
+    assert_eq!(object_argument("scenario", Some(&json!(scenario.to_string()))).unwrap(), Some(scenario));
+    assert_eq!(object_argument("scenario", None).unwrap(), None);
+    assert!(matches!(object_argument("scenario", Some(&json!("drag a step"))), Err(ToolError::Illegal(_))));
+}
+
+#[test]
+fn an_explanation_comes_as_an_object_or_a_string_holding_one() {
+    let explanation = json!({"answer": "Bound once, brokered per terminal.", "chapters": [{"title": "Bind", "summary": "s", "fromMessage": 1, "toMessage": 2}]});
+    assert_eq!(object_argument("explanation", Some(&explanation)).unwrap(), Some(explanation.clone()));
+    assert_eq!(object_argument("explanation", Some(&json!(explanation.to_string()))).unwrap(), Some(explanation));
+    let refused = object_argument("explanation", Some(&json!("bound once"))).unwrap_err();
+    assert!(matches!(&refused, ToolError::Illegal(message) if message.starts_with("'explanation'")));
+}
+
+fn written_with(explanation: serde_json::Value) -> GeneratedDiagramView {
+    let now = rekall_kernel::Instant::now();
+    let summary = DiagramSummaryView {
+        id: rekall_kernel::Id::random(),
+        project_id: rekall_kernel::Id::random(),
+        task_id: None,
+        title: "How connections work".into(),
+        question: "how connections work in Rekall".into(),
+        kinds: vec![],
+        walkthrough: true,
+        created_at: now,
+        updated_at: now,
+    };
+    let diagram = DiagramView { summary, scenario: None, explanation: serde_json::from_value(explanation).unwrap(), sheets: vec![] };
+    GeneratedDiagramView { diagram, anchors: "project:rekall".into(), replaced: false, sources_checked: true }
+}
+
+#[test]
+fn the_report_counts_the_chapters_a_walkthrough_reads_in() {
+    let chapter = json!({ "title": "Bind", "summary": "s", "fromMessage": 1, "toMessage": 2 });
+    let explained = json!({ "answer": "a", "chapters": [chapter.clone(), chapter] });
+    assert!(written_report(&written_with(explained)).contains("Its walkthrough reads in 2 chapters."));
+    assert!(!written_report(&written_with(json!(null))).contains("chapter"));
 }

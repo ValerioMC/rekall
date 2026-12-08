@@ -1,4 +1,7 @@
-use crate::document::{DiagramDocument, DiagramKind, DiagramSheet, Scenario, SourceLocation, Walkthrough, WalkthroughMessage};
+use crate::document::{
+    DiagramDocument, DiagramExplanation, DiagramKind, DiagramSheet, Scenario, SourceLocation, Walkthrough, WalkthroughChapter,
+    WalkthroughMessage,
+};
 use crate::mermaid::{ElementKey, MermaidText};
 
 use super::{DocumentViolation, DocumentViolations};
@@ -11,11 +14,18 @@ const MAX_SOURCES_PER_LINK: usize = 8;
 const MAX_EXPLAIN_CHARACTERS: usize = 1_000;
 const MAX_VALUE_CHARACTERS: usize = 2_000;
 const MAX_SCENARIO_FIELD_CHARACTERS: usize = 1_000;
+const MAX_ANSWER_CHARACTERS: usize = 4_000;
+const MAX_INVARIANTS: usize = 8;
+const MAX_INVARIANT_CHARACTERS: usize = 400;
+const MAX_CHAPTERS: usize = 12;
+const MAX_CHAPTER_TITLE_CHARACTERS: usize = 160;
+const MAX_CHAPTER_SUMMARY_CHARACTERS: usize = 1_000;
 
 /// Checks a parsed document against what the console relies on: every sheet declares a Mermaid
 /// type, every link names something its sheet draws and a sane span of code, and a walkthrough
 /// speaks of messages its sequence sends and opens only other sequence sheets. A scenario, when
-/// there is one, fills its three fields.
+/// there is one, fills its three fields; an explanation answers and its chapters cover messages a
+/// sequence sheet sends.
 pub struct DocumentValidator {
     violations: Vec<DocumentViolation>,
 }
@@ -27,7 +37,8 @@ impl DocumentValidator {
         DocumentViolations::into_result(validator.violations)
     }
 
-    /// The rules of `validate`, and a scenario: a diagram a session writes opens on the case it follows.
+    /// The rules of `validate`, a scenario, and on a walkthrough an explanation with chapters: what a
+    /// session writes answers the developer before it draws.
     pub fn validate_generated(document: &DiagramDocument) -> Result<(), DocumentViolations> {
         let mut validator = Self { violations: Vec::new() };
         if document.scenario.is_none() {
@@ -36,6 +47,9 @@ impl DocumentValidator {
                 "a diagram opens on its scenario: `situation` (who does what, where), `example` (the concrete values) \
                  and `outcome` (what they see or get at the end)",
             );
+        }
+        if document.has_walkthrough() {
+            validator.require_explanation(document.explanation.as_ref());
         }
         validator.check(document);
         DocumentViolations::into_result(validator.violations)
@@ -52,6 +66,9 @@ impl DocumentValidator {
             self.refuse("sheets", &format!("at most {MAX_SHEETS} sheets, found {}", document.sheets.len()));
         }
         let kinds: Vec<Option<DiagramKind>> = document.sheets.iter().map(DiagramSheet::kind).collect();
+        if let Some(explanation) = &document.explanation {
+            self.check_explanation(explanation, &document.sheets);
+        }
         for (index, sheet) in document.sheets.iter().enumerate() {
             let at = format!("sheets[{index}]");
             self.check_sheet(&at, sheet);
@@ -63,12 +80,70 @@ impl DocumentValidator {
 
     fn check_scenario(&mut self, scenario: &Scenario) {
         for (field, text) in scenario.fields() {
-            let path = format!("scenario.{field}");
-            if text.trim().is_empty() {
-                self.refuse(&path, "must not be blank");
-            }
-            self.check_length(&path, text, MAX_SCENARIO_FIELD_CHARACTERS);
+            self.check_text(&format!("scenario.{field}"), text, MAX_SCENARIO_FIELD_CHARACTERS);
         }
+    }
+
+    fn require_explanation(&mut self, explanation: Option<&DiagramExplanation>) {
+        match explanation {
+            None => self.refuse(
+                "explanation",
+                "a walkthrough answers the question before it draws: `answer` (what the mechanism does and why it is \
+                 split that way), `invariants` (the rules that hold across it) and `chapters` (the stages its messages \
+                 are read in)",
+            ),
+            Some(explanation) if explanation.chapters.is_empty() => self.refuse(
+                "explanation.chapters",
+                "group the walkthrough's messages into at least one chapter: `title`, `summary`, `sheet`, \
+                 `fromMessage` and `toMessage`",
+            ),
+            Some(_) => {}
+        }
+    }
+
+    fn check_explanation(&mut self, explanation: &DiagramExplanation, sheets: &[DiagramSheet]) {
+        self.check_text("explanation.answer", &explanation.answer, MAX_ANSWER_CHARACTERS);
+        if explanation.invariants.len() > MAX_INVARIANTS {
+            self.refuse("explanation.invariants", &format!("at most {MAX_INVARIANTS} invariants, found {}", explanation.invariants.len()));
+        }
+        for (index, invariant) in explanation.invariants.iter().enumerate() {
+            self.check_text(&format!("explanation.invariants[{index}]"), invariant, MAX_INVARIANT_CHARACTERS);
+        }
+        if explanation.chapters.len() > MAX_CHAPTERS {
+            self.refuse("explanation.chapters", &format!("at most {MAX_CHAPTERS} chapters, found {}", explanation.chapters.len()));
+        }
+        for (index, chapter) in explanation.chapters.iter().enumerate() {
+            self.check_chapter(&format!("explanation.chapters[{index}]"), chapter, sheets);
+        }
+    }
+
+    fn check_chapter(&mut self, at: &str, chapter: &WalkthroughChapter, sheets: &[DiagramSheet]) {
+        self.check_text(&format!("{at}.title"), &chapter.title, MAX_CHAPTER_TITLE_CHARACTERS);
+        self.check_text(&format!("{at}.summary"), &chapter.summary, MAX_CHAPTER_SUMMARY_CHARACTERS);
+        let Some(sent) = self.chapter_sheet_messages(&format!("{at}.sheet"), chapter.sheet, sheets) else { return };
+        if chapter.from_message == 0 {
+            self.refuse(&format!("{at}.fromMessage"), "messages are counted from 1");
+        }
+        if chapter.to_message < chapter.from_message {
+            self.refuse(&format!("{at}.toMessage"), "ends before it starts");
+        }
+        if chapter.to_message > sent {
+            self.refuse(&format!("{at}.toMessage"), &format!("there is no message #{}: the sequence sends {sent}", chapter.to_message));
+        }
+    }
+
+    /// How many messages the sequence sheet a chapter points at sends; none, with the refusal, when it
+    /// points at no sequence.
+    fn chapter_sheet_messages(&mut self, path: &str, target: usize, sheets: &[DiagramSheet]) -> Option<u32> {
+        let Some(sheet) = sheets.get(target) else {
+            self.refuse(path, &format!("there is no sheet {target}: sheets are counted from 0 and the diagram has {}", sheets.len()));
+            return None;
+        };
+        if sheet.kind() != Some(DiagramKind::Sequence) {
+            self.refuse(path, &format!("sheet {target} is not a sequence, so its messages cannot be grouped into a chapter"));
+            return None;
+        }
+        Some(MermaidText::new(&sheet.mermaid).message_count())
     }
 
     fn check_sheet(&mut self, at: &str, sheet: &DiagramSheet) {
@@ -210,6 +285,13 @@ impl DocumentValidator {
             (Some(start), Some(end)) if end < start => self.refuse(&format!("{at}.endLine"), "ends before it starts"),
             _ => {}
         }
+    }
+
+    fn check_text(&mut self, path: &str, text: &str, max: usize) {
+        if text.trim().is_empty() {
+            self.refuse(path, "must not be blank");
+        }
+        self.check_length(path, text, max);
     }
 
     fn check_length(&mut self, path: &str, text: &str, max: usize) {

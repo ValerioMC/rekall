@@ -39,7 +39,9 @@ anchor either.
    transition or a write you did not see.
 7. Call `rekall_diagram` with the anchors, a short `title`, the request as `question`, the
    `scenario` and every sheet. Its description carries the full format: follow it, and answer the request rather than the
-   whole codebase. If the answer is a refusal, fix every line it lists and send every sheet again.
+   whole codebase. A sheet that carries a `walkthrough` makes the diagram a walkthrough, which also
+   needs an `explanation` (the direct `answer`, the `invariants` and the `chapters`), written as
+   `explaining.md` says. If the answer is a refusal, fix every line it lists and send every sheet again.
 8. Say in two or three lines what the diagram shows, how many elements are linked to code, and its
    id. Then stop: no wrapup, no step, no commit. A diagram is not the task's work.
 

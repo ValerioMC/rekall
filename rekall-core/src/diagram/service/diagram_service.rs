@@ -33,8 +33,8 @@ impl DiagramService {
         Ok(document)
     }
 
-    /// Reads a document a session sent, held to the rules of `read_document` and to carrying a
-    /// scenario, every reason in one refusal.
+    /// Reads a document a session sent, held to the rules of `read_document`, to carrying a scenario
+    /// and, on a walkthrough, an explanation with chapters, every reason in one refusal.
     pub fn read_generated_document(value: serde_json::Value) -> Result<DiagramDocument> {
         let document = DocumentCodec::from_value(value).map_err(|error| RekallError::illegal(error.to_string()))?;
         DocumentValidator::validate_generated(&document).map_err(|violations| RekallError::illegal(violations.to_string()))?;
@@ -149,7 +149,12 @@ fn view_of(row: &diagram::Model, document: &DiagramDocument) -> Result<DiagramVi
         .iter()
         .map(|sheet| DiagramSheetView::of(sheet).ok_or_else(|| corrupt(row, "a sheet declares no known Mermaid type")))
         .collect::<Result<Vec<_>>>()?;
-    Ok(DiagramView { summary: DiagramSummaryView::of(row)?, scenario: document.scenario.clone(), sheets })
+    Ok(DiagramView {
+        summary: DiagramSummaryView::of(row)?,
+        scenario: document.scenario.clone(),
+        explanation: document.explanation.clone(),
+        sheets,
+    })
 }
 
 /// A stored document passed validation on the way in; failing to read one back is corruption.
