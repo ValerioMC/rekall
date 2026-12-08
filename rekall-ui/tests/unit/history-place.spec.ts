@@ -61,7 +61,7 @@ describe('naming a place of the trail', () => {
       'RV-250 · Description'
     ])
     expect(journey.map((place) => place.context)).toEqual(['VFORGE / Rekall vR', 'VFORGE', null, 'VFORGE / Rekall vR'])
-    expect(journey.map((place) => place.kind)).toEqual(['task', 'project', 'screen', 'task'])
+    expect(journey.map((place) => place.kind)).toEqual(['plan', 'knowledge', 'screen', 'task'])
   })
 
   it('names a console location by task code and pane, as its tab reads', () => {
@@ -88,6 +88,31 @@ describe('naming a place of the trail', () => {
     expect(titleAt('/summary/p-vr')).toBe('Rekall vR · Summary')
   })
 
+  it('gives a task page the kind of its tab', () => {
+    const kinds = ['', '/decisions', '/plan', '/changes', '/wrapup', '/notes/n-1', '/time', '/deviations'].map(
+      (tab) => placeAt(`/task/t-253${tab}`).kind
+    )
+
+    expect(kinds).toEqual(['task', 'decision', 'plan', 'task', 'task', 'note', 'task', 'deviation'])
+  })
+
+  it('gives a console location the kind of its pane', () => {
+    const kinds = ['pane=steps', 'note=n-1', 'pane=deviation&deviation=2', 'pane=wrapup', 'pane=terminal', 'pane=chat'].map(
+      (pane) => placeAt(`/console?mode=tasks&task=t-253&${pane}`).kind
+    )
+
+    expect(kinds).toEqual(['plan', 'note', 'deviation', 'task', 'session', 'session'])
+    expect(placeAt('/console?mode=tasks&pane=chat&chat=term-1').kind).toBe('session')
+  })
+
+  it('gives a project page the kind of its tab', () => {
+    const kinds = ['/summary/p-vr', '/projects/p-vr', '/projects/p-vr/knowledge/page/s-pan', '/projects/p-vr/blueprint', '/projects/p-vr/diagrams'].map(
+      (path) => placeAt(path).kind
+    )
+
+    expect(kinds).toEqual(['project', 'project', 'knowledge', 'knowledge', 'diagram'])
+  })
+
   it('keeps the stored name of a knowledge record not loaded yet', () => {
     const stored: PlaceName = { title: 'Rekall vR · Knowledge · Old page', context: 'VFORGE', kind: 'project' }
 
@@ -95,7 +120,7 @@ describe('naming a place of the trail', () => {
   })
 
   it.each(SCREENS)('names the screen at %s', (path, title) => {
-    expect(placeAt(path)).toEqual({ title, context: null, kind: 'screen', gone: false })
+    expect(placeAt(path)).toEqual({ title, context: null, kind: path === '/diagrams' ? 'diagram' : 'screen', gone: false })
   })
 
   it('reads a deleted task by its stored name and marks it gone', () => {

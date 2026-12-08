@@ -1,4 +1,4 @@
-import type { Place } from '@/common/shell/history-place'
+import type { Place, PlaceKind } from '@/common/shell/history-place'
 
 /** The trail shows this many places on each side of the current one; the far end is cut into one line. */
 export const PLACES_SHOWN_PER_SIDE = 8
@@ -37,6 +37,25 @@ export function trailViewOf(sides: TrailSides): TrailView {
     olderCut: sides.back.length - backShown.length,
     aheadCut: sides.forward.length - forwardShown.length
   }
+}
+
+/** A place's title cut for the row: what it belongs to, the word that names its kind, and what follows. */
+export interface PlaceTitle {
+  readonly owner: string | null
+  readonly ownerIsTaskCode: boolean
+  readonly word: string
+  readonly tail: string | null
+}
+
+const TITLE_SEPARATOR = ' · '
+
+const TASK_KINDS: readonly PlaceKind[] = ['task', 'plan', 'decision', 'deviation', 'note', 'session']
+
+export function placeTitleOf(place: Place): PlaceTitle {
+  const [first = '', second, ...rest] = place.title.split(TITLE_SEPARATOR)
+  if (second === undefined) return { owner: null, ownerIsTaskCode: false, word: first, tail: null }
+  const tail = rest.length > 0 ? rest.join(TITLE_SEPARATOR) : null
+  return { owner: first, ownerIsTaskCode: TASK_KINDS.includes(place.kind), word: second, tail }
 }
 
 /** The current place and a place deleted since are listed but cannot be jumped to. */

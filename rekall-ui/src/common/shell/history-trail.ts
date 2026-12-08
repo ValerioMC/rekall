@@ -1,5 +1,5 @@
 import type { LocationQuery } from 'vue-router'
-import type { PlaceKind, PlaceName } from '@/common/shell/history-place'
+import { PLACE_KINDS, type PlaceName } from '@/common/shell/history-place'
 
 /** The positions the trail keeps: older ones fall off as new ones are pushed. */
 export const TRAIL_LENGTH = 50
@@ -31,8 +31,6 @@ export interface TrailReach {
   readonly here: TrailEntry | null
   readonly forward: readonly TrailEntry[]
 }
-
-const PLACE_KINDS: readonly PlaceKind[] = ['task', 'project', 'screen']
 
 export const EMPTY_TRAIL: TrailRecord = { current: null, entries: [] }
 

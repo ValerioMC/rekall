@@ -3,16 +3,18 @@ import type { Company, Project, Task } from '@/features/catalog/model/catalog'
 import { knowledgeAddressOf } from '@/features/knowledge/lib/knowledge-address'
 import type { KnowledgeAddress } from '@/features/knowledge/model/knowledge-address'
 import type { RekallDocument } from '@/features/notes/model/document'
-import { PROJECT_TAB_LABEL, projectTabOf } from '@/features/project/model/project-page'
+import { PROJECT_TAB_LABEL, projectTabOf, type ProjectTab } from '@/features/project/model/project-page'
 import type { ProjectComponent } from '@/features/project/model/project-component'
 import type { ProjectSection } from '@/features/project/model/project-section'
 import { helpContextOf } from '@/features/settings/model/help-context'
 import { SETTINGS_SECTION_LABEL, settingsSectionOf } from '@/features/settings/model/settings-section'
-import { TASK_TAB_LABEL, taskTabOf } from '@/features/task/model/task-tab'
+import { TASK_TAB_LABEL, taskTabOf, type TaskTab } from '@/features/task/model/task-tab'
 import { locationFromQuery, type ConsoleLocation, type PaneFocus } from '@/model/console-location'
 import { asProjectId, type ProjectId } from '@/model/branded'
 
-export type PlaceKind = 'task' | 'project' | 'screen'
+export const PLACE_KINDS = ['task', 'plan', 'decision', 'deviation', 'note', 'knowledge', 'diagram', 'session', 'project', 'screen'] as const
+
+export type PlaceKind = (typeof PLACE_KINDS)[number]
 
 /** How a trail entry reads: what was there, where it sits, and the icon it takes. */
 export interface PlaceName {
@@ -49,6 +51,37 @@ const PANE_LABEL: Readonly<Record<PaneFocus, string>> = {
   chat: 'Chat'
 }
 
+const PANE_KIND: Readonly<Record<PaneFocus, PlaceKind>> = {
+  note: 'note',
+  description: 'task',
+  steps: 'plan',
+  wrapup: 'task',
+  deviation: 'deviation',
+  terminal: 'session',
+  chat: 'session'
+}
+
+const TASK_TAB_KIND: Readonly<Record<TaskTab, PlaceKind>> = {
+  description: 'task',
+  decisions: 'decision',
+  plan: 'plan',
+  changes: 'task',
+  wrapup: 'task',
+  notes: 'note',
+  time: 'task',
+  deviations: 'deviation'
+}
+
+const PROJECT_TAB_KIND: Readonly<Record<ProjectTab, PlaceKind>> = {
+  tasks: 'project',
+  blueprint: 'knowledge',
+  knowledge: 'knowledge',
+  diagrams: 'diagram',
+  deployment: 'project',
+  connections: 'project',
+  settings: 'project'
+}
+
 const SCREEN_TITLE: Readonly<Record<string, string>> = {
   review: 'Review',
   projects: 'Projects',
@@ -77,14 +110,16 @@ function nameTaskTab(address: PlaceAddress, catalog: PlaceCatalog, stored: Place
   const tab = taskTabOf(paramOf(address, 'tab'))
   const noteTitle = tab === 'notes' ? documentTitleOf(catalog, paramOf(address, 'noteId') ?? null) : null
   const part = noteTitle === null ? TASK_TAB_LABEL[tab] : `Notes · ${noteTitle}`
-  return taskPlace(catalog, paramOf(address, 'id') ?? null, part, stored)
+  return taskPlace(catalog, paramOf(address, 'id') ?? null, { part, kind: TASK_TAB_KIND[tab] }, stored)
 }
 
 function nameConsoleLocation(address: PlaceAddress, catalog: PlaceCatalog, stored: PlaceName | null): Place {
   const location = locationFromQuery(address.query)
-  if (location?.taskId) return taskPlace(catalog, location.taskId, paneLabelOf(location, catalog), stored)
+  if (location?.taskId) {
+    return taskPlace(catalog, location.taskId, { part: paneLabelOf(location, catalog), kind: PANE_KIND[location.pane] }, stored)
+  }
   const title = location?.pane === 'chat' ? 'Chat' : 'Console'
-  return { title, context: null, kind: 'screen', gone: false }
+  return { title, context: null, kind: 'session', gone: false }
 }
 
 function paneLabelOf(location: ConsoleLocation, catalog: PlaceCatalog): string {
@@ -93,10 +128,16 @@ function paneLabelOf(location: ConsoleLocation, catalog: PlaceCatalog): string {
   return noteTitle === null ? PANE_LABEL[location.pane] : `Notes · ${noteTitle}`
 }
 
-function taskPlace(catalog: PlaceCatalog, taskId: string | null, part: string, stored: PlaceName | null): Place {
+/** What a task place shows: the tab or pane's name and the kind it reads as. */
+interface TaskPart {
+  readonly part: string
+  readonly kind: PlaceKind
+}
+
+function taskPlace(catalog: PlaceCatalog, taskId: string | null, { part, kind }: TaskPart, stored: PlaceName | null): Place {
   const task = catalog.tasks.find((candidate) => candidate.id === taskId)
-  if (!task) return missingPlace(catalog, stored, { title: `Task · ${part}`, context: null, kind: 'task' })
-  return { title: `${task.code} · ${part}`, context: `${task.companyName} / ${task.projectTitle}`, kind: 'task', gone: false }
+  if (!task) return missingPlace(catalog, stored, { title: `Task · ${part}`, context: null, kind })
+  return { title: `${task.code} · ${part}`, context: `${task.companyName} / ${task.projectTitle}`, kind, gone: false }
 }
 
 function nameProjectPage(address: PlaceAddress, catalog: PlaceCatalog, stored: PlaceName | null): Place {
@@ -104,10 +145,11 @@ function nameProjectPage(address: PlaceAddress, catalog: PlaceCatalog, stored: P
   const project = catalog.projects.find((candidate) => candidate.id === projectId)
   if (!project) return missingPlace(catalog, stored, { title: 'Project', context: null, kind: 'project' })
   const parts = address.name === 'project-summary' ? ['Summary'] : projectDetailParts(address, catalog, projectId)
+  const kind = address.name === 'project-summary' ? 'project' : PROJECT_TAB_KIND[projectTabOf(paramOf(address, 'tab'))]
   const named: PlaceName = {
     title: [project.title, ...(parts ?? [PROJECT_TAB_LABEL.knowledge])].join(' · '),
     context: project.companyName,
-    kind: 'project'
+    kind
   }
   return { ...(parts === null && stored ? stored : named), gone: false }
 }
@@ -139,7 +181,7 @@ function nameScreen(address: PlaceAddress, catalog: PlaceCatalog): PlaceName {
   if (address.name === 'settings') return { title: settingsTitleOf(address), context: null, kind: 'screen' }
   if (address.name === 'companies') return { title: companiesTitleOf(address, catalog), context: null, kind: 'screen' }
   const title = typeof address.name === 'string' ? SCREEN_TITLE[address.name] : undefined
-  return { title: title ?? address.path, context: null, kind: 'screen' }
+  return { title: title ?? address.path, context: null, kind: address.name === 'diagrams' ? 'diagram' : 'screen' }
 }
 
 function settingsTitleOf(address: PlaceAddress): string {

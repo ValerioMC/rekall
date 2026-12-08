@@ -136,11 +136,17 @@ Back and Forward precede the menu and project switcher, as one rocker with the t
 
 The trail key (`HistoryArrows`, `HistoryTrail`; mockup `.impeccable/mocks/history-trail/index.html`, direction B)
 opens the window's history as one trail: earlier places above, the current one tinted amber and marked *here*,
-places ahead below, each with its kind, where it belongs and how many places away it is. A pick is one move
+places ahead below, each with its kind, where it belongs and how many places away it is. A place's kind is
+a glyph on a tile and a tone on the word of its title that names it (`HistoryPlaceGlyph`, `HistoryPlaceTitle`;
+mockup `.impeccable/mocks/history-kinds/index.html`, direction B): task in cerulean (Description, Changes, Wrapup,
+Time), Plan in teal, Decisions in magenta, Deviations in tangerine, Notes in parchment, Knowledge (a page, a
+component, the blueprint) in violet, Diagrams (a project's tab or the library) in moss. Project pages, screens and
+sessions (Terminal, Chat) stay grey: they are where the reader was, not a record. A pick is one move
 (`goTo`), and the places after it stay as Forward. ⌘⌥↓ (Alt+↓) opens it from anywhere, next to the arrows'
 ⌘⌥← ⌘⌥→, unless a modal is open. Focus opens on the place one back, so ↵ at once equals Back; ↑ goes further
 back, ↓ comes forward, Esc closes and returns focus to the key. The current place takes no ↵. A place deleted
-since stays on the spine where it sits, dimmed and tagged *deleted*, and cannot be picked. The trail shows the
+since stays on the spine where it sits, dimmed and tagged *deleted*, its glyph kept on a dashed grey tile, and
+cannot be picked. The trail shows the
 8 nearest places on each side and cuts the rest into one line (`+ 4 older places · Back reaches them`).
 
 The menu key in the header is three lines, the name of the page on display (hidden when the cell is

@@ -11,6 +11,7 @@ import {
   type TrailSides
 } from '@/common/shell/history-trail-view'
 import HistoryPlaceGlyph from '@/components/shell/HistoryPlaceGlyph.vue'
+import HistoryPlaceTitle from '@/components/shell/HistoryPlaceTitle.vue'
 
 /**
  * The window's history as one trail: earlier places above, the current one marked, places ahead
@@ -23,12 +24,6 @@ const emit = defineEmits<{ jump: [position: number]; travel: [direction: History
 
 const panel = ref<HTMLElement | null>(null)
 const view = computed(() => trailViewOf(props.places))
-
-function titleParts(place: Place): { code: string | null; rest: string } {
-  const separator = place.title.indexOf(' · ')
-  if (place.kind !== 'task' || separator < 0) return { code: null, rest: place.title }
-  return { code: place.title.slice(0, separator), rest: place.title.slice(separator) }
-}
 
 function contextLine(place: Place): string | null {
   if (!place.gone) return place.context
@@ -127,13 +122,13 @@ onMounted(focusOpening)
         :aria-label="spokenRow(row)"
         :data-position="row.position"
         :data-pickable="isPickable(row)"
+        :data-kind="row.place.kind"
         data-testid="history-trail-row"
         @click="pick(row)"
       >
-        <span class="trail-node"><HistoryPlaceGlyph :kind="row.place.kind" :gone="row.place.gone" /></span>
+        <span class="trail-node"><HistoryPlaceGlyph :kind="row.place.kind" /></span>
         <span class="trail-title truncate" :class="{ 'row-span-2': !contextLine(row.place) }">
-          <span v-if="titleParts(row.place).code" class="font-mono text-small">{{ titleParts(row.place).code }}</span
-          >{{ titleParts(row.place).rest }}
+          <HistoryPlaceTitle :place="row.place" />
           <span v-if="row.place.gone" class="gone-tag">deleted</span>
         </span>
         <span class="trail-distance">{{ distanceLabel(row.distance) }}</span>
@@ -176,7 +171,7 @@ onMounted(focusOpening)
 }
 
 .cut {
-  padding: 6px 10px 4px 40px;
+  padding: 6px 10px 4px 42px;
   font-size: var(--text-caption);
   color: var(--color-text-subtle);
 }
@@ -189,17 +184,22 @@ onMounted(focusOpening)
 .trail::before {
   content: '';
   position: absolute;
-  left: 17.5px;
+  left: 18.5px;
   top: 22px;
   bottom: 22px;
   width: 1px;
   background: var(--color-border-strong);
 }
 
+/*
+ * A place's tone says what kind of record it was, from the jewel ring kept clear of amber, cyan and
+ * the status colours. Project pages, screens and sessions stay grey: they are where the reader was.
+ */
 .trail-row {
   --node-ground: var(--color-surface);
+  --place-tone: var(--color-text-muted);
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   column-gap: 12px;
   row-gap: 2px;
   align-items: center;
@@ -221,22 +221,83 @@ onMounted(focusOpening)
   cursor: default;
 }
 
+.trail-row[data-kind='screen'] {
+  --place-tone: var(--color-text-subtle);
+}
+
+.trail-row[data-kind='task'] {
+  --place-tone: var(--color-tag-cerulean);
+}
+
+.trail-row[data-kind='plan'] {
+  --place-tone: var(--color-tag-teal);
+}
+
+.trail-row[data-kind='decision'] {
+  --place-tone: var(--color-kind-decision);
+}
+
+.trail-row[data-kind='deviation'] {
+  --place-tone: var(--color-tag-tangerine);
+}
+
+.trail-row[data-kind='note'] {
+  --place-tone: var(--color-kind-custom);
+}
+
+.trail-row[data-kind='knowledge'] {
+  --place-tone: var(--color-tag-violet);
+}
+
+.trail-row[data-kind='diagram'] {
+  --place-tone: var(--color-tag-moss);
+}
+
+.trail-row:is(
+    [data-kind='task'],
+    [data-kind='plan'],
+    [data-kind='decision'],
+    [data-kind='deviation'],
+    [data-kind='note'],
+    [data-kind='knowledge'],
+    [data-kind='diagram']
+  ):not(.gone)
+  :deep(.place-word) {
+  color: var(--place-tone);
+}
+
+.trail-title :deep(.place-separator) {
+  color: var(--color-text-subtle);
+}
+
 .trail-node {
   grid-row: span 2;
   display: grid;
   place-items: center;
   align-self: stretch;
   position: relative;
-  color: var(--color-text-subtle);
+  color: var(--place-tone);
 }
 
-/* The node's own ground cuts the spine where the place sits. */
+/* The tile is opaque, so it cuts the spine where the place sits. */
 .trail-node :deep(svg) {
   box-sizing: content-box;
   padding: 3px;
-  border-radius: var(--radius-key);
-  background: var(--node-ground);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--place-tone) 16%, var(--node-ground));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--place-tone) 34%, transparent);
   transition: background-color var(--motion-quick) ease;
+}
+
+.trail-row.gone .trail-node {
+  color: var(--color-text-subtle);
+}
+
+.trail-row.gone .trail-node :deep(svg) {
+  background: var(--node-ground);
+  box-shadow: none;
+  outline: 1px dashed var(--color-border-strong);
+  outline-offset: -1px;
 }
 
 .trail-title {
@@ -269,7 +330,6 @@ onMounted(focusOpening)
   background: var(--color-accent-soft);
 }
 
-.trail-row.here .trail-node,
 .trail-row.here .trail-distance {
   color: var(--color-accent-strong);
 }

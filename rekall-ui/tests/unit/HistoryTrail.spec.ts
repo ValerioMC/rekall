@@ -27,9 +27,9 @@ function at(position: number, title: string, kind: Place['kind'], gone = false):
 
 /** The journey the mockup shows: RV-253's Plan, a knowledge page, Settings' help, RV-250's description, then Back once from its Plan. */
 const JOURNEY: TrailSides = {
-  back: [at(3, 'Settings · Help', 'screen'), at(2, 'Rekall vR · Knowledge · Panning diagram canvases', 'project'), at(1, 'RV-253 · Plan', 'task')],
+  back: [at(3, 'Settings · Help', 'screen'), at(2, 'Rekall vR · Knowledge · Panning diagram canvases', 'knowledge'), at(1, 'RV-253 · Plan', 'plan')],
   here: at(4, 'RV-250 · Description', 'task'),
-  forward: [at(5, 'RV-250 · Plan', 'task')]
+  forward: [at(5, 'RV-250 · Plan', 'plan')]
 }
 
 let wrapper: VueWrapper | null = null
@@ -131,6 +131,26 @@ describe('the history trail', () => {
     await trail.trigger('keydown', { key: 'ArrowUp' })
     await trail.trigger('keydown', { key: 'ArrowUp' })
     expect(focusedLabel()).toBe('Back to RV-253 · Plan, 3 places back')
+  })
+
+  it('marks each place with its kind and sets apart the word that names it', async () => {
+    const page = await openTrail(JOURNEY)
+
+    expect(rows(page).map((row) => row.attributes('data-kind'))).toEqual(['plan', 'knowledge', 'screen', 'task', 'plan'])
+    expect(rows(page).map((row) => row.get('[data-testid="history-trail-word"]').text())).toEqual([
+      'Plan',
+      'Knowledge',
+      'Help',
+      'Description',
+      'Plan'
+    ])
+    expect(rows(page)[1]!.get('.trail-title').text()).toBe('Rekall vR · Knowledge · Panning diagram canvases')
+  })
+
+  it('keeps the glyph of what a deleted place was', async () => {
+    const page = await openTrail({ ...JOURNEY, back: [...JOURNEY.back, at(0, 'RV-247 · Deviation of step 2', 'deviation', true)] })
+
+    expect(rows(page)[0]!.get('svg').attributes('data-kind')).toBe('deviation')
   })
 
   it('cuts the far end of a long history into one line', async () => {

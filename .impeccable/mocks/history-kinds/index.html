@@ -132,7 +132,7 @@ const svg = (kind) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor
 
 const ROWS = [
   { kind: 'diagram', code: null, part: 'Diagrams', rest: 'Rekall vR · Diagrams', ctx: 'VFORGE', d: '7 back' },
-  { kind: 'knowledge', code: null, part: 'Adding a migration', rest: 'Rekall vR · Knowledge', ctx: 'VFORGE', d: '6 back' },
+  { kind: 'knowledge', code: null, part: 'Knowledge', tail: 'Adding a migration', rest: 'Rekall vR · Knowledge · Adding a migration', ctx: 'VFORGE', d: '6 back' },
   { kind: 'task', code: 'RV-251', part: 'Description', ctx: 'VFORGE / Rekall vR', d: '5 back' },
   { kind: 'note', code: 'RV-251', part: 'Notes', tail: 'Sync race analysis', ctx: 'VFORGE / Rekall vR', d: '4 back', gone: true },
   { kind: 'screen', code: null, part: 'Review', rest: '', ctx: null, d: '3 back' },
@@ -153,7 +153,7 @@ function titleB(row) {
   if (row.code) return `<span class="code">${row.code}</span> <span class="sep">·</span> ${word}${row.tail ? ' <span class="sep">·</span> ' + row.tail : ''}`;
   if (!row.rest) return word;
   const [owner] = row.rest.split(' · ');
-  return `${owner} <span class="sep">·</span> ${word}`;
+  return `${owner} <span class="sep">·</span> ${word}${row.tail ? ' <span class="sep">·</span> ' + row.tail : ''}`;
 }
 
 function rowHtml(row, title) {

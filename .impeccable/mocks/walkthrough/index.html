@@ -1,0 +1,1296 @@
+<!doctype html>
+<html lang="en" data-motion="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer walkthrough</title>
+<style>
+  @font-face { font-family: 'Fira Sans'; font-weight: 400; src: url('../../../rekall-ui/node_modules/@fontsource/fira-sans/files/fira-sans-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Sans'; font-weight: 500; src: url('../../../rekall-ui/node_modules/@fontsource/fira-sans/files/fira-sans-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Sans'; font-weight: 600; src: url('../../../rekall-ui/node_modules/@fontsource/fira-sans/files/fira-sans-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Code'; font-weight: 300 700; src: url('../../../rekall-ui/node_modules/@fontsource-variable/fira-code/files/fira-code-latin-wght-normal.woff2') format('woff2'); }
+
+  :root {
+    --canvas: #0d1017; --surface: #151922; --raised: #1d2330; --hover: #262d3c;
+    --border: #2a3243; --border-strong: #3b4558; --border-field: #5e6a82;
+    --text: #f2f5f9; --muted: #a3acba; --subtle: #8c96a6;
+    --accent: #eaa43c; --accent-strong: #ffd88e; --accent-deep: #a8651a; --accent-soft: #eaa43c24; --accent-ink: #2b1804;
+    --anchor: #55c9ea; --anchor-soft: #55c9ea1c; --anchor-line: #55c9ea45;
+    --session: #8a90ff; --session-strong: #b4b9ff;
+    --safe: #3ddc97; --warn: #f3c04a; --warn-soft: #f3c04a1a; --danger: #fb7185; --danger-soft: #fb71851a;
+    --font-sans: 'Fira Sans', ui-sans-serif, -apple-system, sans-serif;
+    --font-mono: 'Fira Code', ui-monospace, Menlo, monospace;
+    --t-micro: 11px; --t-caption: 11.5px; --t-small: 12.5px; --t-body: 13.5px; --t-title: 15px; --t-heading: 19px; --t-display: 26px;
+    --r-key: 3px; --r-control: 5px; --r-card: 8px; --r-full: 9999px;
+    --motion-press: 90ms; --motion-quick: 140ms; --motion-move: 220ms; --motion-slow: 320ms; --motion-loop: 1.7s;
+    --ease-enter: cubic-bezier(0.16, 1, 0.3, 1); --ease-exit: cubic-bezier(0.55, 0, 0.75, 0.2); --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+    --shadow-key: 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.5);
+    --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.55), 0 10px 22px -8px rgb(0 0 0 / 0.65);
+    --shadow-modal: 0 2px 6px rgb(0 0 0 / 0.6), 0 40px 80px -24px rgb(0 0 0 / 0.9);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: var(--canvas); color: var(--text); font: 400 var(--t-body)/1.4 var(--font-sans); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+  input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--accent-soft); color: var(--accent-strong); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  code, .mono { font-family: var(--font-mono); }
+  code { font-size: 0.92em; color: var(--text); }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  kbd { font: 400 var(--t-micro) var(--font-mono); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: var(--r-key); padding: 0 5px; color: var(--muted); }
+  svg.i { width: 16px; height: 16px; flex: none; }
+  [hidden] { display: none !important; }
+
+  .press { transition: transform var(--motion-press) var(--ease-enter), background-color var(--motion-quick) ease, color var(--motion-quick) ease, border-color var(--motion-quick) ease; }
+  .press:active { transform: translateY(1px); }
+  .btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border-radius: var(--r-control); font-size: var(--t-body); white-space: nowrap; flex: none; }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: var(--t-small); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; border: 1px solid var(--accent-deep); box-shadow: var(--shadow-key); }
+  .btn.secondary { background: var(--raised); color: var(--text); border: 1px solid var(--border-strong); box-shadow: var(--shadow-key); }
+  .btn.ghost { color: var(--muted); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn.primary:hover { background: var(--accent-strong); }
+    .btn.secondary:hover { background: var(--hover); }
+    .btn.ghost:hover, .hov:hover { background: var(--raised); color: var(--text); }
+  }
+  .anchor { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 1px solid var(--anchor-line); border-radius: var(--r-key); background: var(--surface); color: var(--anchor); font: 400 var(--t-caption) var(--font-mono); white-space: nowrap; }
+
+  /* state chips: a record's freshness, never decoration */
+  .state { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--r-full); font-size: var(--t-caption); font-weight: 500; white-space: nowrap; color: var(--muted); border: 1px solid var(--border); }
+  .state i { width: 6px; height: 6px; border-radius: var(--r-full); background: currentColor; flex: none; }
+  .state.fresh { color: var(--muted); } .state.fresh i { background: var(--safe); }
+  .state.shifted, .state.modified { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+  .state.legacy { color: var(--muted); border-style: dashed; }
+  .state.running { color: var(--session-strong); background: #8a90ff1f; border-color: transparent; }
+  .state.running i { background: var(--session); animation: breathe var(--motion-loop) ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .35; } }
+
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* console header, as it stands */
+  .topbar { height: 48px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 560px) minmax(0, 1fr); gap: 12px; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--border); }
+  .menukey { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: var(--r-control); color: var(--text); font-weight: 500; justify-self: start; }
+  .search { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); color: var(--subtle); font-size: var(--t-small); }
+  .search kbd { margin-left: auto; }
+  .capsule { justify-self: end; height: 36px; display: flex; align-items: center; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); color: var(--muted); font-size: var(--t-small); }
+  .capsule span { white-space: nowrap; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; height: 100%; }
+  .capsule span + span { border-left: 1px solid var(--border); }
+
+  /* the mock's own controls: dashed, so they never read as product */
+  .mockbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; border-bottom: 1px dashed var(--border-strong); background: #0a0d13; }
+  .mockbar .tag { font: 500 var(--t-micro) var(--font-mono); color: var(--subtle); border: 1px dashed var(--border-strong); border-radius: var(--r-key); padding: 1px 6px; }
+  .mgroup { display: flex; align-items: center; gap: 8px; }
+  .mgroup > span { font-size: var(--t-caption); color: var(--subtle); }
+  .seg { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface); }
+  .seg button { height: 24px; padding: 0 9px; border-radius: var(--r-key); color: var(--subtle); font-size: var(--t-small); white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: var(--shadow-key); }
+  @media (hover: hover) and (pointer: fine) { .seg button:hover { color: var(--text); } }
+  .about { position: relative; margin-left: auto; }
+  .about > summary { list-style: none; height: 28px; padding: 0 10px; display: inline-flex; align-items: center; border: 1px dashed var(--border-strong); border-radius: var(--r-control); color: var(--subtle); font-size: var(--t-small); cursor: pointer; }
+  .about > summary::-webkit-details-marker { display: none; }
+  .about[open] > summary { color: var(--text); border-color: var(--border-field); }
+  .about > div { position: absolute; right: 0; top: 36px; z-index: 70; width: min(460px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-lift); color: var(--muted); font-size: var(--t-small); line-height: 1.55; display: grid; gap: 8px; }
+  .about b { color: var(--text); font-weight: 500; }
+  .about ul { padding-left: 16px; display: grid; gap: 5px; }
+
+  .place { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  /* task page shell */
+  .taskhead { flex: none; padding: 10px 24px 0; }
+  .crumbrow { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+  .crumbrow nav { flex: 1; min-width: 0; color: var(--muted); font-size: var(--t-small); }
+  .taskhead h1 { margin-top: 2px; font-size: var(--t-heading); font-weight: 600; letter-spacing: -0.015em; }
+  .props { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--r-full); font-size: var(--t-caption); font-weight: 500; background: var(--accent-soft); color: var(--accent-strong); }
+  .tabs { flex: none; display: flex; align-items: stretch; gap: 2px; height: 40px; margin-top: 8px; padding: 0 16px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 0 10px; color: var(--muted); font-size: var(--t-body); white-space: nowrap; }
+  .tab .cnt { font-size: var(--t-caption); color: var(--subtle); font-variant-numeric: tabular-nums; }
+  .tab .flag { width: 6px; height: 6px; border-radius: var(--r-full); background: var(--warn); }
+  .tab[aria-current="page"] { color: var(--text); }
+  .tab[aria-current="page"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; }
+  @media (hover: hover) and (pointer: fine) { .tab:hover { color: var(--text); } }
+
+  /* project shell */
+  .scopebar { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 24px 0; }
+  .pmark { width: 28px; height: 28px; border-radius: var(--r-control); background: var(--raised); border: 1px solid var(--border-strong); display: grid; place-items: center; font: 600 var(--t-caption) var(--font-sans); color: var(--muted); }
+  .scopebar h1 { font-size: var(--t-heading); font-weight: 500; }
+  .scopebar p { color: var(--subtle); font-size: var(--t-small); }
+
+  .tabbody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .pane { flex: 1; min-height: 0; overflow: auto; padding: 20px 24px 40px; }
+  .panehead { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .panehead h2 { font-size: var(--t-title); font-weight: 600; }
+  .panehead p { color: var(--subtle); font-size: var(--t-small); margin-top: 2px; }
+  .panehead .grow { flex: 1; min-width: 200px; }
+
+  /* the task's walkthrough ledger */
+  .ledger { border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+  .lrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto 20px; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 16px; border-top: 1px solid var(--border); }
+  .lrow:first-child { border-top: 0; }
+  @media (hover: hover) and (pointer: fine) { .lrow:hover { background: var(--raised); } .lrow:hover .chev { color: var(--text); transform: translateX(2px); } }
+  .lrow .t { font-weight: 500; }
+  .lrow .q { color: var(--subtle); font-size: var(--t-caption); margin-top: 2px; }
+  .lrow .meta { color: var(--subtle); font: 400 var(--t-caption) var(--font-mono); text-align: right; }
+  .chev { color: var(--subtle); transition: transform var(--motion-quick) var(--ease-enter), color var(--motion-quick) ease; }
+  .pending { display: flex; align-items: center; gap: 12px; padding: 10px 16px; margin-bottom: 12px; border: 1px solid #8a90ff40; border-radius: var(--r-card); background: #8a90ff0f; }
+  .orb { width: 10px; height: 10px; border-radius: var(--r-full); background: var(--session); box-shadow: 0 0 0 3px #8a90ff2e; animation: breathe var(--motion-loop) ease-in-out infinite; flex: none; }
+  .pending .t { flex: 1; min-width: 0; }
+  .pending .t b { font-weight: 500; }
+  .pending .t span { display: block; color: var(--subtle); font-size: var(--t-caption); }
+
+  /* project diagram gallery */
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .dcard { display: flex; flex-direction: column; gap: 8px; min-height: 150px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); }
+  @media (hover: hover) and (pointer: fine) { .dcard:hover { border-color: var(--border-strong); background: var(--raised); } }
+  .dcard .t { font-weight: 500; }
+  .dcard .q { color: var(--subtle); font-size: var(--t-small); line-height: 1.45; flex: 1; }
+  .dcard .foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .kind { font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+
+  /* the workbench */
+  .wb { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .wbhead { flex: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .backkey { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 6px; border-radius: var(--r-control); color: var(--muted); font-size: var(--t-small); }
+  .wbtitle { font-size: var(--t-title); font-weight: 600; min-width: 0; }
+  .wbmeta { color: var(--subtle); font-size: var(--t-small); white-space: nowrap; }
+  .wbhead .sp { flex: 1; }
+
+  .driftbar { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--surface); flex-wrap: wrap; }
+  .driftbar .ic { width: 22px; height: 22px; border-radius: var(--r-full); display: grid; place-items: center; flex: none; }
+  .driftbar.shifted .ic, .driftbar.modified .ic { color: var(--warn); background: var(--warn-soft); }
+  .driftbar.running .ic { background: transparent; }
+  .driftbar .msg { flex: 1; min-width: 240px; font-size: var(--t-small); color: var(--muted); }
+  .driftbar .msg b { color: var(--text); font-weight: 500; }
+  .driftbar .msg .sub { display: block; color: var(--subtle); font-size: var(--t-caption); margin-top: 1px; }
+
+  .wbbody { flex: 1; min-height: 0; display: grid; }
+  .wbbody.a { grid-template-columns: 344px minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "rail stage code"; }
+  .wbbody.b { grid-template-columns: minmax(0, 1fr) minmax(400px, 46%); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "doc stage" "doc code"; }
+  .wbbody.canvas { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage"; }
+  .wbbody.canvas .rail, .wbbody.canvas .doc, .wbbody.canvas .code { display: none; }
+  @media (max-width: 1360px) {
+    .wbbody.a { grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "rail stage" "rail code"; }
+  }
+  @media (max-width: 1000px) {
+    .wbbody.a { grid-template-columns: 280px minmax(0, 1fr); }
+    .wbbody.b { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .taskhead, .pane { padding-left: 16px; padding-right: 16px; }
+  }
+
+  /* Direction A: explanation rail */
+  .rail { grid-area: rail; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--surface); }
+  .railscroll { flex: 1; min-height: 0; overflow: auto; padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 18px; }
+  .lab { font-size: var(--t-caption); font-weight: 500; color: var(--subtle); margin-bottom: 6px; }
+  .ask { font-size: var(--t-title); font-weight: 500; line-height: 1.35; letter-spacing: -0.005em; }
+  .askmeta { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; color: var(--subtle); font-size: var(--t-caption); }
+  .prose { line-height: 1.55; color: var(--text); display: grid; gap: 8px; max-width: 68ch; }
+  .prose p { color: var(--muted); } .prose p strong { color: var(--text); font-weight: 500; }
+  .rules { list-style: none; display: grid; gap: 8px; }
+  .rules li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; color: var(--muted); line-height: 1.5; font-size: var(--t-small); }
+  .rules svg { margin-top: 2px; color: var(--subtle); }
+  .scen { color: var(--muted); font-size: var(--t-small); line-height: 1.55; border: 1px solid var(--border); border-radius: var(--r-control); padding: 9px 11px; background: var(--canvas); }
+  .notice { border: 1px dashed var(--border-strong); border-radius: var(--r-control); padding: 10px 12px; color: var(--muted); font-size: var(--t-small); line-height: 1.5; display: grid; gap: 8px; justify-items: start; }
+
+  .chapters { list-style: none; display: grid; gap: 4px; }
+  .chap { border-radius: var(--r-control); }
+  .chap > button { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: start; width: 100%; padding: 7px 8px; border-radius: var(--r-control); }
+  @media (hover: hover) and (pointer: fine) { .chap > button:hover { background: var(--raised); } }
+  .cn { width: 20px; height: 20px; border-radius: var(--r-full); border: 1px solid var(--border-strong); display: grid; place-items: center; font: 500 var(--t-micro) var(--font-mono); color: var(--subtle); margin-top: 1px; }
+  .chap.done .cn { color: var(--accent); border-color: #eaa43c59; }
+  .chap.on .cn { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .ct { font-weight: 500; line-height: 1.35; }
+  .chap:not(.on) .ct { color: var(--muted); }
+  .cdrift { width: 6px; height: 6px; border-radius: var(--r-full); margin-top: 8px; }
+  .cdrift.warn { background: var(--warn); } .cdrift.danger { background: var(--danger); }
+  .csum { grid-column: 2 / 4; color: var(--subtle); font-size: var(--t-small); line-height: 1.5; margin-top: 2px; }
+  .beats { list-style: none; display: grid; gap: 1px; margin: 2px 0 6px 30px; }
+  .beat { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; width: 100%; padding: 5px 8px; border-radius: var(--r-control); font-size: var(--t-small); color: var(--muted); }
+  .beat .bn { font: 400 var(--t-micro) var(--font-mono); color: var(--subtle); }
+  .beat .bt { font-family: var(--font-mono); font-size: var(--t-caption); overflow-wrap: anywhere; }
+  .beat.played .bn { color: var(--accent); }
+  .beat.on { background: var(--accent-soft); color: var(--text); }
+  .beat.on .bn { color: var(--accent-strong); font-weight: 600; }
+  @media (hover: hover) and (pointer: fine) { .beat:not(.on):hover { background: var(--raised); color: var(--text); } }
+  .dmark { font: 500 var(--t-micro) var(--font-sans); padding: 0 5px; border-radius: var(--r-key); white-space: nowrap; }
+  .dmark.shifted, .dmark.modified { color: var(--warn); background: var(--warn-soft); }
+  .dmark.broken { color: var(--danger); background: var(--danger-soft); }
+
+  .stepcard { border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--raised); padding: 12px 14px; display: grid; gap: 8px; }
+  .stepcard h3 { font: 600 var(--t-small)/1.35 var(--font-mono); overflow-wrap: anywhere; }
+  .stepcard p { color: var(--muted); font-size: var(--t-small); line-height: 1.55; }
+  .ends { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: var(--t-caption); color: var(--subtle); }
+  .ends b { color: var(--muted); font-weight: 500; }
+
+  .transport { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); }
+  .key { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-control); color: var(--muted); border: 1px solid var(--border); background: var(--raised); box-shadow: var(--shadow-key); flex: none; }
+  @media (hover: hover) and (pointer: fine) { .key:hover { color: var(--text); background: var(--hover); } }
+  .key[aria-pressed="true"] { color: var(--accent-strong); border-color: #eaa43c59; }
+  .counter { flex: 1; text-align: center; font-size: var(--t-caption); color: var(--subtle); }
+  .counter b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  /* Direction B: the article */
+  .doc { grid-area: doc; min-height: 0; overflow: auto; border-right: 1px solid var(--border); scroll-behavior: smooth; }
+  [data-motion="reduced"] .doc { scroll-behavior: auto; }
+  .article { max-width: 720px; margin: 0 auto; padding: 28px 32px 45vh; display: grid; gap: 22px; }
+  .article .ask { font-size: var(--t-display); font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
+  .article .prose { font-size: var(--t-body); }
+  .article h2 { font-size: var(--t-heading); font-weight: 500; letter-spacing: -0.01em; margin-top: 14px; display: flex; align-items: baseline; gap: 10px; }
+  .article h2 .cn { position: relative; top: -2px; }
+  .article .csum2 { color: var(--muted); line-height: 1.55; margin-top: -12px; }
+  .para { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 4px 10px; padding: 10px 12px; border-radius: var(--r-card); border: 1px solid transparent; cursor: pointer; transition: background-color var(--motion-quick) ease, border-color var(--motion-quick) ease; }
+  .para .bn { font: 500 var(--t-caption) var(--font-mono); color: var(--subtle); padding-top: 1px; }
+  .para h3 { font: 500 var(--t-small)/1.4 var(--font-mono); color: var(--muted); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .para p { grid-column: 2; color: var(--muted); line-height: 1.6; }
+  .para.on { background: var(--surface); border-color: var(--border-strong); }
+  .para.on .bn { color: var(--accent); } .para.on h3 { color: var(--text); } .para.on p { color: var(--text); }
+  @media (hover: hover) and (pointer: fine) { .para:not(.on):hover { background: #151922a0; } }
+  .bfile { font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+
+  /* the supporting diagram */
+  .stage { grid-area: stage; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--canvas); position: relative; }
+  .wbbody.b .stage, .wbbody.canvas .stage { border-right: 0; }
+  @media (max-width: 1360px) { .wbbody.a .stage { border-right: 0; border-bottom: 1px solid var(--border); } }
+  .wbbody.b .stage { border-bottom: 1px solid var(--border); }
+  .stagehead { flex: none; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--border); }
+  .stagehead .where { flex: 1; min-width: 0; font-size: var(--t-small); color: var(--muted); }
+  .stagehead .where b { color: var(--text); font-weight: 500; }
+  .seqwrap { flex: 1; min-height: 0; position: relative; overflow: hidden; cursor: grab; }
+  .seqwrap:active { cursor: grabbing; }
+  .seqwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .lane { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 5; }
+  .lane.lit { stroke: var(--border-strong); }
+  .head rect { fill: var(--surface); stroke: var(--border-strong); }
+  .head.ext rect { stroke-dasharray: 4 3; }
+  .head.lit rect { stroke: var(--border-field); fill: var(--raised); }
+  .head .n { fill: var(--text); font: 500 12.5px var(--font-sans); text-anchor: middle; }
+  .head .s { fill: var(--subtle); font: 400 11px var(--font-mono); text-anchor: middle; }
+  .headbg { fill: var(--canvas); }
+  .band rect { fill: #ffffff05; }
+  .band.on rect { fill: #eaa43c0a; }
+  .band line { stroke: var(--border); }
+  .band text { fill: var(--subtle); font: 500 11px var(--font-sans); }
+  .band.on text { fill: var(--accent-strong); }
+  .msg .line { stroke: var(--border-strong); stroke-width: 1.6; fill: none; }
+  .msg.reply .line { stroke-dasharray: 6 5; }
+  .msg.silent .line { stroke: var(--border); stroke-width: 1.2; }
+  .msg.silent .lbl { fill: var(--subtle); }
+  .msg .lbl { fill: var(--subtle); font: 400 12px var(--font-mono); paint-order: stroke; stroke: var(--canvas); stroke-width: 5px; stroke-linejoin: round; }
+  .msg .num { fill: var(--subtle); font: 500 11px var(--font-mono); text-anchor: middle; }
+  .msg .numbg { fill: var(--canvas); stroke: var(--border-strong); }
+  .msg.played .line { stroke: #eaa43c73; } .msg.played .lbl { fill: var(--muted); } .msg.played .num { fill: var(--accent); }
+  .msg.on .line { stroke: var(--accent); stroke-width: 2.2; } .msg.on .lbl { fill: var(--accent-strong); }
+  .msg.on .numbg { fill: var(--accent); stroke: var(--accent); } .msg.on .num { fill: var(--accent-ink); font-weight: 600; }
+  .msg .hit { fill: transparent; cursor: pointer; }
+  @media (hover: hover) and (pointer: fine) { .msg:not(.silent):hover .hit { fill: #ffffff07; } }
+  .msg .dd { display: none; }
+  .msg .dd.shifted, .msg .dd.modified { display: block; fill: var(--warn); }
+  .msg .dd.broken { display: block; fill: var(--danger); }
+
+  /* the docked live source reader */
+  .code { grid-area: code; min-height: 0; display: flex; flex-direction: column; background: var(--surface); }
+  .files { flex: none; height: 36px; display: flex; align-items: stretch; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+  .files::-webkit-scrollbar { display: none; }
+  .file { position: relative; display: flex; align-items: center; gap: 7px; padding: 0 12px; border-right: 1px solid var(--border); color: var(--subtle); font: 400 var(--t-small) var(--font-mono); white-space: nowrap; }
+  .file .cnt { font: 500 var(--t-micro) var(--font-mono); border: 1px solid var(--border-strong); border-radius: var(--r-full); min-width: 18px; padding: 0 5px; text-align: center; }
+  .file .fd { width: 6px; height: 6px; border-radius: var(--r-full); }
+  .file .fd.shifted, .file .fd.modified { background: var(--warn); } .file .fd.broken { background: var(--danger); }
+  .file[aria-selected="true"] { color: var(--text); background: var(--canvas); }
+  .file[aria-selected="true"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); }
+  @media (hover: hover) and (pointer: fine) { .file:not([aria-selected="true"]):hover { color: var(--text); } }
+  .crumbs { flex: none; min-height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--canvas); font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); min-width: 0; }
+  .crumbs > * { white-space: nowrap; flex: none; } .crumbs > .trunc { flex: 0 1 auto; }
+  .crumbs .sep { color: var(--border-strong); } .crumbs .deep { color: var(--text); font-weight: 500; }
+  .crumbs .span { margin-left: auto; padding-left: 12px; color: var(--accent-strong); }
+  .linknote { flex: none; display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: var(--t-small); line-height: 1.5; color: var(--muted); }
+  .linknote.shifted, .linknote.modified { background: var(--warn-soft); }
+  .linknote.broken { background: var(--danger-soft); }
+  .linknote svg { margin-top: 2px; }
+  .linknote.shifted svg, .linknote.modified svg { color: var(--warn); } .linknote.broken svg { color: var(--danger); }
+  .linknote b { color: var(--text); font-weight: 500; }
+  .editor { position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--canvas); padding: 6px 0 80px; }
+  .editor.gone .lines { opacity: .45; filter: grayscale(1); }
+  .lines { min-width: max-content; font: 400 12.5px/21px var(--font-mono); }
+  .ln { position: relative; display: flex; height: 21px; padding-right: 20px; }
+  .ln .mk { width: 44px; flex: none; display: flex; justify-content: flex-end; align-items: center; gap: 2px; padding-right: 4px; }
+  .ln .no { width: 34px; flex: none; padding-right: 12px; text-align: right; color: var(--subtle); font-variant-numeric: tabular-nums; user-select: none; }
+  .ln .ch { width: 10px; flex: none; }
+  .ln.changed .ch { background: var(--warn); opacity: .9; margin: 2px 4px 2px 2px; width: 3px; border-radius: 1px; }
+  .ln .tx { white-space: pre; color: var(--muted); }
+  .fold { display: flex; align-items: center; gap: 8px; height: 21px; padding-left: 92px; background: var(--warn-soft); color: var(--warn); font: 400 var(--t-caption) var(--font-sans); }
+  .ln.in { background: #eaa43c12; }
+  .ln.in .no { color: var(--accent-strong); } .ln.in .tx { color: var(--text); }
+  .ln.in.first { box-shadow: inset 0 1px 0 #eaa43c40; } .ln.in.last { box-shadow: inset 0 -1px 0 #eaa43c40; }
+  .ln.in.first.last { box-shadow: inset 0 1px 0 #eaa43c40, inset 0 -1px 0 #eaa43c40; }
+  .chip { display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 3px; border-radius: var(--r-full); border: 1px solid var(--border-strong); background: var(--canvas); color: var(--subtle); font: 500 var(--t-micro)/1 var(--font-mono); }
+  .chip.now { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  @media (hover: hover) and (pointer: fine) { .chip:not(.now):hover { color: var(--text); border-color: var(--muted); } }
+  .tk-kw { color: #ff7b72; } .tk-str { color: #a5d6ff; } .tk-com { color: #8b949e; font-style: italic; } .tk-fn { color: #d2a8ff; } .tk-ty { color: #ffa657; } .tk-num { color: #79c0ff; } .tk-mac { color: #79c0ff; }
+  .link { cursor: pointer; text-decoration: underline dotted var(--border-field); text-decoration-thickness: 1px; text-underline-offset: 4px; border-radius: 2px; }
+  .link.target { text-decoration-color: var(--accent); }
+  @media (hover: hover) and (pointer: fine) { .link:hover { background: var(--hover); text-decoration-style: solid; text-decoration-color: var(--text); } }
+
+  /* explain dialog */
+  .scrim { position: fixed; inset: 0; z-index: 80; background: rgb(5 7 11 / .55); display: grid; place-items: center; padding: 16px; opacity: 0; transition: opacity var(--motion-move) var(--ease-enter); }
+  .scrim[data-open] { opacity: 1; }
+  .dialog { width: min(560px, 100%); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-card); box-shadow: var(--shadow-modal); transform: translateY(6px) scale(.985); transition: transform var(--motion-slow) var(--ease-enter); }
+  .scrim[data-open] .dialog { transform: none; }
+  .dialog header { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--border); }
+  .dialog header h2 { flex: 1; font-size: var(--t-title); font-weight: 600; }
+  .dialog .body { padding: 16px; display: grid; gap: 14px; }
+  .field { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; border: 1px solid var(--border-field); border-radius: var(--r-control); background: var(--canvas); line-height: 1.5; }
+  .field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .field::placeholder { color: var(--subtle); }
+  .dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+  .hint { color: var(--subtle); font-size: var(--t-caption); line-height: 1.5; }
+  .xkey { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-control); color: var(--muted); }
+
+  .toast { position: fixed; left: 50%; bottom: 20px; z-index: 90; display: flex; align-items: center; gap: 10px; padding: 9px 14px; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--raised); box-shadow: var(--shadow-lift); font-size: var(--t-small); transform: translate(-50%, 8px); opacity: 0; transition: opacity var(--motion-move) var(--ease-enter), transform var(--motion-move) var(--ease-enter); pointer-events: none; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .toast i { width: 6px; height: 6px; border-radius: var(--r-full); background: var(--safe); }
+
+  .swap { animation: swap var(--motion-move) var(--ease-enter); } @keyframes swap { from { opacity: 0; transform: translateY(3px); } }
+  [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { transition: none !important; animation: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="menukey press hov" id="menukey"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg><span id="menuname">Projects</span></button>
+    <div class="search"><span class="mono">/rk</span><span>search</span><kbd>⌘K</kbd></div>
+    <div class="capsule"><span>Review <b class="mono" style="color:var(--accent);font-weight:500">2</b></span><span><i class="orb" style="width:8px;height:8px;box-shadow:none" hidden id="capOrb"></i><span style="padding:0;border:0" id="capSessions">0 sessions</span></span></div>
+  </header>
+
+  <div class="mockbar" role="group" aria-label="Mock controls">
+    <span class="tag">MOCK</span>
+    <div class="mgroup"><span>Where</span><div class="seg" id="segPlace"><button data-v="task">Task RV-258</button><button data-v="project">Project · Diagrams</button></div></div>
+    <div class="mgroup"><span>Layout</span><div class="seg" id="segLayout"><button data-v="a">A · Workbench</button><button data-v="b">B · Guide</button></div></div>
+    <div class="mgroup"><span>Code</span><div class="seg" id="segDrift"><button data-v="fresh">Verified</button><button data-v="shifted">Lines shifted</button><button data-v="modified">Code changed</button></div></div>
+    <div class="mgroup"><span>Motion</span><div class="seg" id="segMotion"><button data-v="full">Full</button><button data-v="reduced">Reduced</button></div></div>
+    <details class="about">
+      <summary>About this mock</summary>
+      <div>
+        <p><b>A walkthrough answers a question first and draws it second.</b> The explanation, the supporting sequence and the live source sit on one screen, inside the task or project you are working on. Nothing opens in a modal.</p>
+        <ul>
+          <li><b>A · Workbench</b> (recommended): explanation rail on the left, the diagram framed to the active chapter, the source file docked beside it (below it under 1360px).</li>
+          <li><b>B · Guide</b>: the explanation is an article you read; scrolling or stepping moves the sticky diagram and source beside it.</li>
+          <li><b>Code</b> switches the stored walkthrough between verified, shifted lines (one-click repair) and changed code (Reconcile opens a session; this mock finishes it after a few seconds).</li>
+          <li>Return arrows that only carry a value are drawn faint and are not steps. 17 steps, not 30.</li>
+        </ul>
+        <p>Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>Space</kbd> play, <kbd>[</kbd> <kbd>]</kbd> chapter, <kbd>F</kbd> diagram canvas, <kbd>Esc</kbd> back.</p>
+        <p>Data is the real Rekall code at f73e91a6; the commit hashes of the drift states are made up.</p>
+      </div>
+    </details>
+  </div>
+
+  <main class="place" id="taskPlace" aria-label="Task page">
+    <div class="taskhead">
+      <div class="crumbrow"><nav>VFORGE · Rekall vR</nav><button class="btn sm secondary press">Start session</button></div>
+      <h1>RV-258 Walkthrought in Rekall</h1>
+      <div class="props"><span class="pill">In progress</span><span class="anchor">task:RV-258</span><span class="kind">0 of 7 steps</span></div>
+    </div>
+    <nav class="tabs" aria-label="Task">
+      <button class="tab" data-tab="other">Description</button>
+      <button class="tab" data-tab="other">Decisions <span class="cnt">1</span></button>
+      <button class="tab" data-tab="other">Plan <span class="cnt">7</span></button>
+      <button class="tab" data-tab="other">Changes</button>
+      <button class="tab" data-tab="other">Wrapup</button>
+      <button class="tab" data-tab="other">Notes <span class="cnt">1</span></button>
+      <button class="tab" data-tab="walk" id="taskWalkTab">Walkthroughs <span class="cnt">2</span><span class="flag" id="taskWalkFlag" hidden></span></button>
+      <button class="tab" data-tab="other">Time</button>
+      <button class="tab" data-tab="other">Deviations</button>
+    </nav>
+    <div class="tabbody" id="taskBody"></div>
+  </main>
+
+  <main class="place" id="projectPlace" aria-label="Project page" hidden>
+    <div class="scopebar">
+      <span class="pmark">RV</span>
+      <div><h1>Rekall vR</h1><p>VFORGE · rekall-rust</p></div>
+    </div>
+    <nav class="tabs" aria-label="Project">
+      <button class="tab">Tasks <span class="cnt">41</span></button>
+      <button class="tab">Blueprint</button>
+      <button class="tab">Knowledge <span class="cnt">7</span></button>
+      <button class="tab" data-tab="diagrams" aria-current="page">Diagrams <span class="cnt">6</span></button>
+      <button class="tab">Deployment</button>
+      <button class="tab">Connections <span class="cnt">1</span></button>
+      <button class="tab">Settings</button>
+    </nav>
+    <div class="tabbody" id="projectBody"></div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" hidden>
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <header><h2 id="dlgTitle">Explain code</h2><button class="xkey press hov" id="dlgClose" aria-label="Close"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></header>
+    <div class="body">
+      <div><div class="lab">Your question</div><textarea class="field" id="dlgQuestion" placeholder="How does a session get the GitHub token without seeing it?"></textarea></div>
+      <div><div class="lab">The session works on</div><div style="display:flex;gap:6px;flex-wrap:wrap" id="dlgScope"></div></div>
+      <p class="hint">A session reads the code, answers your question in a few paragraphs, names the rules that hold, and draws the sequence that supports the answer. It links every step to the lines it describes and records the commit it read.</p>
+    </div>
+    <footer><button class="btn ghost press" id="dlgCancel">Cancel</button><button class="btn primary press" id="dlgStart">Start session</button></footer>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"><i></i><span id="toastText"></span></div>
+
+<template id="wbTemplate">
+  <section class="wb" aria-label="Walkthrough">
+    <div class="wbhead">
+      <button class="backkey press hov" data-act="back"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg><span data-ref="backLabel">Walkthroughs</span></button>
+      <span class="wbtitle trunc" data-ref="title"></span>
+      <span class="wbmeta" data-ref="meta"></span>
+      <span data-ref="stateChip"></span>
+      <span class="sp"></span>
+      <div class="seg" data-ref="view"><button data-v="walk">Walkthrough</button><button data-v="canvas">Diagram canvas <kbd style="margin-left:4px">F</kbd></button></div>
+    </div>
+    <div class="driftbar" data-ref="driftbar" hidden></div>
+    <div class="wbbody" data-ref="body">
+      <aside class="rail" data-ref="rail"><div class="railscroll" data-ref="railscroll"></div>
+        <div class="transport">
+          <button class="key press" data-act="prev" aria-label="Previous step (←)" title="Previous step (←)"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m10 3.5-4.5 4.5 4.5 4.5"/></svg></button>
+          <button class="key press" data-act="play" data-ref="play" aria-label="Play (Space)" aria-pressed="false"></button>
+          <span class="counter" data-ref="counter"></span>
+          <button class="key press" data-act="next" aria-label="Next step (→)" title="Next step (→)"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg></button>
+        </div>
+      </aside>
+      <div class="doc" data-ref="doc"><div class="article" data-ref="article"></div></div>
+      <section class="stage" aria-label="Supporting diagram">
+        <div class="stagehead"><span class="where trunc" data-ref="where"></span><div class="seg" data-ref="frame"><button data-v="chapter">Chapter</button><button data-v="all">Whole</button></div></div>
+        <div class="seqwrap" data-ref="seqwrap"><svg data-ref="svg" role="img" aria-label="Sequence diagram"></svg>
+        </div>
+      </section>
+      <section class="code" aria-label="Source">
+        <div class="files" role="tablist" data-ref="files"></div>
+        <div class="crumbs" data-ref="crumbs"></div>
+        <div class="linknote" data-ref="linknote" hidden></div>
+        <div class="editor" data-ref="editor" tabindex="0" aria-label="Source file"><div class="lines" data-ref="lines"></div></div>
+      </section>
+    </div>
+  </section>
+</template>
+
+<script>
+const FILES = {"rekall-console/src/connection/service/connection_credential_service.rs": ["//! The one path that stores, replaces or clears a connection's credential. Write-only: nothing here", "//! returns a credential, and the row only learns when one was stored. Reading one back is", "//! `ConnectionCredentialRevealService`.", "", "use std::sync::Arc;", "", "use rekall_kernel::{Id, RekallError, Result};", "use rekall_store::{external_connection, ConnectionKind};", "use rekall_store::repository as repo;", "use rekall_core::connection::{ConnectionStreamEvent, GrafanaCredential, AtlassianCredential, KubeAccess, Kubeconfig, Secret, SecretStore};", "use rekall_core::{in_read, in_write, Ctx};", "", "use crate::connection::support::connection_views::view_in;", "use crate::connection::support::credential_keeping::{blocking, forget, keep};", "use crate::connection::{ConnectionCredentialCommand, ConnectionView};", "", "#[derive(Clone)]", "pub struct ConnectionCredentialService {", "    ctx: Ctx,", "    secrets: Arc<dyn SecretStore>,", "}", "", "/// What a command becomes once checked: the text the store keeps, and what the row learns from it.", "struct PreparedCredential {", "    stored: Secret,", "    kube: Option<KubeAccess>,", "}", "", "impl ConnectionCredentialService {", "    pub fn new(ctx: Ctx, secrets: Arc<dyn SecretStore>) -> Self {", "        Self { ctx, secrets }", "    }", "", "    /// The store is written before the row, so a failed write leaves the row saying no credential is set.", "    pub async fn set(&self, id: Id, command: ConnectionCredentialCommand) -> Result<ConnectionView> {", "        let connection = self.connection(id).await?;", "        let prepared = prepare(connection.kind, command).await?;", "        keep(self.secrets.clone(), connection.secret_ref.clone(), prepared.stored).await?;", "        in_write!(&self.ctx, |tx| {", "            let before = repo::external_connection::require(tx.db(), id).await?;", "            let mut after = before.clone();", "            after.secret_set_at = Some(self.ctx.now());", "            if let Some(kube) = &prepared.kube {", "                after.base_url = Some(kube.server.clone());", "                after.kube_context = Some(kube.context.clone());", "            }", "            let after = repo::update_if_changed(tx.db(), &before, after, self.ctx.now()).await?;", "            let view = view_in(&tx, &after).await?;", "            tx.publish(ConnectionStreamEvent { company_ids: view.company_ids.clone() });", "            Ok::<_, RekallError>(view)", "        })", "    }", "", "    /// The store is cleared first: a row that says \"no credential\" while the store still has one would lie.", "    pub async fn clear(&self, id: Id) -> Result<ConnectionView> {", "        let connection = self.connection(id).await?;", "        forget(self.secrets.clone(), connection.secret_ref.clone()).await?;", "        in_write!(&self.ctx, |tx| {", "            let before = repo::external_connection::require(tx.db(), id).await?;", "            let mut after = before.clone();", "            after.secret_set_at = None;", "            let after = repo::update_if_changed(tx.db(), &before, after, self.ctx.now()).await?;", "            let view = view_in(&tx, &after).await?;", "            tx.publish(ConnectionStreamEvent { company_ids: view.company_ids.clone() });", "            Ok::<_, RekallError>(view)", "        })", "    }", "", "    async fn connection(&self, id: Id) -> Result<external_connection::Model> {", "        in_read!(&self.ctx, |tx| repo::external_connection::require(tx.db(), id).await)", "    }", "}", "", "async fn prepare(kind: ConnectionKind, command: ConnectionCredentialCommand) -> Result<PreparedCredential> {", "    match kind {", "        ConnectionKind::Gitlab => access_token(command, \"GitLab\", \"personal access token\").map(|token| PreparedCredential { stored: token, kube: None }),", "        ConnectionKind::Github => access_token(command, \"GitHub\", \"personal access token\").map(|token| PreparedCredential { stored: token, kube: None }),", "        ConnectionKind::Kubernetes => kube_credential(command).await,", "        ConnectionKind::Confluence => atlassian_credential(command, \"Confluence\").map(|credential| PreparedCredential { stored: credential.to_stored(), kube: None }),", "        ConnectionKind::Grafana => grafana_credential(command).map(|credential| PreparedCredential { stored: credential.to_stored(), kube: None }),", "        ConnectionKind::Jira => atlassian_credential(command, \"Jira\").map(|credential| PreparedCredential { stored: credential.to_stored(), kube: None }),", "    }", "}", "", "/// An email makes it a Cloud API token; without one, the token is a Data Center personal access token. `product` words the refusals.", "fn atlassian_credential(command: ConnectionCredentialCommand, product: &str) -> Result<AtlassianCredential> {", "    if command.kubeconfig.is_some() {", "        return Err(RekallError::illegal(format!(\"A {product} connection takes a token, not a kubeconfig.\")));", "    }", "    let token = command.token.ok_or_else(|| RekallError::illegal(format!(\"A {product} connection needs an API token, or a personal access token on Data Center.\")))?;", "    match command.email.as_deref().map(str::trim).filter(|email| !email.is_empty()) {", "        Some(email) => AtlassianCredential::cloud(email, token),", "        None => AtlassianCredential::data_center(token),", "    }", "}", "", "/// A user makes it a password sign-in; without one, `token` is a service account token.", "fn grafana_credential(command: ConnectionCredentialCommand) -> Result<GrafanaCredential> {", "    if command.kubeconfig.is_some() {", "        return Err(RekallError::illegal(\"A Grafana connection takes a token or a user and password, not a kubeconfig.\"));", "    }", "    let secret = command.token.ok_or_else(|| RekallError::illegal(\"A Grafana connection needs its service account token, or a user and a password.\"))?;", "    match command.user.as_deref().map(str::trim).filter(|user| !user.is_empty()) {", "        Some(user) => GrafanaCredential::password(user, secret),", "        None => GrafanaCredential::service_account_token(secret),", "    }", "}", "", "/// GitLab and GitHub take a personal access token; `server` and `token_name` word the refusals.", "fn access_token(command: ConnectionCredentialCommand, server: &str, token_name: &str) -> Result<Secret> {", "    if command.kubeconfig.is_some() {", "        return Err(RekallError::illegal(format!(\"A {server} connection takes a token, not a kubeconfig.\")));", "    }", "    command.token.filter(|token| !token.is_blank()).ok_or_else(|| RekallError::illegal(format!(\"A {server} connection needs its {token_name}.\")))", "}", "", "/// Parsing reads the files a kubeconfig names, so it runs off the async runtime.", "async fn kube_credential(command: ConnectionCredentialCommand) -> Result<PreparedCredential> {", "    if command.token.is_some() {", "        return Err(RekallError::illegal(\"A Kubernetes connection takes a kubeconfig, not a token.\"));", "    }", "    let kubeconfig = command.kubeconfig.ok_or_else(|| RekallError::illegal(\"A Kubernetes connection needs its kubeconfig.\"))?;", "    let context = command.context.filter(|context| !context.trim().is_empty()).ok_or_else(|| RekallError::illegal(\"Choose which context of the kubeconfig to keep.\"))?;", "    blocking(move || {", "        let kube = Kubeconfig::parse(&kubeconfig)?.select(&context)?;", "        Ok(PreparedCredential { stored: kube.to_kubeconfig()?, kube: Some(kube) })", "    })", "    .await", "}", "", "#[cfg(test)]", "#[path = \"../../../tests/unit/connection/service/connection_credential_service_tests.rs\"]", "mod tests;"], "rekall-console/src/connection/service/project_connection_service.rs": ["//! Which connections a project uses, and for what. A project binds only a connection shared with", "//! its own company, and may bind one several times, once per target.", "", "use rekall_kernel::{Id, RekallError, Result};", "use rekall_store::{external_connection, project, project_connection, ConnectionKind, Slug};", "use rekall_store::repository as repo;", "use rekall_core::connection::ConnectionStreamEvent;", "use rekall_core::worktree::require_host_kept;", "use rekall_core::{in_read, in_write, Ctx, Tx};", "", "use crate::connection::rule::connection_rules::{first_free_label, target_of};", "use crate::connection::rule::tracker_rules::tracker_location_of;", "use crate::connection::{ProjectConnectionCommand, ProjectConnectionView};", "", "#[derive(Clone)]", "pub struct ProjectConnectionService {", "    ctx: Ctx,", "}", "", "impl ProjectConnectionService {", "    pub fn new(ctx: Ctx) -> Self {", "        Self { ctx }", "    }", "", "    pub async fn list(&self, project_id: Id) -> Result<Vec<ProjectConnectionView>> {", "        in_read!(&self.ctx, |tx| {", "            let rows = self.list_in(&tx, project_id).await?;", "            Ok::<_, RekallError>(rows.iter().map(|(binding, connection)| ProjectConnectionView::of(binding, connection)).collect())", "        })", "    }", "", "    /// The project's bindings with the connection each names, by label.", "    pub async fn list_in(&self, tx: &Tx, project_id: Id) -> Result<Vec<(project_connection::Model, external_connection::Model)>> {", "        repo::project::require(tx.db(), project_id).await?;", "        repo::project_connection::list_of_project(tx.db(), project_id).await", "    }", "", "    /// One of the project's bindings, with the connection it binds.", "    pub async fn binding(&self, project_id: Id, binding_id: Id) -> Result<(project_connection::Model, external_connection::Model)> {", "        in_read!(&self.ctx, |tx| {", "            let binding = repo::project_connection::require(tx.db(), project_id, binding_id).await?;", "            let connection = repo::external_connection::require(tx.db(), binding.connection_id).await?;", "            Ok::<_, RekallError>((binding, connection))", "        })", "    }", "", "    pub async fn bind(&self, project_id: Id, connection_id: Id, command: ProjectConnectionCommand) -> Result<ProjectConnectionView> {", "        in_write!(&self.ctx, |tx| {", "            let (binding, connection) = self.bind_in(&mut tx, project_id, connection_id, command.label.as_deref(), target_of(command.target.as_deref())).await?;", "            Ok::<_, RekallError>(ProjectConnectionView::of(&binding, &connection))", "        })", "    }", "", "    /// Binds the connection under `label`, or under the connection's own label made free when none", "    /// is typed. The same connection and target twice is refused: a second label would add nothing.", "    pub async fn bind_in(", "        &self,", "        tx: &mut Tx,", "        project_id: Id,", "        connection_id: Id,", "        label: Option<&str>,", "        target: Option<String>,", "    ) -> Result<(project_connection::Model, external_connection::Model)> {", "        let project = repo::project::require(tx.db(), project_id).await?;", "        let connection = repo::external_connection::require(tx.db(), connection_id).await?;", "        require_associated(tx, &project, &connection).await?;", "        let existing = repo::project_connection::list_of_project(tx.db(), project_id).await?;", "        require_target_unbound(&existing, &connection, target.as_deref())?;", "        let taken: Vec<String> = existing.iter().map(|(binding, _)| binding.label.clone()).collect();", "        let label = match label.filter(|label| !label.trim().is_empty()) {", "            Some(typed) => free_typed_label(typed, &taken)?,", "            None => first_free_label(&connection.label, &taken),", "        };", "        let binding = repo::project_connection::bind(tx.db(), project_connection::Model::new(project_id, connection_id, label, target, self.ctx.now())).await?;", "        tx.publish(ConnectionStreamEvent { company_ids: vec![project.company_id] });", "        Ok((binding, connection))", "    }", "", "    /// The binding the project's tasks are written to, with its connection, when there is one.", "    pub async fn task_manager(&self, project_id: Id) -> Result<Option<(project_connection::Model, external_connection::Model)>> {", "        in_read!(&self.ctx, |tx| repo::project_connection::task_manager_of_project(tx.db(), project_id).await)", "    }", "", "    /// Sets the binding's target, and its label and whether it is the project's task manager when", "    /// given. A project has one task manager: choosing a binding releases the one it had.", "    pub async fn update(&self, project_id: Id, binding_id: Id, command: ProjectConnectionCommand) -> Result<ProjectConnectionView> {", "        in_write!(&self.ctx, |tx| {", "            let project = repo::project::require(tx.db(), project_id).await?;", "            let before = repo::project_connection::require(tx.db(), project_id, binding_id).await?;", "            let connection = repo::external_connection::require(tx.db(), before.connection_id).await?;", "            let others: Vec<(project_connection::Model, external_connection::Model)> =", "                repo::project_connection::list_of_project(tx.db(), project_id).await?.into_iter().filter(|(binding, _)| binding.id != binding_id).collect();", "            let target = target_of(command.target.as_deref());", "            require_target_unbound(&others, &connection, target.as_deref())?;", "            let label = match command.label.as_deref() {", "                Some(typed) => free_typed_label(typed, &others.iter().map(|(binding, _)| binding.label.clone()).collect::<Vec<_>>())?,", "                None => before.label.clone(),", "            };", "            let task_manager = command.task_manager.unwrap_or(before.task_manager);", "            if task_manager {", "                tracker_location_of(connection.kind, target.as_deref())?;", "                release_task_manager(&tx, &others, self.ctx.now()).await?;", "            }", "            if project.pull_request_flow {", "                require_host_kept(task_manager_kind_after(task_manager.then_some(connection.kind), &others))?;", "            }", "            let after = project_connection::Model { label, target, task_manager, ..before.clone() };", "            let binding = repo::update_if_changed(tx.db(), &before, after, self.ctx.now()).await?;", "            tx.publish(ConnectionStreamEvent { company_ids: vec![project.company_id] });", "            Ok::<_, RekallError>(ProjectConnectionView::of(&binding, &connection))", "        })", "    }", "", "    pub async fn unbind(&self, project_id: Id, binding_id: Id) -> Result<()> {", "        in_write!(&self.ctx, |tx| {", "            let project = repo::project::require(tx.db(), project_id).await?;", "            if project.pull_request_flow {", "                let others: Vec<_> = repo::project_connection::list_of_project(tx.db(), project_id).await?.into_iter().filter(|(binding, _)| binding.id != binding_id).collect();", "                require_host_kept(task_manager_kind_after(None, &others))?;", "            }", "            if !repo::project_connection::unbind(tx.db(), project_id, binding_id).await? {", "                return Err(RekallError::not_found_msg(\"This project has no such connection.\"));", "            }", "            tx.publish(ConnectionStreamEvent { company_ids: vec![project.company_id] });", "            Ok::<_, RekallError>(())", "        })", "    }", "}", "", "/// The kind of the project's task manager once a binding changes: the one it is set to, else the", "/// manager among the other bindings.", "fn task_manager_kind_after(chosen: Option<ConnectionKind>, others: &[(project_connection::Model, external_connection::Model)]) -> Option<ConnectionKind> {", "    chosen.or_else(|| others.iter().find(|(binding, _)| binding.task_manager).map(|(_, connection)| connection.kind))", "}", "", "async fn release_task_manager(tx: &Tx, others: &[(project_connection::Model, external_connection::Model)], now: rekall_kernel::Instant) -> Result<()> {", "    for (other, _) in others.iter().filter(|(binding, _)| binding.task_manager) {", "        repo::update_if_changed(tx.db(), other, project_connection::Model { task_manager: false, ..other.clone() }, now).await?;", "    }", "    Ok(())", "}", "", "/// Another company's project has no business with a connection that was not shared with its company.", "async fn require_associated(tx: &Tx, project: &project::Model, connection: &external_connection::Model) -> Result<()> {", "    if !repo::connection_company::is_associated(tx.db(), connection.id, project.company_id).await? {", "        return Err(RekallError::illegal(\"This connection is not shared with the project's company. Share it with that company first.\"));", "    }", "    Ok(())", "}", "", "fn require_target_unbound(bindings: &[(project_connection::Model, external_connection::Model)], connection: &external_connection::Model, target: Option<&str>) -> Result<()> {", "    match bindings.iter().find(|(binding, _)| binding.connection_id == connection.id && binding.target.as_deref() == target) {", "        Some((binding, _)) => Err(RekallError::conflict(format!(\"This project already uses {} for that, as '{}'.\", connection.title, binding.label))),", "        None => Ok(()),", "    }", "}", "", "/// A label the person typed is theirs to choose, so a taken one is refused rather than renamed.", "fn free_typed_label(typed: &str, taken: &[String]) -> Result<String> {", "    let label = Slug::of(Some(typed))?;", "    if taken.contains(&label) {", "        return Err(RekallError::conflict(format!(\"This project already names a connection '{label}'.\")));", "    }", "    Ok(label)", "}"], "rekall-infra/src/session/session_launcher.rs": ["use std::collections::HashMap;", "use std::path::{Path, PathBuf};", "use std::sync::Arc;", "", "use rekall_core::claude::{SessionProvider, TerminalLaunch, TerminalMode};", "use rekall_core::guard::{GuardScope, GUARD_PORT_ENV, GUARD_SCOPE_ENV};", "use rekall_core::telemetry::TelemetrySettingsService;", "use rekall_kernel::{Id, RekallError, Result};", "use tracing::{info, warn};", "", "use super::SessionOptions;", "use crate::cli::ClaudeCli;", "use crate::connection::CredentialBroker;", "", "#[derive(Clone)]", "pub struct SessionLauncher {", "    cli: ClaudeCli,", "    broker: Arc<CredentialBroker>,", "    telemetry: TelemetrySettingsService,", "    guard_port: Option<u16>,", "}", "", "impl SessionLauncher {", "    pub fn new(cli: ClaudeCli, broker: Arc<CredentialBroker>, telemetry: TelemetrySettingsService) -> Self {", "        Self { cli, broker, telemetry, guard_port: None }", "    }", "", "    pub fn with_guard_port(mut self, port: u16) -> Self {", "        self.guard_port = Some(port);", "        self", "    }", "", "    pub async fn require_terminal_cli(&self, provider: SessionProvider) -> Result<PathBuf> {", "        match provider {", "            SessionProvider::Claude => self.require_cli().await,", "            SessionProvider::Codex => self.cli.codex().require().await,", "            SessionProvider::Antigravity => self.cli.antigravity().require().await,", "        }", "    }", "", "    pub async fn require_cli(&self) -> Result<PathBuf> {", "        self.cli.locate().await.ok_or_else(|| {", "            RekallError::conflict(\"Claude Code's command line tool isn't on this machine. Install it, then try again.\")", "        })", "    }", "", "    /// The environment session `id` runs in. Its Claude Code settings land in `options`.", "    pub async fn environment(&self, id: Id, launch: &TerminalLaunch, mode: &TerminalMode, options: &mut SessionOptions) -> Result<HashMap<String, String>> {", "        let mut environment = match options.provider {", "            SessionProvider::Claude => self.cli.environment().await,", "            SessionProvider::Codex => self.cli.codex().environment().await,", "            SessionProvider::Antigravity => self.cli.antigravity().environment().await,", "        };", "        environment.insert(GUARD_SCOPE_ENV.into(), guard_scope(launch.task_id, mode).to_string());", "        if let Some(port) = self.guard_port {", "            environment.insert(GUARD_PORT_ENV.into(), port.to_string());", "        }", "        if let Some(session) = self.broker.open(id, launch, options.provider).await? {", "            session.apply(&mut environment);", "            options.settings = session.claude_settings;", "        }", "        if options.provider == SessionProvider::Claude {", "            environment.extend(self.telemetry_variables(id, launch).await);", "        }", "        Ok(environment)", "    }", "", "    /// Ends the credential session `id` opened, if it opened one.", "    pub fn release(&self, id: Id) {", "        self.broker.close(id);", "    }", "", "    /// A failing settings read costs the session its traces and nothing else.", "    async fn telemetry_variables(&self, terminal_id: Id, launch: &TerminalLaunch) -> HashMap<String, String> {", "        match self.telemetry.launch_variables(launch).await {", "            Ok(variables) => {", "                if let Some(endpoint) = variables.get(\"OTEL_EXPORTER_OTLP_ENDPOINT\") {", "                    info!(%terminal_id, %endpoint, \"Tracing the terminal's session\");", "                }", "                variables", "            }", "            Err(failure) => {", "                warn!(%failure, %terminal_id, \"Could not read the tracing settings; the session starts without traces\");", "                HashMap::new()", "            }", "        }", "    }", "}", "", "/// The project's folder, which has to be there for a session to start in it.", "pub fn require_folder(launch: &TerminalLaunch) -> Result<&Path> {", "    let directory = Path::new(&launch.working_dir);", "    if !directory.is_dir() {", "        return Err(RekallError::conflict(format!(", "            \"This project's folder ({}) is not there. Set it again on the project page.\",", "            launch.working_dir", "        )));", "    }", "    Ok(directory)", "}", "", "fn guard_scope(task_id: Option<Id>, mode: &TerminalMode) -> GuardScope {", "    match task_id {", "        Some(task_id) if mode.follows_steps() => GuardScope::Work(task_id),", "        Some(task_id) if matches!(mode, TerminalMode::Merge | TerminalMode::MergePullRequest { .. }) => GuardScope::ResolveMerge(task_id),", "        _ => GuardScope::WithoutStep,", "    }", "}", "", "#[cfg(test)]", "#[path = \"../../tests/unit/session/session_launcher_tests.rs\"]", "mod tests;"], "rekall-infra/src/connection/credential_broker.rs": ["use std::collections::HashMap;", "use std::path::{Path, PathBuf};", "use std::sync::{Arc, Mutex, MutexGuard};", "", "use async_trait::async_trait;", "", "use rekall_kernel::{cleanup, Id, InternalFailure, RekallError, Result};", "use rekall_store::ConnectionKind;", "use rekall_core::claude::{SessionProvider, TerminalConnection, TerminalLaunch};", "use rekall_core::connection::{ConnectionAccessService, CredentialDesk, GrafanaCredential, AtlassianCredential, KubeAccess, Secret, SecretStore};", "use tracing::{info, warn};", "", "use super::credential_session::CredentialSession;", "use super::guard_rails::{deny_rules, picture_read_rules, settings_document};", "use super::helper_scripts::{api_wrapper, git_helper, kube_plugin, CredentialRequest, CONFLUENCE_API, GITHUB_API, GITLAB_API, GIT_HELPER, GRAFANA_API, JIRA_API, KUBE_PLUGIN};", "use super::session_kubeconfig::{exec_credential, session_kubeconfig, SessionCluster};", "use super::{CredentialPurpose, HandOut, Refusal, SessionEnvironment};", "", "/// What every URL a helper asks starts with, after the host; a session never needs to name it.", "pub const CREDENTIAL_ENDPOINT_PREFIX: &str = \"/api/terminal/\";", "const KUBECONFIG_FILE: &str = \"kubeconfig\";", "const SETTINGS_FILE: &str = \"claude-settings.json\";", "const CREDENTIAL_HEADER_FILE: &str = \"credential-header\";", "", "/// Opens a credential session for every terminal whose project binds a connection with a stored", "/// credential, answers its helpers, and closes it with the terminal. Every Claude terminal also gets", "/// settings to read the pictures. The only reader of credentials outside the console's own services.", "pub struct CredentialBroker {", "    secrets: Arc<dyn SecretStore>,", "    access: ConnectionAccessService,", "    /// Where the helpers ask, `http://127.0.0.1:<port>`.", "    endpoint: String,", "    root: PathBuf,", "    pictures: Option<PathBuf>,", "    sessions: Mutex<HashMap<Id, Arc<CredentialSession>>>,", "}", "", "impl CredentialBroker {", "    /// `root` holds one folder per live session; anything left in it by a Rekall that did not stop cleanly is removed.", "    pub fn new(secrets: Arc<dyn SecretStore>, access: ConnectionAccessService, endpoint: String, root: PathBuf) -> Self {", "        cleanup::remove_dir_all(&root);", "        Self { secrets, access, endpoint, root, pictures: None, sessions: Mutex::new(HashMap::new()) }", "    }", "", "    /// Claude sessions then read the files of the pictures folder without asking.", "    pub fn with_readable_pictures(mut self, folder: Option<PathBuf>) -> Self {", "        self.pictures = folder;", "        self", "    }", "", "    /// What to add to the terminal's environment, or nothing when it needs neither credentials nor", "    /// settings. The helpers are shell scripts, so a Windows terminal gets none.", "    pub async fn open(&self, terminal_id: Id, launch: &TerminalLaunch, provider: SessionProvider) -> Result<Option<SessionEnvironment>> {", "        if !cfg!(unix) {", "            return Ok(None);", "        }", "        let usable: Vec<TerminalConnection> = launch.connections.iter().filter(|connection| connection.credential_set).cloned().collect();", "        if usable.is_empty() {", "            return self.open_for_pictures(terminal_id, provider);", "        }", "        let folder = self.root.join(terminal_id.to_string());", "        create_private_folder(&folder)?;", "        // Claude Code matches its deny rules against the real path, so a symlinked root is resolved.", "        let folder = folder.canonicalize().unwrap_or(folder);", "        let session = CredentialSession {", "            task_id: launch.task_id,", "            token: Secret::new(new_token()),", "            folder,", "            connections: usable,", "        };", "        let environment = match self.write_helpers(terminal_id, &session, provider).await {", "            Ok(environment) => environment,", "            Err(failure) => {", "                cleanup::remove_dir_all(&session.folder);", "                return Err(failure);", "            }", "        };", "        self.sessions().insert(terminal_id, Arc::new(session));", "        info!(%terminal_id, \"Opened a credential session\");", "        Ok(Some(environment))", "    }", "", "    /// Ends the session: its token stops working and its folder is removed. Idempotent.", "    pub fn close(&self, terminal_id: Id) {", "        if self.sessions().remove(&terminal_id).is_some() {", "            info!(%terminal_id, \"Closed a credential session\");", "        }", "        cleanup::remove_dir_all(&self.root.join(terminal_id.to_string()));", "    }", "", "    /// A Claude session with no credential still needs the settings to read the pictures. Codex's", "    /// sandbox reads them as it is.", "    fn open_for_pictures(&self, terminal_id: Id, provider: SessionProvider) -> Result<Option<SessionEnvironment>> {", "        if provider != SessionProvider::Claude || self.pictures.is_none() {", "            return Ok(None);", "        }", "        let folder = self.root.join(terminal_id.to_string());", "        create_private_folder(&folder)?;", "        let settings = folder.join(SETTINGS_FILE);", "        write_private(&settings, &settings_document(picture_read_rules(self.pictures.as_deref()), Vec::new()))?;", "        Ok(Some(SessionEnvironment { claude_settings: Some(settings), ..SessionEnvironment::default() }))", "    }", "", "    pub fn has_session(&self, terminal_id: Id) -> bool {", "        self.sessions().contains_key(&terminal_id)", "    }", "", "    /// The credential of `label` in the shape `purpose` reads, for a live terminal presenting its own", "    /// token. Every request about a connection the terminal binds is logged, granted or refused;", "    /// a credential is handed out only once its line is written.", "    pub async fn hand_out(&self, terminal_id: Id, presented: Option<&str>, label: &str, purpose: CredentialPurpose) -> HandOut {", "        let Some(session) = self.sessions().get(&terminal_id).cloned() else {", "            warn!(%terminal_id, label, \"A credential was asked for by a terminal with no credential session\");", "            return HandOut::refused(Refusal::Missing, \"This terminal has no credentials: it has ended, or its project binds no connection with one.\");", "        };", "        let Some(connection) = session.connection(label).cloned() else {", "            warn!(%terminal_id, label, \"A credential was asked for a connection the terminal's project does not bind\");", "            return HandOut::refused(Refusal::Missing, format!(\"This terminal's project uses no connection labelled '{label}'.\"));", "        };", "        if !session.accepts(presented) {", "            return self.refuse(&session, &connection, terminal_id, Refusal::Forbidden, \"the token is not this terminal's\").await;", "        }", "        if !purpose.serves(connection.kind) {", "            return self.refuse(&session, &connection, terminal_id, Refusal::WrongPurpose, \"the helper asked for a shape this kind of connection does not have\").await;", "        }", "        let body = match self.answer(&connection, purpose).await {", "            Ok(body) => body,", "            Err((refusal, why)) => return self.refuse(&session, &connection, terminal_id, refusal, &why).await,", "        };", "        if let Err(failure) = self.access.record_granted(connection.connection_id, session.task_id, terminal_id).await {", "            warn!(%failure, %terminal_id, label, \"A credential was not handed out because its access could not be logged\");", "            return HandOut::refused(Refusal::Failed, \"Rekall could not log this access, so it handed nothing out.\");", "        }", "        let content_type = if purpose == CredentialPurpose::Kubectl { \"application/json\" } else { \"text/plain; charset=utf-8\" };", "        HandOut::Granted { body, content_type }", "    }", "", "    async fn refuse(&self, session: &CredentialSession, connection: &TerminalConnection, terminal_id: Id, refusal: Refusal, why: &str) -> HandOut {", "        if let Err(failure) = self.access.record_refused(connection.connection_id, session.task_id, terminal_id, why).await {", "            warn!(%failure, %terminal_id, label = connection.label, \"A refused credential request could not be logged\");", "        }", "        HandOut::refused(refusal, format!(\"Rekall refused the credential of '{}': {why}.\", connection.label))", "    }", "", "    /// The stored credential written the way `purpose` reads it.", "    async fn answer(&self, connection: &TerminalConnection, purpose: CredentialPurpose) -> std::result::Result<Secret, (Refusal, String)> {", "        let stored = match self.read(&connection.secret_ref).await {", "            Ok(stored) => stored,", "            Err(RekallError::NotFound(_)) => return Err((Refusal::Missing, \"no credential is stored for it; set one on the Connections page\".into())),", "            Err(failure) => return Err((Refusal::Failed, format!(\"the OS credential store failed ({})\", failure.message()))),", "        };", "        match purpose {", "            CredentialPurpose::Kubectl => {", "                let access = KubeAccess::from_stored(&stored).map_err(|failure| (Refusal::Failed, failure.message().to_string()))?;", "                exec_credential(&access).map(Secret::new).map_err(|why| (Refusal::Failed, why))", "            }", "            CredentialPurpose::Git => Ok(Secret::new(format!(\"username=oauth2\\npassword={}\\n\", stored.expose()))),", "            CredentialPurpose::Gitlab => Ok(Secret::new(format!(\"PRIVATE-TOKEN: {}\\n\", stored.expose()))),", "            CredentialPurpose::Github => Ok(Secret::new(format!(\"Authorization: Bearer {}\\n\", stored.expose()))),", "            CredentialPurpose::Grafana => {", "                let credential = GrafanaCredential::from_stored(&stored).map_err(|failure| (Refusal::Failed, failure.message().to_string()))?;", "                Ok(Secret::new(format!(\"Authorization: {}\\n\", credential.authorization().expose())))", "            }", "            CredentialPurpose::Jira | CredentialPurpose::Confluence => {", "                let credential = AtlassianCredential::from_stored(&stored).map_err(|failure| (Refusal::Failed, failure.message().to_string()))?;", "                Ok(Secret::new(format!(\"Authorization: {}\\n\", credential.authorization().expose())))", "            }", "        }", "    }", "", "    async fn write_helpers(&self, terminal_id: Id, session: &CredentialSession, provider: SessionProvider) -> Result<SessionEnvironment> {", "        let folder = &session.folder;", "        let connections = &session.connections;", "        let endpoint = format!(\"{}{CREDENTIAL_ENDPOINT_PREFIX}{terminal_id}/credentials\", self.endpoint);", "        let mut environment = SessionEnvironment { path_prefix: Some(folder.clone()), ..SessionEnvironment::default() };", "        let readable = picture_read_rules(self.pictures.as_deref());", "        let header_file = prepare_helper_authentication(session, provider, &endpoint, readable, &mut environment)?;", "        let request = CredentialRequest { endpoint: &endpoint, header_file: header_file.as_deref() };", "        let clusters = self.clusters_of(connections).await;", "        if !clusters.is_empty() {", "            let plugin = folder.join(KUBE_PLUGIN);", "            write_script(&plugin, &kube_plugin(&request))?;", "            let sessions: Vec<SessionCluster<'_>> =", "                clusters.iter().map(|(connection, access)| SessionCluster { label: &connection.label, access, namespace: connection.target.as_deref() }).collect();", "            let kubeconfig = folder.join(KUBECONFIG_FILE);", "            write_private(&kubeconfig, &session_kubeconfig(&sessions, &plugin))?;", "            environment.kubeconfig = Some(kubeconfig);", "        }", "        let git_hosts: Vec<&TerminalConnection> =", "            connections.iter().filter(|connection| matches!(connection.kind, ConnectionKind::Gitlab | ConnectionKind::Github)).collect();", "        if !git_hosts.is_empty() {", "            let helper = folder.join(GIT_HELPER);", "            write_script(&helper, &git_helper(&request))?;", "            environment.git_config = git_config(&git_hosts, &helper);", "        }", "        let gitlabs: Vec<&TerminalConnection> = connections.iter().filter(|connection| connection.kind == ConnectionKind::Gitlab).collect();", "        if !gitlabs.is_empty() {", "            write_script(&folder.join(GITLAB_API.name), &api_wrapper(&GITLAB_API, &request, &gitlabs))?;", "        }", "        let githubs: Vec<&TerminalConnection> = connections.iter().filter(|connection| connection.kind == ConnectionKind::Github).collect();", "        if !githubs.is_empty() {", "            write_script(&folder.join(GITHUB_API.name), &api_wrapper(&GITHUB_API, &request, &githubs))?;", "        }", "        let jiras: Vec<&TerminalConnection> = connections.iter().filter(|connection| connection.kind == ConnectionKind::Jira).collect();", "        if !jiras.is_empty() {", "            write_script(&folder.join(JIRA_API.name), &api_wrapper(&JIRA_API, &request, &jiras))?;", "        }", "        let confluences: Vec<&TerminalConnection> = connections.iter().filter(|connection| connection.kind == ConnectionKind::Confluence).collect();", "        if !confluences.is_empty() {", "            write_script(&folder.join(CONFLUENCE_API.name), &api_wrapper(&CONFLUENCE_API, &request, &confluences))?;", "        }", "        let grafanas: Vec<&TerminalConnection> = connections.iter().filter(|connection| connection.kind == ConnectionKind::Grafana).collect();", "        if !grafanas.is_empty() {", "            write_script(&folder.join(GRAFANA_API.name), &api_wrapper(&GRAFANA_API, &request, &grafanas))?;", "        }", "        Ok(environment)", "    }", "", "    /// Each cluster with what its stored kubeconfig says of it. One that no longer reads is left", "    /// out and logged: its `kubectl --context` then fails plainly instead of the whole terminal.", "    async fn clusters_of<'a>(&self, connections: &'a [TerminalConnection]) -> Vec<(&'a TerminalConnection, KubeAccess)> {", "        let mut clusters = Vec::new();", "        for connection in connections.iter().filter(|connection| connection.kind == ConnectionKind::Kubernetes) {", "            match self.read(&connection.secret_ref).await.and_then(|stored| KubeAccess::from_stored(&stored)) {", "                Ok(access) => clusters.push((connection, access)),", "                Err(failure) => warn!(%failure, label = connection.label, \"A cluster's stored kubeconfig could not be read, so the terminal cannot reach it\"),", "            }", "        }", "        clusters", "    }", "", "    /// The keychain may block on a prompt, so it is read off the async runtime.", "    async fn read(&self, account: &str) -> Result<Secret> {", "        let secrets = self.secrets.clone();", "        let account = account.to_string();", "        tokio::task::spawn_blocking(move || secrets.read(&account)).await.map_err(|failure| RekallError::internal(InternalFailure::Background, failure))?", "    }", "", "    fn sessions(&self) -> MutexGuard<'_, HashMap<Id, Arc<CredentialSession>>> {", "        self.sessions.lock().expect(\"never poisoned\")", "    }", "}", "", "#[async_trait]", "impl CredentialDesk for CredentialBroker {", "    async fn hand_out(&self, terminal_id: Id, presented: Option<&str>, label: &str, purpose: CredentialPurpose) -> HandOut {", "        CredentialBroker::hand_out(self, terminal_id, presented, label, purpose).await", "    }", "}", "", "fn prepare_helper_authentication(", "    session: &CredentialSession,", "    provider: SessionProvider,", "    endpoint: &str,", "    readable: Vec<String>,", "    environment: &mut SessionEnvironment,", ") -> Result<Option<PathBuf>> {", "    match provider {", "        SessionProvider::Claude => {", "            let settings = session.folder.join(SETTINGS_FILE);", "            write_private(&settings, &settings_document(readable, deny_rules(&session.folder, endpoint)))?;", "            environment.claude_settings = Some(settings);", "            environment.token = Some(session.token.expose().to_owned());", "            Ok(None)", "        }", "        SessionProvider::Codex | SessionProvider::Antigravity => {", "            let file = session.folder.join(CREDENTIAL_HEADER_FILE);", "            let header = Secret::new(format!(\"X-Rekall-Credential-Token: {}\\n\", session.token.expose()));", "            write_private(&file, header.expose())?;", "            Ok(Some(file))", "        }", "    }", "}", "", "/// For each GitLab or GitHub host: an empty helper that drops any configured elsewhere, then Rekall's.", "/// Several bindings of one server share its token, so the first one answers for the host.", "fn git_config(git_hosts: &[&TerminalConnection], helper: &Path) -> Vec<(String, String)> {", "    let mut entries = Vec::new();", "    for connection in git_hosts {", "        let Some(instance) = connection.instance_url.as_deref() else { continue };", "        let key = format!(\"credential.{}.helper\", instance.trim_end_matches('/'));", "        if entries.iter().any(|(known, _)| *known == key) {", "            continue;", "        }", "        entries.push((key.clone(), String::new()));", "        entries.push((key, format!(\"!'{}' {}\", helper.display(), connection.label)));", "    }", "    entries", "}", "", "/// 244 random bits: two version-4 UUIDs without their dashes.", "fn new_token() -> String {", "    format!(\"{}{}\", Id::random(), Id::random()).replace('-', \"\")", "}", "", "fn create_private_folder(folder: &Path) -> Result<()> {", "    std::fs::create_dir_all(folder).map_err(|failure| RekallError::internal(InternalFailure::Io, format!(\"could not create {}: {failure}\", folder.display())))?;", "    set_mode(folder, 0o700)", "}", "", "fn write_script(path: &Path, text: &str) -> Result<()> {", "    write_private(path, text)?;", "    set_mode(path, 0o700)", "}", "", "fn write_private(path: &Path, text: &str) -> Result<()> {", "    std::fs::write(path, text).map_err(|failure| RekallError::internal(InternalFailure::Io, format!(\"could not write {}: {failure}\", path.display())))?;", "    set_mode(path, 0o600)", "}", "", "#[cfg(unix)]", "fn set_mode(path: &Path, mode: u32) -> Result<()> {", "    use std::os::unix::fs::PermissionsExt;", "    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))", "        .map_err(|failure| RekallError::internal(InternalFailure::Io, format!(\"could not restrict {}: {failure}\", path.display())))", "}", "", "#[cfg(not(unix))]", "fn set_mode(_path: &Path, _mode: u32) -> Result<()> {", "    Ok(())", "}", "", "#[cfg(test)]", "#[path = \"../../tests/unit/connection/credential_broker_tests.rs\"]", "mod tests;"], "rekall-infra/src/connection/credential_session.rs": ["use std::path::PathBuf;", "", "use rekall_kernel::Id;", "use rekall_core::claude::TerminalConnection;", "use rekall_core::connection::Secret;", "", "/// One terminal's access to its project's connections: the token its helpers present, the folder", "/// they live in, and the connections they may ask for. It lives exactly as long as the terminal.", "pub(super) struct CredentialSession {", "    pub task_id: Option<Id>,", "    pub token: Secret,", "    pub folder: PathBuf,", "    pub connections: Vec<TerminalConnection>,", "}", "", "impl CredentialSession {", "    pub fn connection(&self, label: &str) -> Option<&TerminalConnection> {", "        self.connections.iter().find(|connection| connection.label == label)", "    }", "", "    /// Compared in constant time, so the answer's timing says nothing about how much of a guess was right.", "    pub fn accepts(&self, presented: Option<&str>) -> bool {", "        let Some(presented) = presented else { return false };", "        let expected = self.token.expose().as_bytes();", "        let presented = presented.as_bytes();", "        if expected.len() != presented.len() {", "            return false;", "        }", "        expected.iter().zip(presented).fold(0u8, |difference, (a, b)| difference | (a ^ b)) == 0", "    }", "}"], "rekall-infra/src/connection/helper_scripts.rs": ["//! The shell helpers a credential session writes. Each asks Rekall's endpoint for one credential", "//! with the terminal's token and hands the answer straight to the tool that asked.", "", "use std::path::Path;", "", "use rekall_core::claude::TerminalConnection;", "use rekall_core::connection::github_api_root;", "", "pub(super) const KUBE_PLUGIN: &str = \"rekall-kube-credential\";", "pub(super) const GIT_HELPER: &str = \"rekall-git-credential\";", "", "/// Fetches `$1` with the token as a header read from stdin; prints the body, or exits non-zero.", "const ENVIRONMENT_FETCH: &str = r#\"rekall_fetch() {", "  printf 'X-Rekall-Credential-Token: %s\\n' \"$REKALL_CREDENTIAL_TOKEN\" |", "    curl --silent --show-error --fail-with-body --noproxy '*' -H @- \"$1\"", "}", "\"#;", "", "const HEADER: &str = \"#!/bin/sh\\n# Written by Rekall for one terminal and removed when it ends. It holds no credential.\\n\";", "", "pub(super) struct CredentialRequest<'a> {", "    pub(super) endpoint: &'a str,", "    pub(super) header_file: Option<&'a Path>,", "}", "", "impl CredentialRequest<'_> {", "    fn fetch(&self) -> String {", "        let Some(file) = self.header_file else { return ENVIRONMENT_FETCH.into() };", "        let header = quoted(&format!(\"@{}\", file.display()));", "        format!(\"rekall_fetch() {{\\n  curl --silent --show-error --fail-with-body --noproxy '*' -H {header} \\\"$1\\\"\\n}}\\n\")", "    }", "}", "", "/// kubectl's exec plugin: `rekall-kube-credential <label>` prints an `ExecCredential`.", "pub(super) fn kube_plugin(request: &CredentialRequest<'_>) -> String {", "    format!(", "        \"{HEADER}{}answer=$(rekall_fetch {}\\\"$1?for=kubectl\\\") || {{ printf 'rekall: %s\\\\n' \\\"$answer\\\" >&2; exit 1; }}\\nprintf '%s\\\\n' \\\"$answer\\\"\\n\",", "        request.fetch(),", "        quoted(&format!(\"{}/\", request.endpoint))", "    )", "}", "", "/// git's credential helper: answers `get` with the token; `store` and `erase` have nothing to do.", "pub(super) fn git_helper(request: &CredentialRequest<'_>) -> String {", "    format!(", "        \"{HEADER}{}[ \\\"$2\\\" = get ] || exit 0\\ncat > /dev/null\\nanswer=$(rekall_fetch {}\\\"$1?for=git\\\") || {{ printf 'rekall: %s\\\\n' \\\"$answer\\\" >&2; exit 1; }}\\nprintf '%s\\\\n' \\\"$answer\\\"\\n\",", "        request.fetch(),", "        quoted(&format!(\"{}/\", request.endpoint))", "    )", "}", "", "/// What tells one API wrapper from another. Each is `<name> --connection <label> <METHOD> <path>", "/// [curl options]`: a call under `api_base` with the credential's header, `:project` in the path", "/// standing for the binding's target, through the connection's proxy when it names one.", "pub(super) struct ApiWrapper {", "    pub(super) name: &'static str,", "    system: &'static str,", "    /// The API's base URL for the server URL a connection names.", "    api_base: fn(&str) -> String,", "    /// GitLab takes a project path as one escaped segment; GitHub's `owner/repo` stays two.", "    escapes_target: bool,", "    purpose: &'static str,", "    /// Further curl options every call carries, each followed by a space.", "    headers: &'static str,", "}", "", "/// GitLab's API with the `PRIVATE-TOKEN` header, `:project` the project path.", "pub(super) const GITLAB_API: ApiWrapper =", "    ApiWrapper { name: \"rekall-gitlab\", system: \"GitLab\", api_base: gitlab_api_base, escapes_target: true, purpose: \"gitlab\", headers: \"\" };", "", "/// GitHub's REST API with a bearer token and the API version it is written against, `:project` the `owner/repo`.", "pub(super) const GITHUB_API: ApiWrapper = ApiWrapper {", "    name: \"rekall-github\",", "    system: \"GitHub\",", "    api_base: github_api_root,", "    escapes_target: false,", "    purpose: \"github\",", "    headers: \"-H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \",", "};", "", "/// Jira's REST API v2, which Cloud and Data Center both serve, with the credential's header and JSON", "/// both ways, `:project` the project key.", "pub(super) const JIRA_API: ApiWrapper = ApiWrapper {", "    name: \"rekall-jira\",", "    system: \"Jira\",", "    api_base: jira_api_base,", "    escapes_target: true,", "    purpose: \"jira\",", "    headers: \"-H 'Accept: application/json' -H 'Content-Type: application/json' \",", "};", "", "/// Confluence's REST API under `/rest/api` with the credential's header and JSON both ways,", "/// `:project` the space key.", "pub(super) const CONFLUENCE_API: ApiWrapper = ApiWrapper {", "    name: \"rekall-confluence\",", "    system: \"Confluence\",", "    api_base: confluence_api_base,", "    escapes_target: true,", "    purpose: \"confluence\",", "    headers: \"-H 'Accept: application/json' -H 'Content-Type: application/json' \",", "};", "", "/// Grafana's HTTP API under `/api` with the credential's header and JSON both ways,", "/// `:project` the folder UID.", "pub(super) const GRAFANA_API: ApiWrapper = ApiWrapper {", "    name: \"rekall-grafana\",", "    system: \"Grafana\",", "    api_base: grafana_api_base,", "    escapes_target: true,", "    purpose: \"grafana\",", "    headers: \"-H 'Accept: application/json' -H 'Content-Type: application/json' \",", "};", "", "pub(super) fn api_wrapper(wrapper: &ApiWrapper, request: &CredentialRequest<'_>, connections: &[&TerminalConnection]) -> String {", "    let ApiWrapper { name, system, api_base, escapes_target, purpose, headers } = wrapper;", "    let mut cases = String::new();", "    for connection in connections {", "        let base = api_base(connection.instance_url.as_deref().unwrap_or_default());", "        let target = connection.target.as_deref().unwrap_or_default();", "        let project = if *escapes_target { percent_encoded(target) } else { target.to_string() };", "        let proxy = connection.proxy_url.as_deref().unwrap_or_default();", "        let insecure = if connection.accept_self_signed { \"yes\" } else { \"\" };", "        cases.push_str(&format!(", "            \"  {}) base={}; project={}; proxy={}; insecure={} ;;\\n\",", "            quoted(&connection.label),", "            quoted(&base),", "            quoted(&project),", "            quoted(proxy),", "            quoted(insecure)", "        ));", "    }", "    let fetch = request.fetch();", "    format!(", "        \"{HEADER}{fetch}usage() {{ echo 'usage: {name} --connection <label> <METHOD> <path> [curl options]' >&2; exit 2; }}", "[ \\\"$1\\\" = --connection ] && [ $# -ge 4 ] || usage", "label=$2; method=$3; path=$4; shift 4", "case \\\"$label\\\" in", "{cases}  *) echo \\\"{name}: this terminal has no {system} connection labelled $label\\\" >&2; exit 2 ;;", "esac", "case \\\"$path\\\" in /*) ;; *) path=\\\"/$path\\\" ;; esac", "[ -n \\\"$project\\\" ] && path=$(printf '%s' \\\"$path\\\" | sed \\\"s|:project|$project|g\\\")", "header=$(rekall_fetch {}\\\"$label?for={purpose}\\\") || {{ printf '{name}: %s\\\\n' \\\"$header\\\" >&2; exit 1; }}", "[ -n \\\"$proxy\\\" ] && set -- --proxy \\\"$proxy\\\" \\\"$@\\\"", "[ -n \\\"$insecure\\\" ] && set -- --insecure \\\"$@\\\"", "printf '%s\\\\n' \\\"$header\\\" | curl --silent --show-error -X \\\"$method\\\" -H @- {headers}\\\"$base$path\\\" \\\"$@\\\"", "\",", "        quoted(&format!(\"{}/\", request.endpoint))", "    )", "}", "", "fn gitlab_api_base(instance_url: &str) -> String {", "    format!(\"{}/api/v4\", instance_url.trim_end_matches('/'))", "}", "", "fn grafana_api_base(instance_url: &str) -> String {", "    format!(\"{}/api\", instance_url.trim_end_matches('/'))", "}", "", "fn confluence_api_base(site_url: &str) -> String {", "    format!(\"{}/rest/api\", site_url.trim_end_matches('/'))", "}", "", "fn jira_api_base(site_url: &str) -> String {", "    format!(\"{}/rest/api/2\", site_url.trim_end_matches('/'))", "}", "", "/// `text` as one single-quoted shell word.", "fn quoted(text: &str) -> String {", "    format!(\"'{}'\", text.replace('\\'', r\"'\\''\"))", "}", "", "/// A target as an API path takes it, a GitLab project path in place of an id: every byte but the unreserved ones escaped.", "fn percent_encoded(text: &str) -> String {", "    text.bytes()", "        .map(|byte| match byte {", "            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => (byte as char).to_string(),", "            other => format!(\"%{other:02X}\"),", "        })", "        .collect()", "}", "", "#[cfg(test)]", "#[path = \"../../tests/unit/connection/helper_scripts_tests.rs\"]", "mod tests;"]};
+const CRED = 'rekall-console/src/connection/service/connection_credential_service.rs';
+const BIND = 'rekall-console/src/connection/service/project_connection_service.rs';
+const LAUNCH = 'rekall-infra/src/session/session_launcher.rs';
+const BROKER = 'rekall-infra/src/connection/credential_broker.rs';
+const SESSION = 'rekall-infra/src/connection/credential_session.rs';
+const HELPERS = 'rekall-infra/src/connection/helper_scripts.rs';
+const MOVED_TO = 'rekall-infra/src/connection/helpers/api_wrapper.rs';
+
+const PARTS = [
+  { id: 'you', name: 'You', sub: 'console', ext: true },
+  { id: 'svc', name: 'Connection services', sub: 'rekall-console' },
+  { id: 'keys', name: 'SecretStore', sub: 'OS keychain', ext: true },
+  { id: 'db', name: 'SQLite', sub: 'rows, no secrets', ext: true },
+  { id: 'broker', name: 'CredentialBroker', sub: 'rekall-infra' },
+  { id: 'term', name: 'Terminal session', sub: 'Claude Code', ext: true },
+  { id: 'gh', name: 'GitHub', sub: 'api.github.com', ext: true }
+];
+
+const CHAPTERS = [
+  { title: 'Keep the secret out of the database', summary: 'The token goes to the OS keychain; the connection row only learns when one was stored.' },
+  { title: 'Bind the connection to a project', summary: 'A project uses the connection under a label and a target. Nothing reaches a session yet.' },
+  { title: 'Open a short-lived session for the terminal', summary: 'Starting a terminal opens a credential session: a fresh token, a private folder of helpers, and rules that keep the session out of that folder.' },
+  { title: 'Hand out the credential per request', summary: 'Each helper call asks the broker again. The broker checks the token, logs the access, and answers in the shape the tool reads.' },
+  { title: 'Close with the terminal', summary: 'The token stops working and the folder is removed when the terminal ends.' }
+];
+
+/* steps; `silent` rows are drawn but are not stops */
+const ROWS = [
+  { ch: 0, from: 'you', to: 'svc', label: 'set(id, token)', title: 'ConnectionCredentialService::set', file: CRED, start: 34, end: 37,
+    explain: 'The Connections page sends the token to the one write-only path. Nothing on it ever returns a credential; reading one back is a separate, logged service.' },
+  { ch: 0, from: 'svc', to: 'keys', label: 'put(secret_ref, token)', title: 'keep(secrets, secret_ref, stored)', file: CRED, start: 38, end: 38,
+    explain: 'The keychain is written first, under the connection’s secret_ref. If it refuses, the row is never touched, so the row cannot claim a credential that is not there.' },
+  { ch: 0, from: 'keys', to: 'svc', label: 'ok', silent: true },
+  { ch: 0, from: 'svc', to: 'db', label: 'secret_set_at = now', title: 'update_if_changed(external_connection)', file: CRED, start: 39, end: 51,
+    explain: 'The row learns only when a credential was stored. No column holds the token, and the change is published so the Connections page updates.' },
+  { ch: 1, from: 'you', to: 'svc', label: 'bind(project, gitub, target)', title: 'ProjectConnectionService::bind_in', file: BIND, start: 56, end: 73,
+    explain: 'The project binds gitub with the target ValerioMC/rekall. Only a connection shared with the project’s company can be bound, and the same connection and target twice is refused.' },
+  { ch: 1, from: 'svc', to: 'db', label: 'insert project_connection', title: 'repo::project_connection::bind', file: BIND, start: 74, end: 76,
+    explain: 'One row per binding, under a free label. A session reads these bindings when it starts; it never reads the keychain itself.' },
+  { ch: 2, from: 'term', to: 'broker', label: 'open(terminal_id, launch)', title: 'SessionLauncher::environment', file: LAUNCH, start: 58, end: 61,
+    explain: 'Starting a terminal on RV-258 asks the broker for the session’s environment. The launch carries the project’s bindings with a flag saying which have a stored credential.' },
+  { ch: 2, from: 'broker', to: 'broker', label: 'usable + new_token()', title: 'CredentialBroker::open', file: BROKER, start: 57, end: 70,
+    explain: 'Only bindings whose credential is stored are kept. The session gets a fresh 244-bit token that lives exactly as long as the terminal.' },
+  { ch: 2, from: 'broker', to: 'broker', label: 'write_helpers()', title: 'CredentialBroker::write_helpers', file: BROKER, start: 171, end: 203,
+    explain: 'Writes rekall-github, the git credential helper and Claude Code’s deny rules into a 0700 folder for this terminal only. The rules stop the session from reading that folder or calling the endpoint by hand.' },
+  { ch: 2, from: 'broker', to: 'term', label: 'PATH + token', reply: true, title: 'session.apply(&mut environment)', file: LAUNCH, start: 58, end: 61,
+    explain: 'The terminal’s PATH starts with the session folder, so rekall-github is an ordinary command. The environment holds the session token; it never holds the secret.' },
+  { ch: 3, from: 'term', to: 'broker', label: 'GET /api/terminal/{id}/credentials', title: 'rekall-github → GITHUB_API', file: HELPERS, start: 72, end: 79,
+    explain: 'rekall-github POST /repos/:project/issues first asks the broker for gitub’s credential, presenting the terminal’s token and the purpose github.' },
+  { ch: 3, from: 'broker', to: 'broker', label: 'accepts(token)', title: 'CredentialSession::accepts', file: SESSION, start: 21, end: 30,
+    explain: 'The token is compared in constant time. A terminal without a session, a label its project does not bind, or a purpose the kind does not serve is refused.' },
+  { ch: 3, from: 'broker', to: 'term', label: '403 refused', reply: true, title: 'refuse(…) when the token is not this terminal’s', file: BROKER, start: 120, end: 125,
+    explain: 'The refusal branch. The helper gets a message naming the connection and the reason, and the refusal is logged like a grant. Nothing secret leaves.' },
+  { ch: 3, from: 'broker', to: 'keys', label: 'read(secret_ref)', title: 'CredentialBroker::read', file: BROKER, start: 232, end: 237,
+    explain: 'Read on a blocking thread, because the keychain may stop to prompt. A missing credential is refused with “set one on the Connections page”.' },
+  { ch: 3, from: 'keys', to: 'broker', label: 'Secret', silent: true },
+  { ch: 3, from: 'broker', to: 'db', label: 'record_granted()', title: 'access.record_granted(…)', file: BROKER, start: 130, end: 133,
+    explain: 'The access is written before anything is handed out. If the log write fails, the helper gets a refusal instead of the credential.' },
+  { ch: 3, from: 'broker', to: 'term', label: 'Authorization: Bearer …', reply: true, title: 'answer(connection, purpose)', file: BROKER, start: 146, end: 159,
+    explain: 'Shaped for the purpose: a Bearer header for GitHub, username and password for git, an exec credential for kubectl.' },
+  { ch: 3, from: 'term', to: 'gh', label: 'curl POST /repos/ValerioMC/rekall/issues', title: 'api_wrapper(GITHUB_API, …)', file: HELPERS, start: 114, end: 130,
+    explain: 'The helper calls GitHub with the header and drops it. The session sees the issue it opened, never the token.' },
+  { ch: 3, from: 'gh', to: 'term', label: '201 Created', silent: true },
+  { ch: 4, from: 'term', to: 'broker', label: 'close(terminal_id)', title: 'CredentialBroker::close', file: BROKER, start: 83, end: 89,
+    explain: 'When the terminal ends, its session leaves the broker, so the token stops working, and its folder is removed. Closing twice is harmless.' }
+];
+const STEPS = ROWS.map((row, index) => ({ ...row, row: index })).filter((row) => !row.silent);
+STEPS.forEach((step, index) => { step.n = index + 1; });
+
+const DRIFT = {
+  fresh: { commit: 'c8bce30', links: {} },
+  shifted: { commit: 'c8bce30', links: { 8: { kind: 'shifted' }, 12: { kind: 'shifted' }, 13: { kind: 'shifted' }, 14: { kind: 'shifted' }, 15: { kind: 'shifted' } } },
+  modified: { commit: 'c8bce30', links: { 9: { kind: 'modified', lines: [59, 60] }, 14: { kind: 'modified', lines: [131] }, 10: { kind: 'broken' }, 16: { kind: 'broken' } } }
+};
+const SHIFT = 20;
+const SHIFT_AT = 104;
+
+const LINKS = [
+  { file: CRED, line: 38, text: 'keep', step: 2 }, { file: CRED, line: 35, text: 'set', step: 1 },
+  { file: BIND, line: 74, text: 'bind', step: 5 }, { file: BIND, line: 56, text: 'bind_in', step: 4 },
+  { file: LAUNCH, line: 58, text: 'open', step: 6 },
+  { file: BROKER, line: 53, text: 'open', step: 7 }, { file: BROKER, line: 71, text: 'write_helpers', step: 8 }, { file: BROKER, line: 171, text: 'write_helpers', step: 8 },
+  { file: BROKER, line: 120, text: 'accepts', step: 11 }, { file: BROKER, line: 126, text: 'answer', step: 15 }, { file: BROKER, line: 130, text: 'record_granted', step: 14 },
+  { file: BROKER, line: 147, text: 'read', step: 13 }, { file: BROKER, line: 233, text: 'read', step: 13 }, { file: BROKER, line: 146, text: 'answer', step: 15 }, { file: BROKER, line: 84, text: 'close', step: 17 },
+  { file: SESSION, line: 22, text: 'accepts', step: 11 }, { file: HELPERS, line: 114, text: 'api_wrapper', step: 16 }, { file: BROKER, line: 202, text: 'api_wrapper', step: 16 }
+];
+const SCOPES = {
+  [CRED]: [{ k: 'impl', n: 'ConnectionCredentialService', s: 29, e: 72, in: [{ k: 'fn', n: 'set', s: 34, e: 52 }] }],
+  [BIND]: [{ k: 'impl', n: 'ProjectConnectionService', s: 20, e: 160, in: [{ k: 'fn', n: 'bind_in', s: 54, e: 77 }] }],
+  [LAUNCH]: [{ k: 'impl', n: 'SessionLauncher', s: 23, e: 88, in: [{ k: 'fn', n: 'environment', s: 47, e: 66 }] }],
+  [BROKER]: [{ k: 'impl', n: 'CredentialBroker', s: 38, e: 242, in: [{ k: 'fn', n: 'open', s: 51, e: 81 }, { k: 'fn', n: 'close', s: 83, e: 89 }, { k: 'fn', n: 'hand_out', s: 108, e: 136 }, { k: 'fn', n: 'answer', s: 145, e: 169 }, { k: 'fn', n: 'write_helpers', s: 171, e: 217 }, { k: 'fn', n: 'read', s: 232, e: 237 }] }],
+  [SESSION]: [{ k: 'impl', n: 'CredentialSession', s: 16, e: 31, in: [{ k: 'fn', n: 'accepts', s: 21, e: 30 }] }],
+  [HELPERS]: [{ k: 'const', n: 'GITHUB_API', s: 72, e: 79 }, { k: 'fn', n: 'api_wrapper', s: 114, e: 149 }]
+};
+
+const LEGACY = {
+  title: 'how connection works in rekall', question: 'how connection works in rekall',
+  scenario: 'A session asks for a GitHub token through rekall-github.',
+  steps: 17
+};
+
+const KEYWORDS = new Set('use pub fn async let mut impl struct enum const static match if else return Ok Err Some None self Self mod crate as in for while loop move where type trait dyn await derive super'.split(' '));
+const $ = (id) => document.getElementById(id);
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const icon = {
+  check: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>',
+  walk: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5v11M13 2.5v11M3 5.5h8M11 4l2 1.5L11 7M13 10.5H5M5 9l-2 1.5L5 12"/></svg>',
+  sheet: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6 6.5h4M6 9.5h4"/></svg>',
+  chev: '<svg class="i chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>',
+  shift: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v11M4.5 10 8 13.5 11.5 10"/></svg>',
+  warn: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.3v.2"/></svg>',
+  play: '<svg class="i" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.3v9.4c0 .5.5.8.9.5l7-4.7c.4-.3.4-.8 0-1.1l-7-4.6c-.4-.3-.9 0-.9.5Z"/></svg>',
+  pause: '<svg class="i" viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="3.5" width="2.6" height="9" rx=".8"/><rect x="9.4" y="3.5" width="2.6" height="9" rx=".8"/></svg>',
+  rule: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 13 4.5v3.7c0 2.8-2.1 4.7-5 5.3-2.9-.6-5-2.5-5-5.3V4.5Z"/></svg>'
+};
+
+const ui = {
+  place: 'task', layout: 'a', drift: 'shifted', motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full',
+  open: null, view: 'walk', frame: 'chapter', cur: 0, playing: false, reconciling: false, reconciledAt: null, pendingExplain: null
+};
+let timer = null;
+let wb = null;
+
+/* ---------- drift ---------- */
+function driftOf() {
+  if (ui.reconciledAt) return { state: 'fresh', commit: ui.reconciledAt, links: {} };
+  const base = DRIFT[ui.drift];
+  return { state: ui.drift, commit: base.commit, links: base.links };
+}
+function linkDrift(step) { return driftOf().links[step.n] || null; }
+function chapterDrift(index) {
+  const kinds = STEPS.filter((s) => s.ch === index).map(linkDrift).filter(Boolean).map((d) => d.kind);
+  if (kinds.includes('broken')) return 'danger';
+  return kinds.length ? 'warn' : null;
+}
+function stateChip(kind) {
+  const drift = driftOf();
+  if (ui.reconciling && kind !== 'legacy') return '<span class="state running"><i></i>Reconciling</span>';
+  if (kind === 'legacy') return '<span class="state legacy">Older format</span>';
+  if (drift.state === 'fresh') return `<span class="state fresh"><i></i>Verified at <span class="mono">${drift.commit}</span></span>`;
+  if (drift.state === 'shifted') return '<span class="state shifted"><i></i>Lines shifted</span>';
+  return '<span class="state modified"><i></i>Code changed</span>';
+}
+function spanOf(step) {
+  const drift = linkDrift(step);
+  if (drift && drift.kind === 'shifted') return { start: step.start + SHIFT, end: step.end + SHIFT, stored: true };
+  return { start: step.start, end: step.end, stored: false };
+}
+
+/* ---------- places and lists ---------- */
+function renderPlace() {
+  $('taskPlace').hidden = ui.place !== 'task';
+  $('projectPlace').hidden = ui.place !== 'project';
+  $('menuname').textContent = ui.place === 'task' ? 'Projects' : 'Projects';
+  $('taskWalkFlag').hidden = driftOf().state === 'fresh' || ui.reconciling;
+  document.querySelectorAll('#taskPlace .tab').forEach((tab) => tab.toggleAttribute('aria-current', tab.dataset.tab === 'walk'));
+  document.querySelectorAll('#taskPlace .tab[aria-current]').forEach((tab) => tab.setAttribute('aria-current', 'page'));
+  $('capOrb').hidden = !(ui.reconciling || ui.pendingExplain);
+  $('capSessions').textContent = ui.reconciling || ui.pendingExplain ? '1 session' : '0 sessions';
+  const host = ui.place === 'task' ? $('taskBody') : $('projectBody');
+  $('taskBody').innerHTML = '';
+  $('projectBody').innerHTML = '';
+  if (ui.open) mountWorkbench(host); else host.append(ui.place === 'task' ? taskList() : projectGallery());
+}
+
+function pendingCards(scope) {
+  const out = [];
+  if (ui.reconciling) out.push(`<div class="pending"><span class="orb"></span><div class="t"><b>Reconciling “How connections work in Rekall”</b><span>Session on <span class="mono">${scope}</span> · reading what moved since c8bce30</span></div><button class="btn sm secondary press">Watch session</button></div>`);
+  if (ui.pendingExplain) out.push(`<div class="pending"><span class="orb"></span><div class="t"><b>Explaining “${esc(ui.pendingExplain)}”</b><span>Session on <span class="mono">${scope}</span> · the walkthrough appears here when it is written</span></div><button class="btn sm secondary press">Watch session</button><button class="btn sm ghost press" data-act="dismiss">Dismiss</button></div>`);
+  return out.join('');
+}
+
+function taskList() {
+  const pane = document.createElement('div');
+  pane.className = 'pane swap';
+  pane.innerHTML = `
+    <div class="panehead"><div class="grow"><h2>Walkthroughs</h2><p>Explanations and diagrams written while working on this task. Each one opens here, next to the task.</p></div>
+      <button class="btn secondary press" data-act="generate">Generate diagram</button><button class="btn primary press" data-act="explain">Explain code</button></div>
+    ${pendingCards('task:RV-258')}
+    <div class="ledger">
+      <button class="lrow press" data-open="main"><span style="color:var(--muted)">${icon.walk}</span><span><div class="t">How connections work in Rekall</div><div class="q">5 chapters · 17 steps · 6 files · written by Claude Code on 24 Nov</div></span>${stateChip()}<span class="meta">c8bce30</span>${icon.chev}</button>
+      <button class="lrow press" data-open="legacy"><span style="color:var(--muted)">${icon.walk}</span><span><div class="t">how connection works in rekall</div><div class="q">17 steps · no written answer · written before chapters existed</div></span>${stateChip('legacy')}<span class="meta">no commit</span>${icon.chev}</button>
+    </div>`;
+  return pane;
+}
+
+function projectGallery() {
+  const pane = document.createElement('div');
+  pane.className = 'pane swap';
+  const cards = [
+    { open: 'main', t: 'How connections work in Rekall', q: 'How do connections work in Rekall?', kind: 'walkthrough · 5 chapters', chip: stateChip(), task: 'task:RV-258' },
+    { open: 'legacy', t: 'how connection works in rekall', q: 'how connection works in rekall', kind: 'walkthrough · 17 steps', chip: stateChip('legacy'), task: 'task:RV-258' },
+    { open: null, t: 'How the console reads a diagram’s code', q: 'What happens between clicking a step and seeing its lines?', kind: 'walkthrough · 3 chapters', chip: '<span class="state fresh"><i></i>Verified at <span class="mono">aee5403</span></span>', task: 'task:RV-241' },
+    { open: null, t: 'Task lifecycle', q: 'Which states can a task be in and who moves it?', kind: 'state diagram', chip: '<span class="kind">no code links</span>', task: null },
+    { open: null, t: 'Run queue', q: 'How does the queue pick the next task and hand it to a provider?', kind: 'flowchart · 2 sheets', chip: '<span class="state shifted"><i></i>Lines shifted</span>', task: 'task:RV-212' },
+    { open: null, t: 'Catalog entities', q: 'How are companies, projects and tasks related?', kind: 'class diagram', chip: '<span class="kind">no code links</span>', task: null }
+  ];
+  pane.innerHTML = `
+    <div class="panehead"><div class="grow"><h2>Diagrams</h2><p>6 diagrams of this project. Drift is checked against the project folder each time this tab opens.</p></div>
+      <button class="btn ghost press">Import</button><button class="btn secondary press" data-act="generate">Generate diagram</button><button class="btn primary press" data-act="explain">Explain code</button></div>
+    ${pendingCards('project:rekall-vrust')}
+    <div class="gallery">${cards.map((c) => `
+      <button class="dcard press" ${c.open ? `data-open="${c.open}"` : 'data-inert'}>
+        <span class="t">${esc(c.t)}</span><span class="q">${esc(c.q)}</span>
+        <span class="foot"><span class="kind">${c.kind}</span><span style="flex:1"></span>${c.chip}</span>
+        ${c.task ? `<span class="foot"><span class="anchor">${c.task}</span></span>` : ''}
+      </button>`).join('')}</div>`;
+  return pane;
+}
+
+/* ---------- workbench ---------- */
+function mountWorkbench(host) {
+  const node = $('wbTemplate').content.firstElementChild.cloneNode(true);
+  const refs = {};
+  node.querySelectorAll('[data-ref]').forEach((el) => { refs[el.dataset.ref] = el; });
+  wb = { node, refs, cam: null, target: null, raf: null, fileShown: null, observer: null, drag: null };
+  host.append(node);
+  node.classList.add('swap');
+  refs.backLabel.textContent = ui.place === 'task' ? 'Walkthroughs' : 'Diagrams';
+  refs.title.textContent = ui.open === 'legacy' ? LEGACY.title : 'How connections work in Rekall';
+  refs.meta.textContent = ui.open === 'legacy' ? `${LEGACY.steps} steps · task:RV-258` : `5 chapters · 17 steps · task:RV-258`;
+  refs.stateChip.innerHTML = ui.open === 'legacy' ? stateChip('legacy') : stateChip();
+  node.addEventListener('click', onWorkbenchClick);
+  setPressed(refs.view, ui.view);
+  setPressed(refs.frame, ui.frame);
+  refs.view.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { ui.view = v; layoutBody(); } });
+  refs.frame.addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { ui.frame = v; setPressed(refs.frame, v); frameCamera(false); } });
+  renderDriftbar();
+  layoutBody();
+  drawSequence();
+  bindPan();
+  new ResizeObserver(() => frameCamera(true)).observe(refs.seqwrap);
+  go(ui.cur, 'init');
+}
+
+function layoutBody() {
+  const { refs } = wb;
+  setPressed(refs.view, ui.view);
+  refs.body.className = `wbbody ${ui.view === 'canvas' ? 'canvas' : ui.layout}`;
+  refs.rail.hidden = ui.layout !== 'a';
+  refs.doc.hidden = ui.layout !== 'b';
+  if (ui.layout === 'a') renderRail(); else renderArticle();
+  if (ui.view === 'canvas') { ui.frame = 'all'; setPressed(refs.frame, 'all'); }
+  requestAnimationFrame(() => frameCamera(true));
+}
+
+function renderDriftbar() {
+  const bar = wb.refs.driftbar;
+  const drift = driftOf();
+  if (ui.open === 'legacy') {
+    bar.hidden = false;
+    bar.className = 'driftbar';
+    bar.innerHTML = `<span class="ic" style="color:var(--muted)">${icon.walk}</span><div class="msg"><b>Written before walkthroughs answered the question.</b><span class="sub">It has no written answer, no chapters and no recorded commit. Reconcile rewrites it from the current code and keeps its question.</span></div><button class="btn primary press" data-act="reconcile">Reconcile</button>`;
+    return;
+  }
+  if (ui.reconciling) {
+    bar.hidden = false;
+    bar.className = 'driftbar running';
+    bar.innerHTML = `<span class="ic"><span class="orb"></span></span><div class="msg"><b>Reconciling with the current code.</b><span class="sub">A session on <span class="mono">${ui.place === 'task' ? 'task:RV-258' : 'project:rekall-vrust'}</span> reads the drift report and the changed files, then replaces this walkthrough in place. It updates here when the session finishes.</span></div><button class="btn secondary press">Watch session</button>`;
+    return;
+  }
+  if (drift.state === 'fresh') { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.className = `driftbar ${drift.state}`;
+  if (drift.state === 'shifted') {
+    bar.innerHTML = `<span class="ic">${icon.shift}</span><div class="msg"><b>5 links moved down 20 lines</b> in <span class="mono">credential_broker.rs</span> since <span class="mono">c8bce30</span>.<span class="sub">Code was added above them; the cited lines and their symbols are unchanged. Updating the lines needs no session.</span></div><button class="btn secondary press" data-act="reconcile">Reconcile</button><button class="btn primary press" data-act="relink">Update shifted lines</button>`;
+  } else {
+    bar.innerHTML = `<span class="ic">${icon.warn}</span><div class="msg"><b>The code changed</b> since <span class="mono">c8bce30</span>: 2 cited spans were edited and <span class="mono">helper_scripts.rs</span> moved.<span class="sub">Steps 9 and 14 may no longer describe the code; steps 10 and 16 point at a file that is not there. A session has to read the new code.</span></div><button class="btn primary press" data-act="reconcile">Reconcile</button>`;
+  }
+}
+
+function legacyRail() {
+  return `
+    <div><div class="lab">You asked</div><div class="ask">“${esc(LEGACY.question)}”</div></div>
+    <div class="notice"><span>This walkthrough was written before walkthroughs carried an answer, rules and chapters. Its 17 steps follow every call and return in order.</span><button class="btn sm secondary press" data-act="reconcile">Reconcile to upgrade it</button></div>
+    <div><div class="lab">Scenario</div><div class="scen">${esc(LEGACY.scenario)}</div></div>
+    <div><div class="lab">Steps</div><ol class="beats" style="margin-left:0">${STEPS.map((s, i) => `<li><button class="beat press ${i === ui.cur ? 'on' : i < ui.cur ? 'played' : ''}" data-step="${i}"><span class="bn">${s.n}</span><span class="bt">${esc(s.label)}</span></button></li>`).join('')}</ol></div>`;
+}
+
+const ANSWER = `
+  <p>A connection is two things kept apart. <strong>What it is</strong> (kind, URL, label, the companies that share it) is a row in SQLite. <strong>Its credential</strong> lives only in the OS keychain, behind the <code>SecretStore</code> port, and the row records just when one was stored.</p>
+  <p>A project <strong>binds</strong> a connection under a label and a target, such as <code>gitub</code> → <code>ValerioMC/rekall</code>. Binding hands nothing to a session.</p>
+  <p>When a terminal starts, <code>CredentialBroker</code> opens a <strong>credential session</strong> for it: a random token, a private folder of helpers (<code>rekall-github</code>, a git credential helper, a kubeconfig) and rules that keep Claude Code out of that folder. Every helper call asks the broker again with the token; the broker checks it, logs the access and answers with a header shaped for the tool. When the terminal ends, the token and the folder go with it.</p>`;
+const RULES = [
+  'No database column, prompt or context holds a credential. Only the keychain does.',
+  'The keychain is written before the row and cleared before it, so the row never claims a credential that is not there.',
+  'A credential leaves the broker only for a live terminal presenting its own token, for a connection its project binds, after the access is logged.',
+  'A session cannot reach the secret by hand: deny rules cover the helper folder and the credential endpoint.'
+];
+const SCENARIO = 'You store a GitHub token on <code>gitub</code>, bind it to Rekall vR with the target <code>ValerioMC/rekall</code>, start a session on RV-258, and the session runs <code>rekall-github POST /repos/:project/issues</code>.';
+
+function dmark(step) {
+  const d = linkDrift(step);
+  if (!d || ui.reconciling) return '';
+  const words = { shifted: '+20 lines', modified: 'changed', broken: 'file moved' };
+  return `<span class="dmark ${d.kind}">${words[d.kind]}</span>`;
+}
+
+function renderRail() {
+  const scroll = wb.refs.railscroll;
+  if (ui.open === 'legacy') { scroll.innerHTML = legacyRail(); paintTransport(); return; }
+  const step = STEPS[ui.cur];
+  scroll.innerHTML = `
+    <div><div class="lab">You asked</div><div class="ask">“How do connections work in Rekall?”</div>
+      <div class="askmeta"><span>Explain code on</span><span class="anchor">task:RV-258</span><span>· 24 Nov</span></div></div>
+    <div><div class="lab">Answer</div><div class="prose">${ANSWER}</div></div>
+    <div><div class="lab">Rules that hold</div><ul class="rules">${RULES.map((r) => `<li>${icon.rule}<span>${esc(r)}</span></li>`).join('')}</ul></div>
+    <div><div class="lab">Scenario</div><div class="scen">${SCENARIO}</div></div>
+    <div><div class="lab">Chapters</div><ol class="chapters">${CHAPTERS.map((c, i) => {
+      const steps = STEPS.filter((s) => s.ch === i);
+      const on = step.ch === i;
+      const done = steps[steps.length - 1].n - 1 < ui.cur;
+      const dd = ui.reconciling ? null : chapterDrift(i);
+      return `<li class="chap ${on ? 'on' : ''} ${done ? 'done' : ''}">
+        <button class="press" data-chapter="${i}" aria-expanded="${on}"><span class="cn">${i + 1}</span><span class="ct">${esc(c.title)}</span>${dd ? `<span class="cdrift ${dd}" title="Drifted links in this chapter"></span>` : '<span></span>'}${on ? `<span class="csum">${esc(c.summary)}</span>` : ''}</button>
+        ${on ? `<ol class="beats">${steps.map((s) => `<li><button class="beat press ${s.n - 1 === ui.cur ? 'on' : s.n - 1 < ui.cur ? 'played' : ''}" data-step="${s.n - 1}"><span class="bn">${s.n}</span><span class="bt">${esc(s.label)}</span>${dmark(s)}</button></li>`).join('')}</ol>` : ''}
+      </li>`; }).join('')}</ol></div>
+    <div class="stepcard swap" aria-live="polite"><div class="ends"><b>Step ${step.n}</b><span>·</span><span>${PARTS.find((p) => p.id === step.from).name} → ${PARTS.find((p) => p.id === step.to).name}</span>${dmark(step)}</div><h3>${esc(step.title)}</h3><p>${esc(step.explain)}</p></div>`;
+  paintTransport();
+  scroll.querySelector('.beat.on')?.scrollIntoView({ block: 'nearest' });
+}
+
+function renderArticle() {
+  const art = wb.refs.article;
+  if (ui.open === 'legacy') { art.innerHTML = legacyRail(); return; }
+  art.innerHTML = `
+    <div><div class="lab">You asked · Explain code on <span class="mono" style="color:var(--anchor)">task:RV-258</span></div><h1 class="ask">How do connections work in Rekall?</h1></div>
+    <div class="prose">${ANSWER}</div>
+    <div><div class="lab">Rules that hold</div><ul class="rules">${RULES.map((r) => `<li>${icon.rule}<span>${esc(r)}</span></li>`).join('')}</ul></div>
+    <div><div class="lab">Scenario</div><div class="scen">${SCENARIO}</div></div>
+    ${CHAPTERS.map((c, i) => `
+      <h2 id="ch${i}"><span class="cn">${i + 1}</span>${esc(c.title)}${!ui.reconciling && chapterDrift(i) ? `<span class="cdrift ${chapterDrift(i)}" style="margin-top:0"></span>` : ''}</h2>
+      <p class="csum2">${esc(c.summary)}</p>
+      ${STEPS.filter((s) => s.ch === i).map((s) => `
+        <div class="para" data-step="${s.n - 1}" id="para${s.n - 1}"><span class="bn">${s.n}</span><h3>${esc(s.title)} ${dmark(s)}</h3><p>${esc(s.explain)}</p><p class="bfile">${esc(s.file.split('/').pop())} · L${spanOf(s).start}–${spanOf(s).end}</p></div>`).join('')}`).join('')}`;
+  wb.observer?.disconnect();
+  wb.observer = new IntersectionObserver((entries) => {
+    if (wb.scrollLock) return;
+    const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (visible) go(Number(visible.target.dataset.step), 'scroll');
+  }, { root: wb.refs.doc, rootMargin: '-30% 0px -60% 0px' });
+  art.querySelectorAll('.para').forEach((p) => wb.observer.observe(p));
+}
+
+function paintArticle(via) {
+  const art = wb.refs.article;
+  art.querySelectorAll('.para').forEach((p) => p.classList.toggle('on', Number(p.dataset.step) === ui.cur));
+  if (via !== 'scroll' && via !== 'init-b') {
+    const para = $(`para${ui.cur}`);
+    if (para) {
+      wb.scrollLock = true;
+      para.scrollIntoView({ block: 'center', behavior: ui.motion === 'reduced' || via === 'key' ? 'auto' : 'smooth' });
+      clearTimeout(wb.unlock);
+      wb.unlock = setTimeout(() => { wb.scrollLock = false; }, 500);
+    }
+  }
+}
+
+function paintTransport() {
+  const { refs } = wb;
+  const step = STEPS[ui.cur];
+  refs.counter.innerHTML = `Step <b>${step.n}</b> of ${STEPS.length}`;
+  refs.play.innerHTML = ui.playing ? icon.pause : icon.play;
+  refs.play.setAttribute('aria-pressed', String(ui.playing));
+}
+
+/* ---------- sequence drawing ---------- */
+const G = { x0: 100, gap: 168, headH: 58, top: 86, row: 46, bandPad: 30 };
+const laneX = (id) => G.x0 + G.gap * PARTS.findIndex((p) => p.id === id);
+const rowY = [];
+(function layoutRows() {
+  let y = G.top;
+  ROWS.forEach((row, i) => {
+    if (i === 0 || ROWS[i - 1].ch !== row.ch) y += G.bandPad;
+    rowY[i] = y;
+    y += row.from === row.to ? G.row + 8 : G.row;
+  });
+  G.height = y + 30;
+  G.width = G.x0 * 2 + G.gap * (PARTS.length - 1);
+})();
+
+function chapterBox(ch) {
+  const rows = ROWS.map((r, i) => ({ r, i })).filter(({ r }) => r.ch === ch);
+  const xs = rows.flatMap(({ r }) => [laneX(r.from), laneX(r.to) + (r.from === r.to ? 130 : 0)]);
+  return { x0: Math.min(...xs) - 95, x1: Math.max(...xs) + 95, y0: rowY[rows[0].i] - G.bandPad - 4, y1: rowY[rows[rows.length - 1].i] + 30 };
+}
+
+function drawSequence() {
+  const svg = wb.refs.svg;
+  const W = G.width, H = G.height;
+  let body = `<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 7 4 1 7z" fill="context-stroke"/></marker></defs><g class="world">`;
+  CHAPTERS.forEach((c, i) => {
+    const rows = ROWS.map((r, k) => ({ r, k })).filter(({ r }) => r.ch === i);
+    const y0 = rowY[rows[0].k] - G.bandPad + 2;
+    const y1 = rowY[rows[rows.length - 1].k] + 22;
+    body += `<g class="band" data-ch="${i}"><rect x="0" y="${y0}" width="${W}" height="${y1 - y0}"/><line x1="0" x2="${W}" y1="${y0}" y2="${y0}"/><text x="12" y="${y0 + 16}">${i + 1} · ${esc(c.title)}</text></g>`;
+  });
+  PARTS.forEach((p) => { body += `<line class="lane" data-lane="${p.id}" x1="${laneX(p.id)}" x2="${laneX(p.id)}" y1="${G.top - 30}" y2="${H}"/>`; });
+  ROWS.forEach((r, i) => {
+    const y = rowY[i];
+    const a = laneX(r.from), b = laneX(r.to);
+    const self = a === b;
+    const step = STEPS.find((s) => s.row === i);
+    const path = self ? `M${a} ${y - 8} h44 v18 h-42` : `M${a} ${y} H${b + (b > a ? -3 : 3)}`;
+    const lx = self ? a + 52 : Math.min(a, b) + 16;
+    const ly = self ? y + 5 : y - 8;
+    const cls = `msg ${r.silent ? 'silent reply' : ''} ${r.reply ? 'reply' : ''}`;
+    body += `<g class="${cls}" ${step ? `data-step="${step.n - 1}" tabindex="-1" role="button" aria-label="Step ${step.n}: ${esc(r.title)}"` : ''}>`;
+    if (step) body += `<rect class="hit" x="0" y="${y - 24}" width="${W}" height="${G.row - 6}"/>`;
+    body += `<path class="line" d="${path}" marker-end="url(#ah)"/><text class="lbl" x="${lx}" y="${ly}">${esc(r.label)}</text>`;
+    if (step) {
+      const cx = self ? a - 14 : (b > a ? a - 14 : a + 14);
+      body += `<circle class="numbg" cx="${cx}" cy="${y}" r="9"/><text class="num" x="${cx}" y="${y + 3.5}">${step.n}</text><circle class="dd" cx="${cx + 8}" cy="${y - 8}" r="3.2"/>`;
+    }
+    body += `</g>`;
+  });
+  body += `</g><g class="heads"><rect class="headbg" x="-4000" y="0" width="${W + 8000}" height="${G.headH + 6}"/>`;
+  PARTS.forEach((p) => {
+    const x = laneX(p.id);
+    body += `<g class="head ${p.ext ? 'ext' : ''}" data-head="${p.id}"><rect x="${x - 72}" y="8" width="144" height="${G.headH - 14}" rx="5"/><text class="n" x="${x}" y="27">${esc(p.name)}</text><text class="s" x="${x}" y="42">${esc(p.sub)}</text></g>`;
+  });
+  body += `</g>`;
+  svg.innerHTML = body;
+}
+
+function paintSequence() {
+  const svg = wb.refs.svg;
+  const step = STEPS[ui.cur];
+  svg.querySelectorAll('.msg[data-step]').forEach((g) => {
+    const i = Number(g.dataset.step);
+    g.classList.toggle('on', i === ui.cur);
+    g.classList.toggle('played', i < ui.cur);
+    const d = ui.reconciling || ui.open === 'legacy' ? null : linkDrift(STEPS[i]);
+    g.querySelector('.dd').setAttribute('class', `dd ${d ? d.kind : ''}`);
+  });
+  svg.querySelectorAll('.band').forEach((b) => b.classList.toggle('on', Number(b.dataset.ch) === step.ch && ui.open !== 'legacy'));
+  const lit = new Set([step.from, step.to]);
+  svg.querySelectorAll('.lane').forEach((l) => l.classList.toggle('lit', lit.has(l.dataset.lane)));
+  svg.querySelectorAll('.head').forEach((h) => h.classList.toggle('lit', lit.has(h.dataset.head)));
+  wb.refs.where.innerHTML = ui.open === 'legacy'
+    ? `<b>Sheet 1</b> · step ${step.n} of ${STEPS.length}`
+    : `<b>${step.ch + 1} · ${esc(CHAPTERS[step.ch].title)}</b> · step ${step.n}`;
+}
+
+/* camera: one transform for the world, the participant heads follow in x and stay pinned in y */
+function frameCamera(instant) {
+  if (!wb) return;
+  const box = wb.refs.seqwrap.getBoundingClientRect();
+  if (!box.width) return;
+  const W = box.width, H = box.height;
+  const step = STEPS[ui.cur];
+  const whole = ui.frame === 'all' || ui.open === 'legacy';
+  const t = whole ? { x0: 0, x1: G.width, y0: G.top - 40, y1: G.height } : chapterBox(step.ch);
+  let s = Math.min(W / (t.x1 - t.x0), (H - G.headH - 16) / (t.y1 - t.y0));
+  s = Math.max(whole ? 0.45 : 0.8, Math.min(1.05, s));
+  let tx = (W - (t.x1 - t.x0) * s) / 2 - t.x0 * s;
+  if ((t.x1 - t.x0) * s > W) tx = W / 2 - ((laneX(step.from) + laneX(step.to)) / 2) * s;
+  let ty = G.headH * s + 6 - t.y0 * s;
+  const y = rowY[step.row] * s + ty;
+  if (y > H - 40 || y < G.headH * s + 30) ty += (H * 0.55) - y;
+  wb.target = { s, tx, ty };
+  animateCamera(instant || ui.motion === 'reduced');
+}
+
+function animateCamera(instant) {
+  cancelAnimationFrame(wb.raf);
+  const to = wb.target;
+  if (instant || !wb.cam) { wb.cam = { ...to }; applyCamera(); return; }
+  const from = { ...wb.cam };
+  const t0 = performance.now();
+  const dur = 320;
+  const ease = (x) => 1 - Math.pow(1 - x, 4);
+  const tick = (now) => {
+    const k = ease(Math.min(1, (now - t0) / dur));
+    wb.cam = { s: from.s + (to.s - from.s) * k, tx: from.tx + (to.tx - from.tx) * k, ty: from.ty + (to.ty - from.ty) * k };
+    applyCamera();
+    if (k < 1) wb.raf = requestAnimationFrame(tick);
+  };
+  wb.raf = requestAnimationFrame(tick);
+}
+
+function applyCamera() {
+  const { s, tx, ty } = wb.cam;
+  wb.refs.svg.querySelector('.world').setAttribute('transform', `translate(${tx} ${ty}) scale(${s})`);
+  wb.refs.svg.querySelector('.heads').setAttribute('transform', `translate(${tx} 0) scale(${s})`);
+}
+
+function bindPan() {
+  const wrap = wb.refs.seqwrap;
+  wrap.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.msg[data-step]')) return;
+    wb.drag = { x: e.clientX, y: e.clientY, tx: wb.cam.tx, ty: wb.cam.ty };
+    wrap.setPointerCapture(e.pointerId);
+  });
+  wrap.addEventListener('pointermove', (e) => {
+    if (!wb.drag) return;
+    wb.cam.tx = wb.drag.tx + e.clientX - wb.drag.x;
+    wb.cam.ty = wb.drag.ty + e.clientY - wb.drag.y;
+    applyCamera();
+  });
+  wrap.addEventListener('pointerup', () => { wb.drag = null; });
+  wrap.addEventListener('wheel', (e) => { e.preventDefault(); wb.cam.tx -= e.deltaX; wb.cam.ty -= e.deltaY; applyCamera(); }, { passive: false });
+}
+
+/* ---------- source reader ---------- */
+function tokenize(text) {
+  const pattern = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\b\d[\d_]*\b)|([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*!?)|(\s+)|(.)/g;
+  const out = [];
+  let match;
+  let afterFn = false;
+  while ((match = pattern.exec(text))) {
+    const [raw, comment, string, number, word, space] = match;
+    if (comment) out.push({ s: raw, c: 'tk-com' });
+    else if (string) out.push({ s: raw, c: 'tk-str' });
+    else if (number) out.push({ s: raw, c: 'tk-num' });
+    else if (word) {
+      const last = word.split('::').pop();
+      const next = text[pattern.lastIndex];
+      let cls = '';
+      if (word.endsWith('!')) cls = 'tk-mac';
+      else if (!word.includes('::') && KEYWORDS.has(word)) cls = 'tk-kw';
+      else if (afterFn || next === '(') cls = 'tk-fn';
+      else if (/^[A-Z]/.test(last) && !/^[A-Z0-9_]+$/.test(last)) cls = 'tk-ty';
+      out.push({ s: word, c: cls, word });
+      afterFn = word === 'fn';
+      continue;
+    } else out.push({ s: raw, c: '' });
+    if (!space) afterFn = false;
+  }
+  return out;
+}
+
+function fileOrder() { return [...new Set(STEPS.map((s) => s.file))]; }
+function fileDrift(file) {
+  const kinds = STEPS.filter((s) => s.file === file).map(linkDrift).filter(Boolean).map((d) => d.kind);
+  return kinds.includes('broken') ? 'broken' : kinds[0] || null;
+}
+
+function paintFiles() {
+  const step = STEPS[ui.cur];
+  wb.refs.files.innerHTML = fileOrder().map((file) => {
+    const d = ui.reconciling || ui.open === 'legacy' ? null : fileDrift(file);
+    return `<button class="file press" role="tab" data-file="${file}" aria-selected="${file === step.file}" title="${file}"><span>${file.split('/').pop()}</span>${d ? `<span class="fd ${d}"></span>` : ''}<span class="cnt tnum">${STEPS.filter((s) => s.file === file).length}</span></button>`;
+  }).join('');
+  wb.refs.files.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+}
+
+function scopeChain(file, line) {
+  const chain = [];
+  let level = SCOPES[file] || [];
+  while (level.length) {
+    const hit = level.find((sc) => line >= sc.s && line <= sc.e);
+    if (!hit) break;
+    chain.push(hit);
+    level = hit.in || [];
+  }
+  return chain;
+}
+
+function paintCrumbs() {
+  const step = STEPS[ui.cur];
+  const d = ui.reconciling || ui.open === 'legacy' ? null : linkDrift(step);
+  const file = d && d.kind === 'broken' ? step.file : step.file;
+  const parts = file.split('/');
+  const chain = scopeChain(step.file, step.start);
+  const span = spanOf(step);
+  const range = span.start === span.end ? `L${span.start}` : `L${span.start}–${span.end}`;
+  wb.refs.crumbs.innerHTML = `<span class="trunc">${parts.slice(0, -1).join('/')}</span><span class="sep">/</span><span>${parts[parts.length - 1]}</span>${chain.map((c, i) => `<span class="sep">›</span><span class="${i === chain.length - 1 ? 'deep' : ''}">${c.k} ${c.n}</span>`).join('')}<span class="span tnum">${range}</span>`;
+  const note = wb.refs.linknote;
+  if (!d) { note.hidden = true; return; }
+  note.hidden = false;
+  note.className = `linknote ${d.kind}`;
+  if (d.kind === 'shifted') note.innerHTML = `${icon.shift}<span>Stored as <b class="mono">L${step.start}–${step.end}</b> at c8bce30. The same <span class="mono">${chain[chain.length - 1]?.n || 'code'}</span> is now at <b class="mono">L${span.start}–${span.end}</b>, unchanged.</span>`;
+  if (d.kind === 'modified') note.innerHTML = `${icon.warn}<span><b>Lines ${d.lines.join(' and ')} changed</b> inside this span since c8bce30. Read the step against the code below; Reconcile rewrites it.</span>`;
+  if (d.kind === 'broken') note.innerHTML = `${icon.warn}<span><b class="mono">${step.file.split('/').pop()}</b> is not in the project folder any more. Git reports it renamed to <span class="mono">${MOVED_TO}</span>. Shown as it was at c8bce30.</span>`;
+}
+
+function renderFile(file) {
+  const lines = wb.refs.lines;
+  lines.innerHTML = '';
+  const chips = new Map();
+  STEPS.filter((s) => s.file === file).forEach((s) => {
+    (chips.get(s.start) || chips.set(s.start, []).get(s.start)).push(s.n - 1);
+  });
+  const changed = new Set();
+  STEPS.filter((s) => s.file === file).forEach((s) => { const d = linkDrift(s); if (d && d.kind === 'modified' && !ui.reconciling) d.lines.forEach((l) => changed.add(l)); });
+  const frag = document.createDocumentFragment();
+  const folded = file === BROKER && driftOf().state === 'shifted' && !ui.reconciling;
+  FILES[file].forEach((text, i) => {
+    const number = i + 1;
+    if (folded && number === SHIFT_AT) {
+      const fold = document.createElement('div');
+      fold.className = 'fold';
+      fold.innerHTML = `${icon.shift}<span>${SHIFT} lines added here since c8bce30 · no step cites them</span>`;
+      frag.append(fold);
+    }
+    const row = document.createElement('div');
+    row.className = `ln${changed.has(number) ? ' changed' : ''}`;
+    row.dataset.n = String(number);
+    const mark = document.createElement('span');
+    mark.className = 'mk';
+    (chips.get(number) || []).forEach((index) => {
+      const chip = document.createElement('button');
+      chip.className = 'chip press';
+      chip.dataset.step = String(index);
+      chip.textContent = String(index + 1);
+      chip.setAttribute('aria-label', `Go to step ${index + 1}`);
+      mark.append(chip);
+    });
+    const ch = document.createElement('span'); ch.className = 'ch';
+    const no = document.createElement('span'); no.className = 'no tnum'; no.textContent = String(folded && number >= SHIFT_AT ? number + SHIFT : number);
+    const tx = document.createElement('span'); tx.className = 'tx';
+    const here = LINKS.filter((l) => l.file === file && l.line === number);
+    const used = new Set();
+    tokenize(text).forEach((token) => {
+      const node = document.createElement('span');
+      node.className = token.c;
+      node.textContent = token.s;
+      const link = token.word && here.find((c) => !used.has(c) && (c.text === token.word || c.text === token.word.split('::').pop()));
+      if (link) {
+        used.add(link);
+        node.classList.add('link');
+        node.dataset.step = String(link.step - 1);
+        node.title = `Step ${link.step} · ${STEPS[link.step - 1].title}`;
+        node.setAttribute('role', 'button');
+      }
+      tx.append(node);
+    });
+    row.append(mark, ch, no, tx);
+    frag.append(row);
+  });
+  lines.append(frag);
+  wb.fileShown = file;
+  wb.fileDriftKey = driftKey();
+}
+function driftKey() { return `${ui.drift}|${ui.reconciling}|${ui.reconciledAt}`; }
+
+function paintEditor(via) {
+  const step = STEPS[ui.cur];
+  if (wb.fileShown !== step.file || wb.fileDriftKey !== driftKey()) renderFile(step.file);
+  const span = spanOf(step);
+  const realStart = step.start, realEnd = step.end;
+  const d = linkDrift(step);
+  wb.refs.editor.classList.toggle('gone', !!(d && d.kind === 'broken' && !ui.reconciling));
+  wb.refs.lines.querySelectorAll('.ln').forEach((row) => {
+    const n = Number(row.dataset.n);
+    const inside = n >= realStart && n <= realEnd;
+    row.classList.toggle('in', inside);
+    row.classList.toggle('first', n === realStart);
+    row.classList.toggle('last', n === realEnd);
+  });
+  wb.refs.lines.querySelectorAll('.chip').forEach((c) => c.classList.toggle('now', Number(c.dataset.step) === ui.cur));
+  wb.refs.lines.querySelectorAll('.link').forEach((l) => l.classList.toggle('target', Number(l.dataset.step) === ui.cur));
+  const editor = wb.refs.editor;
+  const first = editor.querySelector(`.ln[data-n="${realStart}"]`);
+  if (!first) return;
+  const lead = Math.min(editor.clientHeight * 0.22, 90);
+  editor.scrollTo({ top: Math.max(0, first.offsetTop - lead), behavior: ui.motion === 'reduced' || via === 'key' || via === 'init' ? 'auto' : 'smooth' });
+  void span;
+}
+
+/* ---------- stepping ---------- */
+function go(index, via) {
+  ui.cur = Math.max(0, Math.min(STEPS.length - 1, index));
+  if (!wb) return;
+  if (ui.layout === 'a' && ui.view !== 'canvas') renderRail(); else if (ui.layout === 'b' && ui.view !== 'canvas') paintArticle(via === 'init' ? 'init' : via);
+  paintSequence();
+  paintFiles();
+  paintCrumbs();
+  paintEditor(via);
+  frameCamera(via === 'init');
+  restartTimer();
+}
+
+function restartTimer() {
+  clearTimeout(timer);
+  if (ui.playing) timer = setTimeout(() => { if (ui.cur < STEPS.length - 1) go(ui.cur + 1, 'play'); else { ui.playing = false; if (wb && ui.layout === 'a') paintTransport(); } }, 3600);
+}
+function togglePlay() {
+  if (!ui.playing && ui.cur === STEPS.length - 1) ui.cur = 0;
+  ui.playing = !ui.playing;
+  go(ui.cur, 'key');
+}
+function chapterJump(delta) {
+  const ch = Math.max(0, Math.min(CHAPTERS.length - 1, STEPS[ui.cur].ch + delta));
+  go(STEPS.find((s) => s.ch === ch).n - 1, 'pointer');
+}
+
+function onWorkbenchClick(e) {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'back') return closeWorkbench();
+  if (act === 'prev') return go(ui.cur - 1, 'pointer');
+  if (act === 'next') return go(ui.cur + 1, 'pointer');
+  if (act === 'play') return togglePlay();
+  if (act === 'relink') return relink();
+  if (act === 'reconcile') return reconcile();
+  const chapter = e.target.closest('[data-chapter]');
+  if (chapter) return go(STEPS.find((s) => s.ch === Number(chapter.dataset.chapter)).n - 1, 'pointer');
+  const step = e.target.closest('[data-step]');
+  if (step) return go(Number(step.dataset.step), 'pointer');
+  const file = e.target.closest('[data-file]');
+  if (file && file.dataset.file !== STEPS[ui.cur].file) return go(STEPS.find((s) => s.file === file.dataset.file).n - 1, 'pointer');
+}
+
+function closeWorkbench() {
+  ui.open = null; ui.playing = false; ui.view = 'walk'; clearTimeout(timer);
+  wb?.observer?.disconnect();
+  wb = null;
+  renderPlace();
+}
+
+/* ---------- drift actions ---------- */
+function relink() {
+  ui.reconciledAt = '4e1d0a2';
+  toast('5 links updated to their new lines · verified at 4e1d0a2');
+  refreshAll();
+}
+function reconcile() {
+  ui.reconciling = true;
+  refreshAll();
+  setTimeout(() => {
+    ui.reconciling = false;
+    ui.reconciledAt = '9b2e471';
+    if (ui.open === 'legacy') ui.open = 'main';
+    toast('Walkthrough reconciled at 9b2e471 · 4 links rewritten, chapters kept');
+    refreshAll();
+  }, 6500);
+}
+function refreshAll() {
+  if (!wb) { renderPlace(); return; }
+  const host = ui.place === 'task' ? $('taskBody') : $('projectBody');
+  host.innerHTML = '';
+  wb = null;
+  renderPlace();
+}
+
+function toast(text) {
+  $('toastText').textContent = text;
+  $('toast').classList.add('on');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $('toast').classList.remove('on'), 3600);
+}
+
+/* ---------- explain dialog ---------- */
+function openExplain(kind) {
+  $('dlgTitle').textContent = kind === 'generate' ? 'Generate diagram' : 'Explain code';
+  $('dlgScope').innerHTML = ui.place === 'task' ? '<span class="anchor">project:rekall-vrust</span><span class="anchor">task:RV-258</span>' : '<span class="anchor">project:rekall-vrust</span>';
+  $('scrim').hidden = false;
+  requestAnimationFrame(() => $('scrim').setAttribute('data-open', ''));
+  $('dlgQuestion').focus();
+}
+function closeExplain() { $('scrim').removeAttribute('data-open'); setTimeout(() => { $('scrim').hidden = true; }, ui.motion === 'reduced' ? 0 : 160); }
+$('dlgClose').addEventListener('click', closeExplain);
+$('dlgCancel').addEventListener('click', closeExplain);
+$('scrim').addEventListener('click', (e) => { if (e.target === $('scrim')) closeExplain(); });
+$('dlgStart').addEventListener('click', () => {
+  ui.pendingExplain = $('dlgQuestion').value.trim() || $('dlgQuestion').placeholder;
+  $('dlgQuestion').value = '';
+  closeExplain();
+  renderPlace();
+});
+
+/* ---------- wiring ---------- */
+function setPressed(seg, value) { seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === value))); }
+function bindSeg(id, key, after) {
+  const seg = $(id);
+  setPressed(seg, ui[key]);
+  seg.addEventListener('click', (e) => {
+    const v = e.target.closest('button')?.dataset.v;
+    if (!v) return;
+    ui[key] = v;
+    setPressed(seg, v);
+    after();
+  });
+}
+bindSeg('segPlace', 'place', () => { const open = ui.open; wb = null; ui.open = open; renderPlace(); });
+bindSeg('segLayout', 'layout', () => { if (wb) { ui.view = 'walk'; layoutBody(); go(ui.cur, 'init'); } });
+bindSeg('segDrift', 'drift', () => { ui.reconciledAt = null; ui.reconciling = false; refreshAll(); });
+bindSeg('segMotion', 'motion', () => { document.documentElement.dataset.motion = ui.motion; });
+document.documentElement.dataset.motion = ui.motion;
+
+document.addEventListener('click', (e) => {
+  const open = e.target.closest('[data-open]');
+  if (open) { ui.open = open.dataset.open; ui.cur = 0; ui.view = 'walk'; ui.frame = 'chapter'; renderPlace(); return; }
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (!wb && (act === 'explain' || act === 'generate')) return openExplain(act);
+  if (act === 'dismiss') { ui.pendingExplain = null; renderPlace(); }
+  const tab = e.target.closest('#taskPlace .tab');
+  if (tab && tab.dataset.tab === 'walk' && ui.open) closeWorkbench();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, textarea')) { if (e.key === 'Escape') closeExplain(); return; }
+  if (!$('scrim').hidden) { if (e.key === 'Escape') closeExplain(); return; }
+  if (!wb) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); go(ui.cur + 1, 'key'); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); go(ui.cur - 1, 'key'); }
+  else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+  else if (e.key === ']') chapterJump(1);
+  else if (e.key === '[') chapterJump(-1);
+  else if (e.key === 'Home') go(0, 'key');
+  else if (e.key === 'End') go(STEPS.length - 1, 'key');
+  else if (e.key === 'f' || e.key === 'F') { ui.view = ui.view === 'canvas' ? 'walk' : 'canvas'; if (ui.view === 'walk') { ui.frame = 'chapter'; setPressed(wb.refs.frame, 'chapter'); } layoutBody(); go(ui.cur, 'key'); }
+  else if (e.key === 'Escape') { if (ui.view === 'canvas') { ui.view = 'walk'; ui.frame = 'chapter'; setPressed(wb.refs.frame, 'chapter'); layoutBody(); go(ui.cur, 'key'); } else closeWorkbench(); }
+});
+
+const params = new URLSearchParams(location.search);
+['place', 'layout', 'drift', 'motion'].forEach((key) => { if (params.get(key)) { ui[key] = params.get(key); setPressed($({ place: 'segPlace', layout: 'segLayout', drift: 'segDrift', motion: 'segMotion' }[key]), ui[key]); } });
+document.documentElement.dataset.motion = ui.motion;
+if (params.get('open')) ui.open = params.get('open');
+if (params.get('step')) ui.cur = Number(params.get('step')) - 1;
+if (params.get('view')) ui.view = params.get('view');
+if (params.get('reconciling')) ui.reconciling = true;
+renderPlace();
+</script>
+</body>
+</html>

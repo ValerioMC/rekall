@@ -89,4 +89,11 @@ describe('the history trail', () => {
 
     expect(parseTrail(JSON.stringify(record))).toEqual(record)
   })
+
+  it('reads back the stored name of a deviation, so it still reads as one once deleted', () => {
+    const name = { title: 'RV-247 · Deviation of step 2', context: 'VFORGE / Rekall vR', kind: 'deviation' as const }
+    const record = recordPush(EMPTY_TRAIL, { ...entryAt(1, '/console'), name })
+
+    expect(parseTrail(JSON.stringify(record))).toEqual(record)
+  })
 })
