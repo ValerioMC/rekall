@@ -1,6 +1,16 @@
+import { computed } from 'vue'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { setPreferredEffort, setPreferredModel, setPreferredSessionKind, setSkipsPermissions } from '@/common/config/claude-launch'
-import { launchChoices, setCodexBypass, setCodexEffort, setCodexModel, setPreferredProvider } from '@/common/config/session-launch'
+import { preferredModel, setPreferredEffort, setPreferredModel, setPreferredSessionKind, setSkipsPermissions } from '@/common/config/claude-launch'
+import {
+  antigravityPreferences,
+  codexPreferences,
+  launchChoices,
+  setAntigravityModel,
+  setCodexBypass,
+  setCodexEffort,
+  setCodexModel,
+  setPreferredProvider
+} from '@/common/config/session-launch'
 import { installStorage } from '../../support/memoryStorage'
 
 describe('session provider choices', () => {
@@ -32,5 +42,18 @@ describe('session provider choices', () => {
 
     setPreferredProvider('CODEX')
     expect(launchChoices()).toEqual({ provider: 'CODEX', model: 'gpt-test', effort: 'xhigh', kind: 'CHAT', skipPermissions: true })
+  })
+
+  it('lets a view showing a model or an effort follow a save made in another one', () => {
+    const claudeModel = computed(preferredModel)
+    const codexEffort = computed(() => codexPreferences().effort)
+    const antigravityModel = computed(() => antigravityPreferences().model)
+    expect([claudeModel.value, codexEffort.value, antigravityModel.value]).toEqual(['default', 'default', 'default'])
+
+    setPreferredModel('opus')
+    setCodexEffort('high')
+    setAntigravityModel('gemini-pro')
+
+    expect([claudeModel.value, codexEffort.value, antigravityModel.value]).toEqual(['opus', 'high', 'gemini-pro'])
   })
 })

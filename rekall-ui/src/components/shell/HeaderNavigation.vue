@@ -6,9 +6,7 @@ import HistoryArrows from '@/components/shell/HistoryArrows.vue'
 
 <template>
   <div class="@container flex min-w-0 flex-1 items-center gap-2 self-stretch" data-testid="header-navigation">
-    <div class="hidden @min-[13rem]:contents">
-      <HistoryArrows />
-    </div>
+    <HistoryArrows />
     <AppNavMenu />
     <div class="hidden min-w-0 @min-[17rem]:contents">
       <HeaderProjectSwitch />

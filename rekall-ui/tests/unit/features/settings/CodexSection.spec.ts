@@ -2,7 +2,7 @@ import { createPinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { skipsPermissions } from '@/common/config/claude-launch'
-import { codexPreferences, launchChoices } from '@/common/config/session-launch'
+import { codexPreferences, launchChoices, setCodexEffort, setCodexModel } from '@/common/config/session-launch'
 import { fetchCodexModels } from '@/features/codex/api/codex.api'
 import CodexSection from '@/features/settings/components/CodexSection.vue'
 import SessionPermissionSwitch from '@/features/settings/components/SessionPermissionSwitch.vue'
@@ -67,5 +67,17 @@ describe('Codex session settings', () => {
     expect(effort.element.disabled).toBe(false)
     expect(codexPreferences().model).toBe('gpt-test')
     expect(codexPreferences().effort).toBe('high')
+  })
+
+  it('shows a model and an effort chosen elsewhere while it is open', async () => {
+    const section = mount(CodexSection, { global: { plugins: [createPinia()] } })
+    await flushPromises()
+
+    setCodexModel('gpt-test')
+    setCodexEffort('high')
+    await flushPromises()
+
+    expect(section.get<HTMLSelectElement>('select#codex-model').element.value).toBe('gpt-test')
+    expect(section.get<HTMLSelectElement>('select#codex-effort').element.value).toBe('high')
   })
 })

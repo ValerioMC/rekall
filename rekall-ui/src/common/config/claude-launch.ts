@@ -5,6 +5,7 @@ import {
   type SessionView
 } from '@/features/claude/model/claude'
 import type { SessionKind } from '@/features/claude/model/terminal'
+import { readLaunchChoice, saveLaunchChoice } from '@/common/config/launch-storage'
 
 const STORAGE_KEY = 'rekall.claude.skip-permissions'
 const MODEL_KEY = 'rekall.claude.model'
@@ -31,38 +32,22 @@ export function setSkipsPermissions(value: boolean): void {
 
 /** The model a new in-app session is started with. 'default' leaves the account setting alone. */
 export function preferredModel(): string {
-  try {
-    const stored = window.localStorage.getItem(MODEL_KEY) ?? ''
-    return stored.length <= MODEL_MAX_LENGTH && MODEL_VALUE.test(stored) ? stored : 'default'
-  } catch {
-    return 'default'
-  }
+  const stored = readLaunchChoice(MODEL_KEY) ?? ''
+  return stored.length <= MODEL_MAX_LENGTH && MODEL_VALUE.test(stored) ? stored : 'default'
 }
 
 export function setPreferredModel(value: string): void {
-  try {
-    window.localStorage.setItem(MODEL_KEY, value)
-  } catch {
-  }
+  saveLaunchChoice(MODEL_KEY, value)
 }
 
 /** The `--effort` level a new in-app session is started with. 'default' leaves it unset. */
 export function preferredEffort(): ClaudeEffortChoice {
-  try {
-    const stored = window.localStorage.getItem(EFFORT_KEY)
-    return (CLAUDE_EFFORT_CHOICES as readonly string[]).includes(stored ?? '')
-      ? (stored as ClaudeEffortChoice)
-      : 'default'
-  } catch {
-    return 'default'
-  }
+  const stored = readLaunchChoice(EFFORT_KEY)
+  return CLAUDE_EFFORT_CHOICES.find((choice) => choice === stored) ?? 'default'
 }
 
 export function setPreferredEffort(value: ClaudeEffortChoice): void {
-  try {
-    window.localStorage.setItem(EFFORT_KEY, value)
-  } catch {
-  }
+  saveLaunchChoice(EFFORT_KEY, value)
 }
 
 /** The view for a new in-app session. */

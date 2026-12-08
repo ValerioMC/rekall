@@ -22,9 +22,10 @@ export interface TrailPlace {
   readonly place: Place
 }
 
-/** The named places on each side of the current one, nearest first. */
+/** The named places on each side of the current one, nearest first, and the current one. */
 export interface TrailPlaces {
   readonly back: readonly TrailPlace[]
+  readonly here: TrailPlace | null
   readonly forward: readonly TrailPlace[]
 }
 
@@ -100,13 +101,13 @@ export function useNavigationHistory(): NavigationHistory {
     return { position, address, name: nameToStore(address, storedNameAt(position, address)) }
   }
 
-  function namedSide(entries: readonly TrailEntry[]): TrailPlace[] {
-    return entries.map((entry) => ({ position: entry.position, place: placeOf(entry.address, entry.name) }))
+  function namedEntry(entry: TrailEntry): TrailPlace {
+    return { position: entry.position, place: placeOf(entry.address, entry.name) }
   }
 
   function namedReach(): TrailPlaces {
-    const { back, forward } = reachOf(trail.value)
-    return { back: namedSide(back), forward: namedSide(forward) }
+    const { back, here, forward } = reachOf(trail.value)
+    return { back: back.map(namedEntry), here: here && namedEntry(here), forward: forward.map(namedEntry) }
   }
 
   function recordSettled(failure: NavigationFailure | void): void {

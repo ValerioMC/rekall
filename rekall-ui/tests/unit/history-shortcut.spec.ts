@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { historyDirectionOf, historyShortcutLabel, runsOnMac } from '@/common/shell/history-shortcut'
+import { historyDirectionOf, historyShortcutLabel, opensTrail, runsOnMac, trailShortcutLabel } from '@/common/shell/history-shortcut'
 
 const chord = (code: string, held: Partial<Record<'metaKey' | 'altKey' | 'ctrlKey' | 'shiftKey', boolean>>) => ({
   code,
@@ -33,9 +33,18 @@ describe('the history shortcut', () => {
     expect(historyDirectionOf(chord('ArrowUp', { metaKey: true, altKey: true }), true)).toBeNull()
   })
 
+  it('opens the trail with the down arrow in the same chord', () => {
+    expect(opensTrail(chord('ArrowDown', { metaKey: true, altKey: true }), true)).toBe(true)
+    expect(opensTrail(chord('ArrowDown', { altKey: true }), false)).toBe(true)
+    expect(opensTrail(chord('ArrowDown', { altKey: true }), true)).toBe(false)
+    expect(opensTrail(chord('ArrowDown', { altKey: true, shiftKey: true }), false)).toBe(false)
+    expect(opensTrail(chord('ArrowLeft', { altKey: true }), false)).toBe(false)
+  })
+
   it('names the chord for the platform', () => {
     expect(historyShortcutLabel('back', true)).toBe('⌘⌥←')
     expect(historyShortcutLabel('forward', false)).toBe('Alt+→')
+    expect(trailShortcutLabel(true)).toBe('⌘⌥↓')
     expect(runsOnMac('MacIntel')).toBe(true)
     expect(runsOnMac('Win32')).toBe(false)
   })

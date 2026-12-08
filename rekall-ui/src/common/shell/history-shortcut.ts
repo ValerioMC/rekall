@@ -17,11 +17,26 @@ export function runsOnMac(platform: string): boolean {
  */
 export function historyDirectionOf(chord: KeyChord, mac: boolean): HistoryDirection | null {
   const direction = DIRECTION_BY_CODE[chord.code]
-  if (!direction || chord.shiftKey || chord.ctrlKey) return null
-  return chord.altKey && chord.metaKey === mac ? direction : null
+  return direction && isHistoryChord(chord, mac) ? direction : null
+}
+
+/** The same chord with the down arrow opens the trail of the window's places. */
+export function opensTrail(chord: KeyChord, mac: boolean): boolean {
+  return chord.code === 'ArrowDown' && isHistoryChord(chord, mac)
 }
 
 export function historyShortcutLabel(direction: HistoryDirection, mac: boolean): string {
-  const arrow = direction === 'back' ? '←' : '→'
+  return chordLabel(direction === 'back' ? '←' : '→', mac)
+}
+
+export function trailShortcutLabel(mac: boolean): string {
+  return chordLabel('↓', mac)
+}
+
+function isHistoryChord(chord: KeyChord, mac: boolean): boolean {
+  return !chord.shiftKey && !chord.ctrlKey && chord.altKey && chord.metaKey === mac
+}
+
+function chordLabel(arrow: string, mac: boolean): string {
   return mac ? `⌘⌥${arrow}` : `Alt+${arrow}`
 }

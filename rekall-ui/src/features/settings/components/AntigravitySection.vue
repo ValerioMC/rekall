@@ -13,6 +13,7 @@ import {
   setAntigravitySkipPermissions
 } from '@/common/config/session-launch'
 import { useAntigravityStore } from '@/features/antigravity/store/antigravity.store'
+import { listedModelOptions } from '@/features/claude/lib/session-model-choices'
 import { useToastStore } from '@/stores/toast.store'
 
 const antigravity = useAntigravityStore()
@@ -22,17 +23,10 @@ const loading = ref(true)
 const installing = ref(false)
 const setupFailed = ref(false)
 const modelsFailed = ref(false)
-const saved = antigravityPreferences()
-const model = ref(saved.model)
-const skipPermissions = ref(saved.skipPermissions)
+const model = computed(() => antigravityPreferences().model)
+const skipPermissions = ref(antigravityPreferences().skipPermissions)
 
-const modelOptions = computed(() => {
-  const offered = models.value.map((item) => ({ value: item.model, label: item.displayName }))
-  if (model.value !== 'default' && !offered.some((item) => item.value === model.value)) {
-    offered.push({ value: model.value, label: model.value })
-  }
-  return [{ value: 'default', label: 'Account default' }, ...offered]
-})
+const modelOptions = computed(() => listedModelOptions(models.value, model.value))
 
 async function load(): Promise<void> {
   loading.value = true
@@ -64,7 +58,6 @@ async function connect(): Promise<void> {
 }
 
 function chooseModel(value: string): void {
-  model.value = value
   setAntigravityModel(value)
 }
 

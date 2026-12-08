@@ -25,9 +25,10 @@ export interface TrailRecord {
   readonly entries: readonly TrailEntry[]
 }
 
-/** The recorded entries on each side of the current position, nearest first. */
+/** The recorded entries on each side of the current position, nearest first, and the one at it. */
 export interface TrailReach {
   readonly back: readonly TrailEntry[]
+  readonly here: TrailEntry | null
   readonly forward: readonly TrailEntry[]
 }
 
@@ -60,9 +61,10 @@ export function nameUnnamed(record: TrailRecord, nameOf: (address: TrailAddress)
 
 export function reachOf(record: TrailRecord): TrailReach {
   const current = record.current
-  if (current === null) return { back: [], forward: [] }
+  if (current === null) return { back: [], here: null, forward: [] }
   return {
     back: record.entries.filter((entry) => entry.position < current).reverse(),
+    here: record.entries.find((entry) => entry.position === current) ?? null,
     forward: record.entries.filter((entry) => entry.position > current)
   }
 }

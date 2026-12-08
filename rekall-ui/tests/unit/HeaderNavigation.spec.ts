@@ -29,7 +29,7 @@ describe('the header navigation', () => {
 
   it('orders history, menu and project in the DOM', async () => {
     const { wrapper } = await mountNavigation()
-    const order = ['history-back', 'history-forward', 'nav-menu-trigger', 'header-project-switch']
+    const order = ['history-back', 'history-trail-key', 'history-forward', 'nav-menu-trigger', 'header-project-switch']
     const selector = order.map((id) => `[data-testid="${id}"]`).join(', ')
 
     expect(wrapper.findAll(selector).map((control) => control.attributes('data-testid'))).toEqual(order)
@@ -37,12 +37,14 @@ describe('the header navigation', () => {
     expect(wrapper.find('[data-testid="header-session-provider"]').exists()).toBe(false)
   })
 
-  it('lets the history arrows and the project switch fold away by the room the cell has, never the menu key', async () => {
+  it('lets the history arrows and the project switch fold away by the room the cell has, never the trail key or the menu key', async () => {
     const { wrapper } = await mountNavigation()
     const folding = (testId: string) => wrapper.get(`[data-testid="${testId}"]`).element.closest('.hidden') !== null
 
     expect(folding('history-back')).toBe(true)
+    expect(folding('history-forward')).toBe(true)
     expect(folding('header-project-switch')).toBe(true)
+    expect(folding('history-trail-key')).toBe(false)
     expect(folding('nav-menu-trigger')).toBe(false)
   })
 

@@ -1,5 +1,6 @@
 import { shallowRef } from 'vue'
 import { preferredEffort, preferredLaunchKind, preferredModel, skipsPermissions } from '@/common/config/claude-launch'
+import { readLaunchChoice, saveLaunchChoice } from '@/common/config/launch-storage'
 import { SESSION_PROVIDERS, type SessionProvider } from '@/features/claude/model/session-provider'
 import type { SessionKind } from '@/features/claude/model/terminal'
 
@@ -31,71 +32,54 @@ interface AntigravityPreferences {
   readonly skipPermissions: boolean
 }
 
-function readChoice(key: string): string | null | undefined {
-  try {
-    return window.localStorage.getItem(key)
-  } catch {
-    return undefined
-  }
-}
-
-function saveChoice(key: string, value: string): boolean {
-  try {
-    window.localStorage.setItem(key, value)
-    return true
-  } catch {
-    return false
-  }
-}
-
 export function preferredProvider(): SessionProvider {
   const preference = providerPreference.value
   if (preference && !preference.saved) return preference.provider
-  const stored = readChoice(PROVIDER_KEY)
+  const stored = readLaunchChoice(PROVIDER_KEY)
   if (stored === undefined) return lastStoredProvider
   lastStoredProvider = SESSION_PROVIDERS.find((provider) => provider === stored) ?? 'CLAUDE'
   return lastStoredProvider
 }
 
 export function setPreferredProvider(value: SessionProvider): void {
-  const saved = saveChoice(PROVIDER_KEY, value)
+  const saved = saveLaunchChoice(PROVIDER_KEY, value)
   lastStoredProvider = value
   providerPreference.value = { provider: value, saved }
 }
 
 export function codexPreferences(): CodexPreferences {
   return {
-    model: readChoice(CODEX_MODEL_KEY) ?? 'default',
-    effort: readChoice(CODEX_EFFORT_KEY) ?? 'default',
-    skipPermissions: readChoice(CODEX_BYPASS_KEY) === 'true'
+    model: readLaunchChoice(CODEX_MODEL_KEY) ?? 'default',
+    effort: readLaunchChoice(CODEX_EFFORT_KEY) ?? 'default',
+    skipPermissions: readLaunchChoice(CODEX_BYPASS_KEY) === 'true'
   }
 }
 
 export function setCodexModel(model: string): void {
-  saveChoice(CODEX_MODEL_KEY, model)
+  saveLaunchChoice(CODEX_MODEL_KEY, model)
 }
 
 export function setCodexEffort(effort: string): void {
-  saveChoice(CODEX_EFFORT_KEY, effort)
+  saveLaunchChoice(CODEX_EFFORT_KEY, effort)
 }
 
 export function setCodexBypass(enabled: boolean): void {
-  saveChoice(CODEX_BYPASS_KEY, String(enabled))
+  saveLaunchChoice(CODEX_BYPASS_KEY, String(enabled))
 }
 
 export function antigravityPreferences(): AntigravityPreferences {
   return {
-    model: readChoice(ANTIGRAVITY_MODEL_KEY) ?? 'default',
-    skipPermissions: readChoice(ANTIGRAVITY_SKIP_KEY) === 'true'
+    model: readLaunchChoice(ANTIGRAVITY_MODEL_KEY) ?? 'default',
+    skipPermissions: readLaunchChoice(ANTIGRAVITY_SKIP_KEY) === 'true'
   }
 }
 
 export function setAntigravityModel(model: string): void {
-  saveChoice(ANTIGRAVITY_MODEL_KEY, model)
+  saveLaunchChoice(ANTIGRAVITY_MODEL_KEY, model)
 }
 
 export function setAntigravitySkipPermissions(enabled: boolean): void {
-  saveChoice(ANTIGRAVITY_SKIP_KEY, String(enabled))
+  saveLaunchChoice(ANTIGRAVITY_SKIP_KEY, String(enabled))
 }
 
 export function launchChoices(provider = preferredProvider()): LaunchChoices {

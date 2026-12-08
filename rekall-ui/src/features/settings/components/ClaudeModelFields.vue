@@ -3,7 +3,7 @@
  * The Claude Code model and effort rows of the provider column. A read of the catalog only changes
  * what is offered: a saved choice changes when the person picks one.
  */
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
@@ -23,8 +23,8 @@ import { useClaudeModelsStore } from '@/features/claude/store/claudeModels.store
 const catalog = useClaudeModelsStore()
 const { models, reading, failed } = storeToRefs(catalog)
 
-const model = ref(preferredModel())
-const effort = ref(preferredEffort())
+const model = computed(preferredModel)
+const effort = computed(preferredEffort)
 
 const modelOptions = computed(() => claudeModelOptions(models.value, model.value))
 const entry = computed(() => claudeCatalogEntry(models.value, model.value))
@@ -41,7 +41,6 @@ const effortOffered = computed(() => offersClaudeEffort(support.value, effort.va
 const effortUnreported = computed(() => model.value !== 'default' && entry.value !== null && support.value.kind === 'unreported')
 
 function chooseModel(value: string): void {
-  model.value = value
   setPreferredModel(value)
   const chosen = claudeEffortSupport(claudeCatalogEntry(models.value, value))
   if (!offersClaudeEffort(chosen, effort.value)) chooseEffort('default')
@@ -50,7 +49,6 @@ function chooseModel(value: string): void {
 function chooseEffort(value: string): void {
   const choice = CLAUDE_EFFORT_CHOICES.find((candidate) => candidate === value)
   if (!choice) return
-  effort.value = choice
   setPreferredEffort(choice)
 }
 

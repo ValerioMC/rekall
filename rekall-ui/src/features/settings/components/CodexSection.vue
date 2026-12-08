@@ -8,7 +8,8 @@ import ProviderField from '@/features/settings/components/ProviderField.vue'
 import ProviderPanel from '@/features/settings/components/ProviderPanel.vue'
 import SessionPermissionSwitch from '@/features/settings/components/SessionPermissionSwitch.vue'
 import { codexPreferences, setCodexBypass, setCodexEffort, setCodexModel } from '@/common/config/session-launch'
-import { codexEffortLabel } from '@/features/codex/model/codex'
+import { listedModelOptions } from '@/features/claude/lib/session-model-choices'
+import { codexEffortOptions, codexModelTakesEffort } from '@/features/codex/lib/codex-model-choices'
 import { useCodexStore } from '@/features/codex/store/codex.store'
 import { useToastStore } from '@/stores/toast.store'
 
@@ -19,30 +20,12 @@ const loading = ref(true)
 const installing = ref(false)
 const setupFailed = ref(false)
 const modelsFailed = ref(false)
-const saved = codexPreferences()
-const model = ref(saved.model)
-const effort = ref(saved.effort)
-const bypass = ref(saved.skipPermissions)
+const model = computed(() => codexPreferences().model)
+const effort = computed(() => codexPreferences().effort)
+const bypass = ref(codexPreferences().skipPermissions)
 
-const modelOptions = computed(() => {
-  const offered = models.value.map((item) => ({ value: item.model, label: item.displayName }))
-  if (model.value !== 'default' && !offered.some((item) => item.value === model.value)) {
-    offered.push({ value: model.value, label: model.value })
-  }
-  return [{ value: 'default', label: 'Account default' }, ...offered]
-})
-
-const effortOptions = computed(() => {
-  const selected = models.value.find((item) => item.model === model.value)
-  const offered = selected?.supportedReasoningEfforts.map(({ reasoningEffort }) => ({
-    value: reasoningEffort,
-    label: codexEffortLabel(reasoningEffort)
-  })) ?? []
-  if (effort.value !== 'default' && !offered.some((item) => item.value === effort.value) && !selected) {
-    offered.push({ value: effort.value, label: effort.value })
-  }
-  return [{ value: 'default', label: 'Account default' }, ...offered]
-})
+const modelOptions = computed(() => listedModelOptions(models.value, model.value))
+const effortOptions = computed(() => codexEffortOptions(models.value, model.value, effort.value))
 
 async function load(): Promise<void> {
   loading.value = true
@@ -72,16 +55,11 @@ async function connect(): Promise<void> {
 }
 
 function chooseModel(value: string): void {
-  model.value = value
   setCodexModel(value)
-  const selected = models.value.find((item) => item.model === value)
-  if (!selected?.supportedReasoningEfforts.some((item) => item.reasoningEffort === effort.value)) {
-    chooseEffort('default')
-  }
+  if (!codexModelTakesEffort(models.value, value, effort.value)) chooseEffort('default')
 }
 
 function chooseEffort(value: string): void {
-  effort.value = value
   setCodexEffort(value)
 }
 
