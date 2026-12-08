@@ -11,7 +11,7 @@ settle. It is talk and records. It changes no code, no steps, no description and
    depend on an answer nobody has given. Ask one question at a time, in the terminal, in my words:
    what it is, why it matters, and the options you see with what each one causes and the one you
    recommend. The question opens with the situation the choice changes, and each option says what a
-   person would see with it, as `reader.md` says for a decision.
+   person would see with it, as `reader.md` says for a decision, in words pitched to `<developer>`.
 3. Record each question as you ask it, with `rekall_decision` `ask`: a `key` (a lowercase slug), the
    `question` (in the same order: the situation first, then the choice), a `topic` that groups it,
    `why`, the `options`, the `step` number when it concerns one

@@ -3,12 +3,24 @@
 `/rk task:RK-12 plan` means: turn the task into a checklist, ready to work.
 
 Every step and note this mode writes is read by a person without the code open: lay it out as
-`reader.md` says.
+`reader.md` says. Each step carries two texts: a `guide` that explains it to the developer, pitched
+to `<developer>`, and a `detail` that instructs the session that works it.
 
 1. Drop the `plan` term, and `flow` after it, and call `rekall_context` with the anchors that are left.
 2. Read what it gives you: the description says what the work is for and what it has to satisfy,
-   the wrapup what already exists, the done steps what is finished. Then read the code the task
-   touches, enough to know where each piece will go.
+   the wrapup what already exists, the done steps what is finished, `<developer>` who reads the
+   guides. Then ground the plan before cutting it:
+   - Read every page in `<sections>` whose title names what the task touches, with
+     `rekall_read_sections`, and every component in `<components>` it touches, with
+     `rekall_read_components`. A page that says how a change is made (a migration, a release) puts
+     its rules into the detail of the steps it governs.
+   - Read `<decisions>`. Build every step to a settled answer. A step that depends on an open
+     (`?`) or held decision says so in its detail and its guide, and the plan names the answer it
+     assumed.
+   - Read the code the task touches, enough to know where each piece will go.
+   Write down what the plan assumes that nothing above settles, in `solution-overview.md` under
+   **Assumptions and open questions** (see **Drawing the plan**), or in one line of the closing
+   summary when the plan has no note.
 3. Draw the solution wherever a picture says more than words (see **Drawing the plan** below),
    before writing the steps, so each step is cut from a design and not from the description alone.
 4. Decide whether the work is a checklist or a flow. It is a flow when a step's outcome decides
@@ -26,17 +38,21 @@ Every step and note this mode writes is read by a person without the code open: 
    leave the steps that finish the work without routes, and give every loop a way out. Give the
    step a loop returns to a `max_visits` (3 is a sensible start), so the flow stops instead of
    going round forever. Either way, a
-   title says what the step delivers. The detail opens with a **Scenario** paragraph: who does what,
-   where, with one concrete example, and what they see today and after the step. Then the map of the
-   parts it crosses, plain words before code names, then what to build, where, what it must satisfy
-   and how I can tell it is done, enough for a session that never saw this one to do it alone. A
-   step that changes nothing a person sees names who does feel it.
+   title says what the step delivers, and every step gets both texts, laid out as **A step's two
+   texts** in `reader.md` says:
+   - `guide`, for me: the scenario (who does what, where, with one concrete example, and what they
+     see today and after the step), how and why the step is cut this way, and what to check before
+     accepting it. A step that changes nothing a person sees names who does feel it.
+   - `detail`, for the session: the exact files and layers, the contracts and refusals, the rules
+     the project's pages and decisions set for this piece, the tests and the one command that runs
+     them, and the done-when, enough for a session that never saw this one to do it alone. It is the
+     only text the session receives, so nothing it needs is left in the guide.
    Propose only what is still missing, and nothing the description rules out.
    Cut the sessions as part of the plan, as **Splitting into sessions** says: never wait to be asked.
    Close the plan as **Testing** says.
 6. Stop. Say in a few lines how many steps (and, for a flow, routes) you proposed, how many
-   sessions they make and where each starts, which diagrams you drew and where they are, and
-   anything you left out on purpose. Build nothing: the steps are
+   sessions they make and where each starts, which diagrams you drew and where they are, the
+   assumptions the plan rests on, and anything you left out on purpose. Build nothing: the steps are
    open, and I review them in the console if I want to.
 
 A title the task already has is refused, so a second `plan` adds only what the first one missed. A
@@ -99,11 +115,14 @@ diagram that repeats its step's sentence is noise.
 - **The whole solution** goes in a note on the task, written once with `rekall_note` as
   `solution-overview.md`, when the plan has more than a handful of steps or crosses layers. It opens
   with the use cases the task touches, each a short scenario, and a glossary of the Rekall and domain
-  terms it uses, before any diagram. The details of the steps it covers name the note.
-- **Each step's own piece** goes in the step's `detail`, as a fenced `mermaid` block, drawn in its
+  terms it uses, before any diagram, pitched to `<developer>`. It ends with **Assumptions and open
+  questions**: each thing the plan assumed, the open decision or unread fact behind it, and the
+  steps that change if it turns out otherwise. The guides of the steps it covers name the note.
+- **Each step's own piece** goes in the step's `guide`, as a fenced `mermaid` block, drawn in its
   place among its neighbours: the parts that already exist and the ones other steps build, the new
-  ones marked. A step in the middle of a long plan then shows what it builds and what it touches
-  without sending the session to the description. A step whose piece is one function gets no block.
+  ones marked. A step in the middle of a long plan then shows what it builds and what it touches.
+  The `detail` carries the block too only when the session has to build that exact shape (a
+  lifecycle, an order of calls). A step whose piece is one function gets no block.
 - A diagram says in one line, beside it, which scenario it plays: *"The diagram plays the drag of
   step 4 above step 2."*
 - A diagram already written in the description or in a note is the starting point: take it, correct

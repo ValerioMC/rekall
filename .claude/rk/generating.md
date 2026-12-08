@@ -17,7 +17,8 @@ anchor either.
    is relative to it. Do not ask me where the project is, which files to read, which functions
    matter or where to save: search, read, follow calls and references until you can answer the
    request, and read only what it needs.
-3. Write the `scenario` first, as `reader.md` says for a diagram: from the code's real entry point
+3. Write the `scenario` first, as `reader.md` says for a diagram, pitched to `<developer>` (the
+   walkthrough's `explain` texts too): from the code's real entry point
    (the screen, command or job that starts what the request asks about), `situation` is who does
    what and where, `example` the concrete values of one case, `outcome` what they see or get at
    the end. The sheets follow that case. Read the code before you write it: a screen or a value you

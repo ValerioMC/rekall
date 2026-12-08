@@ -6,8 +6,8 @@ use crate::claude::model::rewrite_style::RewriteStyle;
 pub const REQUEST_MAX_CHARACTERS: usize = 2000;
 
 /// What a terminal is opened to do, which decides the `/rk` line typed into it first. `Work`
-/// loads the task and works it; `Plan` has the session propose the task's checklist as drafts;
-/// `PlanFlow` has it propose a flow, steps and routes, as drafts; `Replan` has it redesign the
+/// loads the task and works it; `Plan` has the session lay the task's checklist, open and ready to work;
+/// `PlanFlow` has it lay a flow, steps and routes, open and ready to work; `Replan` has it redesign the
 /// task's draft and open steps, bending them to the `message` when one is given; `Revise` has it
 /// evaluate the pending entries of the task's thread; `Refine` has it go through the task with the person and only record what is settled;
 /// `Discuss` has it talk the task over as the person leads, writing only what they agree and executing nothing; `Generate` has it draw `request`

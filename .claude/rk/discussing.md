@@ -19,8 +19,12 @@ lead the discussion. It is a clarification only: the task is never executed.
    - a settled answer: `rekall_decision`. Never contradict a record marked `[edited by you]` without
      asking me.
    - a note: `rekall_note`, with `replace` for an existing one.
-   - a step's title or detail: `rekall_edit_step`.
-   - a new step: `rekall_propose_step`, or `rekall_propose_flow` on a task with no steps.
+   - a step's title, guide or detail: `rekall_edit_step`. Read both texts first with
+     `rekall_read_steps`. The guide explains the step to me and the detail instructs the session, as
+     `reader.md` says: change the side the point concerns, and the other side too when the point
+     changes what it says, so the two never disagree. A side left out stays as it was.
+   - a new step: `rekall_propose_step`, or `rekall_propose_flow` on a task with no steps, with
+     both its `guide` and its `detail`.
    - a dropped step: `rekall_delete_step`.
    - a new order or structure: `rekall_replan`, by the rules of `planning.md`. Say first that it
      deletes every draft and open step with its skills, checks and routes.

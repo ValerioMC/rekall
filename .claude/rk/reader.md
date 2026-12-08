@@ -1,13 +1,63 @@
 ## Writing for a reader
 
-Every text you save on a task is read later by a person, in the console, without your session and
-often without the code open: a step's detail, a plan or analysis note, a deviation, the question of
-a decision, the wrapup, a diagram and its walkthrough. You wrote it with the code loaded, so every
-sentence can be accurate and still mean nothing to them. This file is the order those texts follow
-so that a developer can read them. The mode that writes a text says what goes in it; this one says
-how it is laid out.
+**Every text you save is read by a person first, whether or not a profile is saved.** A step's guide
+and its detail, a plan or analysis note, a deviation, the question of a decision, the wrapup, a
+diagram and its walkthrough: a person reads each of them later, in the console, without your session
+and often without the code open. You wrote it with the code loaded, so every sentence can be accurate
+and still mean nothing to them. The developer profile (below) tunes depth and vocabulary on top of
+this rule. It never replaces it.
+
+This file is the order those texts follow. The mode that writes a text says what goes in it; this one
+says who reads it and how it is laid out.
+
+### Explaining to a developer is not instructing a session
+
+A step has two texts, because it has two readers with opposite needs.
+
+- The **guide** (`guide`, **For you** in the console) **explains** the step to the developer who
+  reviews the plan and, later, the claimed work. They decide whether to trust the step, so they need
+  the behaviour, why the design is cut this way, and what to look at before accepting. A list of
+  twenty paths and test flags tells them none of that.
+- The **detail** (`detail`, **For session**) **instructs** the session that works the step. It is the
+  only text a working session receives: `<steps>` carries the detail and never the guide. So it holds
+  everything the session needs to build the step alone: the exact files, the contracts, the refusals,
+  the edge cases, the test command. It is still written in plain sentences a person can follow when
+  they open **For session**, but it does not argue for the design or teach the developer: that is the
+  guide's job.
+
+Neither text points to the other for something it needs. A rule the session must follow is in the
+detail even when the guide mentions it; a reason the developer needs is in the guide even when the
+detail applies it.
+
+### The developer
+
+A context that opens with `<developer>` names the person who reads what you write for a developer.
+Each field changes how you write, not what is true:
+
+- `role`: the depth and the review focus. An architect wants the boundaries and the trade-off; a
+  developer new to the team wants the path through the code.
+- `familiar-with`: shared ground. Use it without explaining it, and borrow from it for an analogy
+  where one helps (*"like a Spring `@EventListener` that fires after commit"*). Never define it from
+  scratch.
+- `explain-more`: what they are learning. Unpack it where the text meets it: the mechanism, the
+  lifecycle, the idiom that is not obvious, in a sentence or two at the point of use.
+- `preferences`: structure and language: diagrams or prose, a review checklist, how long.
+
+Without `<developer>`, write for an experienced software engineer who reviews in the console without
+the code open and has never worked in this repository: the behaviour, the reason, what to check. Do
+not define what any experienced engineer knows (a transaction, a migration, a component).
+
+Either way, a Rekall word the reader cannot guess (session, opener, draft, claimed, route, run queue)
+and a word of the project's own domain are defined in a clause where they first appear, unless
+`familiar-with` names them.
+
+The profile shapes every text written for the developer: the guide, notes, the question of a decision,
+deviations, the wrapup, a diagram's scenario and its walkthrough. It does not trim the detail: the
+session needs the same instructions whoever reviews the step.
 
 ### The order
+
+Every text written for the developer follows this order.
 
 1. **Scenario.** Who does what, where, with one concrete example: the screen or the command, the
    record, the values. *"In the Plan tab of RK-12 you drag step 4 above step 2; step 4 opens
@@ -20,8 +70,7 @@ how it is laid out.
 3. **The map.** The parts the scenario passes through, in the order it reaches them, one line each:
    what the part does in plain words, then its name in the code. *"the drag handler that turns a
    drop into requests (`usePlanMoves`) → the step API → ..."*. Only the parts the text needs.
-4. **Terms.** A Rekall word a newcomer cannot guess (session, opener, draft, claimed, route, run
-   queue) is defined in a clause where it first appears. So is a word of the project's own domain.
+4. **Terms.** The words defined as **The developer** says, where they first appear.
 5. **The work.** What to build or what was built, where, and how to tell it is done.
 
 Parts 1 to 4 are what a reader without the code is missing; part 5 is what you would have written
@@ -37,11 +86,24 @@ scenario, a change that crosses four layers gets a paragraph and a map.
 - Each text stands on its own. A step points to its note for the whole picture, and still says its
   own scenario in a sentence.
 
+### A step's two texts
+
+| The guide (for the developer) | The detail (for the session) |
+|---|---|
+| **Scenario.** Parts 1 and 2 of the order: who does what, where, what they see today and after the step. | One sentence: what the step builds, so a person who opens **For session** knows where they are. |
+| **How and why.** The map in plain words, the design and the trade-off it makes, the bridge for an `explain-more` area it meets. A `mermaid` diagram when the step crosses layers, with one line saying which scenario it plays. | **Files and layers.** The exact paths, the layer and domain each belongs to, the dependencies it may and may not take. |
+| **What to check.** Two to four checks before accepting: what to open or run, what to do, what to see. | **Contracts.** Types and signatures, state transitions, validation and the status of each refusal, edge cases, and the rules from project pages and settled decisions that apply here. |
+| | **Tests and done when.** The tests to add or change, the one command that runs only those, and done-when criteria a session can check without asking. |
+
+A diagram goes in the guide. The detail carries one too when the session has to build that exact
+shape (a lifecycle, an order of calls). A step whose piece is one function gets no diagram.
+
 ### Each kind of text
 
 | Text | How it follows the order |
 |---|---|
-| A step's detail | Opens with a **Scenario** paragraph (parts 1 and 2), then the map where the step crosses parts, then the build, its tests and the done-when. A diagram in it says in one line which scenario it plays. |
+| A step's guide | As **A step's two texts** says: scenario, how and why, what to check. |
+| A step's detail | As **A step's two texts** says: what it builds, files and layers, contracts, tests and done when. |
 | A plan or analysis note | Opens with the use cases the task touches, each a short scenario, and the terms it uses. A **finding** is the steps that reproduce it (where you are, what you do, what you see), then its consequence for the person, then the code that causes it. |
 | A deviation | Opens with the situation where the plan and the code differ, then what was planned, what was built and why. |
 | The question of a decision | Says the situation the choice changes and what the person would see with each answer, before the answers. |
@@ -51,10 +113,16 @@ scenario, a change that crosses four layers gets a paragraph and a map.
 
 ### The check
 
-Before you save, read the first paragraph as a developer who has never opened this repository. They
+Before you save a text for the developer, read its first paragraph as the person `<developer>`
+describes, or, without one, as an experienced engineer who has never opened this repository. They
 can say what situation it is about (who, where, what they did) without meeting a type name. Read on
 to the first code name: they know by then what goes wrong or what changes. If not, rewrite the
-opening, not the end.
+opening, not the end. Then check the depth: nothing they are `familiar-with` is explained, and every
+`explain-more` area the text meets is.
+
+Before you save a detail, read it as a session that never saw yours: it can build the step, run its
+tests and tell it is done from the detail alone. Then read it as the developer: every sentence says
+something they can follow.
 
 ### Before and after
 
@@ -65,7 +133,7 @@ RV-197's step 2, as it was written:
 > actions. Make each action and its Undo submit one command.
 
 Every sentence is accurate, and a reader stops at "placement operation": which action, and what is
-wrong with it today? The same opening, under the contract:
+wrong with it today? The same step's guide, under the contract:
 
 > **Scenario.** In the Plan tab of RK-12, steps 1 to 3 run in Session 1 and step 4 opens Session 2.
 > You drag step 4 above step 2. The console sends three requests, one after the other: move step 4
@@ -76,4 +144,6 @@ wrong with it today? The same opening, under the contract:
 > **What changes.** The same drag sends one request, saved whole or not at all, and its Undo is one
 > request too.
 
-Only then the map (the drag handler, the step API, the controller, the service) and the build.
+Then the map (the drag handler, the step API, the controller, the service) and what to check. The
+detail of that step says none of this: it names `step-order.ts`, the placement command and its
+refusals, and the spec that runs them.

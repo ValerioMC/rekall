@@ -1,7 +1,7 @@
 ## Replanning
 
 Read `planning.md` too: this mode applies its rules. Every step and note it writes is laid out as
-`reader.md` says.
+`reader.md` says, and every new step carries a `guide` for me and a `detail` for the session.
 
 `/rk task:RK-12 replan` means: redesign the steps this task already has.
 `/rk task:RK-12 replan "also cover the csv export"` means the same, and the
@@ -11,8 +11,10 @@ quoted text is what I noticed the plan missed, in my words. It is not an anchor.
    left. The anchors string never carries the quoted text.
 2. Read the `PLAN` entries of the `<thread>` block, only the `PENDING` or `RUNNING` ones: the
    difference between an entry's `<quoted>` and `<new>` text is the requirement, alongside the quoted
-   text of the command when there is one. An `APPLIED` entry is history and is not read as work. Read what the context gives you as in `planning.md`, and read the steps that are there: which are done,
-   which are running or claimed, which are open or drafts. Work out what is wrong with the open
+   text of the command when there is one. An `APPLIED` entry is history and is not read as work. Read what the context gives you and ground the plan as in `planning.md`
+   (pages, components, decisions, code), and read the steps that are there: which are done, which
+   are running or claimed, which are open or drafts. The context shows only a step's detail, so read
+   the draft and open ones with `rekall_read_steps` to see their guides too. Work out what is wrong with the open
    and draft ones, and what still has to be built. With quoted text, that is what to find: read it
    as the new requirement, change the open and draft steps it touches, keep the ones it does not,
    and add the steps it needs.
@@ -28,7 +30,7 @@ quoted text is what I noticed the plan missed, in my words. It is not an anchor.
    **Splitting into sessions** in `planning.md` says, without being asked.
 4. Call `rekall_replan` once with every new step. It deletes the task's draft and open steps and
    lays the new ones in a single transaction, and refuses the whole plan when any part is wrong.
-   Leave `draft` out, as in `planning.md`. To drop a single step that belongs on no plan, call
+   Pass each step's `guide` and `detail`, and leave `draft` out, as in `planning.md`. To drop a single step that belongs on no plan, call
    `rekall_delete_step`.
 5. When `PLAN` entries (`PENDING` or `RUNNING`) drove the plan, call `rekall_feedback` once with a reply
    per `PLAN` seq, naming the steps it changed. Inside a `revise` pass, `revising.md` makes this call

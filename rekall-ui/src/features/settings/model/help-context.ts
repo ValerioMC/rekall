@@ -86,7 +86,7 @@ export const HELP_GROUPS: readonly Readonly<{ id: HelpGroupId; label: string }>[
 ]
 
 export const HELP_TOOLS: Readonly<Record<HelpToolName, HelpTool>> = {
-  rekall_context: { name: 'rekall_context', access: 'read', effect: 'Resolves anchors and returns the whole working context as markdown.' },
+  rekall_context: { name: 'rekall_context', access: 'read', effect: 'Resolves anchors and returns the whole working context as markdown, opening with your developer profile once you save one.' },
   rekall_search: { name: 'rekall_search', access: 'read', effect: 'Finds a phrase in descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries; returns anchors and pages to read.' },
   rekall_read_sections: { name: 'rekall_read_sections', access: 'read', effect: 'Lists a project’s pages by title, or reads one whole.' },
   rekall_read_knowledge: { name: 'rekall_read_knowledge', access: 'read', effect: 'Reads a task’s sources, or a project’s tasks still to read, beside what the knowledge base says and what is waiting.' },
@@ -96,12 +96,12 @@ export const HELP_TOOLS: Readonly<Record<HelpToolName, HelpTool>> = {
   rekall_create_task: { name: 'rekall_create_task', access: 'write', effect: 'Creates a task or an epic in a project, with its description and up to 20 steps, as a checklist or a flow.' },
   rekall_join_epic: { name: 'rekall_join_epic', access: 'write', effect: 'Files a task under an epic of its project, or moves it to another one.' },
   rekall_description: { name: 'rekall_description', access: 'write', effect: 'Replaces a task’s description whole; the old text is not kept.' },
-  rekall_propose_step: { name: 'rekall_propose_step', access: 'write', effect: 'Adds one step, open and ready to work.' },
-  rekall_propose_flow: { name: 'rekall_propose_flow', access: 'write', effect: 'Adds a whole flow, steps and routes, to a task that has no steps.' },
+  rekall_propose_step: { name: 'rekall_propose_step', access: 'write', effect: 'Adds one step, open and ready to work, with a guide written for you and a detail for the session.' },
+  rekall_propose_flow: { name: 'rekall_propose_flow', access: 'write', effect: 'Adds a whole flow, steps and routes, to a task that has no steps; each step has a guide for you and a detail for the session.' },
   rekall_replan: { name: 'rekall_replan', access: 'write', effect: 'Replaces a task’s draft and open steps with a new plan; running, claimed and done steps stay.' },
   rekall_delete_step: { name: 'rekall_delete_step', access: 'write', effect: 'Deletes one draft or open step; a step already started is refused.' },
-  rekall_read_steps: { name: 'rekall_read_steps', access: 'read', effect: 'Reads a task’s draft and open steps as typed: number, title, state, detail and routes.' },
-  rekall_edit_step: { name: 'rekall_edit_step', access: 'write', effect: 'Rewrites the title or detail of one draft or open step; everything else on it stays.' },
+  rekall_read_steps: { name: 'rekall_read_steps', access: 'read', effect: 'Reads a task’s draft and open steps as typed: number, title, state, guide, detail and routes.' },
+  rekall_edit_step: { name: 'rekall_edit_step', access: 'write', effect: 'Rewrites the title, guide or detail of one draft or open step; everything else on it stays.' },
   rekall_step: { name: 'rekall_step', access: 'write', effect: 'Moves a step to running or claimed. Never done: that tick is yours.' },
   rekall_deviation: { name: 'rekall_deviation', access: 'write', effect: 'Records where the work departed from the plan, for one step.' },
   rekall_wrapup: { name: 'rekall_wrapup', access: 'write', effect: 'Replaces the task’s wrapup: what the implementation looks like now.' },
@@ -147,7 +147,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     summary: 'Plan the checklist, then move each step as it is worked. Only you tick a step done.',
     commandsHeading: 'Commands',
     commands: [
-      { line: '/rk task:{task} plan', does: 'Turns the task into a checklist, open and ready to work.', calls: ['rekall_propose_step'] },
+      { line: '/rk task:{task} plan', does: 'Turns the task into a checklist, open and ready to work. Each step explains itself to you, pitched to your developer profile, and instructs the session apart.', calls: ['rekall_propose_step'] },
       { line: '/rk task:{task} plan flow', does: 'The same, as a flow: steps joined by routes, for work whose outcome decides what is next.', calls: ['rekall_propose_flow'] },
       { line: '/rk task:{task} replan "also cover the csv export"', does: 'Redesigns the draft and open steps. The quoted text is what the plan missed.', calls: ['rekall_replan'] },
       { line: '/rk task:{task} discuss', does: 'A talk you lead about the work still to do. What you agree is written to the task; nothing is executed.', calls: ['rekall_read_steps', 'rekall_edit_step', 'rekall_description'] },

@@ -19,7 +19,7 @@ impl ContextRenderer {
         ];
         let mut out = String::from(
             "\n<developer>\nThe person who reads what this session writes for a developer: step guides, notes, decisions, \
-             deviations, wrapups and diagrams. Pitch those to this profile; a step's detail, written for a session, stays exact.\n",
+             deviations, wrapups and diagrams. Pitch those to this profile; a step's detail, written for the session that works it, is not trimmed by it.\n",
         );
         for (name, value) in fields.into_iter().filter(|(_, value)| !value.is_empty()) {
             out.push_str(&format!("- `{name}`:\n{}\n", indent(value)));

@@ -97,7 +97,8 @@ A line or two on each piece, what it is there for and what it decides.
 
 **Write it for a reader.** The whole wrapup follows `reader.md`. It opens with what a person can now
 do, in the terms of a concrete scenario, before any code name. Each piece in its table says its job in
-plain words before its name, and a Rekall term is defined where it first appears.
+plain words before its name, and a Rekall term is defined where it first appears. Its depth follows
+`<developer>` when the context carries one.
 
 **Shape it to be scanned.** The kind of information chooses the form:
 

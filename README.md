@@ -150,16 +150,16 @@ An anchor brings back the record, everything it references resolved in full with
 
 | Tool | Access | Effect |
 |------|--------|--------|
-| `rekall_context` | read | Resolve anchors, return markdown |
+| `rekall_context` | read | Resolve anchors, return markdown, opening with the saved developer profile |
 | `rekall_wrapup` | write | Replace one task's wrapup |
 | `rekall_step` | write | Move one step: `open` to `running` to `claimed`; on a flow, a claim's `outcome` follows that route and its `report` reaches the step it leads to |
 | `rekall_record_commit` | write | Log a commit of the project's repo folder, or of one component's repository, against one task or step |
-| `rekall_propose_step` | write | Add one step, open and ready to work (`draft: true` leaves it for a person to promote); `new_session` makes it open a fresh Claude session |
+| `rekall_propose_step` | write | Add one step with its `guide` (for you) and `detail` (for the session), open and ready to work (`draft: true` leaves it for a person to promote); `new_session` makes it open a fresh Claude session |
 | `rekall_replan` | write | Replace a task's draft and open steps with a new checklist or flow in one transaction; running, claimed and done steps stay, and a refused plan deletes nothing |
 | `rekall_delete_step` | write | Delete one draft or open step; a running, claimed or done step is refused |
 | `rekall_propose_flow` | write | Add a whole flow to a task with no steps: its steps and the routes between them, open and ready to work (`draft: true` leaves them for a person to promote) |
-| `rekall_read_steps` | read | Read a task's draft and open steps as stored: number, title, state, routes and detail |
-| `rekall_edit_step` | write | Rewrite the title or detail of one draft or open step; everything else on it stays |
+| `rekall_read_steps` | read | Read a task's draft and open steps as stored: number, title, state, routes, guide and detail |
+| `rekall_edit_step` | write | Rewrite the title, guide or detail of one draft or open step; everything else on it stays |
 | `rekall_create_task` | write | Create a task or an epic in a project with a description and up to 20 steps that start open, as a checklist or a flow with its sessions (none on an epic), optionally filed under an epic |
 | `rekall_join_epic` | write | File an existing task under an epic of its project, or move it from another epic |
 | `rekall_description` | write | Replace the description of one task with a new text, whole; the old text is not kept and no revision opens |
@@ -188,7 +188,7 @@ The guides describe each area as it behaves today, with its REST routes and prop
 | Area | What it covers | Guide |
 |---|---|---|
 | Wrapup | One state per task, rewritten whole each session; notes a session writes | [workflow](docs/guide/workflow.md#wrapup) |
-| Steps and flows | Planning, sending back claims, and the draft, open, running, claimed and done states. Flows route between steps, limit visits and open fresh Claude sessions. The step count on an open task tab opens its Plan. | [workflow](docs/guide/workflow.md#steps) |
+| Steps and flows | Planning, each step's guide for you and detail for the session, the developer profile sessions write for, sending back claims, and the draft, open, running, claimed and done states. Flows route between steps, limit visits and open fresh Claude sessions. The step count on an open task tab opens its Plan. | [workflow](docs/guide/workflow.md#steps) |
 | Deployment graphs | A project's route from commit to running app, laid on a task | [workflow](docs/guide/workflow.md#deployment-graphs) |
 | Epics | A task that gathers other tasks and passes its brief to them; converting a task with a plan turns its steps into tasks and moves their commits | [workflow](docs/guide/workflow.md#epics) |
 | Commits | A ledger of commits per task or step; commit on claim | [workflow](docs/guide/workflow.md#commits) |
@@ -225,7 +225,7 @@ make test     # every crate's tests, then frontend lint, types and unit tests
 make lint     # clippy, as CI runs it
 ```
 
-`RUST_LOG=rekall=debug make run` turns on debug logging. The `/rk` command the app installs is `.claude/commands/rk.md`, compiled into the binary. It carries the rules every call needs; each mode (`plan`, `wrapup`, `generate`...) has its own file in `.claude/rk/`, which the command tells the session to read only when the terms ask for that mode. `.claude/rk/reader.md` is not a mode: it is the order every text saved on a task follows (the scenario first, then what changes, the parts involved, the terms, the work), which the modes that write such text point to and the MCP tools that write a task, a step, a note, a deviation or a decision repeat in short at the end of their descriptions. The frontend stack and its folders are in [docs/guide/development.md](docs/guide/development.md).
+`RUST_LOG=rekall=debug make run` turns on debug logging. The `/rk` command the app installs is `.claude/commands/rk.md`, compiled into the binary. It carries the rules every call needs; each mode (`plan`, `wrapup`, `generate`...) has its own file in `.claude/rk/`, which the command tells the session to read only when the terms ask for that mode. `.claude/rk/reader.md` is not a mode: it is the contract every text saved on a task follows. Every text reads well for a person first; a step's guide explains it to the developer, pitched to the saved developer profile, and its detail instructs the session; texts for the developer follow one order (the scenario first, then what changes, the parts involved, the terms, the work). The modes that write such text point to it, and the MCP tools that write a task, a step, a note, a deviation or a decision repeat it in short at the end of their descriptions. The frontend stack and its folders are in [docs/guide/development.md](docs/guide/development.md).
 
 [`deploy/langfuse`](deploy/langfuse/README.md) holds an optional local Langfuse stack on Docker Compose, for looking at Claude Code's LLM traces. Rekall runs without it.
 
