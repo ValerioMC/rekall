@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import ConsoleHeader from '@/components/console/ConsoleHeader.vue'
 import ProjectScopeMeta from '@/features/catalog/components/ProjectScopeMeta.vue'
@@ -7,18 +7,10 @@ import ScopeBar from '@/features/catalog/components/ScopeBar.vue'
 import ScopeSwitcher from '@/features/catalog/components/ScopeSwitcher.vue'
 import SubNav from '@/components/ui/SubNav.vue'
 import type { SubNavItem } from '@/components/ui/SubNav.vue'
-import ProjectDiagramsTab from '@/features/project/components/ProjectDiagramsTab.vue'
 import RecordDialog from '@/features/catalog/components/RecordDialog.vue'
-import ProjectTasksSection from '@/features/project/components/ProjectTasksSection.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppEmptyState from '@/components/ui/AppEmptyState.vue'
-import ProjectBlueprintPage from '@/features/project/components/ProjectBlueprintPage.vue'
-import KnowledgeHistory from '@/features/knowledge/components/KnowledgeHistory.vue'
-import KnowledgeTab from '@/features/knowledge/components/KnowledgeTab.vue'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
-import ProjectSettingsPage from '@/features/project/components/ProjectSettingsPage.vue'
-import ProjectConnectionsPage from '@/features/connection/components/ProjectConnectionsPage.vue'
-import ProjectGraphsPage from '@/features/graph/components/ProjectGraphsPage.vue'
 import { useDeploymentGraphsStore } from '@/features/graph/store/deploymentGraphs.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
@@ -37,6 +29,15 @@ import { knowledgeAddressOf } from '@/features/knowledge/lib/knowledge-address'
 import { PROJECT_TABS, PROJECT_TAB_LABEL, projectTabOf, type ProjectTab } from '@/features/project/model/project-page'
 import type { BlueprintState } from '@/features/knowledge/model/version'
 import type { DeploymentGraphId } from '@/model/branded'
+
+const ProjectDiagramsTab = defineAsyncComponent(() => import('@/features/project/components/ProjectDiagramsTab.vue'))
+const ProjectTasksSection = defineAsyncComponent(() => import('@/features/project/components/ProjectTasksSection.vue'))
+const ProjectBlueprintPage = defineAsyncComponent(() => import('@/features/project/components/ProjectBlueprintPage.vue'))
+const KnowledgeHistory = defineAsyncComponent(() => import('@/features/knowledge/components/KnowledgeHistory.vue'))
+const KnowledgeTab = defineAsyncComponent(() => import('@/features/knowledge/components/KnowledgeTab.vue'))
+const ProjectSettingsPage = defineAsyncComponent(() => import('@/features/project/components/ProjectSettingsPage.vue'))
+const ProjectConnectionsPage = defineAsyncComponent(() => import('@/features/connection/components/ProjectConnectionsPage.vue'))
+const ProjectGraphsPage = defineAsyncComponent(() => import('@/features/graph/components/ProjectGraphsPage.vue'))
 
 const props = defineProps<{ id: string; tab?: string; view?: string; record?: string; sub?: string; entry?: string }>()
 

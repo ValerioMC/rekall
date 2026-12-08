@@ -4,7 +4,6 @@ import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import ConsoleHeader from '@/components/console/ConsoleHeader.vue'
 import RecordDialog from '@/features/catalog/components/RecordDialog.vue'
-import ReviewPage from '@/features/review/components/ReviewPage.vue'
 import TaskPage from '@/features/task/components/TaskPage.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
@@ -13,6 +12,8 @@ import { useModalGate } from '@/composables/useModalGate'
 import { useConsoleLiveUpdates } from '@/composables/useConsoleLiveUpdates'
 import { useConsoleLocation } from '@/composables/useConsoleLocation'
 import { useTaskEditor } from '@/features/catalog/composables/useTaskEditor'
+
+const ReviewPage = defineAsyncComponent(() => import('@/features/review/components/ReviewPage.vue'))
 
 // xterm and its stylesheet are only parsed once a terminal is opened: most sessions never do,
 // and the console's first paint should not pay for them.

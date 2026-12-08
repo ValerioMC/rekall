@@ -1,20 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import SubNav from '@/components/ui/SubNav.vue'
-import TaskChangesTab from '@/features/task/components/TaskChangesTab.vue'
 import TaskPageHeader from '@/features/task/components/TaskPageHeader.vue'
-import TaskDecisionsTab from '@/features/task/components/TaskDecisionsTab.vue'
-import TaskDeviationsTab from '@/features/task/components/TaskDeviationsTab.vue'
-import TaskDescriptionTab from '@/features/task/components/TaskDescriptionTab.vue'
-import TaskNotesTab from '@/features/task/components/TaskNotesTab.vue'
-import TaskPlanTab from '@/features/task/components/TaskPlanTab.vue'
 import TaskRail from '@/features/task/components/TaskRail.vue'
-import TaskTimeTab from '@/features/task/components/TaskTimeTab.vue'
 import TaskWidthMenu from '@/features/task/components/TaskWidthMenu.vue'
-import WrapupPane from '@/features/wrapup/components/WrapupPane.vue'
 import { useNarrowerThan } from '@/composables/useNarrowerThan'
 import { taskTabItems } from '@/features/task/lib/task-tab-items'
 import { tabOfPane, taskTabOf } from '@/features/task/model/task-tab'
@@ -26,6 +18,15 @@ import { useTokenUsageStore } from '@/features/tokens/store/tokenUsage.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { asTaskId } from '@/model/branded'
 import { isSessionPane } from '@/model/console-location'
+
+const TaskChangesTab = defineAsyncComponent(() => import('@/features/task/components/TaskChangesTab.vue'))
+const TaskDecisionsTab = defineAsyncComponent(() => import('@/features/task/components/TaskDecisionsTab.vue'))
+const TaskDeviationsTab = defineAsyncComponent(() => import('@/features/task/components/TaskDeviationsTab.vue'))
+const TaskDescriptionTab = defineAsyncComponent(() => import('@/features/task/components/TaskDescriptionTab.vue'))
+const TaskNotesTab = defineAsyncComponent(() => import('@/features/task/components/TaskNotesTab.vue'))
+const TaskPlanTab = defineAsyncComponent(() => import('@/features/task/components/TaskPlanTab.vue'))
+const TaskTimeTab = defineAsyncComponent(() => import('@/features/task/components/TaskTimeTab.vue'))
+const WrapupPane = defineAsyncComponent(() => import('@/features/wrapup/components/WrapupPane.vue'))
 
 /** Below this width the properties bar stays an icon bar and opens over the tab. */
 const RAIL_OVERLAY_BELOW_REM = 60

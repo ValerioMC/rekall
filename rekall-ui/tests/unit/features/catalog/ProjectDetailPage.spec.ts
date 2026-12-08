@@ -97,8 +97,14 @@ async function render(tab?: string, view?: string): Promise<VueWrapper> {
     props: { id: PROJECT, tab, view } as never,
     global: { plugins: [pinia, router], stubs: { AppMarkdownEditor: MarkdownStub, HeaderStatus: true } }
   }) as unknown as VueWrapper
-  await flushPromises()
+  await settle()
   return wrapper
+}
+
+async function settle(): Promise<void> {
+  await flushPromises()
+  await vi.dynamicImportSettled()
+  await flushPromises()
 }
 
 beforeEach(() => {
@@ -165,18 +171,18 @@ describe('the project page', () => {
     expect(workspace.find('[data-testid="tasks-section"]').exists()).toBe(false)
 
     await page.setProps({ tab: 'connections' })
-    await flushPromises()
+    await settle()
     expect(workspace.find('[data-testid="project-connections"]').exists()).toBe(true)
 
     await page.setProps({ tab: 'settings' })
-    await flushPromises()
+    await settle()
     expect(workspace.find('[data-testid="project-description"]').exists()).toBe(true)
     await page.get('[data-testid="settings-rail-repository"]').trigger('click')
     await flushPromises()
     expect(workspace.find('[data-testid="project-repo-folder"]').exists()).toBe(true)
 
     await page.setProps({ tab: 'blueprint' })
-    await flushPromises()
+    await settle()
     expect(workspace.find('[data-testid="blueprint-pane"]').exists()).toBe(true)
   })
 
@@ -189,11 +195,11 @@ describe('the project page', () => {
     expect(count().classes()).toContain('bg-accent')
 
     await page.setProps({ view: 'changes' } as never)
-    await flushPromises()
+    await settle()
     expect(count().classes()).not.toContain('bg-accent')
 
     await page.setProps({ tab: 'tasks', view: undefined } as never)
-    await flushPromises()
+    await settle()
     expect(count().classes()).not.toContain('bg-accent')
   })
 
