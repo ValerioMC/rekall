@@ -6,11 +6,12 @@ use rekall_store::{diagram, project, task};
 use rekall_store::repository as repo;
 use sea_orm::{ActiveModelTrait, ConnectionTrait, IntoActiveModel};
 
+use crate::commit::GitRepositoryInspector;
 use crate::{in_read, in_write, load, Ctx};
 
 use crate::diagram::{
     DiagramDraft, DiagramSheetView, DiagramStreamEvent, DiagramSummaryView, DiagramTarget, DiagramView, GeneratedDiagram,
-    GeneratedDiagramView, ProjectFolder, SourceAudit,
+    GeneratedDiagramView, LinkDriftAudit, ProjectFolder, SourceAudit,
 };
 
 /// Reads and writes diagrams. A document is validated before it is stored, so everything read
@@ -18,11 +19,12 @@ use crate::diagram::{
 #[derive(Clone)]
 pub struct DiagramService {
     ctx: Ctx,
+    repositories: GitRepositoryInspector,
 }
 
 impl DiagramService {
-    pub fn new(ctx: Ctx) -> Self {
-        Self { ctx }
+    pub fn new(ctx: Ctx, repositories: GitRepositoryInspector) -> Self {
+        Self { ctx, repositories }
     }
 
     /// Reads a document sent as JSON. One of the wrong shape, or breaking a rule, is refused with
@@ -81,16 +83,19 @@ impl DiagramService {
 
     /// A session's diagram, stored on the project its anchors name, with the task as its origin
     /// when they name one, after its scenario is checked and every cited span is held against the
-    /// project folder.
+    /// project folder, whose `HEAD` it records.
     pub async fn write_generated(&self, generated: GeneratedDiagram) -> Result<GeneratedDiagramView> {
         DocumentValidator::validate_generated(&generated.document).map_err(|violations| RekallError::illegal(violations.to_string()))?;
         let (project, task) = in_read!(&self.ctx, |tx| resolve_target(tx.db(), &generated.target).await)?;
         let folder = project.repo_folder.as_deref().filter(|folder| !jstr::is_blank(folder)).map(|folder| PathBuf::from(jstr::strip(folder)));
+        let mut commit_hash = None;
         if let Some(folder) = folder.clone() {
             let document = generated.document.clone();
-            tokio::task::spawn_blocking(move || audit_sources(&folder, &document))
+            let audited = folder.clone();
+            tokio::task::spawn_blocking(move || audit_sources(&audited, &document))
                 .await
                 .map_err(|failed| RekallError::internal(InternalFailure::Background, failed))??;
+            commit_hash = self.baseline_commit(&folder, &generated.document).await;
         }
         let anchors = task.as_ref().map_or_else(|| project.anchor(), |task| task.anchor());
         let diagram = self
@@ -101,9 +106,20 @@ impl DiagramService {
                 title: generated.title,
                 question: generated.question,
                 document: generated.document,
+                commit_hash,
             })
             .await?;
         Ok(GeneratedDiagramView { diagram, anchors, replaced: generated.diagram_id.is_some(), sources_checked: folder.is_some() })
+    }
+
+    /// `HEAD`, when every file the document cites reads in the working tree exactly as it does
+    /// there: only then do its spans describe that commit and drift can be measured from it.
+    pub async fn baseline_commit(&self, folder: &Path, document: &DiagramDocument) -> Option<String> {
+        let files = LinkDriftAudit::cited_files(document);
+        if !self.repositories.files_match_head(folder, &files).await? {
+            return None;
+        }
+        self.repositories.head(folder).await
     }
 
     /// A replacement keeps the diagram's id and creation time.
@@ -117,6 +133,7 @@ impl DiagramService {
             question: draft.question.trim().to_string(),
             kinds: DiagramSummaryView::column_of(&draft.document.kinds()),
             walkthrough: draft.document.has_walkthrough(),
+            commit_hash: draft.commit_hash.clone(),
             document_json: DocumentCodec::write(&draft.document),
             created_at: existing.map_or(now, |row| row.created_at),
             updated_at: now,
@@ -158,7 +175,7 @@ fn view_of(row: &diagram::Model, document: &DiagramDocument) -> Result<DiagramVi
 }
 
 /// A stored document passed validation on the way in; failing to read one back is corruption.
-fn stored_document(row: &diagram::Model) -> Result<DiagramDocument> {
+pub(crate) fn stored_document(row: &diagram::Model) -> Result<DiagramDocument> {
     DocumentCodec::parse(&row.document_json).map_err(|error| corrupt(row, error))
 }
 

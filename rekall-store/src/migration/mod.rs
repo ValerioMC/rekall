@@ -87,6 +87,7 @@ mod m108_step_session_provider;
 mod m109_project_auto_approve_steps;
 mod m110_task_review_feedback;
 mod m111_step_guide_and_developer_profile;
+mod m112_diagram_commit_hash;
 mod migration_support;
 mod migrator;
 

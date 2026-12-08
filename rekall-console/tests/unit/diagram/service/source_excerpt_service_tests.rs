@@ -47,11 +47,14 @@ fn a_whole_file_longer_than_the_cap_is_cut_and_flagged() {
 }
 
 #[test]
-fn a_span_past_the_end_is_clamped_to_the_file() {
+fn a_span_past_the_end_is_clamped_to_the_file_and_flagged() {
     let folder = project();
     let excerpt = read_excerpt(folder.path(), "./src/order.rs", Some(29), Some(90), ExcerptScope::Around).unwrap();
     assert_eq!((excerpt.highlight_start, excerpt.highlight_end), (Some(29), Some(30)));
     assert_eq!(excerpt.lines.last().unwrap().number, 30);
+    assert!(excerpt.out_of_range);
+    let inside = read_excerpt(folder.path(), "src/order.rs", Some(29), Some(30), ExcerptScope::Around).unwrap();
+    assert!(!inside.out_of_range);
 }
 
 #[test]

@@ -10,6 +10,7 @@ use crate::constraints::Violations;
 pub const TITLE_MAX_CHARACTERS: usize = 200;
 pub const QUESTION_MAX_CHARACTERS: usize = 4000;
 pub const KINDS_MAX_CHARACTERS: usize = 400;
+pub const COMMIT_HASH_MAX_CHARACTERS: usize = 64;
 
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
 #[sea_orm(table_name = "diagram")]
@@ -25,6 +26,8 @@ pub struct Model {
     pub kinds: String,
     /// Whether a sheet of the document plays as a walkthrough, so a list needs no document.
     pub walkthrough: bool,
+    /// The project's `HEAD` when a session wrote it: the baseline its code links' drift is measured from.
+    pub commit_hash: Option<String>,
     pub document_json: String,
     pub created_at: Instant,
     pub updated_at: Instant,
@@ -60,7 +63,13 @@ impl Model {
             .max_length("question", Some(&self.question), QUESTION_MAX_CHARACTERS)
             .not_blank("kinds", Some(&self.kinds))
             .max_length("kinds", Some(&self.kinds), KINDS_MAX_CHARACTERS)
+            .max_length("commitHash", self.commit_hash.as_deref(), COMMIT_HASH_MAX_CHARACTERS)
+            .require(self.commit_hash.as_deref().is_none_or(is_hexadecimal), "commitHash must be a hexadecimal commit id")
             .not_blank("documentJson", Some(&self.document_json))
             .finish()
     }
+}
+
+fn is_hexadecimal(text: &str) -> bool {
+    text.chars().all(|c| c.is_ascii_hexdigit())
 }

@@ -1,8 +1,9 @@
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use rekall_kernel::jstr;
 
-use super::{RepositoryStatus, run};
+use super::{HunkHeader, RepositoryStatus, run};
 use super::git_command::COMMAND_TIMEOUT;
 
 /// Read-only questions about a folder: is it a repository, which branch is checked out, who
@@ -28,6 +29,28 @@ impl GitRepositoryInspector {
     /// How many commits `HEAD` has that `commit` does not; none when git does not know `commit`.
     pub async fn commits_since(&self, folder: &Path, commit: &str) -> Option<u32> {
         answer(folder, &["rev-list", "--count", &format!("{commit}..HEAD")]).await?.parse().ok()
+    }
+
+    /// The hunks by which `files` in the working tree differ from `commit`, uncommitted edits
+    /// included, with paths relative to `folder`; none when git cannot compare them.
+    pub async fn hunks_since(&self, folder: &Path, commit: &str, files: &[String]) -> Option<BTreeMap<String, Vec<HunkHeader>>> {
+        let mut arguments = vec!["diff", "--relative", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "-U0", commit, "--"];
+        arguments.extend(files.iter().map(String::as_str));
+        match run(folder, &arguments, None, COMMAND_TIMEOUT).await {
+            Ok(result) if result.ok() => Some(HunkHeader::parse_by_file(&result.stdout)),
+            _ => None,
+        }
+    }
+
+    /// Whether `files` read in the working tree exactly as at `HEAD`: nothing edited, staged or
+    /// untracked among them. None when git cannot tell.
+    pub async fn files_match_head(&self, folder: &Path, files: &[String]) -> Option<bool> {
+        let mut arguments = vec!["status", "--porcelain", "--untracked-files=all", "--"];
+        arguments.extend(files.iter().map(String::as_str));
+        match run(folder, &arguments, None, COMMAND_TIMEOUT).await {
+            Ok(result) if result.ok() => Some(jstr::is_blank(&result.stdout)),
+            _ => None,
+        }
     }
 
     pub async fn inspect(&self, folder: Option<&str>) -> RepositoryStatus {

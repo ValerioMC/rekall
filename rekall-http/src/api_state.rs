@@ -5,7 +5,7 @@ use rekall_core::commit::{CommitReferenceService, TaskChangesService};
 use rekall_core::connection::ConnectionCheckService;
 use rekall_core::context::ContextSizeService;
 use rekall_core::context_fill::ContextFillService;
-use rekall_core::diagram::DiagramService;
+use rekall_core::diagram::{DiagramDriftService, DiagramService};
 use rekall_core::flow::{FlowService, StepLinkService, StepPlacementService};
 use rekall_core::inventory::DependencyInventoryService;
 use rekall_core::search::SearchService;
@@ -44,6 +44,7 @@ pub struct ApiState {
     pub context_fills: ContextFillService,
     pub search: SearchService,
     pub diagrams: DiagramService,
+    pub diagram_drift: DiagramDriftService,
     pub sections: ProjectSectionService,
     pub inventory: DependencyInventoryService,
     pub advisories: SecurityAdvisoryService,
@@ -276,6 +277,7 @@ impl ApiState {
             context_fills: services.context_fills,
             search: services.search,
             diagrams: services.diagrams,
+            diagram_drift: services.diagram_drift,
             sections: services.sections,
             inventory: services.inventory,
             advisories: services.advisories,

@@ -24,7 +24,7 @@ pub use event::commit_reference_stream_event::CommitReferenceStreamEvent;
 pub use view::commit_reference_view::CommitReferenceView;
 pub use git::{run as run_git, run_with_environment as run_git_with_environment, GitResult};
 pub use git::{
-    CommitTouch, GitCommitter, GitLogReader, GitRepositoryInspector, GitWorkingTreeReader, LogEntry, LoggedCommit, PendingChange, PendingChangeKind,
+    CommitTouch, GitCommitter, GitLogReader, GitRepositoryInspector, GitWorkingTreeReader, HunkHeader, LogEntry, LoggedCommit, PendingChange, PendingChangeKind,
     RepositoryStatus,
 };
 pub use view::recent_commit_view::RecentCommitView;

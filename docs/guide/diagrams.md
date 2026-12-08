@@ -19,5 +19,8 @@ The screen opens on a **gallery**: the diagrams of the projects in the top bar's
 | `POST /api/diagrams` | Create one: `projectId`, `taskId` (optional), `title`, `question`, `sheets` |
 | `PUT /api/diagrams/{id}` | Replace its title, question and sheets. It stays on its project |
 | `DELETE /api/diagrams/{id}` | Delete it. Console only |
-| `GET /api/diagrams/{id}/source?file=&start=&end=&whole=` | The lines of a span in the project folder, with a few around it; `whole=true` returns every line of the file (cut at 5000) with the span only marked. A path that leaves the folder is refused |
+| `GET /api/diagrams/{id}/source?file=&start=&end=&whole=` | The lines of a span in the project folder, with a few around it; `whole=true` returns every line of the file (cut at 5000) with the span only marked. A span past the end of the file is clamped and flagged `outOfRange`. A path that leaves the folder is refused |
+| `GET /api/diagrams/{id}/drift` | How each code link stands against the folder and the git diff since the diagram's `commitHash`: `FRESH`, `DRIFTED` or `UNVERIFIED`, the current `HEAD`, every drifted link with its kind (`SHIFTED` with its new lines, `MODIFIED`, `SYMBOL_MISSING`, `OUT_OF_RANGE`, `MISSING_FILE`), and `canRelinkLines` when they all only shifted |
+| `GET /api/diagrams/drift?projectId=` | The drift status and drifted count of every diagram, or of one project's |
+| `POST /api/diagrams/{id}/relink` | Moves every shifted link to its new lines and records `HEAD`. `409` when a link needs more than new lines, or the cited files have changes not committed |
 

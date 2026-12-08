@@ -44,6 +44,7 @@ fn draft(project_id: rekall_kernel::Id, document: serde_json::Value) -> DiagramD
         title: " Order flow ".into(),
         question: "How is an order processed?".into(),
         document: DiagramService::read_document(document).unwrap(),
+        commit_hash: None,
     }
 }
 

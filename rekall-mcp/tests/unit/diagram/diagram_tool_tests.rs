@@ -92,6 +92,7 @@ fn written_with(explanation: serde_json::Value) -> GeneratedDiagramView {
         question: "how connections work in Rekall".into(),
         kinds: vec![],
         walkthrough: true,
+        commit_hash: None,
         created_at: now,
         updated_at: now,
     };

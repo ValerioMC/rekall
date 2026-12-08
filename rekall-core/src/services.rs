@@ -24,6 +24,7 @@ pub struct Services {
     pub decisions: decision::DecisionService,
     pub feedback: feedback::FeedbackService,
     pub diagrams: diagram::DiagramService,
+    pub diagram_drift: diagram::DiagramDriftService,
     pub sections: section::ProjectSectionService,
     pub knowledge_proposals: knowledge::KnowledgeProposalService,
     pub session_writes: knowledge::SessionKnowledgeWriteService,
@@ -65,6 +66,7 @@ impl Services {
         let flow = flow::FlowService::new(ctx.clone(), steps.clone(), step_links.clone(), flow::StepVisitService::new(ctx.clone()));
         let flow_proposals = flow::FlowProposalService::new(ctx.clone(), steps.clone(), step_links.clone(), step_placement.clone());
         let inventory = inventory::DependencyInventoryService::new(ctx.clone());
+        let diagrams = diagram::DiagramService::new(ctx.clone(), commit::GitRepositoryInspector);
         let exposures = vulnerability::VulnerabilityExposureService::new(ctx.clone(), commit::GitRepositoryInspector);
         Self {
             task_authoring: task::TaskAuthoringService::new(ctx.clone(), steps.clone(), flow_proposals.clone()),
@@ -82,7 +84,8 @@ impl Services {
             deviations: deviation::DeviationService::new(ctx.clone()),
             decisions: decision::DecisionService::new(ctx.clone()),
             feedback: feedback::FeedbackService::new(ctx.clone()),
-            diagrams: diagram::DiagramService::new(ctx.clone()),
+            diagram_drift: diagram::DiagramDriftService::new(ctx.clone(), diagrams.clone(), commit::GitRepositoryInspector),
+            diagrams,
             sections: section::ProjectSectionService::new(ctx.clone()),
             knowledge_proposals: knowledge::KnowledgeProposalService::new(ctx.clone()),
             session_writes: knowledge::SessionKnowledgeWriteService::new(ctx.clone()),

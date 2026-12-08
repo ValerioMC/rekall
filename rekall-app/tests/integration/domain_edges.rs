@@ -84,7 +84,7 @@ const CORE: LayeredCrate = LayeredCrate {
         ("decision", &["deviation", "step"]),
         ("dependency", &["claude"]),
         ("deviation", &["step", "task"]),
-        ("diagram", &["catalog", "task"]),
+        ("diagram", &["catalog", "commit", "task"]),
         ("feedback", &["task"]),
         ("flow", &["step"]),
         ("guard", &[]),

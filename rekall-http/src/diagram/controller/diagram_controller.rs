@@ -1,14 +1,14 @@
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use rekall_kernel::{jstr, RekallError};
 use rekall_console::diagram::ExcerptScope;
-use rekall_core::diagram::{DiagramDraft, DiagramService, DiagramSummaryView, DiagramView};
+use rekall_core::diagram::{DiagramDraft, DiagramDriftSummaryView, DiagramDriftView, DiagramService, DiagramSummaryView, DiagramView};
 use serde_json::json;
 
 use crate::shared::{created, no_content};
-use crate::diagram::{DiagramRequest, SourceExcerptQuery, SourceExcerptResponse};
+use crate::diagram::{DiagramDriftQuery, DiagramRequest, SourceExcerptQuery, SourceExcerptResponse};
 use crate::shared::error::ApiResult;
 use crate::shared::extract::{optional_uuid, required, uuid, JsonBody, Validator};
 use crate::ApiState;
@@ -17,7 +17,10 @@ pub fn routes() -> Router<ApiState> {
     Router::new()
         .route("/api/diagrams", get(list).post(create))
         .route("/api/diagrams/{id}", get(get_one).put(replace).delete(delete))
+        .route("/api/diagrams/drift", get(drift_summaries))
         .route("/api/diagrams/{id}/source", get(source))
+        .route("/api/diagrams/{id}/drift", get(drift))
+        .route("/api/diagrams/{id}/relink", post(relink))
 }
 
 async fn list(State(state): State<ApiState>) -> ApiResult<Json<Vec<DiagramSummaryView>>> {
@@ -49,6 +52,19 @@ async fn source(State(state): State<ApiState>, Path(id): Path<String>, Query(que
     Ok(Json(state.sources.excerpt(uuid("id", &id)?, &file, query.start, query.end, scope).await?.into()))
 }
 
+async fn drift(State(state): State<ApiState>, Path(id): Path<String>) -> ApiResult<Json<DiagramDriftView>> {
+    Ok(Json(state.diagram_drift.check(uuid("id", &id)?).await?))
+}
+
+async fn drift_summaries(State(state): State<ApiState>, Query(query): Query<DiagramDriftQuery>) -> ApiResult<Json<Vec<DiagramDriftSummaryView>>> {
+    let project_id = optional_uuid("projectId", query.project_id.as_deref())?;
+    Ok(Json(state.diagram_drift.summaries(project_id).await?))
+}
+
+async fn relink(State(state): State<ApiState>, Path(id): Path<String>) -> ApiResult<Json<DiagramView>> {
+    Ok(Json(state.diagram_drift.relink_shifted(uuid("id", &id)?).await?))
+}
+
 fn draft_of(id: Option<rekall_kernel::Id>, request: DiagramRequest) -> ApiResult<DiagramDraft> {
     Validator::new()
         .not_blank("projectId", request.project_id.as_deref())
@@ -62,5 +78,6 @@ fn draft_of(id: Option<rekall_kernel::Id>, request: DiagramRequest) -> ApiResult
         title: request.title.unwrap_or_default(),
         question: request.question.unwrap_or_default(),
         document: DiagramService::read_document(json!({ "sheets": sheets }))?,
+        commit_hash: None,
     })
 }

@@ -76,6 +76,7 @@ fn read_excerpt(folder: &Path, file: &str, start: Option<u32>, end: Option<u32>,
         total_lines: total,
         lines,
         truncated: last_shown < last,
+        out_of_range: [start, end].into_iter().flatten().any(|line| line > total),
     })
 }
 

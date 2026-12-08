@@ -50,6 +50,10 @@ name = "diagrams"
 path = "tests/integration/diagrams.rs"
 
 [[test]]
+name = "diagram_drift"
+path = "tests/integration/diagram_drift.rs"
+
+[[test]]
 name = "token_usage"
 path = "tests/integration/token_usage.rs"
 

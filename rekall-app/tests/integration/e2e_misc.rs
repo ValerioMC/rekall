@@ -736,6 +736,68 @@ async fn a_session_stores_a_generated_diagram_through_mcp_only_when_its_spans_ar
     assert_eq!(newest["taskId"], json!(null));
 }
 
+fn git(folder: &std::path::Path, arguments: &[&str]) {
+    let identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"];
+    let status = std::process::Command::new("git").arg("-C").arg(folder).args(identity).args(arguments).output().unwrap().status;
+    assert!(status.success(), "git {arguments:?}");
+}
+
+#[tokio::test]
+async fn a_generated_diagram_reports_its_drift_and_relinks_shifted_lines_but_not_edited_code() {
+    let app = app().await;
+    let folder = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(folder.path().join("src")).unwrap();
+    let order = |above: &str, body: &str| format!("{above}fn a() {{}}\nfn process_order() {{\n    {body}\n}}\n");
+    std::fs::write(folder.path().join("src/order.rs"), order("", "validate();")).unwrap();
+    git(folder.path(), &["init", "-q", "-b", "main"]);
+    git(folder.path(), &["add", "-A"]);
+    git(folder.path(), &["commit", "-q", "-m", "order"]);
+    let company = app.a_company("Acme").await;
+    let project = app.a_project_in(&company, "shop", folder.path()).await;
+    let written = app
+        .call_tool(
+            "rekall_diagram",
+            json!({
+                "anchors": "project:shop",
+                "title": "Orders",
+                "question": "How is an order processed?",
+                "scenario": { "situation": "A shopper places an order", "example": "Order 42", "outcome": "The order is validated" },
+                "sheets": [{
+                    "mermaid": "flowchart LR\n  process[process_order]",
+                    "links": { "process": [{"file": "src/order.rs", "startLine": 2, "endLine": 4, "symbol": "process_order"}] }
+                }]
+            }),
+        )
+        .await;
+    assert!(written.contains("written on `project:shop`"), "{written}");
+    let diagram = app.get("/api/diagrams").await.list()[0]["id"].as_str().unwrap().to_string();
+
+    let fresh = app.get(&format!("/api/diagrams/{diagram}/drift")).await;
+    assert_eq!(fresh.status, 200, "{}", fresh.text);
+    assert_eq!(fresh.get("status"), &json!("FRESH"));
+
+    std::fs::write(folder.path().join("src/order.rs"), order("// one\n// two\n", "validate();")).unwrap();
+    let summaries = app.get(&format!("/api/diagrams/drift?projectId={project}")).await;
+    assert_eq!(summaries.status, 200, "{}", summaries.text);
+    assert_eq!(summaries.list()[0]["status"], json!("DRIFTED"));
+    assert_eq!(summaries.list()[0]["canRelinkLines"], json!(true));
+    let shifted = app.get(&format!("/api/diagrams/{diagram}/drift")).await;
+    assert_eq!(shifted.body.pointer("/driftedLinks/0/kind"), Some(&json!({ "type": "SHIFTED", "startLine": 4, "endLine": 6 })));
+    let past_the_end = app.get(&format!("/api/diagrams/{diagram}/source?file=src/order.rs&start=4&end=9")).await;
+    assert_eq!(past_the_end.get("outOfRange"), &json!(true));
+    assert_eq!(app.post(&format!("/api/diagrams/{diagram}/relink"), json!({})).await.status, 409, "the shift is not committed yet");
+
+    git(folder.path(), &["add", "-A"]);
+    git(folder.path(), &["commit", "-q", "-m", "notes"]);
+    let relinked = app.post(&format!("/api/diagrams/{diagram}/relink"), json!({})).await;
+    assert_eq!(relinked.status, 200, "{}", relinked.text);
+    assert_eq!(relinked.body.pointer("/sheets/0/links/process/0/startLine"), Some(&json!(4)));
+    assert_eq!(app.get(&format!("/api/diagrams/{diagram}/drift")).await.get("status"), &json!("FRESH"));
+
+    std::fs::write(folder.path().join("src/order.rs"), order("// one\n// two\n", "charge();")).unwrap();
+    assert_eq!(app.post(&format!("/api/diagrams/{diagram}/relink"), json!({})).await.status, 409);
+}
+
 #[tokio::test]
 async fn a_session_stores_a_walkthrough_through_mcp_which_the_console_reads_back_and_the_gallery_marks() {
     let app = app().await;

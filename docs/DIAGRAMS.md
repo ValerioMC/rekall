@@ -271,3 +271,25 @@ a walkthrough (`diagram.walkthrough`), written whole by
 `rekall_diagram` goes through `DiagramService::write_generated`, which resolves the anchors (a
 project, or a task and its project), audits the spans against the folder, and stores the diagram.
 Passing `diagram` replaces that diagram in place, keeping its id and creation time.
+
+## Drift
+
+`write_generated` also records the project's `HEAD` as `diagram.commit_hash`. It does so only when
+every file the diagram cites reads in the working tree exactly as at `HEAD`. A diagram written over
+uncommitted or untracked changes records none, because no commit holds the lines it cites.
+`DiagramDriftService` measures each link against the folder and, when there is a commit, against
+`git diff -U0 <commit_hash>` of the working tree:
+
+| Kind | When |
+|---|---|
+| `MISSING_FILE` | The file is no longer in the folder |
+| `MODIFIED` | A hunk replaces or inserts lines inside the span, or touches a link to a whole file |
+| `OUT_OF_RANGE` | The span, after any shift, runs past the end of the file |
+| `SYMBOL_MISSING` | The symbol's own name (`open_session` of `Broker::open_session`) is not in the span or the 3 lines above it |
+| `SHIFTED` | Only hunks above the span moved it, and its symbol is at the new lines |
+
+A diagram with a drifted link is `DRIFTED`. One with none is `FRESH` when a diff was read, and
+`UNVERIFIED` when there is no folder or no commit to compare with. **Update shifted lines**
+(`POST /api/diagrams/{id}/relink`) moves every `SHIFTED` link and records the new `HEAD`. It is
+refused when any link drifted another way, which needs a reconcile, or while the cited files carry
+uncommitted changes.

@@ -15,6 +15,7 @@ pub struct DiagramSummaryView {
     pub question: String,
     pub kinds: Vec<DiagramKind>,
     pub walkthrough: bool,
+    pub commit_hash: Option<String>,
     pub created_at: Instant,
     pub updated_at: Instant,
 }
@@ -29,6 +30,7 @@ impl DiagramSummaryView {
             question: row.question.clone(),
             kinds: stored_kinds(row)?,
             walkthrough: row.walkthrough,
+            commit_hash: row.commit_hash.clone(),
             created_at: row.created_at,
             updated_at: row.updated_at,
         })
