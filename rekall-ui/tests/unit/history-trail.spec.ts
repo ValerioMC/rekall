@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   EMPTY_TRAIL,
   TRAIL_LENGTH,
+  nameUnnamed,
   parseTrail,
   reachOf,
   recordPop,
@@ -12,7 +13,7 @@ import {
 } from '@/common/shell/history-trail'
 
 function entryAt(position: number, path: string): TrailEntry {
-  return { position, address: { path, query: {} } }
+  return { position, address: { path, query: {} }, name: null }
 }
 
 function journey(...paths: string[]): TrailRecord {
@@ -67,6 +68,15 @@ describe('the history trail', () => {
 
     expect(record.entries).toHaveLength(TRAIL_LENGTH)
     expect(record.entries[0]?.position).toBe(6)
+  })
+
+  it('names only the entries recorded before they could be named', () => {
+    const kept = { title: 'Settings · Help', context: null, kind: 'screen' as const }
+    const record = recordPush(journey('/rv-253/plan'), { ...entryAt(2, '/settings/help'), name: kept })
+
+    const named = nameUnnamed(record, (address) => ({ title: address.path, context: null, kind: 'task' }))
+
+    expect(named.entries.map((entry) => entry.name?.title)).toEqual(['/rv-253/plan', 'Settings · Help'])
   })
 
   it('starts empty from a stored record that is malformed', () => {

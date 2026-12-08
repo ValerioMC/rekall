@@ -1,4 +1,5 @@
 import type { LocationQuery } from 'vue-router'
+import type { PlaceKind, PlaceName } from '@/common/shell/history-place'
 
 /** The positions the trail keeps: older ones fall off as new ones are pushed. */
 export const TRAIL_LENGTH = 50
@@ -8,9 +9,11 @@ export interface TrailAddress {
   readonly query: LocationQuery
 }
 
+/** `name` is what the place read as when visited, kept so a place deleted since still reads; null until it could be named. */
 export interface TrailEntry {
   readonly position: number
   readonly address: TrailAddress
+  readonly name: PlaceName | null
 }
 
 /**
@@ -27,6 +30,8 @@ export interface TrailReach {
   readonly back: readonly TrailEntry[]
   readonly forward: readonly TrailEntry[]
 }
+
+const PLACE_KINDS: readonly PlaceKind[] = ['task', 'project', 'screen']
 
 export const EMPTY_TRAIL: TrailRecord = { current: null, entries: [] }
 
@@ -45,6 +50,12 @@ export function recordReplace(record: TrailRecord, entry: TrailEntry): TrailReco
 
 export function recordPop(record: TrailRecord, position: number): TrailRecord {
   return { current: position, entries: record.entries }
+}
+
+/** Names the entries recorded before the catalog could name them. */
+export function nameUnnamed(record: TrailRecord, nameOf: (address: TrailAddress) => PlaceName | null): TrailRecord {
+  const entries = record.entries.map((entry) => (entry.name === null ? { ...entry, name: nameOf(entry.address) } : entry))
+  return { current: record.current, entries }
 }
 
 export function reachOf(record: TrailRecord): TrailReach {
@@ -75,7 +86,14 @@ function isTrailRecord(candidate: unknown): candidate is TrailRecord {
 
 function isTrailEntry(candidate: unknown): candidate is TrailEntry {
   if (!isObject(candidate) || !Number.isInteger(candidate.position) || !isObject(candidate.address)) return false
-  return typeof candidate.address.path === 'string' && isLocationQuery(candidate.address.query)
+  const addressIsValid = typeof candidate.address.path === 'string' && isLocationQuery(candidate.address.query)
+  return addressIsValid && (candidate.name === null || isPlaceName(candidate.name))
+}
+
+function isPlaceName(candidate: unknown): candidate is PlaceName {
+  if (!isObject(candidate) || typeof candidate.title !== 'string') return false
+  const contextIsValid = candidate.context === null || typeof candidate.context === 'string'
+  return contextIsValid && PLACE_KINDS.some((kind) => kind === candidate.kind)
 }
 
 function isLocationQuery(candidate: unknown): candidate is LocationQuery {

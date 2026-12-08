@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createRouter, createWebHistory, type Router } from 'vue-router'
+import { createPinia, setActivePinia } from 'pinia'
 import HistoryArrows from '@/components/shell/HistoryArrows.vue'
 import { installFakeBrowserHistory } from './support/fakeBrowserHistory'
 
@@ -25,6 +26,7 @@ function disabled(page: VueWrapper, side: 'back' | 'forward'): boolean {
 }
 
 beforeEach(async () => {
+  setActivePinia(createPinia())
   restoreHistory = installFakeBrowserHistory()
   router = createRouter({
     history: createWebHistory(),

@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+import { namePlace, type PlaceCatalog, type PlaceName } from '@/common/shell/history-place'
+import { asCompanyId, asDocumentId, asProjectComponentId, asProjectId, asProjectSectionId, asTaskId } from '@/model/branded'
+import { router } from '@/router'
+
+const PROJECT_ID = asProjectId('p-vr')
+
+const CATALOG: PlaceCatalog = {
+  loaded: true,
+  tasks: [
+    { id: asTaskId('t-253'), code: 'RV-253', projectTitle: 'Rekall vR', companyName: 'VFORGE' },
+    { id: asTaskId('t-250'), code: 'RV-250', projectTitle: 'Rekall vR', companyName: 'VFORGE' }
+  ],
+  projects: [{ id: PROJECT_ID, title: 'Rekall vR', companyName: 'VFORGE' }],
+  companies: [{ id: asCompanyId('c-vf'), name: 'VFORGE' }],
+  documents: [{ id: asDocumentId('n-1'), title: 'Trail findings' }],
+  sectionsOf: (projectId) => (projectId === PROJECT_ID ? [{ id: asProjectSectionId('s-pan'), title: 'Panning diagram canvases' }] : []),
+  componentsOf: (projectId) => (projectId === PROJECT_ID ? [{ id: asProjectComponentId('c-ui'), name: 'rekall-ui' }] : [])
+}
+
+function placeAt(path: string, catalog: PlaceCatalog = CATALOG, stored: PlaceName | null = null) {
+  return namePlace(router.resolve(path), catalog, stored)
+}
+
+function titleAt(path: string): string {
+  return placeAt(path).title
+}
+
+const SCREENS: ReadonlyArray<readonly [string, string]> = [
+  ['/review', 'Review'],
+  ['/review/claim-1', 'Review'],
+  ['/projects', 'Projects'],
+  ['/companies', 'Companies'],
+  ['/companies/c-vf', 'Companies · VFORGE'],
+  ['/connections', 'Connections'],
+  ['/report', 'Time'],
+  ['/provider-report', 'Provider tokens'],
+  ['/calendar', 'Calendar'],
+  ['/diagrams', 'Diagrams'],
+  ['/exports', 'Exports'],
+  ['/security', 'Security'],
+  ['/claude', 'Claude files'],
+  ['/settings', 'Settings · General'],
+  ['/settings/help', 'Settings · Help'],
+  ['/settings/help/steps', 'Settings · Help · Steps']
+]
+
+describe('naming a place of the trail', () => {
+  it('names the four places of the journey', () => {
+    const journey = [
+      '/task/t-253/plan',
+      '/projects/p-vr/knowledge/page/s-pan',
+      '/settings/help',
+      '/console?mode=tasks&task=t-250&pane=description'
+    ].map((path) => placeAt(path))
+
+    expect(journey.map((place) => place.title)).toEqual([
+      'RV-253 · Plan',
+      'Rekall vR · Knowledge · Panning diagram canvases',
+      'Settings · Help',
+      'RV-250 · Description'
+    ])
+    expect(journey.map((place) => place.context)).toEqual(['VFORGE / Rekall vR', 'VFORGE', null, 'VFORGE / Rekall vR'])
+    expect(journey.map((place) => place.kind)).toEqual(['task', 'project', 'screen', 'task'])
+  })
+
+  it('names a console location by task code and pane, as its tab reads', () => {
+    expect(titleAt('/console?mode=tasks&task=t-253&pane=steps')).toBe('RV-253 · Plan')
+    expect(titleAt('/console?mode=tasks&task=t-253&pane=wrapup')).toBe('RV-253 · Wrapup')
+    expect(titleAt('/console?mode=tasks&task=t-253&note=n-1')).toBe('RV-253 · Notes · Trail findings')
+    expect(titleAt('/console?mode=tasks&task=t-253&pane=deviation&deviation=2')).toBe('RV-253 · Deviation of step 2')
+    expect(titleAt('/console?mode=tasks&task=t-253&pane=terminal')).toBe('RV-253 · Terminal')
+    expect(titleAt('/console?mode=tasks&task=t-253&pane=chat')).toBe('RV-253 · Chat')
+    expect(titleAt('/console?mode=tasks&pane=chat&chat=term-1')).toBe('Chat')
+  })
+
+  it('names a task page by code and tab, a note by its title', () => {
+    expect(titleAt('/task/t-253')).toBe('RV-253 · Description')
+    expect(titleAt('/task/t-253/changes')).toBe('RV-253 · Changes')
+    expect(titleAt('/task/t-253/notes/n-1')).toBe('RV-253 · Notes · Trail findings')
+  })
+
+  it('names a project page by project and tab, and the knowledge record it opens', () => {
+    expect(titleAt('/projects/p-vr')).toBe('Rekall vR · Tasks')
+    expect(titleAt('/projects/p-vr/blueprint')).toBe('Rekall vR · Blueprint')
+    expect(titleAt('/projects/p-vr/knowledge/component/c-ui')).toBe('Rekall vR · Knowledge · rekall-ui')
+    expect(titleAt('/projects/p-vr/knowledge/changes')).toBe('Rekall vR · Knowledge')
+    expect(titleAt('/summary/p-vr')).toBe('Rekall vR · Summary')
+  })
+
+  it('keeps the stored name of a knowledge record not loaded yet', () => {
+    const stored: PlaceName = { title: 'Rekall vR · Knowledge · Old page', context: 'VFORGE', kind: 'project' }
+
+    expect(placeAt('/projects/p-vr/knowledge/page/s-old', CATALOG, stored)).toEqual({ ...stored, gone: false })
+  })
+
+  it.each(SCREENS)('names the screen at %s', (path, title) => {
+    expect(placeAt(path)).toEqual({ title, context: null, kind: 'screen', gone: false })
+  })
+
+  it('reads a deleted task by its stored name and marks it gone', () => {
+    const stored: PlaceName = { title: 'RV-247 · Wrapup', context: 'VFORGE / Rekall vR', kind: 'task' }
+
+    expect(placeAt('/task/t-247/wrapup', CATALOG, stored)).toEqual({ ...stored, gone: true })
+  })
+
+  it('does not call a task gone before the catalog has loaded', () => {
+    const place = placeAt('/task/t-247/wrapup', { ...CATALOG, loaded: false, tasks: [] })
+
+    expect(place).toEqual({ title: 'Task · Wrapup', context: null, kind: 'task', gone: false })
+  })
+
+  it('has a case for every named route of the router table', () => {
+    const covered = new Set(['task', 'console', 'project-summary', 'project-detail', ...SCREENS.map(([path]) => router.resolve(path).name)])
+    const named = router.getRoutes().flatMap((route) => (typeof route.name === 'string' ? [route.name] : []))
+
+    expect(named.filter((name) => !covered.has(name))).toEqual([])
+  })
+})
