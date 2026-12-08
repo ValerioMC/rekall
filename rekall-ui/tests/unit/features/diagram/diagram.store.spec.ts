@@ -2,18 +2,40 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useDiagramStore } from '@/features/diagram/store/diagram.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import { useToastStore } from '@/stores/toast.store'
+import { ApiError } from '@/api/client'
 import { REPORT, VEGA, summary } from './diagram.fixtures'
 import type { Terminal } from '@/features/claude/model/terminal'
+import type { Diagram, DiagramDrift } from '@/features/diagram/model/diagram'
 import type { DiagramId, TerminalId } from '@/model/branded'
 
-const api = { fetchDiagrams: vi.fn(), fetchDiagram: vi.fn(), createDiagram: vi.fn(), deleteDiagram: vi.fn() }
+const api = {
+  fetchDiagrams: vi.fn(),
+  fetchDiagram: vi.fn(),
+  createDiagram: vi.fn(),
+  deleteDiagram: vi.fn(),
+  fetchDiagramDrift: vi.fn(),
+  fetchDiagramDriftSummaries: vi.fn(),
+  relinkDiagram: vi.fn()
+}
 
 vi.mock('@/features/diagram/api/diagrams.api', () => ({
   fetchDiagrams: (...a: unknown[]) => api.fetchDiagrams(...a),
   fetchDiagram: (...a: unknown[]) => api.fetchDiagram(...a),
   createDiagram: (...a: unknown[]) => api.createDiagram(...a),
-  deleteDiagram: (...a: unknown[]) => api.deleteDiagram(...a)
+  deleteDiagram: (...a: unknown[]) => api.deleteDiagram(...a),
+  fetchDiagramDrift: (...a: unknown[]) => api.fetchDiagramDrift(...a),
+  fetchDiagramDriftSummaries: (...a: unknown[]) => api.fetchDiagramDriftSummaries(...a),
+  relinkDiagram: (...a: unknown[]) => api.relinkDiagram(...a)
 }))
+
+function diagram(id: string, taskId: typeof REPORT | null = null): Diagram {
+  return { ...summary(id, VEGA, taskId), scenario: null, explanation: null, sheets: [] }
+}
+
+function drift(id: string, status: DiagramDrift['status'], canRelinkLines = false): DiagramDrift {
+  return { diagramId: id as DiagramId, status, commitHash: 'c8bce30aa', currentHead: '4e1d0a2bb', canRelinkLines, driftedLinks: [] }
+}
 
 /** Generations start before the fixtures' diagrams are written, unless a test says otherwise. */
 const BEFORE_FIXTURES = Date.parse('2026-10-01T09:00:00Z')
@@ -28,6 +50,7 @@ describe('the diagram store', () => {
     setActivePinia(createPinia())
     sessionStorage.clear()
     Object.values(api).forEach((mock) => mock.mockReset())
+    api.fetchDiagramDrift.mockImplementation(async (id: string) => drift(id, 'FRESH'))
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(BEFORE_FIXTURES)
   })
@@ -120,7 +143,7 @@ describe('the diagram store', () => {
   })
 
   it('a deleted diagram leaves the gallery and closes when it was open', async () => {
-    api.fetchDiagram.mockResolvedValue({ ...summary('d1', VEGA), sheets: [] })
+    api.fetchDiagram.mockResolvedValue(diagram('d1'))
     const store = useDiagramStore()
     await store.applyEvent({ diagramId: 'd1' as DiagramId, diagram: summary('d1', VEGA), deleted: false })
     await store.open('d1' as DiagramId)
@@ -129,5 +152,71 @@ describe('the diagram store', () => {
 
     expect(store.summaries).toEqual([])
     expect(store.selectedId).toBeNull()
+  })
+
+  it('reads the drift of a diagram it opens, and of every diagram for the gallery', async () => {
+    api.fetchDiagram.mockResolvedValue(diagram('d1'))
+    api.fetchDiagramDrift.mockResolvedValue({ ...drift('d1', 'DRIFTED', true), driftedLinks: [] })
+    api.fetchDiagramDriftSummaries.mockResolvedValue([{ diagramId: 'd2', status: 'DRIFTED', driftedCount: 2, canRelinkLines: false }])
+    const store = useDiagramStore()
+
+    await store.open('d1' as DiagramId)
+    await store.loadDriftSummaries(VEGA)
+
+    expect(store.currentDrift?.status).toBe('DRIFTED')
+    expect(api.fetchDiagramDriftSummaries).toHaveBeenCalledWith(VEGA)
+    expect(store.driftById.d1).toEqual({ diagramId: 'd1', status: 'DRIFTED', driftedCount: 0, canRelinkLines: true })
+    expect(store.driftById.d2?.driftedCount).toBe(2)
+  })
+
+  it('updates shifted lines in place, reads the drift again and says so', async () => {
+    api.fetchDiagram.mockResolvedValue(diagram('d1'))
+    const store = useDiagramStore()
+    await store.open('d1' as DiagramId)
+    api.relinkDiagram.mockResolvedValue({ ...diagram('d1'), commitHash: '4e1d0a2bb', title: 'Relinked' })
+
+    await store.relinkShifted('d1' as DiagramId)
+
+    expect(store.current?.title).toBe('Relinked')
+    expect(store.summaries[0]?.commitHash).toBe('4e1d0a2bb')
+    expect(api.fetchDiagramDrift).toHaveBeenCalledTimes(2)
+    expect(useToastStore().toasts.map((toast) => toast.message)).toEqual(['Shifted lines updated. The links match the code at 4e1d0a2.'])
+  })
+
+  it('keeps a refused update of shifted lines as the reason, not a failure', async () => {
+    api.relinkDiagram.mockRejectedValue(new ApiError(409, 'The cited files have uncommitted changes: commit them, then update the shifted lines.', 'c1'))
+    const store = useDiagramStore()
+
+    await store.relinkShifted('d1' as DiagramId)
+
+    expect(store.relinkRefusals.d1).toContain('commit them')
+    expect(useToastStore().toasts).toEqual([])
+  })
+
+  it('reconciles on the diagram\'s task with the reconcile mode and its id', async () => {
+    const terminals = useTerminalStore()
+    terminals.openForTask = vi.fn().mockResolvedValue(opened('term-r'))
+    const store = useDiagramStore()
+
+    const started = await store.reconcile(diagram('d1', REPORT))
+
+    expect(terminals.openForTask).toHaveBeenCalledWith(REPORT, expect.objectContaining({ mode: 'RECONCILE_DIAGRAM', diagramId: 'd1' }))
+    expect(started.reconciles).toBe('d1')
+    expect(store.reconciling('d1' as DiagramId)?.terminalId).toBe('term-r')
+  })
+
+  it('settles a reconciliation only when its own diagram comes back rewritten', async () => {
+    const terminals = useTerminalStore()
+    terminals.openForProject = vi.fn().mockResolvedValue(opened('term-r'))
+    const store = useDiagramStore()
+    await store.reconcile(diagram('d1'))
+    vi.setSystemTime(AFTER_FIXTURES)
+
+    await store.applyEvent({ diagramId: 'd9' as DiagramId, diagram: { ...summary('d9', VEGA), updatedAt: '2026-10-01T11:00:00Z' }, deleted: false })
+    expect(store.pending).toHaveLength(1)
+
+    await store.applyEvent({ diagramId: 'd1' as DiagramId, diagram: { ...summary('d1', VEGA), updatedAt: '2026-10-01T11:00:00Z' }, deleted: false })
+    expect(store.pending).toEqual([])
+    expect(api.fetchDiagramDrift).toHaveBeenCalledWith('d1')
   })
 })

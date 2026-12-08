@@ -2,16 +2,19 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { highlightLine, highlighterReady, type CodeToken } from '@/features/diagram/lib/code-highlight'
 import { linkWords } from '@/features/diagram/lib/code-words'
+import type { DriftTone } from '@/features/diagram/lib/link-drift'
 import type { SourceExcerpt } from '@/features/diagram/model/diagram'
 
 /**
  * A whole file, scrolled to the span a step marks. Only the lines in view are highlighted and
- * drawn; a called method that has a step of its own is a word to click.
+ * drawn; a called method that has a step of its own is a word to click. A span whose code drifted
+ * wears the drift's colour in the gutter.
  */
 const props = defineProps<{
   excerpt: SourceExcerpt
   start: number | null
   end: number | null
+  tone: DriftTone | null
   methods: ReadonlyMap<string, number>
   /** The step being shown, so the word that calls it reads as the target. */
   position: number
@@ -85,7 +88,7 @@ onMounted(scrollToSpan)
 </script>
 
 <template>
-  <div ref="scroller" class="code-scroll min-h-0 flex-1 overflow-auto bg-canvas py-2" tabindex="0" aria-label="Source file" data-testid="code-file" @scroll.passive="onScroll">
+  <div ref="scroller" class="code-scroll min-h-0 flex-1 overflow-auto bg-canvas py-2" :class="tone && `drift-${tone}`" tabindex="0" aria-label="Source file" data-testid="code-file" @scroll.passive="onScroll">
     <div class="code-rows" :style="{ paddingTop: `${firstRow * LINE_HEIGHT}px`, paddingBottom: `${(excerpt.lines.length - lastRow) * LINE_HEIGHT}px` }">
       <div v-for="row in rows" :key="row.number" class="code-line" :class="{ 'is-marked': row.marked }" :data-line="row.number">
         <span class="code-number">{{ row.number }}</span>
@@ -145,6 +148,17 @@ onMounted(scrollToSpan)
 
 .is-marked .code-number {
   color: var(--color-accent-strong);
+}
+
+.drift-shifted .is-marked::before,
+.drift-changed .is-marked::before {
+  background: var(--color-warn);
+  box-shadow: none;
+}
+
+.drift-broken .is-marked::before {
+  background: var(--color-danger);
+  box-shadow: none;
 }
 
 .is-marked .code-text {

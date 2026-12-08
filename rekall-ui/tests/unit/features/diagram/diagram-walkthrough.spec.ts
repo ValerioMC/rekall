@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { callTreeOf } from '@/features/diagram/lib/call-tree'
-import { firstBeatInto, walkthroughBeats, walkthroughSpotlight } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
+import { beatIndexOf, chapterAt, firstBeatInto, walkthroughBeats, walkthroughChapters, walkthroughSpotlight } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
 import { SCENARIO_POSITION, advance, enter, isOnScenario, leave, leaveTo, moveTo, retreat, startAt, topOf } from '@/features/diagram/lib/walkthrough/walkthrough-cursor'
 import type { MessageLine, SequenceScene, SequenceStep } from '@/features/diagram/lib/scene/sequence-scene'
-import type { Walkthrough } from '@/features/diagram/model/diagram'
+import type { Walkthrough, WalkthroughChapter } from '@/features/diagram/model/diagram'
 
 function sequence(...messages: [from: string, to: string, text: string, line?: MessageLine][]): SequenceScene {
   const steps: SequenceStep[] = messages.map(([from, to, text, line], index) => ({ type: 'message', number: index + 1, from, to, text, line: line ?? 'solid', head: 'arrow' }))
@@ -23,32 +23,43 @@ const WORDS: Walkthrough = {
 describe('walkthroughBeats', () => {
   const beats = walkthroughBeats(ORDER, callTreeOf(ORDER), WORDS)
 
-  it('plays every message in order, telling calls, self-calls and replies apart', () => {
-    expect(beats.map((beat) => [beat.key, beat.motion, beat.depth])).toEqual([
-      ['#1', 'call', 0],
-      ['#2', 'self', 1],
-      ['#3', 'call', 1],
-      ['#4', 'reply', 1],
-      ['#5', 'reply', 0]
+  it('plays calls and self-calls in order, folding each reply that only carries a value into its call', () => {
+    expect(beats.map((beat) => [beat.key, beat.motion, beat.depth, beat.foldedReply])).toEqual([
+      ['#1', 'call', 0, 5],
+      ['#2', 'self', 1, null],
+      ['#3', 'call', 1, 4]
     ])
   })
 
-  it('carries what the walkthrough says, and lets a silent reply show what its call returns', () => {
-    expect(beats[0]).toMatchObject({ explain: 'Hands the order on', input: '{ sku: "A-7" }', opens: 1 })
-    expect(beats[3]).toMatchObject({ answers: 3, output: 'id', explain: null })
-    expect(beats[4]).toMatchObject({ answers: 1, output: 'Order' })
+  it('carries what the walkthrough says, the call showing what its folded reply returns', () => {
+    expect(beats[0]).toMatchObject({ explain: 'Hands the order on', input: '{ sku: "A-7" }', output: 'Order', opens: 1 })
+    expect(beats[2]).toMatchObject({ output: 'id', explain: null })
   })
 
-  it('still plays a sequence that has no walkthrough, with nothing to say', () => {
+  it('keeps a reply the walkthrough explains as a step of its own', () => {
+    const refused: Walkthrough = { external: [], messages: { ...WORDS.messages, '#4': { explain: 'No row: the insert is refused', input: null, output: null, opens: null } } }
+    const kept = walkthroughBeats(ORDER, callTreeOf(ORDER), refused)
+    expect(kept.map((beat) => beat.key)).toEqual(['#1', '#2', '#3', '#4'])
+    expect(kept[3]).toMatchObject({ motion: 'reply', answers: 3, explain: 'No row: the insert is refused' })
+    expect(kept[2]?.foldedReply).toBeNull()
+  })
+
+  it('folds the silent replies of a sequence that has no walkthrough, with nothing to say', () => {
     const bare = walkthroughBeats(ORDER, callTreeOf(ORDER), null)
-    expect(bare).toHaveLength(5)
+    expect(bare.map((beat) => beat.key)).toEqual(['#1', '#2', '#3'])
     expect(bare.every((beat) => beat.explain === null && beat.opens === null)).toBe(true)
   })
 
-  it('starts a participant at the first beat that reaches it', () => {
+  it('starts a participant at the first beat that reaches it, or that it starts', () => {
     expect(firstBeatInto(beats, 'DB')).toBe(2)
-    expect(firstBeatInto(beats, 'C')).toBe(4)
+    expect(firstBeatInto(beats, 'C')).toBe(0)
     expect(firstBeatInto(beats, 'nobody')).toBe(-1)
+  })
+
+  it('finds the beat a clicked arrow stands for, a folded reply going to its call', () => {
+    expect(beatIndexOf(beats, '#3')).toBe(2)
+    expect(beatIndexOf(beats, '#5')).toBe(0)
+    expect(beatIndexOf(beats, 'DB')).toBe(2)
   })
 
   it('lights what has been played and selects the current beat', () => {
@@ -57,6 +68,41 @@ describe('walkthroughBeats', () => {
     expect([...(lit?.edges ?? [])]).toEqual(['#1', '#2', '#3'])
     expect(lit?.nodes.has('DB')).toBe(true)
     expect(walkthroughSpotlight(beats, 9)).toBeNull()
+  })
+
+  it('lights a folded reply once the sequence has gone past it', () => {
+    const publish = sequence(['C', 'S', 'place'], ['S', 'DB', 'insert'], ['DB', 'S', 'id', 'dashed'], ['S', 'Q', 'publish'], ['S', 'C', 'Order', 'dashed'])
+    const played = walkthroughBeats(publish, callTreeOf(publish), null)
+    expect(played.map((beat) => beat.key)).toEqual(['#1', '#2', '#4'])
+    expect([...(walkthroughSpotlight(played, 2)?.edges ?? [])]).toEqual(['#1', '#2', '#4', '#3'])
+  })
+})
+
+describe('walkthroughChapters', () => {
+  const beats = walkthroughBeats(ORDER, callTreeOf(ORDER), WORDS)
+  const TAKE: WalkthroughChapter = { title: 'Take the order', summary: 'The controller hands it on.', sheet: 0, fromMessage: 1, toMessage: 2 }
+  const STORE: WalkthroughChapter = { title: 'Store it', summary: 'One insert, one id.', sheet: 0, fromMessage: 3, toMessage: 5 }
+
+  it('groups the beats under the chapters of their sheet, in the order they play', () => {
+    const chapters = walkthroughChapters(beats, [TAKE, STORE], 0)
+    expect(chapters).toEqual([
+      { title: 'Take the order', summary: 'The controller hands it on.', beats: [0, 1] },
+      { title: 'Store it', summary: 'One insert, one id.', beats: [2] }
+    ])
+    expect(chapterAt(chapters, 2)).toBe(1)
+    expect(chapterAt(chapters, -1)).toBe(-1)
+  })
+
+  it('reads an older walkthrough, or another sheet, as one untitled run', () => {
+    expect(walkthroughChapters(beats, [], 0)).toEqual([{ title: null, summary: null, beats: [0, 1, 2] }])
+    expect(walkthroughChapters(beats, [{ ...TAKE, sheet: 1 }], 0)).toEqual([{ title: null, summary: null, beats: [0, 1, 2] }])
+  })
+
+  it('keeps the beats no chapter names as an untitled run where they play', () => {
+    expect(walkthroughChapters(beats, [STORE], 0)).toEqual([
+      { title: null, summary: null, beats: [0, 1] },
+      { title: 'Store it', summary: 'One insert, one id.', beats: [2] }
+    ])
   })
 })
 

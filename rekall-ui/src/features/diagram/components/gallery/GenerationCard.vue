@@ -7,8 +7,9 @@ import { useNow } from '@/composables/useNow'
 import type { PendingGeneration } from '@/features/diagram/store/diagram.store'
 
 /**
- * A diagram a session is drawing now: what was asked, as which types or as a walkthrough, for how
- * long, and the session itself one click away. Once the session ends without delivering, it says so.
+ * A diagram a session is drawing or reconciling now: what was asked, as which types or as a
+ * walkthrough, for how long, and the session itself one click away. Once the session ends
+ * without delivering, it says so.
  */
 const props = defineProps<{ generation: PendingGeneration; anchors: string; ended: boolean }>()
 
@@ -28,7 +29,7 @@ const elapsed = computed(() => formatDuration(Math.max(0, (now.value - props.gen
     <header class="flex items-center gap-2">
       <span v-if="!ended" class="drawing-progress relative h-1 w-10 overflow-hidden rounded-full bg-accent/20" aria-hidden="true" />
       <span class="text-caption font-semibold" :class="ended ? 'text-text-muted' : 'text-accent'" role="status">
-        {{ ended ? 'Session ended without a diagram' : 'Being drawn' }}
+        {{ ended ? 'Session ended without a diagram' : generation.reconciles ? 'Being reconciled' : 'Being drawn' }}
       </span>
       <span class="ml-auto font-mono text-micro tabular-nums text-text-subtle">{{ elapsed }}</span>
     </header>

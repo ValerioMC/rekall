@@ -14,7 +14,8 @@ function beat(number: number, motion: WalkthroughBeat['motion']): WalkthroughBea
     input: null,
     output: null,
     opens: null,
-    answers: null
+    answers: null,
+    foldedReply: null
   }
 }
 

@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import CodeModal from '@/features/diagram/components/walkthrough/CodeModal.vue'
+import WalkthroughCodePane from '@/features/diagram/components/walkthrough/WalkthroughCodePane.vue'
 import { ApiError } from '@/api/client'
 import { callTreeOf } from '@/features/diagram/lib/call-tree'
+import { driftOnSheet, type SheetDrift } from '@/features/diagram/lib/link-drift'
 import { walkthroughBeats } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
 import type { SequenceScene } from '@/features/diagram/lib/scene/sequence-scene'
-import type { CodeLinks, SourceExcerpt } from '@/features/diagram/model/diagram'
+import type { CodeLinks, DiagramDrift, LinkDriftKind, SourceExcerpt } from '@/features/diagram/model/diagram'
 import type { DiagramId } from '@/model/branded'
 
 const fetchSourceFile = vi.fn()
@@ -22,12 +23,12 @@ const SCENE: SequenceScene = {
   steps: [
     { type: 'message', number: 1, from: 'C', to: 'S', text: 'place(order)', line: 'solid', head: 'arrow' },
     { type: 'message', number: 2, from: 'S', to: 'DB', text: 'insert(order)', line: 'solid', head: 'arrow' },
-    { type: 'message', number: 3, from: 'DB', to: 'S', text: 'id', line: 'dashed', head: 'arrow' }
+    { type: 'message', number: 3, from: 'DB', to: 'S', text: 'id', line: 'dashed', head: 'arrow' },
+    { type: 'message', number: 4, from: 'S', to: 'S', text: 'audit', line: 'solid', head: 'arrow' }
   ]
 }
 
 const BEATS = walkthroughBeats(SCENE, callTreeOf(SCENE), { external: ['DB'], messages: { '#1': { explain: 'The service owns the transaction.', input: null, output: null, opens: null } } })
-const LABELS = new Map(SCENE.participants.map((participant) => [participant.id, participant.label]))
 
 const LINKS: CodeLinks = {
   '#1': [{ file: 'src/service.rs', startLine: 3, endLine: 5, symbol: 'OrderService::place' }],
@@ -35,29 +36,42 @@ const LINKS: CodeLinks = {
 }
 
 function file(name: string, lines: readonly string[]): SourceExcerpt {
-  return { file: name, language: 'rust', highlightStart: null, highlightEnd: null, totalLines: lines.length, lines: lines.map((text, index) => ({ number: index + 1, text })), truncated: false }
+  return { file: name, language: 'rust', highlightStart: null, highlightEnd: null, totalLines: lines.length, lines: lines.map((text, index) => ({ number: index + 1, text })), truncated: false, outOfRange: false }
 }
 
 const FILES: Record<string, SourceExcerpt> = {
-  'src/service.rs': file('src/service.rs', ['use db;', '', 'fn place(order: Order) {', '    insert(order);', '}']),
+  'src/service.rs': file('src/service.rs', ['use db;', '', 'fn place(order: Order) {', '    insert(order);', '}', '']),
   'src/db.rs': file('src/db.rs', ['// the table', 'fn insert(order: Order) {}'])
 }
 
-function sheet(position: number, links: CodeLinks = LINKS) {
-  return mount(CodeModal, {
-    props: { diagramId: 'd1' as DiagramId, beats: BEATS, position, links, labels: LABELS, external: new Set(['DB']) },
-    attachTo: document.body
+const FRESH: SheetDrift = new Map()
+
+function driftOf(kind: LinkDriftKind): SheetDrift {
+  const drift: DiagramDrift = {
+    diagramId: 'd1' as DiagramId,
+    status: 'DRIFTED',
+    commitHash: 'c8bce30aa',
+    currentHead: '4e1d0a2bb',
+    canRelinkLines: kind.type === 'SHIFTED',
+    driftedLinks: [{ sheet: 0, key: '#1', sourceIndex: 0, file: 'src/service.rs', startLine: 3, endLine: 5, symbol: 'OrderService::place', kind }]
+  }
+  return driftOnSheet(drift, 0)
+}
+
+function pane(position: number, drift: SheetDrift = FRESH, onScenario = false) {
+  return mount(WalkthroughCodePane, {
+    props: { diagramId: 'd1' as DiagramId, beats: BEATS, position, onScenario, links: LINKS, drift, since: 'c8bce30' }
   })
 }
 
-describe('the code sheet', () => {
+describe('the docked code pane', () => {
   beforeEach(() => {
     fetchSourceFile.mockReset()
     fetchSourceFile.mockImplementation(async (_id: DiagramId, name: string) => FILES[name])
   })
 
   it('opens the file of the step, whole, with its lines marked and one tab per file of the walk', async () => {
-    const wrapper = sheet(0)
+    const wrapper = pane(0)
     await flushPromises()
 
     expect(fetchSourceFile).toHaveBeenCalledWith('d1', 'src/service.rs')
@@ -66,15 +80,13 @@ describe('the code sheet', () => {
     expect(tabs[0]!.attributes('aria-selected')).toBe('true')
     const marked = wrapper.findAll('.code-line.is-marked').map((line) => line.attributes('data-line'))
     expect(marked).toEqual(['3', '4', '5'])
-    expect(wrapper.findAll('.code-line')).toHaveLength(5)
     expect(wrapper.find('[data-testid="code-crumbs"]').text()).toContain('OrderService::place')
     expect(wrapper.find('[data-testid="code-crumbs"]').text()).toContain('L3–5')
-    expect(wrapper.text()).toContain('The service owns the transaction.')
-    wrapper.unmount()
+    expect(wrapper.find('[data-testid="link-drift-note"]').exists()).toBe(false)
   })
 
   it('walks to the step a clicked method belongs to', async () => {
-    const wrapper = sheet(0)
+    const wrapper = pane(0)
     await flushPromises()
 
     const links = wrapper.findAll('[data-testid="code-link"]')
@@ -82,47 +94,49 @@ describe('the code sheet', () => {
     await links[1]!.trigger('click')
 
     expect(wrapper.emitted('walk')).toEqual([[1]])
-    wrapper.unmount()
   })
 
   it('walks to the first step of a file whose tab is picked', async () => {
-    const wrapper = sheet(0)
+    const wrapper = pane(0)
     await flushPromises()
 
     await wrapper.findAll('[data-testid="code-tab"]')[1]!.trigger('click')
 
     expect(wrapper.emitted('walk')).toEqual([[1]])
-    wrapper.unmount()
   })
 
-  it('steps back and forth from its own header and closes', async () => {
-    const wrapper = sheet(1)
-    await flushPromises()
-
-    await wrapper.find('[data-testid="code-previous"]').trigger('click')
-    await wrapper.find('[data-testid="code-next"]').trigger('click')
-    await wrapper.find('[data-testid="code-close"]').trigger('click')
-
-    expect(wrapper.emitted('walk')).toEqual([[0], [2]])
-    expect(wrapper.emitted('close')).toHaveLength(1)
-    wrapper.unmount()
-  })
-
-  it('says so when the step is not linked to the code', async () => {
-    const wrapper = sheet(2)
+  it('waits for the first step, and says so when a step is not linked to the code', async () => {
+    expect(pane(0, FRESH, true).find('[data-testid="code-waiting"]').exists()).toBe(true)
+    const wrapper = pane(2)
     await flushPromises()
 
     expect(wrapper.find('[data-testid="code-unlinked"]').exists()).toBe(true)
     expect(fetchSourceFile).not.toHaveBeenCalled()
-    wrapper.unmount()
   })
 
   it('shows why the code could not be read', async () => {
     fetchSourceFile.mockRejectedValueOnce(new ApiError(400, 'This diagram\'s project has no folder.', 'c1'))
-    const wrapper = sheet(0)
+    const wrapper = pane(0)
     await flushPromises()
 
     expect(wrapper.find('[data-testid="code-failure"]').text()).toContain('has no folder')
-    wrapper.unmount()
+  })
+
+  it('marks a shifted link at its new lines and says where it was stored', async () => {
+    const wrapper = pane(0, driftOf({ type: 'SHIFTED', startLine: 4, endLine: 6 }))
+    await flushPromises()
+
+    expect(wrapper.findAll('.code-line.is-marked').map((line) => line.attributes('data-line'))).toEqual(['4', '5', '6'])
+    expect(wrapper.find('[data-testid="code-crumbs"]').text()).toContain('L4–6')
+    expect(wrapper.find('[data-testid="link-drift-note"]').text()).toBe('Stored as L3–5 at c8bce30. The same code is now at L4–6, unchanged.')
+    expect(wrapper.findAll('[data-testid="code-tab-drift"]')).toHaveLength(1)
+  })
+
+  it('warns in the note and the gutter when the code inside a span changed', async () => {
+    const wrapper = pane(0, driftOf({ type: 'MODIFIED' }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="link-drift-note"]').text()).toContain('The code inside L3–5 changed since c8bce30')
+    expect(wrapper.find('[data-testid="code-file"]').classes()).toContain('drift-changed')
   })
 })

@@ -39,6 +39,7 @@ const { run, isRunning } = useAsyncAction()
 
 useDiagramStream((event) => void store.applyEvent(event))
 
+const relinking = ref(false)
 const showGenerate = ref(false)
 const showExplain = ref(false)
 const showImport = ref(false)
@@ -57,6 +58,14 @@ const endedTerminals = computed<ReadonlySet<string>>(() => new Set(terminals.ter
 const knownTerminals = computed<ReadonlySet<string>>(() => new Set(terminals.terminals.map((terminal) => terminal.id)))
 /** A pending generation whose terminal this console no longer knows ended with the app. */
 const finished = computed<ReadonlySet<string>>(() => new Set(store.pending.map((generation) => generation.terminalId).filter((id) => endedTerminals.value.has(id) || !knownTerminals.value.has(id))))
+
+const reconciling = computed(() => (diagram.value ? store.reconciling(diagram.value.id) : null))
+/** Where the session reconciling the open diagram works, while it is still running. */
+const reconcilingOn = computed(() => {
+  const generation = reconciling.value
+  const terminal = generation ? terminals.terminals.find((candidate) => candidate.id === generation.terminalId && candidate.live) : undefined
+  return terminal?.anchors ?? null
+})
 
 const watchedId = computed(() => (typeof route.query.session === 'string' ? (route.query.session as TerminalId) : null))
 /** The drawer shows a terminal; a chat session is watched full-size instead. */
@@ -101,6 +110,25 @@ function watchGeneration(generation: PendingGeneration): void {
   watchSession(generation.terminalId)
 }
 
+async function relinkCurrent(): Promise<void> {
+  const current = diagram.value
+  if (!current) return
+  relinking.value = true
+  await run(() => store.relinkShifted(current.id))
+  relinking.value = false
+}
+
+async function reconcileCurrent(): Promise<void> {
+  const current = diagram.value
+  if (!current) return
+  const started = await run(() => store.reconcile(current))
+  if (started) toast.notify('A session is reconciling this diagram with the current code. It updates here when it is done.', { label: 'Watch', run: () => watchGeneration(started) })
+}
+
+function watchReconciling(): void {
+  if (reconciling.value) watchGeneration(reconciling.value)
+}
+
 async function importDiagram(draft: DiagramDraft): Promise<void> {
   importing.value = true
   importRefusal.value = null
@@ -133,6 +161,7 @@ async function stopWatched(): Promise<void> {
 
 onMounted(() => {
   void run(() => store.load())
+  void run(() => store.loadDriftSummaries())
   void run(() => terminals.load())
 })
 
@@ -166,6 +195,7 @@ const blast = computed(() =>
           :pending="store.pending"
           :ended-terminals="finished"
           :arrived-id="store.arrivedId"
+          :drift="store.driftById"
           :loaded="store.loaded"
           :saved-scroll-top="galleryScrollTop"
           :focus-diagram-id="returnFocusId"
@@ -187,9 +217,16 @@ const blast = computed(() =>
             :siblings="siblings"
             :project-anchor="projectOf ? `project:${projectOf.label}` : null"
             :task-anchor="taskOf ? `task:${taskOf.code}` : null"
+            :drift="store.currentDrift"
+            :reconciling-on="reconcilingOn"
+            :relinking="relinking"
+            :relink-refusal="store.relinkRefusals[diagram.id] ?? null"
             @back="show(null)"
             @open="show"
             @remove="confirmingDelete = true"
+            @relink="relinkCurrent"
+            @reconcile="reconcileCurrent"
+            @watch="watchReconciling"
           />
           <div v-else key="opening" class="grid flex-1 place-items-center" role="status" aria-busy="true">
             <span class="sr-only">Opening the diagram</span>

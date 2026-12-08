@@ -1,6 +1,14 @@
 import { z } from 'zod'
 import { asDiagramId, asProjectId, asTaskId } from '@/model/branded'
-import { DIAGRAM_KINDS, type DiagramScenario, type DiagramSheet, type SourceLocation, type Walkthrough } from '@/features/diagram/model/diagram'
+import {
+  DIAGRAM_KINDS,
+  type DiagramExplanation,
+  type DiagramScenario,
+  type DiagramSheet,
+  type LinkDriftKind,
+  type SourceLocation,
+  type Walkthrough
+} from '@/features/diagram/model/diagram'
 
 const kind = z.enum(DIAGRAM_KINDS)
 
@@ -43,6 +51,22 @@ const DiagramScenarioSchema: z.ZodType<DiagramScenario, z.ZodTypeDef, unknown> =
   outcome: z.string()
 })
 
+const DiagramExplanationSchema: z.ZodType<DiagramExplanation, z.ZodTypeDef, unknown> = z.object({
+  answer: z.string(),
+  invariants: z.array(z.string()).default([]),
+  chapters: z
+    .array(
+      z.object({
+        title: z.string(),
+        summary: z.string(),
+        sheet: z.number().int().default(0),
+        fromMessage: z.number().int(),
+        toMessage: z.number().int()
+      })
+    )
+    .default([])
+})
+
 const summaryShape = {
   id: z.string().uuid().transform(asDiagramId),
   projectId: z.string().uuid().transform(asProjectId),
@@ -51,6 +75,7 @@ const summaryShape = {
   question: z.string(),
   kinds: z.array(kind),
   walkthrough: z.boolean().default(false),
+  commitHash: optionalText,
   createdAt: z.string(),
   updatedAt: z.string()
 }
@@ -62,6 +87,7 @@ export const DiagramSummaryListSchema = z.array(DiagramSummarySchema)
 export const DiagramSchema = z.object({
   ...summaryShape,
   scenario: DiagramScenarioSchema.nullish().transform((value) => value ?? null),
+  explanation: DiagramExplanationSchema.nullish().transform((value) => value ?? null),
   sheets: z.array(DiagramSheetSchema)
 })
 
@@ -72,8 +98,49 @@ export const SourceExcerptSchema = z.object({
   highlightEnd: z.number().int().nullable(),
   totalLines: z.number().int(),
   lines: z.array(z.object({ number: z.number().int(), text: z.string() })),
-  truncated: z.boolean()
+  truncated: z.boolean(),
+  outOfRange: z.boolean().default(false)
 })
+
+const freshness = z.enum(['FRESH', 'DRIFTED', 'UNVERIFIED'])
+
+const LinkDriftKindSchema: z.ZodType<LinkDriftKind, z.ZodTypeDef, unknown> = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('FRESH') }),
+  z.object({ type: z.literal('SHIFTED'), startLine: z.number().int(), endLine: z.number().int() }),
+  z.object({ type: z.literal('MODIFIED') }),
+  z.object({ type: z.literal('SYMBOL_MISSING') }),
+  z.object({ type: z.literal('OUT_OF_RANGE'), totalLines: z.number().int() }),
+  z.object({ type: z.literal('MISSING_FILE') })
+])
+
+export const DiagramDriftSchema = z.object({
+  diagramId: z.string().uuid().transform(asDiagramId),
+  status: freshness,
+  commitHash: optionalText,
+  currentHead: optionalText,
+  canRelinkLines: z.boolean(),
+  driftedLinks: z.array(
+    z.object({
+      sheet: z.number().int(),
+      key: z.string(),
+      sourceIndex: z.number().int(),
+      file: z.string(),
+      startLine: z.number().int().nullish().transform((value) => value ?? null),
+      endLine: z.number().int().nullish().transform((value) => value ?? null),
+      symbol: optionalText,
+      kind: LinkDriftKindSchema
+    })
+  )
+})
+
+export const DiagramDriftSummaryListSchema = z.array(
+  z.object({
+    diagramId: z.string().uuid().transform(asDiagramId),
+    status: freshness,
+    driftedCount: z.number().int(),
+    canRelinkLines: z.boolean()
+  })
+)
 
 export const DiagramStreamEventSchema = z.object({
   diagramId: z.string().uuid().transform(asDiagramId),

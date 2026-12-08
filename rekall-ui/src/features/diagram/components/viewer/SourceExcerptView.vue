@@ -47,6 +47,7 @@ const lines = computed(() => {
       <span v-for="index in 5" :key="index" class="skeleton h-2.5 rounded-key" :style="{ width: `${40 + ((index * 23) % 50)}%` }" />
     </div>
     <div v-else class="max-h-[320px] overflow-auto py-1.5">
+      <p v-if="excerpt.outOfRange" class="mx-3 mb-1.5 rounded-key bg-warn-soft px-2 py-1 text-caption text-warn" role="note" data-testid="source-out-of-range">These lines are past the end of the file, which has {{ excerpt.totalLines }} lines now. Its end is shown instead.</p>
       <pre class="min-w-max font-mono text-caption leading-[1.65]"><code><span
         v-for="line in lines"
         :key="line.number"

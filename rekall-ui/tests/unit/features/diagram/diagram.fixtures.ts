@@ -73,6 +73,7 @@ export function summary(id: string, projectId: ProjectId, taskId: TaskId | null 
     question: 'How does it work?',
     kinds: ['sequence', 'state'],
     walkthrough: false,
+    commitHash: null,
     createdAt: '2026-10-01T10:00:00Z',
     updatedAt: '2026-10-01T10:00:00Z'
   }

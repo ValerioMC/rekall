@@ -4,7 +4,7 @@ import { env } from '@/common/config/env'
 import type { SessionKind, Terminal, TerminalMode, TerminalTarget } from '@/features/claude/model/terminal'
 import type { DiagramKind } from '@/features/diagram/model/diagram'
 import type { SessionProvider } from '@/features/claude/model/session-provider'
-import type { TerminalId } from '@/model/branded'
+import type { DiagramId, TerminalId } from '@/model/branded'
 
 export interface OpenTerminalInput {
   skipPermissions: boolean
@@ -16,6 +16,8 @@ export interface OpenTerminalInput {
   /** What a `GENERATE` terminal asks the session to draw, and as which diagram types. */
   request?: string
   kinds?: readonly DiagramKind[]
+  /** The stored diagram a `RECONCILE_DIAGRAM` terminal asks the session to bring up to date. */
+  diagramId?: DiagramId
   /** The GHSA id an `ASSESS` terminal asks the session to judge. */
   advisory?: string
   /** The checklist number of the one step an `ENRICH` terminal asks about; without it, the whole task. */

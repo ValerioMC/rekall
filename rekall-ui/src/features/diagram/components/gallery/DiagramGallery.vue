@@ -6,7 +6,7 @@ import DiagramCard from './DiagramCard.vue'
 import GenerationCard from './GenerationCard.vue'
 import { identityHue } from '@/common/identity'
 import type { PendingGeneration } from '@/features/diagram/store/diagram.store'
-import type { DiagramSummary } from '@/features/diagram/model/diagram'
+import type { DiagramDriftSummary, DiagramSummary } from '@/features/diagram/model/diagram'
 import type { Project, Task } from '@/features/catalog/model/catalog'
 import type { DiagramId } from '@/model/branded'
 
@@ -22,11 +22,13 @@ const props = withDefaults(
     pending: readonly PendingGeneration[]
     endedTerminals: ReadonlySet<string>
     arrivedId: DiagramId | null
+    /** Each diagram's drift, by id; a diagram not in it has not been measured. */
+    drift?: Readonly<Record<string, DiagramDriftSummary>>
     loaded: boolean
     savedScrollTop?: number
     focusDiagramId?: DiagramId | null
   }>(),
-  { savedScrollTop: 0, focusDiagramId: null }
+  { savedScrollTop: 0, focusDiagramId: null, drift: () => ({}) }
 )
 
 const emit = defineEmits<{
@@ -118,6 +120,8 @@ function anchorsOf(generation: PendingGeneration): string {
                 :summary="summary"
                 :task-anchor="taskAnchorOf(summary.taskId)"
                 :arrived="summary.id === arrivedId"
+                :drift="drift[summary.id] ?? null"
+                :reconciling="pending.some((generation) => generation.reconciles === summary.id)"
                 @open="emit('open', summary.id)"
               />
             </div>

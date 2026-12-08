@@ -2,16 +2,25 @@
 import { computed } from 'vue'
 import KindGlyph from '@/features/diagram/components/canvas/KindGlyph.vue'
 import KindSketch from './KindSketch.vue'
+import DriftChip from '@/features/diagram/components/drift/DriftChip.vue'
 import { KIND_INFO } from '@/features/diagram/lib/kinds'
+import { standingTone } from '@/features/diagram/lib/link-drift'
 import { relativeTime } from '@/common/format/relative-time'
-import type { DiagramSummary } from '@/features/diagram/model/diagram'
+import type { DiagramDriftSummary, DiagramSummary } from '@/features/diagram/model/diagram'
 
-/** One diagram in the gallery: a sketch of its first sheet, what it answers, its sheets' types, and whether it plays as a walkthrough. */
-const props = defineProps<{ summary: DiagramSummary; taskAnchor: string | null; arrived: boolean }>()
+/**
+ * One diagram in the gallery: a sketch of its first sheet, what it answers, its sheets' types,
+ * whether it plays as a walkthrough, and whether the code it cites moved since it was written.
+ */
+const props = withDefaults(defineProps<{ summary: DiagramSummary; taskAnchor: string | null; arrived: boolean; drift?: DiagramDriftSummary | null; reconciling?: boolean }>(), {
+  drift: null,
+  reconciling: false
+})
 
 const emit = defineEmits<{ open: [] }>()
 
 const firstKind = computed(() => props.summary.kinds[0] ?? 'flowchart')
+const tone = computed(() => standingTone(props.drift))
 </script>
 
 <template>
@@ -43,6 +52,7 @@ const firstKind = computed(() => props.summary.kinds[0] ?? 'flowchart')
           {{ KIND_INFO[kind].label }}
         </span>
         <span v-if="taskAnchor" class="anchor-chip truncate px-1.5 py-0.5 text-micro">{{ taskAnchor }}</span>
+        <DriftChip :tone="tone" :reconciling="reconciling" />
         <span class="ml-auto shrink-0 text-micro tabular-nums text-text-subtle" :title="summary.updatedAt">{{ relativeTime(summary.updatedAt) }}</span>
       </span>
     </span>

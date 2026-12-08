@@ -34,7 +34,10 @@ vi.mock('@/features/diagram/api/diagrams.api', () => ({
   fetchDiagram: vi.fn(),
   generateDiagram: vi.fn(),
   importDiagram: vi.fn(),
-  deleteDiagram: vi.fn()
+  deleteDiagram: vi.fn(),
+  fetchDiagramDrift: vi.fn(async (id: string) => ({ diagramId: id, status: 'FRESH', commitHash: null, currentHead: null, canRelinkLines: false, driftedLinks: [] })),
+  fetchDiagramDriftSummaries: vi.fn(async () => []),
+  relinkDiagram: vi.fn()
 }))
 
 const Gallery = defineComponent({
@@ -104,12 +107,14 @@ describe('watching a generation on the Diagrams screen', () => {
       question: 'How orders settle',
       kinds: ['sequence'],
       walkthrough: false,
+      commitHash: null,
       createdAt: '2026-12-01T10:00:00Z',
       updatedAt: '2026-12-01T10:00:00Z'
     }
     const fullDiagram: Diagram = {
       ...summary,
       scenario: null,
+      explanation: null,
       sheets: [{ title: 'Flow', kind: 'sequence', mermaid: 'sequenceDiagram\nA->>B: hi', links: {}, walkthrough: null }]
     }
     const { fetchDiagrams, fetchDiagram } = await import('@/features/diagram/api/diagrams.api')
