@@ -1337,7 +1337,7 @@ async fn the_context_of_a_task_carries_the_warning_on_its_wrapup() {
     let (world, repo, task) = stale_world("It lives in `a/b.rs`.").await;
     commit_file(repo.path(), "a/b.rs", "one");
 
-    let rendered = world.services.renderer.render(&world.services.context.for_task(task.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id).await.unwrap());
 
     assert!(rendered.contains("freshness=\"possibly stale: a/b.rs changed in 1 commit since it was written\""), "{rendered}");
 }
@@ -1509,7 +1509,7 @@ async fn a_component_named_in_a_task_text_is_expanded_in_the_context_but_not_in_
     world.services.steps.edit(step.id, StepEdit { body_markdown: Some("Again [[Auth Service]]"), ..StepEdit::default() }).await.unwrap();
 
     let records = world.services.context.for_task(task.id).await.unwrap();
-    let rendered = world.services.renderer.render(&records);
+    let rendered = world.services.renderer.render(&Default::default(), &records);
 
     assert!(rendered.contains("Call **Auth Service** (component, folder `services/auth`):\n\nIssues tokens.\n\n## Purpose\nChecks them too. and [[Billing]] (component not found in this project)."), "{rendered}");
     assert!(rendered.contains("Again **Auth Service** (component, folder `services/auth`)\n"), "{rendered}");
@@ -1518,6 +1518,23 @@ async fn a_component_named_in_a_task_text_is_expanded_in_the_context_but_not_in_
     let size = world.services.context_size.measure(task.id).await.unwrap();
     let description = size.parts.iter().find(|part| part.label == "Description").unwrap();
     assert!(description.characters > "Call [[auth service]] and [[Billing]].".len(), "{description:?}");
+}
+
+#[tokio::test]
+async fn the_saved_developer_profile_reaches_the_context_and_its_measured_size() {
+    let world = world().await;
+    let project = world.project("vega", None, false).await;
+    let task = world.task(&project, "report-builder").await;
+    let profile = rekall_core::profile::DeveloperProfileChange { role: Some("Backend architect".into()), ..Default::default() };
+    world.services.developer_profile.save(profile).await.unwrap();
+
+    let size = world.services.context_size.measure(task.id).await.unwrap();
+
+    let developer = world.services.context.developer().await.unwrap();
+    let rendered = world.services.renderer.render(&developer, &world.services.context.for_task(task.id).await.unwrap());
+    assert!(rendered.starts_with("# Context\n\n<developer>\n"), "{rendered}");
+    let part = size.parts.iter().find(|part| part.label == "Developer profile").unwrap();
+    assert_eq!(part.characters, world.services.renderer.render_developer(&developer).chars().count());
 }
 
 #[tokio::test]
@@ -1539,7 +1556,7 @@ async fn a_task_named_in_a_task_text_is_loaded_once_as_background_without_its_ch
     world.services.steps.edit(step.id, StepEdit { body_markdown: Some("Like [[task:export]]"), ..StepEdit::default() }).await.unwrap();
 
     let records = world.services.context.for_task(task.id).await.unwrap();
-    let rendered = world.services.renderer.render(&records);
+    let rendered = world.services.renderer.render(&Default::default(), &records);
 
     assert!(rendered.contains("Reuse **Title of export** (task `task:EXPORT`) and [[task:missing]] (task not found in this project)."), "{rendered}");
     assert_eq!(rendered.matches("### Task: Title of export").count(), 1, "{rendered}");
@@ -1570,13 +1587,13 @@ async fn a_task_of_an_epic_inherits_its_description_and_notes_and_the_epic_lists
     row.epic_id = ActiveValue::Set(Some(epic.id));
     row.update(world.db()).await.unwrap();
 
-    let rendered = world.services.renderer.render(&world.services.context.for_task(task.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id).await.unwrap());
     assert!(rendered.contains("- `epic`: belongs to the epic `task:CHECKOUT` below"), "{rendered}");
     assert!(rendered.contains("### Epic: Title of checkout"), "{rendered}");
     assert!(rendered.contains("Every payment goes through one ledger."), "{rendered}");
     assert!(rendered.contains("The ledger rules."), "{rendered}");
 
-    let rendered = world.services.renderer.render(&world.services.context.for_task(epic.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(epic.id).await.unwrap());
     assert!(rendered.contains("## Epic: Title of checkout"), "{rendered}");
     assert!(rendered.contains("1 task belongs to it (0 done)"), "{rendered}");
     assert!(rendered.contains("  - `task:PAY`"), "{rendered}");
@@ -1590,7 +1607,7 @@ async fn a_task_context_lists_the_tasks_it_waits_for_and_where_each_stands() {
     let export = world.task(&project, "export").await;
     rekall_store::task_dependency::Model::new(export.id, report.id, Instant::now()).into_active_model().insert(world.db()).await.unwrap();
 
-    let rendered = world.services.renderer.render(&world.services.context.for_task(export.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(export.id).await.unwrap());
 
     assert!(rendered.contains("- `depends-on`: `task:REPORT` (not accepted)."), "{rendered}");
     assert!(rendered.contains("The run queue starts this task only once all are accepted."), "{rendered}");
@@ -2047,7 +2064,7 @@ async fn a_deviation_is_kept_apart_from_the_notes_rewritten_for_the_same_step_an
     assert_eq!((first.replaced, first.deviations_on_task, first.step_title.as_str()), (false, 1, "Wire the service"));
     assert_eq!((second.replaced, second.deviations_on_task), (true, 1));
     assert!(rekall_store::repository::document::documents_of_task(world.db(), task.id).await.unwrap().is_empty());
-    let rendered = world.services.renderer.render(&world.services.context.for_task(task.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id).await.unwrap());
     assert!(rendered.contains("<deviation step=\"2\" title=\"Wire the service\">\nBuilt it in core, one method.\n</deviation>"), "{rendered}");
     assert!(!rendered.contains("Planned a new layer"), "{rendered}");
 }

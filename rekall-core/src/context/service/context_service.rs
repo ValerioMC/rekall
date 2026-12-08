@@ -16,6 +16,7 @@ use crate::dependency::{TaskWait, TaskWaitService};
 use crate::decision::{DecisionService, DecisionView};
 use crate::deviation::DeviationView;
 use crate::feedback::FeedbackView;
+use crate::profile::{DeveloperProfileService, DeveloperProfileView};
 use crate::step::{flow_entry, StepFlowRows, TaskStepView};
 use crate::task::TaskReferenceView;
 use crate::wrapup::{Freshness, WrapupFreshnessService, WrapupView};
@@ -26,11 +27,17 @@ pub struct ContextService {
     ctx: Ctx,
     freshness: WrapupFreshnessService,
     decisions: DecisionService,
+    developer: DeveloperProfileService,
 }
 
 impl ContextService {
     pub fn new(ctx: Ctx) -> Self {
-        Self { freshness: WrapupFreshnessService::new(ctx.clone()), decisions: DecisionService::new(ctx.clone()), ctx }
+        Self {
+            freshness: WrapupFreshnessService::new(ctx.clone()),
+            decisions: DecisionService::new(ctx.clone()),
+            developer: DeveloperProfileService::new(ctx.clone()),
+            ctx,
+        }
     }
 
     pub async fn load(&self, entity: Option<AnchorEntity>, value: &str) -> Result<ContextRecord> {
@@ -72,6 +79,15 @@ impl ContextService {
     /// The task's decisions as a context carries them, with no blank lines around: what a person reads in the console as the session reads it.
     pub async fn decisions_block(&self, task_id: Id) -> Result<String> {
         Ok(ContextRenderer.render_decisions(&self.decisions.list(task_id).await?).trim().to_string())
+    }
+
+    /// The developer every context opens with, empty until a person saves a profile.
+    pub async fn developer(&self) -> Result<DeveloperProfileView> {
+        self.developer.read().await
+    }
+
+    pub async fn developer_in(&self, tx: &Tx) -> Result<DeveloperProfileView> {
+        self.developer.read_in(tx).await
     }
 
     /// The project and the task, as `/rk project:<label> task:<label>` loads them for this task.

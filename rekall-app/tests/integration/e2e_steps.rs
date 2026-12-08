@@ -556,3 +556,46 @@ async fn the_provider_of_a_session_is_saved_on_the_step_that_opens_it_and_refuse
     assert_contains!(refused.detail(), "joins the session above");
     assert_eq!(missing.status, 400);
 }
+
+#[tokio::test]
+async fn a_planned_step_keeps_its_guide_for_the_developer_and_sends_only_its_detail_to_the_session() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
+    app.a_task(&project_id, "report-builder").await;
+    app.put("/api/developer-profile", json!({ "role": "Backend architect", "learning": "Vue 3 reactivity" })).await;
+
+    app.call_tool(
+        "rekall_propose_step",
+        json!({ "anchors": "task:VE-1", "title": "Aggregate the rows", "guide": "Totals feed the report header.", "detail": "Sum by month in `report.rs`." }),
+    )
+    .await;
+    app.call_tool("rekall_edit_step", json!({ "anchors": "task:VE-1", "step": "1", "guide": "Monthly totals feed the header." })).await;
+
+    let context = app.call_tool("rekall_context", json!({ "anchors": "task:VE-1" })).await;
+    let read = app.call_tool("rekall_read_steps", json!({ "anchors": "task:VE-1" })).await;
+    assert_contains!(context, "<developer>", "Backend architect", "Sum by month in `report.rs`.");
+    assert_lacks!(context, "feed the header");
+    assert_contains!(read, "<guide>\nMonthly totals feed the header.\n</guide>", "<detail>\nSum by month in `report.rs`.\n</detail>");
+}
+
+#[tokio::test]
+async fn the_console_reads_and_saves_the_profile_and_a_steps_guide() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
+    let task_id = app.a_task(&project_id, "report-builder").await;
+    let step_id = app.a_step(&task_id, "Aggregate the rows", Some("Sum by month.")).await;
+
+    let empty = app.get("/api/developer-profile").await;
+    let saved = app.put("/api/developer-profile", json!({ "role": "  Backend architect ", "familiarWith": "Java, SQL" })).await;
+    let too_long = app.put("/api/developer-profile", json!({ "role": "r".repeat(201) })).await;
+    let patched = app.patch(&format!("/api/steps/{step_id}"), json!({ "guideMarkdown": "Totals feed the header." })).await;
+
+    assert_eq!(empty.body, json!({ "role": "", "familiarWith": "", "learning": "", "preferences": "" }));
+    assert_eq!(saved.body, json!({ "role": "Backend architect", "familiarWith": "Java, SQL", "learning": "", "preferences": "" }));
+    assert_eq!(too_long.status, 400, "{}", too_long.text);
+    assert_eq!(app.get("/api/developer-profile").await.body["role"], "Backend architect");
+    assert_eq!(patched.body["guideMarkdown"], "Totals feed the header.");
+    assert_eq!(patched.body["bodyMarkdown"], "Sum by month.");
+}

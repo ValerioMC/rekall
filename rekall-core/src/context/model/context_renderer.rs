@@ -5,14 +5,16 @@ use std::collections::HashSet;
 
 use crate::component::ComponentReferences;
 use crate::context::ContextRecord;
+use crate::profile::DeveloperProfileView;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ContextRenderer;
 
 impl ContextRenderer {
-    /// The whole answer to one `rekall_context` call: every record once, in the order loaded.
-    pub fn render(&self, records: &[ContextRecord]) -> String {
+    /// The whole answer to one `rekall_context` call: the developer once, then every record once, in the order loaded.
+    pub fn render(&self, developer: &DeveloperProfileView, records: &[ContextRecord]) -> String {
         let mut out = String::from("# Context\n");
+        out.push_str(&self.render_developer(developer));
         let mut rendered = HashSet::new();
         for record in records {
             out.push('\n');
@@ -104,3 +106,7 @@ mod sections_tests;
 #[cfg(test)]
 #[path = "../../../tests/unit/context/model/context_renderer_freshness_tests.rs"]
 mod freshness_tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/context/model/context_renderer_developer_tests.rs"]
+mod developer_tests;

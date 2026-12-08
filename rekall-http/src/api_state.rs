@@ -11,6 +11,7 @@ use rekall_core::inventory::DependencyInventoryService;
 use rekall_core::search::SearchService;
 use rekall_core::section::ProjectSectionService;
 use rekall_core::step::{StepBindingService, TaskStepService};
+use rekall_core::profile::DeveloperProfileService;
 use rekall_core::telemetry::TelemetrySettingsService;
 use rekall_core::timeentry::TimeEntryService;
 use rekall_core::version::RUNNING_VERSION;
@@ -50,6 +51,7 @@ pub struct ApiState {
     pub scans: VulnerabilityScanService,
     pub scan_settings: ScanSettingsService,
     pub telemetry: TelemetrySettingsService,
+    pub developer_profile: DeveloperProfileService,
     pub vulnerability_fixes: vulnerability::VulnerabilityFixService,
     pub companies: catalog::CompanyService,
     pub logos: catalog::CompanyLogoService,
@@ -281,6 +283,7 @@ impl ApiState {
             scans,
             scan_settings,
             telemetry: TelemetrySettingsService::new(ctx.clone(), ports.secrets.clone()),
+            developer_profile: services.developer_profile,
             vulnerability_fixes,
             chat: chat::ChatService::new(ports.terminals.clone(), ports.chat_pipe),
             terminals,

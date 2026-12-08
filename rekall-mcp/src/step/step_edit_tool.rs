@@ -40,7 +40,8 @@ impl McpTool for StepEditTool {
             )
             .required_string("step", "The step's one-based number as `rekall_read_steps` lists it (`\"3\"`), or its exact title.")
             .optional_string("title", "The new title, as a short imperative line. Omitted, the title stays.")
-            .optional_string("detail", "The new detail in markdown, replacing the whole of the old one. Omitted, the detail stays.")
+            .optional_string("guide", "The new guide for the developer in markdown, replacing the whole of the old one. Omitted, the guide stays.")
+            .optional_string("detail", "The new detail for the session in markdown, replacing the whole of the old one. Omitted, the detail stays.")
             .build()
     }
 
@@ -49,10 +50,11 @@ impl McpTool for StepEditTool {
         let target = AnchoredTask::from(&Anchor::parse_all(Some(&args.required_string("anchors")?))?)?;
         let step = args.required_string("step")?;
         let title = args.optional_string("title");
+        let guide = args.optional_string("guide");
         let detail = args.optional_string("detail");
         let rewritten = self
             .steps
-            .rewrite(target.project_label.as_deref(), &target.task_code, Some(&step), title.as_deref(), None, detail.as_deref())
+            .rewrite(target.project_label.as_deref(), &target.task_code, Some(&step), title.as_deref(), guide.as_deref(), detail.as_deref())
             .await
             .map_err(|e| told(e, QUALIFY_WITH_PROJECT))?;
         Ok(report(&rewritten))

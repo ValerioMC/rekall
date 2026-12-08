@@ -27,7 +27,8 @@ impl ContextSizeService {
         in_read!(&self.ctx, |tx| {
             let renderer = ContextRenderer;
             let records = self.context.for_task_in(&tx, task_id).await?;
-            let rendered = renderer.render(&records);
+            let developer = self.context.developer_in(&tx).await?;
+            let rendered = renderer.render(&developer, &records);
             let pictures = self.pictures.block_for(&rendered);
             let total = jstr::len(&self.pictures.appended_to(rendered));
             let project = records.first().expect("for_task returns the project and the task");
@@ -38,6 +39,7 @@ impl ContextSizeService {
                 .with_tasks(&task.task_lookup);
             let mut parts = Vec::new();
             add_part(&mut parts, "Pictures folder", &pictures, false);
+            add_part(&mut parts, "Developer profile", &renderer.render_developer(&developer), false);
             add_part(&mut parts, "Components", &renderer.render_components(&project.components), false);
             add_part(&mut parts, "Connections", &renderer.render_connections(&project.connections), false);
             add_part(&mut parts, "Description", &renderer.render_description(task.description.as_deref(), &mut references), false);

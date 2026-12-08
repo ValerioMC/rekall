@@ -103,7 +103,7 @@ async fn the_context_shows_pending_entries_in_full_and_applied_ones_as_one_line(
     pending(&world, &task, FeedbackKind::Plan, "Split step 2").await;
     world.services.feedback.reply(Some("vega"), "checkout", vec![(1, "Fixed the totals.".into())]).await.unwrap();
 
-    let rendered = world.services.renderer.render(&world.services.context.for_task(task.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id).await.unwrap());
 
     assert!(rendered.contains("<entry seq=\"1\" kind=\"IMPLEMENTATION\" state=\"APPLIED\">Fixed the totals.</entry>"), "{rendered}");
     assert!(rendered.contains("<entry seq=\"2\" kind=\"PLAN\" state=\"PENDING\">\n<quoted>\nthe text before\n</quoted>\n<new>\nSplit step 2\n</new>\n</entry>"), "{rendered}");
@@ -179,7 +179,7 @@ async fn the_context_shows_running_entries_in_full_with_their_pass_and_the_count
     pending(&world, &task, FeedbackKind::Implementation, "The totals are wrong, in detail").await;
     take(&world, &task, 1, 2).await;
 
-    let rendered = world.services.renderer.render(&world.services.context.for_task(task.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id).await.unwrap());
 
     assert!(rendered.contains("<thread pending=\"0\" running=\"1\" applied=\"0\">"), "{rendered}");
     assert!(rendered.contains("state=\"RUNNING\" pass=\"2\">\n<quoted>\nthe text before\n</quoted>\n<new>\nThe totals are wrong, in detail\n</new>\n</entry>"), "{rendered}");

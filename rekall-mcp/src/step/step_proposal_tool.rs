@@ -41,8 +41,12 @@ impl McpTool for StepProposalTool {
             )
             .required_string("title", "What the step delivers, as a short imperative line.")
             .optional_string(
+                "guide",
+                "Markdown for the developer who reviews the step in the console, pitched to `<developer>` when the context carries one: the scenario, why the design is cut this way, and what to check before accepting. Never sent to the session that works the step.",
+            )
+            .optional_string(
                 "detail",
-                "Markdown: what to build, where, what it must satisfy, and how a reviewer can tell it is done.",
+                "Markdown for the session that works the step: the files and layers, the contracts and refusals, the test command and how to tell it is done.",
             )
             .optional_boolean(
                 "new_session",
@@ -59,6 +63,7 @@ impl McpTool for StepProposalTool {
         let args = Arguments::of(arguments);
         let target = AnchoredTask::from(&Anchor::parse_all(Some(&args.required_string("anchors")?))?)?;
         let title = args.required_string("title")?;
+        let guide = args.optional_string("guide");
         let detail = args.optional_string("detail");
         let staging = if args.flag("draft") { Staging::Draft } else { Staging::Ready };
         let proposed = self
@@ -66,7 +71,7 @@ impl McpTool for StepProposalTool {
             .propose(
                 target.project_label.as_deref(),
                 &target.task_code,
-                NewStep { starts_session: args.flag("new_session"), ..NewStep::titled(&title, detail.as_deref()) },
+                NewStep { starts_session: args.flag("new_session"), guide_markdown: guide.as_deref(), ..NewStep::titled(&title, detail.as_deref()) },
                 staging,
             )
             .await

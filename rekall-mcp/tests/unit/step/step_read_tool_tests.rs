@@ -9,14 +9,15 @@ fn route(from: &TaskStepView, outcome: &str, to: Option<&TaskStepView>) -> StepL
 }
 
 #[test]
-fn each_step_still_to_do_comes_with_its_number_state_and_detail_as_stored() {
+fn each_step_still_to_do_comes_with_its_number_state_guide_and_detail_as_stored() {
     let built = step(0, "Built", TaskStepState::Done, Some("finished"));
-    let wire = step(1, "Wire", TaskStepState::Open, Some("Reuse [[storage]]."));
+    let mut wire = step(1, "Wire", TaskStepState::Open, Some("Reuse [[storage]]."));
+    wire.guide_markdown = Some("Uploads land where exports already go.".into());
     let docs = step(2, "Docs", TaskStepState::Draft, None);
 
     let read = report(&UnstartedStepsView::of("task:VG-1".into(), vec![built, wire, docs]));
 
-    assert_eq!(read, "Draft and open steps of `task:VG-1`, as stored:\n\n## Step 2 (open): Wire\n<detail>\nReuse [[storage]].\n</detail>\n\n## Step 3 (draft): Docs\nNo detail.");
+    assert_eq!(read, "Draft and open steps of `task:VG-1`, as stored:\n\n## Step 2 (open): Wire\n<guide>\nUploads land where exports already go.\n</guide>\n<detail>\nReuse [[storage]].\n</detail>\n\n## Step 3 (draft): Docs\nNo guide.\nNo detail.");
 }
 
 #[test]

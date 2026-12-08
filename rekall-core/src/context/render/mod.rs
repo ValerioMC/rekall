@@ -3,6 +3,7 @@
 
 pub(super) mod text;
 mod skills;
+mod developer;
 mod wrapup;
 mod commits;
 mod description;

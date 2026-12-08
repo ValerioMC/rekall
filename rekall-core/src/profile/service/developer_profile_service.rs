@@ -3,7 +3,7 @@ use rekall_store::developer_profile::{self, ROLE_MAX_CHARACTERS, SECTION_MAX_CHA
 use rekall_store::repository as repo;
 
 use crate::profile::{DeveloperProfileChange, DeveloperProfileView};
-use crate::{in_read, in_write, text_rule, Ctx};
+use crate::{in_read, in_write, text_rule, Ctx, Tx};
 
 /// The developer's profile: one row of the database, read as empty until a person saves it.
 #[derive(Clone)]
@@ -17,7 +17,11 @@ impl DeveloperProfileService {
     }
 
     pub async fn read(&self) -> Result<DeveloperProfileView> {
-        let row = in_read!(&self.ctx, |tx| repo::developer_profile::find_current(tx.db()).await)?;
+        in_read!(&self.ctx, |tx| self.read_in(&tx).await)
+    }
+
+    pub async fn read_in(&self, tx: &Tx) -> Result<DeveloperProfileView> {
+        let row = repo::developer_profile::find_current(tx.db()).await?;
         Ok(row.map(DeveloperProfileView::from).unwrap_or_default())
     }
 

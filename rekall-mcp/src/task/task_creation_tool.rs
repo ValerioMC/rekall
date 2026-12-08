@@ -50,8 +50,8 @@ impl McpTool for TaskCreationTool {
             .optional_string("epic", "The code of an epic of the same project to file the new task under: `RK-3`.")
             .optional_object_array(
                 "steps",
-                "Up to 20 steps, in order: `[{\"title\":\"Expose the report as a download\",\"detail\":\"markdown\",\"new_session\":true}]`. \
-                 `detail` and `new_session` (true opens a fresh session) are optional. Give a step `routes` \
+                "Up to 20 steps, in order: `[{\"title\":\"Expose the report as a download\",\"guide\":\"markdown\",\"detail\":\"markdown\",\"new_session\":true}]`. \
+                 `guide` (for the developer reviewing in the console), `detail` (for the session that works the step) and `new_session` (true opens a fresh session) are optional. Give a step `routes` \
                  (`[{\"outcome\":\"app-error\",\"to\":3}]`, `to` a step's one-based number or `end`) and optionally \
                  `max_visits` (1 to 99) to make the task a flow.",
             )

@@ -29,7 +29,12 @@ fn heading(task: &TaskSourcesView) -> String {
 
 fn step_text(step: &SourceStepView) -> String {
     let attributes = format!(" n=\"{}\" state=\"{}\"{}", step.number, step.state.name().to_lowercase(), titled(&step.title));
-    tagged("step", &attributes, step.body_markdown.as_deref().unwrap_or("No detail."))
+    let detail = step.body_markdown.as_deref().unwrap_or("No detail.");
+    let body = match step.guide_markdown.as_deref() {
+        Some(guide) => format!("<guide>\n{guide}\n</guide>\n{detail}"),
+        None => detail.to_string(),
+    };
+    tagged("step", &attributes, &body)
 }
 
 fn commits_text(commits: &[SourceCommitView]) -> String {

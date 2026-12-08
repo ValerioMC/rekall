@@ -34,7 +34,7 @@ fn steps_arrive_with_their_sessions_and_routes_as_a_list_or_as_a_string_holding_
 fn a_step_without_a_title_is_refused_and_says_what_was_expected() {
     let refused = plan_or_empty(Some(&json!([{ "detail": "no title" }]))).unwrap_err();
 
-    assert!(format!("{refused:?}").contains("{title, detail"), "{refused:?}");
+    assert!(format!("{refused:?}").contains("{title, guide, detail"), "{refused:?}");
 }
 
 #[test]

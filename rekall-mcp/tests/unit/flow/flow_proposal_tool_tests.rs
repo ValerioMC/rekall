@@ -78,3 +78,13 @@ fn a_step_asks_for_a_fresh_session_and_otherwise_joins_the_running_one() {
 
     assert_eq!(plan.steps.iter().map(|step| step.starts_session).collect::<Vec<_>>(), [false, true]);
 }
+
+#[test]
+fn a_step_carries_its_guide_apart_from_its_detail() {
+    let steps = json!([{ "title": "Test", "guide": "Why the suite gates the deploy", "detail": "Run `cargo test`" }]);
+
+    let plan = plan_of(Some(&steps)).unwrap();
+
+    assert_eq!(plan.steps[0].guide.as_deref(), Some("Why the suite gates the deploy"));
+    assert_eq!(plan.steps[0].detail.as_deref(), Some("Run `cargo test`"));
+}

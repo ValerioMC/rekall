@@ -229,7 +229,7 @@ async fn the_context_carries_the_tasks_decisions_before_each_steps_under_its_ste
     world.services.decisions.ask(None, "deploy", ask_for("draw-key", Some(1))).await.unwrap();
     world.services.decisions.answer(None, "deploy", answering("whole-key", "yes")).await.unwrap();
 
-    let rendered = world.services.renderer.render(&world.services.context.for_task(world.task.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(world.task.id).await.unwrap());
 
     let at = |needle: &str| rendered.find(needle).unwrap_or_else(|| panic!("{needle} missing in {rendered}"));
     assert!(rendered.contains("<decisions count=\"3\" answered=\"1\" open=\"2\" on-hold=\"0\">"), "{rendered}");

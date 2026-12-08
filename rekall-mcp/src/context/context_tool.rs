@@ -58,7 +58,10 @@ impl McpTool for ContextTool {
         let raw = Arguments::of(arguments).required_string("anchors")?;
         let anchors = Anchor::parse_all(Some(&raw))?;
         match self.load(&anchors).await {
-            Ok(records) => Ok(self.pictures.appended_to(ContextRenderer.render(&records))),
+            Ok(records) => {
+                let developer = self.context.developer().await.map_err(ToolError::from)?;
+                Ok(self.pictures.appended_to(ContextRenderer.render(&developer, &records)))
+            }
             Err(RekallError::UnknownAnchor(message)) => Err(ToolError::Failure(message)),
             Err(RekallError::AmbiguousAnchor { message, .. }) => {
                 Err(ToolError::Failure(format!("{message}. Qualify it as `entity:value`.")))
