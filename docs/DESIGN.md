@@ -68,6 +68,10 @@ rekall/
   rekall-ui/         Vue 3 + Vite (built into rekall-ui/dist, embedded by rekall-app)
 ```
 
+The console serves Vite's hashed files under `/assets/` with `public, max-age=31536000, immutable`.
+It serves the HTML for client routes and every other static file with `no-cache`, so a reload can
+pick up the current HTML and its new asset URLs.
+
 **A crate is a layer and a folder is a domain.** The layers are separate crates in one Cargo
 workspace, so the dependency direction is enforced by the compiler, not by convention. Inside a
 layer, the same domain names cut every crate (see Domains below), so the code of one domain is one

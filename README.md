@@ -38,6 +38,8 @@ make ui      # the frontend alone
 
 `make run` and `make build` build the UI first. The frontend compiles to `rekall-ui/dist` (git-ignored) and `rekall-app` embeds it into the binary at compile time, so `rekall-server` is the only file that has to travel. `rekall.ui.dist=<folder>` serves the console from a folder instead.
 
+Browsers can reuse hashed console assets for a year. On reload, Rekall serves the current HTML so the browser can pick up a new build.
+
 | Service | Address                      |
 |---------|------------------------------|
 | UI      | `http://localhost:47355`     |

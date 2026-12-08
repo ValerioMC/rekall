@@ -3,11 +3,11 @@ use axum::response::{IntoResponse, Response};
 use rekall_console::picture::PictureFileView;
 use rekall_core::picture::PictureFormat;
 
+use crate::shared::IMMUTABLE_CACHE_CONTROL;
+
 /// An SVG opened directly is a document: this keeps its scripts from running.
 const SVG_POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
 
-/// A kept picture's name carries a hash of its content, so the browser keeps it for good.
-const KEPT: &str = "public, max-age=31536000, immutable";
 /// A file the person is browsing can change under the same path, so it is asked for again.
 const REVALIDATED: &str = "private, no-cache";
 
@@ -25,7 +25,7 @@ impl PictureFileResponse {
 
 impl From<PictureFileView> for PictureFileResponse {
     fn from(view: PictureFileView) -> Self {
-        Self { view, cache_control: KEPT }
+        Self { view, cache_control: IMMUTABLE_CACHE_CONTROL }
     }
 }
 

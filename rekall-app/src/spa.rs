@@ -12,6 +12,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
 use rekall_http::shared::error::framework;
+use rekall_http::shared::IMMUTABLE_CACHE_CONTROL;
 use rust_embed::RustEmbed;
 
 #[derive(RustEmbed)]
@@ -94,6 +95,8 @@ fn serve(assets: &Assets, relative: &str) -> Option<Response> {
     if let Ok(value) = HeaderValue::from_str(mime.as_ref()) {
         response.headers_mut().insert(header::CONTENT_TYPE, value);
     }
+    let cache_control = if relative.starts_with("assets/") { IMMUTABLE_CACHE_CONTROL } else { "no-cache" };
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static(cache_control));
     response.headers_mut().insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
     Some(response)
 }

@@ -8,4 +8,4 @@ mod response;
 
 pub use error::{ApiError, ApiResult};
 pub use origin::is_allowed_origin;
-pub use response::{accepted, created, no_content, png};
+pub use response::{accepted, created, no_content, png, IMMUTABLE_CACHE_CONTROL};

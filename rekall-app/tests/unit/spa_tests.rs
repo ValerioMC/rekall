@@ -52,3 +52,25 @@ async fn every_route_of_the_console_answers_with_the_application_on_a_refresh() 
 async fn a_path_that_is_neither_a_route_nor_a_file_is_a_404() {
     assert_eq!(status_of("/no-such-page").await, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn only_files_under_assets_are_immutable() {
+    let folder = tempfile::tempdir().unwrap();
+    std::fs::create_dir(folder.path().join("assets")).unwrap();
+    std::fs::write(folder.path().join("assets/app-abc.js"), "export {};").unwrap();
+    std::fs::write(folder.path().join("index.html"), INDEX).unwrap();
+    std::fs::write(folder.path().join("manifest.json"), "{}").unwrap();
+    let router = routes(Assets::new(Some(folder.path().to_path_buf())));
+
+    for (path, expected) in [
+        ("/assets/app-abc.js", "public, max-age=31536000, immutable"),
+        ("/task/RV-256", "no-cache"),
+        ("/index.html", "no-cache"),
+        ("/manifest.json", "no-cache"),
+    ] {
+        let request = Request::builder().uri(path).body(Body::empty()).unwrap();
+        let response = router.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        assert_eq!(response.headers().get(header::CACHE_CONTROL), Some(&HeaderValue::from_static(expected)), "{path}");
+    }
+}
