@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import TaskPlanTab from '@/features/task/components/TaskPlanTab.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import type { TaskStep } from '@/features/steps/model/task-step'
@@ -29,11 +30,19 @@ function seed(steps: TaskStep[]) {
 }
 
 function render() {
+  const stub = { template: '<div />' }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: stub },
+      { path: '/settings/sessions', component: stub }
+    ]
+  })
   return mount(TaskPlanTab, {
     attachTo: document.body,
     props: { task: releaseTask() },
     global: {
-      plugins: [pinia],
+      plugins: [pinia, router],
       stubs: {
         AppMarkdownEditor: true,
         OpenTerminalButton: true,

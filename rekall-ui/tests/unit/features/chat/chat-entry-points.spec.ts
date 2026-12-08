@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { effectScope } from 'vue'
 import OpenTerminalButton from '@/features/claude/components/OpenTerminalButton.vue'
 import SessionLaunchConflict from '@/features/claude/components/SessionLaunchConflict.vue'
@@ -42,6 +42,14 @@ vi.mock('@/features/vulnerability/api/vulnerability.api', () => ({}))
 vi.mock('@/features/vulnerability/composables/useVulnerabilityStream', () => ({ useVulnerabilityStream: vi.fn() }))
 
 const TASK = 't-1' as TaskId
+
+function renderOpenTerminalButton(attachTo?: HTMLElement) {
+  return mount(OpenTerminalButton, {
+    props: { taskId: TASK, folder: '/code/vega' },
+    attachTo,
+    global: { stubs: { RouterLink: RouterLinkStub } }
+  })
+}
 
 function chooseChatView(): void {
   setPreferredSessionKind('chat')
@@ -85,7 +93,7 @@ describe('the entry points', () => {
   it('Run here asks for a terminal by default and for a chat when the chat view is chosen', async () => {
     terminalApi.openTerminal.mockResolvedValue(chatSession({ kind: 'TERMINAL', id: 'term-1' as never }))
     useConsoleStore().releaseOnRun = vi.fn().mockResolvedValue(null)
-    const button = mount(OpenTerminalButton, { props: { taskId: TASK, folder: '/code/vega' } })
+    const button = renderOpenTerminalButton()
 
     await button.get('[data-testid=open-terminal]').trigger('click')
     await flushPromises()
@@ -94,7 +102,7 @@ describe('the entry points', () => {
 
     chooseChatView()
     terminalApi.openTerminal.mockResolvedValue(chatSession())
-    const chatButton = mount(OpenTerminalButton, { props: { taskId: TASK, folder: '/code/vega' } })
+    const chatButton = renderOpenTerminalButton()
     await chatButton.get('[data-testid=open-terminal]').trigger('click')
     await flushPromises()
 
@@ -107,7 +115,7 @@ describe('the entry points', () => {
     chooseChatView()
     terminalApi.openTerminal.mockResolvedValue(chatSession({ provider }))
     const openPane = vi.spyOn(useConsoleStore(), 'openTerminal')
-    const button = mount(OpenTerminalButton, { props: { taskId: TASK, folder: '/code/vega' }, attachTo: document.body })
+    const button = renderOpenTerminalButton(document.body)
 
     setPreferredProvider(provider)
     await button.get('[data-testid=run-menu-arrow]').trigger('click')

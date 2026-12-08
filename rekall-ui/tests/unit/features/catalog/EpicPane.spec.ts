@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import EpicPane from '@/features/catalog/components/epic/EpicPane.vue'
 import RecordDialog from '@/features/catalog/components/RecordDialog.vue'
 import { useConsoleStore } from '@/stores/console.store'
@@ -52,10 +53,11 @@ function seed() {
 }
 
 function render() {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }] })
   return mount(EpicPane, {
     attachTo: document.body,
     global: {
-      plugins: [pinia],
+      plugins: [pinia, router],
       stubs: { AppMarkdownEditor: true, RecordDialog: true, TaskTitleRow: true, TaskLabelsStrip: true, TransitionGroup: false }
     }
   })

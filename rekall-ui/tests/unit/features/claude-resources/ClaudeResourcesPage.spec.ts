@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { defineComponent } from 'vue'
 import ClaudeResourcesPage from '@/features/claude-resources/components/ClaudeResourcesPage.vue'
 import { useConsoleStore } from '@/stores/console.store'
@@ -37,9 +37,17 @@ const CATALOG = catalog({
 })
 
 async function page() {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }] })
-  await router.push('/')
-  const wrapper = mount(ClaudeResourcesPage, {
+  const stub = { template: '<div />' }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/claude', component: ClaudeResourcesPage },
+      { path: '/diagrams', component: stub },
+      { path: '/exports', component: stub }
+    ]
+  })
+  await router.push('/claude')
+  const wrapper = mount(RouterView, {
     global: { plugins: [router], stubs: { AppMarkdownEditor: EditorStub, Teleport: true } },
     attachTo: document.body
   })

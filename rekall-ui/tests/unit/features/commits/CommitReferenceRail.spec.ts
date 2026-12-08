@@ -1,9 +1,11 @@
-import { describe, expect, it, beforeEach } from 'vitest'
+import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import CommitReferenceRail from '@/features/commits/components/CommitReferenceRail.vue'
 import type { CommitReference } from '@/features/commits/model/commitReference'
 import type { TaskId } from '@/model/branded'
+
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 const taskId = 't1' as TaskId
 

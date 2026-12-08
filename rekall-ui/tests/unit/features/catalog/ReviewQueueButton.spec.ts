@@ -70,7 +70,10 @@ const stub = { template: '<div />' }
 function mountButton() {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/review/:key?', name: 'review', component: stub }]
+    routes: [
+      { path: '/', component: stub },
+      { path: '/review/:key?', name: 'review', component: stub }
+    ]
   })
   return mount(ReviewQueueButton, { global: { plugins: [router] } })
 }

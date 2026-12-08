@@ -5,7 +5,9 @@ import RecordDialog from '@/features/catalog/components/RecordDialog.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import { companyDraft, projectDraft, taskDraft, type RecordDraft } from '@/features/catalog/model/record-draft'
 import type { Company, Project, Task } from '@/features/catalog/model/catalog'
-import type { CompanyId, ProjectId } from '@/model/branded'
+import type { CompanyId, ProjectId, TaskId } from '@/model/branded'
+import { project } from '../project/project-task-fixtures'
+import { taskFixture } from '../../support/taskFixture'
 
 /**
  * The save button while a save is in flight: disabled and inert, with no spinner, because the
@@ -250,9 +252,11 @@ describe('RecordDialog company logo', () => {
 })
 
 describe('RecordDialog identity fields', () => {
+  const vega = project(projectId, 'Vega', { label: 'vega', anchor: 'project:vega', taskKey: 'VG' })
+
   function renderNewTask(): VueWrapper {
     const store = useConsoleStore()
-    store.projects = [{ id: projectId, anchor: 'project:vega' } as Project]
+    store.projects = [vega]
     wrapper = mount(RecordDialog, {
       attachTo: document.body,
       props: { draft: taskDraft(projectId) },
@@ -269,7 +273,7 @@ describe('RecordDialog identity fields', () => {
 
   it('previews the code the task will get: its project’s key and the next number', async () => {
     const store = useConsoleStore()
-    store.projects = [{ id: projectId, anchor: 'project:vega', taskKey: 'VG' } as Project]
+    store.projects = [vega]
     store.tasks = [{ id: 't1', projectId, code: 'VG-4' } as Task, { id: 't2', projectId, code: 'VG-2' } as Task]
     wrapper = mount(RecordDialog, {
       attachTo: document.body,
@@ -282,8 +286,8 @@ describe('RecordDialog identity fields', () => {
 
   it('shows the code a task already has, whatever the project holds after it', () => {
     const store = useConsoleStore()
-    const stored = { id: 't1', projectId, code: 'VG-2' } as Task
-    store.projects = [{ id: projectId, anchor: 'project:vega', taskKey: 'VG' } as Project]
+    const stored = { ...taskFixture('t1' as TaskId), projectId, code: 'VG-2' }
+    store.projects = [vega]
     store.tasks = [stored, { id: 't9', projectId, code: 'VG-9' } as Task]
     wrapper = mount(RecordDialog, {
       attachTo: document.body,

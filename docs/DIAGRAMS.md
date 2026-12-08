@@ -54,8 +54,8 @@ A sheet:
 
 ## Scenario
 
-The reader meets the scenario before any sheet, so they know what situation the picture is about
-before the first box: who does what, where, with which values, and what they see at the end.
+The scenario gives the sequence a concrete case to follow. In the walkthrough article it appears
+above the chapters, after the written answer and its design rules when present.
 
 | Field | Meaning |
 |---|---|
@@ -156,10 +156,8 @@ A source:
 - Lines are one-based and inclusive. `startLine` 0 is refused. An `endLine` needs a `startLine`
   and cannot come before it. Without lines, the link claims the whole file.
 - `symbol` names the enclosing function, method or type when there is one.
-- A diagram stored through `rekall_diagram` has every span held against the project's folder
-  before it is written: the file has to be there and `startLine` and `endLine` inside it. A span
-  that points at nothing is refused, not stored. (A diagram imported in the console is not checked
-  this way.)
+- When the project has a folder, `rekall_diagram` checks that every cited file exists there and
+  that `startLine` and `endLine` are within the file. The console import checks the document format.
 
 In the console, clicking a linked element opens its code. In a sequence it also shows the
 **call tree** under it, read from the messages:
@@ -172,11 +170,10 @@ In the console, clicking a linked element opens its code. In a sequence it also 
 
 ## Walkthroughs
 
-A sequence sheet can carry a `walkthrough`. The console then plays it one message at a time: the
-participants it reaches light up, the current call travels along its arrow, and a card shows the
-method called, its code (the message's `#n` link), what goes in and what comes back. The reader goes
-back and forth, plays it, and steps into a call that has a sheet of its own. Any sequence can be
-played; a walkthrough is what gives the steps their words.
+A sequence sheet can carry a `walkthrough`. In the workbench, the article shows the explanation,
+the scenario and the current step's input and output. The sequence highlights the active call, and
+the source reader opens the lines linked to that message by `#n`. The reader can step back and
+forth, play the walkthrough, or step into a call that has a sheet of its own.
 
 ```json
 {
@@ -211,11 +208,11 @@ A message entry holds at least one of:
 | `output` | What comes back, or the error raised, at most 2 000 characters |
 | `opens` | The index in `sheets` (counted from 0, as `sheets[n]` in a refusal) of another sequence sheet that walks through this call. Never the sheet itself |
 
-The playing order is the messages' order. The console opens a walkthrough on the diagram's
-scenario, then the first sheet's first message: the entry point, the call into a controller, a
-command or a triggered job that the scenario's `situation` names. `input` and `output` carry the
-scenario's example values, not a type's shape: above, a scenario of *a shopper places an order for two
-A-7* gives `qty: 2` going in and order 42 coming back.
+The console starts on the first sheet with a walkthrough, or the first sequence sheet when none
+carries one. It shows the scenario first when present, then plays the steps in message order.
+Write the first message as the trigger named in the scenario. The `input` and `output` use the
+scenario's values. For a shopper ordering two A-7 items, that is `qty: 2` going in and order 42
+coming back.
 
 ## Writing a good diagram (guidance)
 
@@ -282,19 +279,22 @@ uncommitted or untracked changes records none, because no commit holds the lines
 
 | Kind | When |
 |---|---|
-| `MISSING_FILE` | The file is no longer in the folder |
+| `MISSING_FILE` | The file cannot be read from the project folder |
 | `MODIFIED` | A hunk replaces or inserts lines inside the span, or touches a link to a whole file |
 | `OUT_OF_RANGE` | The span, after any shift, runs past the end of the file |
 | `SYMBOL_MISSING` | The symbol's own name (`open_session` of `Broker::open_session`) is not in the span or the 3 lines above it |
 | `SHIFTED` | Only hunks above the span moved it, and its symbol is at the new lines |
 
 A diagram with a drifted link is `DRIFTED`. One with none is `FRESH` when a diff was read, and
-`UNVERIFIED` when there is no folder or no commit to compare with. **Update shifted lines**
-(`POST /api/diagrams/{id}/relink`) moves every `SHIFTED` link and records the new `HEAD`. It is
-refused when any link drifted another way, which needs a reconcile, or while the cited files carry
-uncommitted changes.
+`UNVERIFIED` when the diff cannot be read, including when there is no folder or baseline commit.
+**Update shifted lines** (`POST /api/diagrams/{id}/relink`) moves every `SHIFTED` link and records
+the new `HEAD`. It returns `409` if there are no shifted links to repair, if any link drifted
+another way, or if the cited files carry uncommitted changes.
 
-Whatever else drifted is reconciled by a session: `/rk <anchors> reconcile diagram:<id>` (terminal mode
-`RECONCILE_DIAGRAM`, `diagramId` beside it) loads the diagram through `rekall_context` with its drift
-report and its stored document, reads what moved, and sends the whole document again with `diagram`
-set to its id, which replaces it in place (`.claude/rk/reconciling.md`).
+To reconcile changed code or an older walkthrough without an explanation, the console opens a
+session through `POST /api/tasks/{task_id}/terminals` for a task-linked diagram or
+`POST /api/projects/{project_id}/terminals` for a project diagram, with `mode: RECONCILE_DIAGRAM`
+and `diagramId`. The session runs `/rk <anchors> reconcile diagram:<id>`, loads the stored document
+and drift report through `rekall_context`, and sends the whole document through `rekall_diagram`
+with `diagram` set to its id. The console refreshes from the `diagram` frame on `/api/steps/stream`.
+See `.claude/rk/reconciling.md` for the workflow.
