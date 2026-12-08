@@ -96,15 +96,18 @@ impl TaskReviewService {
         Ok(())
     }
 
-    /// A quick task that a Claude-authored wrapup has claimed is accepted without a review, marked
-    /// `auto_accepted` so the console can reopen it. Says whether it was.
-    pub async fn accept_quick_claim(&self, task_id: Id) -> Result<bool> {
+    /// A task that a Claude-authored wrapup has claimed is accepted without a review when it is quick
+    /// or its project approves claims, marked `auto_accepted` so the console can reopen it. Its
+    /// status is left as it is. Says whether it was.
+    pub async fn accept_claim_automatically(&self, task_id: Id) -> Result<bool> {
         in_write!(&self.ctx, |tx| {
             let Some(before) = repo::task::find_by_id(tx.db(), task_id).await? else {
                 return Ok(false);
             };
-            let claimed_quick = before.quick && before.review_state == TaskStepState::Claimed;
-            if !claimed_quick || !load::review_active(tx.db(), task_id).await? {
+            if before.review_state != TaskStepState::Claimed || !load::review_active(tx.db(), task_id).await? {
+                return Ok(false);
+            }
+            if !before.quick && !load::project_of(tx.db(), &before).await?.auto_approve_steps {
                 return Ok(false);
             }
             let mut task = before.clone();

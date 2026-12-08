@@ -180,8 +180,8 @@ impl ContextService {
         if project.auto_approve_steps {
             fields.push((
                 "auto-approve".into(),
-                "on. A step claimed with `rekall_step` is done at once: nobody reviews it in the console between steps or \
-                 after the last one."
+                "on. A step claimed with `rekall_step`, or a task with no steps claimed by its wrapup, is approved at once: \
+                 nobody reviews it in the console. The task's status is not changed."
                     .into(),
             ));
         }

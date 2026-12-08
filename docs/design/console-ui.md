@@ -641,7 +641,7 @@ keep their stores in `features/project/`; entries, coverage and versions have th
 same history view for the blueprint. The project's **Settings** rail ends on a **Knowledge** pane
 (`KnowledgeSettings`) with two switches, **Propose knowledge when a session finishes** and **Review what sessions
 write**, each saved as it is switched (`SavedSwitch`, in `components/ui`). While the second is on, the **New** menu's hints and the
-messages of **Autoconfigure** and **Scan folder** say that what the session writes waits for review. The **Claims** pane before it (`ProjectClaimsPane`) holds the project's checks (`ProjectChecksEditor`) and one more `SavedSwitch`, **Approve a step when it is claimed**, which saves `autoApproveSteps`.
+messages of **Autoconfigure** and **Scan folder** say that what the session writes waits for review. The **Claims** pane before it (`ProjectClaimsPane`) holds the project's checks (`ProjectChecksEditor`) and one more `SavedSwitch`, **Approve a claim at once**, which saves `autoApproveSteps`.
 
 **Changes** (`ChangesPane`, mockup `.impeccable/mocks/restructure-history/index.html`) is one title over two tabs, **Waiting** and **Restructures** (`SubNav`), with the number on trial beside them. **Waiting** (`/projects/:id/knowledge/changes/:changeId?`, `KnowledgeChanges`) lists a project's proposed
 changes as cards, one open (a restructure's waiting changes are one card, `RunGroupCard`, with **Apply all N**, which applies them to be tried): the one the address names, else the first. A card says what it does and to what, why,

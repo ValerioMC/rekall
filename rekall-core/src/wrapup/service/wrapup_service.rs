@@ -118,13 +118,13 @@ impl WrapupService {
         })
     }
 
-    /// Called once the wrapup's auto-commit has run: a quick task stays claimed for a person when
-    /// that commit failed. Says whether the task was accepted.
-    pub async fn accept_quick_task_after_commit(&self, task_id: Id, commit: &AutoCommitOutcome) -> Result<bool> {
+    /// Called once the wrapup's auto-commit has run: a claim stays for a person when that commit
+    /// failed. Says whether the task was accepted.
+    pub async fn accept_claim_after_commit(&self, task_id: Id, commit: &AutoCommitOutcome) -> Result<bool> {
         if commit.has_failed() {
             return Ok(false);
         }
-        self.review.accept_quick_claim(task_id).await
+        self.review.accept_claim_automatically(task_id).await
     }
 
     async fn head_in(&self, folder: Option<String>) -> Option<String> {

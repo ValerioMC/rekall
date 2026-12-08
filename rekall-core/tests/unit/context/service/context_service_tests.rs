@@ -42,11 +42,12 @@ async fn a_project_with_proposals_switched_off_carries_no_knowledge_field() {
 }
 
 #[tokio::test]
-async fn a_project_that_approves_claims_tells_the_session_nobody_reviews_its_steps() {
+async fn a_project_that_approves_claims_tells_the_session_nobody_reviews_its_steps_or_tasks() {
     let told = project_field("auto-approve", true, true).await.expect("the project carries the field");
 
     assert!(told.starts_with("on."), "{told}");
-    assert!(told.contains("done at once"), "{told}");
+    assert!(told.contains("a task with no steps"), "{told}");
+    assert!(told.contains("approved at once"), "{told}");
 }
 
 #[tokio::test]

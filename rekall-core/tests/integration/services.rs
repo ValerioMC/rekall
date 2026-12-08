@@ -820,7 +820,39 @@ async fn wrapup_then_commit(world: &support::World, task: &str, author: rekall_s
     let written = world.services.wrapups.write_by_anchor(Some("vega"), task, Some("State."), author).await.unwrap();
     let task_id = written.wrapup.task_id;
     let committed = world.services.auto_commit.after_wrapup(task_id, None).await.unwrap();
-    world.services.wrapups.accept_quick_task_after_commit(task_id, &committed).await.unwrap()
+    world.services.wrapups.accept_claim_after_commit(task_id, &committed).await.unwrap()
+}
+
+async fn approving_claims(world: &support::World) -> rekall_store::project::Model {
+    let project = world.project("vega", None, false).await;
+    let approving = rekall_store::project::Model { auto_approve_steps: true, ..project };
+    approving.clone().into_active_model().reset_all().update(world.db()).await.unwrap();
+    approving
+}
+
+#[tokio::test]
+async fn claudes_wrapup_on_a_project_that_approves_claims_accepts_the_task_and_keeps_its_status() {
+    let world = world().await;
+    let project = approving_claims(&world).await;
+    let task = world.task(&project, "regular").await;
+
+    assert!(wrapup_then_commit(&world, "regular", rekall_store::WrapupAuthor::Claude).await);
+
+    let after = reloaded(&world, task.id).await;
+    assert_eq!(after.review_state, TaskStepState::Done);
+    assert!(after.auto_accepted);
+    assert_eq!(after.status, task.status);
+}
+
+#[tokio::test]
+async fn a_hand_written_wrapup_on_a_project_that_approves_claims_accepts_nothing() {
+    let world = world().await;
+    let project = approving_claims(&world).await;
+    let task = world.task(&project, "regular").await;
+
+    assert!(!wrapup_then_commit(&world, "regular", rekall_store::WrapupAuthor::Hand).await);
+
+    assert_eq!(reloaded(&world, task.id).await.review_state, TaskStepState::Open);
 }
 
 #[tokio::test]

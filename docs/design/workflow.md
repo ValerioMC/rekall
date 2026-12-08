@@ -91,9 +91,10 @@ again, so a refused start leaves nothing behind. The request carries the termina
   session on them at once; nothing refuses a second.
 - A quick task keeps the wrapup and the auto-commit of any task with no steps. Only the last move
   differs: `rekall_wrapup` runs the checks, writes the wrapup (the task becomes `CLAIMED`), runs the
-  auto-commit, then calls `WrapupService::accept_quick_task_after_commit`. Unless that commit failed,
-  `TaskReviewService::accept_quick_claim` moves the task to `DONE`, stops its timer and sets
-  `auto_accepted`. A failed commit leaves it `CLAIMED` for a person; a wrapup written by hand never
+  auto-commit, then calls `WrapupService::accept_claim_after_commit`. Unless that commit failed,
+  `TaskReviewService::accept_claim_automatically` moves the task's review line to `DONE`, stops its timer
+  and sets `auto_accepted`. It does the same for any task with no steps whose project has
+  `auto_approve_steps` on; the task's `status` is left as it is. A failed commit leaves it `CLAIMED` for a person; a wrapup written by hand never
   reaches this path.
 - The console side is `QuickTaskBar` on the project page (`features/catalog/`): `useQuickTask` sends the
   text with the session preferences "Run here" uses, `createQuickTask` in `useTaskWrites` adds the task

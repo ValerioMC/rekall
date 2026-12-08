@@ -16,7 +16,8 @@ words, not an anchor. `/rk task:RK-12 wrapup "solo il modulo di export"`.
    out that the previous wrapup had, say what. If the task has a checklist, name the open steps this
    session finished, so I can tick them: nothing you can call will do it for you. Then stop. On a
    flow, do not ask me to tick anything: say the flow is finished and its claimed steps are waiting
-   for review.
+   for review. When the project's context carries an `auto-approve` field, nothing waits for me:
+   the claimed steps, or a task with no steps, are approved already and the answer says so.
 
 ### Knowledge
 
