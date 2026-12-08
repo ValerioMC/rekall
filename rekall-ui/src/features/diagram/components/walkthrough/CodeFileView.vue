@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { revealScrollBehavior } from '@/common/config/motion'
 import { highlightLine, highlighterReady, type CodeToken } from '@/features/diagram/lib/code-highlight'
 import { linkWords } from '@/features/diagram/lib/code-words'
 import type { DriftTone } from '@/features/diagram/lib/link-drift'
@@ -18,6 +19,7 @@ const props = defineProps<{
   methods: ReadonlyMap<string, number>
   /** The step being shown, so the word that calls it reads as the target. */
   position: number
+  keyboardStepping?: boolean
 }>()
 
 const emit = defineEmits<{ walk: [step: number] }>()
@@ -63,13 +65,13 @@ function onScroll(): void {
   viewportHeight.value = element.clientHeight || FALLBACK_HEIGHT
 }
 
-function scrollToSpan(): void {
+function scrollToSpan(behavior: ScrollBehavior): void {
   const element = scroller.value
   if (!element || props.start === null) return
   const height = element.clientHeight || FALLBACK_HEIGHT
   const spanHeight = ((props.end ?? props.start) - props.start + 1) * LINE_HEIGHT
   const lead = spanHeight > height * TALL_SPAN ? TALL_SPAN_LEAD : height * SPAN_LEAD
-  element.scrollTop = Math.max(0, (props.start - 1) * LINE_HEIGHT - lead)
+  element.scrollTo({ top: Math.max(0, (props.start - 1) * LINE_HEIGHT - lead), behavior })
   onScroll()
 }
 
@@ -78,13 +80,14 @@ watch(
   () => highlighted.clear()
 )
 watch(
-  () => [props.excerpt, props.start, props.end],
-  async () => {
+  [() => props.excerpt, () => props.start, () => props.end],
+  async ([excerpt], [previousExcerpt]) => {
+    const behavior = excerpt !== previousExcerpt || props.keyboardStepping ? 'instant' : revealScrollBehavior()
     await nextTick()
-    scrollToSpan()
+    scrollToSpan(behavior)
   }
 )
-onMounted(scrollToSpan)
+onMounted(() => scrollToSpan('instant'))
 </script>
 
 <template>

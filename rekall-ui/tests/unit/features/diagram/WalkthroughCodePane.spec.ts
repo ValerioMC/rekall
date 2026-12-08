@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import CodeFileView from '@/features/diagram/components/walkthrough/CodeFileView.vue'
 import WalkthroughCodePane from '@/features/diagram/components/walkthrough/WalkthroughCodePane.vue'
 import { ApiError } from '@/api/client'
 import { callTreeOf } from '@/features/diagram/lib/call-tree'
@@ -45,6 +46,33 @@ const FILES: Record<string, SourceExcerpt> = {
 }
 
 const FRESH: SheetDrift = new Map()
+
+describe('revealing source lines', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.motion
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    { motion: 'full', keyboardStepping: false, behavior: 'smooth' },
+    { motion: 'full', keyboardStepping: true, behavior: 'instant' },
+    { motion: 'reduced', keyboardStepping: false, behavior: 'instant' }
+  ])('uses $behavior with $motion motion and keyboard stepping $keyboardStepping', async ({ motion, keyboardStepping, behavior }) => {
+    document.documentElement.dataset.motion = motion
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollTo')
+    const excerpt = file('src/service.rs', Array.from({ length: 200 }, () => 'fn run() {}'))
+    const wrapper = mount(CodeFileView, {
+      props: { excerpt, start: 5, end: 5, tone: null, methods: new Map(), position: 0 }
+    })
+    expect(scroll).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' })
+
+    await wrapper.setProps({ start: 100, end: 102, position: 1, keyboardStepping })
+    await flushPromises()
+
+    expect(scroll).toHaveBeenLastCalledWith({ top: expect.any(Number), behavior })
+    wrapper.unmount()
+  })
+})
 
 function driftOf(kind: LinkDriftKind): SheetDrift {
   const drift: DiagramDrift = {

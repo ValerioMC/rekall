@@ -7,6 +7,7 @@ import ProjectTaskHead from '@/features/project/components/ProjectTaskHead.vue'
 import ProjectTaskPager from '@/features/project/components/ProjectTaskPager.vue'
 import ProjectTaskPreview from '@/features/project/components/ProjectTaskPreview.vue'
 import ProjectTaskRow from '@/features/project/components/ProjectTaskRow.vue'
+import { revealScrollBehavior } from '@/common/config/motion'
 import { useElementWidth } from '@/composables/useElementWidth'
 import { useNow } from '@/composables/useNow'
 import { gridTemplate } from '@/features/project/lib/task-columns'
@@ -28,7 +29,7 @@ const nothingWaits = computed(() => view.value === 'needs' && !isNarrowed.value)
 
 async function showFirstRows(): Promise<void> {
   await nextTick()
-  ledger.value?.scrollIntoView?.({ block: 'start' })
+  ledger.value?.scrollIntoView?.({ block: 'start', behavior: revealScrollBehavior() })
 }
 
 async function settleRows(): Promise<void> {

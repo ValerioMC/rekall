@@ -2,3 +2,7 @@
 export function motionIsReduced(): boolean {
   return document.documentElement.dataset.motion === 'reduced'
 }
+
+export function revealScrollBehavior(): ScrollBehavior {
+  return motionIsReduced() ? 'instant' : 'smooth'
+}

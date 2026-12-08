@@ -571,6 +571,11 @@
         "name": "The Flat Rule",
         "body": "A surface is a tone and a hairline: never a gradient, an inner shade or a halo. The plan tube, the running-step plate and the session orb are the only objects that carry light, because each shows a state.",
         "section": "elevation"
+      },
+      {
+        "name": "The Native Scroll Rule",
+        "body": "Scroll panes use native wheel and touch input. Revealing a document heading, a plan step, a page of project tasks or a walkthrough step uses the browser's smooth scroll. Reduced motion makes these reveals immediate. Walkthrough keyboard steps and the first reveal in a source file are immediate so the reader can move directly to the new lines.",
+        "section": "motion"
       }
     ],
     "dos": [

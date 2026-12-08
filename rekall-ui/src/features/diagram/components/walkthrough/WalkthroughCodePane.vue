@@ -24,6 +24,7 @@ const props = defineProps<{
   drift: SheetDrift
   /** The commit the links were written at, short. */
   since: string | null
+  keyboardStepping?: boolean
 }>()
 
 const emit = defineEmits<{ walk: [index: number] }>()
@@ -102,6 +103,7 @@ function openTab(name: string): void {
     <CodeFileView
       v-else
       :excerpt="excerpt"
+      :keyboard-stepping="keyboardStepping"
       :start="span?.startLine ?? null"
       :end="span?.endLine ?? null"
       :tone="linkDrift ? toneOf(linkDrift.kind) : null"

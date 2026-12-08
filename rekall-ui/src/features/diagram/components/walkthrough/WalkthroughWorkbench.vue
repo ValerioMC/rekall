@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import DiagramDriftBar from '@/features/diagram/components/drift/DiagramDriftBar.vue'
 import DriftChip from '@/features/diagram/components/drift/DriftChip.vue'
 import WalkthroughCodePane from './WalkthroughCodePane.vue'
@@ -47,6 +47,7 @@ const { isModalOpen } = useModalGate()
 const root = ref<HTMLElement | null>(null)
 const body = ref<HTMLElement | null>(null)
 const stage = ref<InstanceType<typeof WalkthroughStage> | null>(null)
+const keyboardStepping = ref(false)
 const compact = useNarrowerThan(root, COMPACT_REM)
 const stacked = useNarrowerThan(root, STACKED_REM)
 const splits = useWorkbenchSplits(body)
@@ -128,10 +129,13 @@ function ignores(event: KeyboardEvent): boolean {
 
 function onKeydown(event: KeyboardEvent): void {
   if (ignores(event)) return
-  const action = walk.keyAction(event.key) ?? workbenchAction(event.key)
+  const step = walk.keyAction(event.key)
+  const action = step ?? workbenchAction(event.key)
   if (!action) return
   event.preventDefault()
+  if (step) keyboardStepping.value = true
   action()
+  if (step) void nextTick(() => (keyboardStepping.value = false))
 }
 
 function startSplit(split: WorkbenchSplit, event: PointerEvent): void {
@@ -203,6 +207,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           :chapters="walk.chapters.value"
           :position="walk.position.value"
           :on-scenario="walk.onScenario.value"
+          :keyboard-stepping="keyboardStepping"
           :links="links"
           :drift="sheetDrift"
           :labels="labels"
@@ -248,6 +253,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       </div>
 
       <WalkthroughCodePane
+        :keyboard-stepping="keyboardStepping"
         class="workbench-code"
         :diagram-id="diagram.id"
         :beats="walk.beats.value"

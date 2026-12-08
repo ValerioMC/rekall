@@ -8,7 +8,7 @@ afterEach(() => {
 describe('scrolling to a document heading', () => {
   it.each([
     { motion: 'full', behavior: 'smooth' },
-    { motion: 'reduced', behavior: 'auto' }
+    { motion: 'reduced', behavior: 'instant' }
   ])('uses $behavior with $motion motion', ({ motion, behavior }) => {
     document.documentElement.dataset.motion = motion
     const article = document.createElement('article')

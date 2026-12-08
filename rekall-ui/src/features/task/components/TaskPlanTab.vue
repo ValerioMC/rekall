@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { motionIsReduced } from '@/common/config/motion'
+import { revealScrollBehavior } from '@/common/config/motion'
 import { useNarrowerThan } from '@/composables/useNarrowerThan'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import StepFlowView from '@/features/flow/components/StepFlowView.vue'
@@ -128,10 +128,6 @@ function revealRow(id: TaskStepId, behavior: ScrollBehavior, block: ScrollLogica
     ?.scrollIntoView({ block, behavior })
 }
 
-function planScrollBehavior(): ScrollBehavior {
-  return motionIsReduced() ? 'auto' : 'smooth'
-}
-
 async function stepTo(step: TaskStep): Promise<void> {
   select(step)
   await nextTick()
@@ -182,13 +178,13 @@ async function reviewNext(): Promise<void> {
   if (!step) return
   select(step)
   await nextTick()
-  revealRow(step.id, planScrollBehavior())
+  revealRow(step.id, revealScrollBehavior())
 }
 
 async function showDrafts(): Promise<void> {
   view.value = 'list'
   await nextTick()
-  ;(draftsEl.value?.$el as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest', behavior: planScrollBehavior() })
+  ;(draftsEl.value?.$el as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest', behavior: revealScrollBehavior() })
 }
 
 async function add(): Promise<void> {

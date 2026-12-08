@@ -193,6 +193,8 @@ The vocabulary is `--motion-press`, `-quick`, `-move`, `-slow` (90, 140, 220, 32
 **The Transform And Opacity Rule.** What moves is `transform` and `opacity`. Colour, border colour and shadow may change on hover and press, and a measure bar (the plan tube, a usage gauge) may change its fill, because that is the value. Nothing animates height, margin or position, and nothing overshoots: a curve never leaves 0 to 1 and a stamp lands without a rebound.
 **The One Switch Rule.** `data-motion` on the document is `reduced` when the Motion setting says Reduced or the system asks for less motion, and the stylesheet and scripts read nothing else. Under it every transition lands at once and every loop stops, and each state still ends in its new look.
 
+**The Native Scroll Rule.** Scroll panes use native wheel and touch input. Revealing a document heading, a plan step, a page of project tasks or a walkthrough step uses the browser's smooth scroll. Reduced motion makes these reveals immediate. Walkthrough keyboard steps and the first reveal in a source file are immediate so the reader can move directly to the new lines.
+
 ## Components
 
 ### Buttons

@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ProseRuns from './ProseRuns.vue'
 import WalkthroughParagraph from './WalkthroughParagraph.vue'
-import { motionIsReduced } from '@/common/config/motion'
+import { revealScrollBehavior } from '@/common/config/motion'
 import { relativeTime } from '@/common/format/relative-time'
 import { paragraphsOf } from '@/features/diagram/lib/inline-code'
 import { keyTone, worstTone, type SheetDrift } from '@/features/diagram/lib/link-drift'
@@ -27,6 +27,7 @@ const props = defineProps<{
   external: ReadonlySet<string>
   opensTitle: string | null
   askedOn: string | null
+  keyboardStepping?: boolean
 }>()
 
 const emit = defineEmits<{ go: [index: number]; stepInto: []; reconcile: [] }>()
@@ -42,7 +43,6 @@ const answer = computed(() => paragraphsOf(explanation.value?.answer ?? ''))
 const numbered = computed(() => props.chapters.filter((chapter) => chapter.title !== null))
 
 let observer: IntersectionObserver | null = null
-let steering = false
 let settleTimer: ReturnType<typeof setTimeout> | null = null
 let lastRead: number | null = null
 
@@ -54,21 +54,27 @@ function chapterTone(chapter: BeatChapter) {
   return worstTone(chapter.beats.map((index) => keyTone(props.drift, props.beats[index]!.key)))
 }
 
-function scrollToActive(): void {
+function scrollToActive(behavior: ScrollBehavior): void {
   const element = scroller.value?.querySelector<HTMLElement>(`[data-beat="${props.position}"]`)
   if (!element?.scrollIntoView) return
-  steering = true
+  releaseScroll()
+  settleTimer = setTimeout(releaseScroll, SCROLL_SETTLE_MS)
+  element.scrollIntoView({ block: 'center', behavior })
+}
+
+function releaseScroll(): void {
   if (settleTimer !== null) clearTimeout(settleTimer)
-  settleTimer = setTimeout(() => (steering = false), SCROLL_SETTLE_MS)
-  element.scrollIntoView({ block: 'center', behavior: motionIsReduced() ? 'auto' : 'smooth' })
+  settleTimer = null
 }
 
 function onRead(entries: IntersectionObserverEntry[]): void {
-  if (steering) return
+  if (settleTimer !== null) return
   const reading = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
   if (!reading) return
-  lastRead = Number((reading.target as HTMLElement).dataset.beat)
-  if (lastRead !== props.position) emit('go', lastRead)
+  const position = Number((reading.target as HTMLElement).dataset.beat)
+  if (position === props.position) return
+  lastRead = position
+  emit('go', position)
 }
 
 function observeParagraphs(): void {
@@ -81,9 +87,12 @@ function observeParagraphs(): void {
 watch(
   () => props.position,
   async (position) => {
-    if (props.onScenario || position === lastRead) return
+    const followedReading = position === lastRead
+    lastRead = null
+    if (props.onScenario || followedReading) return
+    const behavior = props.keyboardStepping ? 'instant' : revealScrollBehavior()
     await nextTick()
-    scrollToActive()
+    scrollToActive(behavior)
   }
 )
 watch(
@@ -96,12 +105,12 @@ watch(
 onMounted(observeParagraphs)
 onBeforeUnmount(() => {
   observer?.disconnect()
-  if (settleTimer !== null) clearTimeout(settleTimer)
+  releaseScroll()
 })
 </script>
 
 <template>
-  <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto" data-testid="walkthrough-spine">
+  <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto" data-testid="walkthrough-spine" @wheel.passive="releaseScroll" @pointerdown="releaseScroll" @scrollend="releaseScroll">
     <div class="grid gap-5 px-5 pb-[45vh] pt-5">
       <header>
         <h1 class="text-heading font-medium leading-tight tracking-[-0.015em] text-balance text-text" data-testid="spine-question">{{ diagram.question || diagram.title }}</h1>
