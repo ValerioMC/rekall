@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
+import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import { relativeTime } from '@/common/format/relative-time'
 import type { StepPass } from '@/features/steps/model/task-step'
 

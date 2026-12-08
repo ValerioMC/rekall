@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue'
 import { RouterLink } from 'vue-router'
-import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
+import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import { useTaskAdherence } from '@/features/adherence/composables/useTaskAdherence'
 import ReviewCheckList from '@/features/review/components/ReviewCheckList.vue'
 import ReviewCommitList from '@/features/review/components/ReviewCommitList.vue'

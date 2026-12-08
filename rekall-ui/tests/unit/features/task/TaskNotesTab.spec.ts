@@ -61,6 +61,7 @@ async function mountAt(path: string) {
     }
   })
   await flushPromises()
+  await vi.dynamicImportSettled()
   return wrapper
 }
 

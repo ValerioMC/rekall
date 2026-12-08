@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
-import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
+import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
 import ExportDialog from '@/features/export/components/ExportDialog.vue'
 import HistoryKey from '@/features/knowledge/components/HistoryKey.vue'

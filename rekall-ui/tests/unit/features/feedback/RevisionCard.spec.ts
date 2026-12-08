@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import RevisionCard from '@/features/feedback/components/RevisionCard.vue'
 import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
@@ -25,8 +25,9 @@ describe('a revision of the description', () => {
     expect(view(entry(1)).get('[data-testid="revision-kind"]').text()).toBe('On the work')
   })
 
-  it('is sealed once applied: no discard, and the reply shown below it', () => {
+  it('is sealed once applied: no discard, and the reply shown below it', async () => {
     const wrapper = view(applied(1, 'Fixed the totals in the report view.'))
+    await vi.dynamicImportSettled()
 
     expect(wrapper.attributes('data-state')).toBe('APPLIED')
     expect(wrapper.find('[data-testid="revision-discard"]').exists()).toBe(false)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
+import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import RevisionEntry from '@/features/feedback/components/RevisionEntry.vue'
 import { relativeTime } from '@/common/format/relative-time'
 import { kindLabel } from '@/features/feedback/lib/feedback-labels'

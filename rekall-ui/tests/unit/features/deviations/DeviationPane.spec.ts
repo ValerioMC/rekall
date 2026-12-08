@@ -28,6 +28,7 @@ async function open(onStep: number, deviations = [deviation(1), deviation(2, { s
   store.openDeviation(onStep)
   const wrapper = mount(DeviationPane, { global: { stubs } })
   await flushPromises()
+  await vi.dynamicImportSettled()
   return { store, wrapper }
 }
 

@@ -191,7 +191,7 @@ describe('DescriptionPane component completion', () => {
     vi.mocked(componentsApi.fetchProjectComponents).mockResolvedValue([auth])
     seed('OPEN')
     const wrapper = render()
-    await flushPromises()
+    await vi.dynamicImportSettled()
 
     expect(wrapper.getComponent({ name: 'AppMarkdownEditor' }).props('components')).toEqual([auth])
   })
@@ -213,7 +213,7 @@ describe('DescriptionPane page references', () => {
     seed('OPEN', { description: 'See [[page:Deployment]].' })
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:path(.*)*', component: DescriptionPane }] })
     const wrapper = render(router)
-    await flushPromises()
+    await vi.dynamicImportSettled()
 
     const editor = wrapper.getComponent({ name: 'AppMarkdownEditor' })
     expect(editor.props('pages')).toEqual([{ title: 'Deployment', contextTitle: 'Operations', characters: 7 }])

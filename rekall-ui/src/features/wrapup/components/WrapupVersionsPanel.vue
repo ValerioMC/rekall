@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
+import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { relativeTime } from '@/common/format/relative-time'
 import { WRAPUP_AUTHOR_LABEL } from '@/features/wrapup/model/wrapup'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
+import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
 import DescriptionReviewBar from '@/features/catalog/components/DescriptionReviewBar.vue'
 import { useConsoleStore } from '@/stores/console.store'

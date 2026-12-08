@@ -77,6 +77,7 @@ describe('the Claude resources page', () => {
     await wrapper.findAll('[data-testid="memory-group"] > button')[0]!.trigger('click')
     await wrapper.find('[data-testid="resource-row"]').trigger('click')
     await flushPromises()
+    await vi.dynamicImportSettled()
     expect(wrapper.find('[data-testid="resource-title"]').text()).toBe('Lean visual')
     expect(wrapper.find('[data-testid="resource-dirty"]').exists()).toBe(false)
 
@@ -96,6 +97,7 @@ describe('the Claude resources page', () => {
     const wrapper = await page()
     await wrapper.find('[data-testid="resource-row"]').trigger('click')
     await flushPromises()
+    await vi.dynamicImportSettled()
     await wrapper.find('[data-testid="editor"]').setValue('mine')
 
     await wrapper.find('[data-testid="resource-save"]').trigger('click')
@@ -112,6 +114,7 @@ describe('the Claude resources page', () => {
     const wrapper = await page()
     await wrapper.find('[data-testid="resource-row"]').trigger('click')
     await flushPromises()
+    await vi.dynamicImportSettled()
     await wrapper.find('[data-testid="editor"]').setValue('mine')
 
     await wrapper.find('[data-testid="resource-tab-skills"]').trigger('click')
@@ -130,6 +133,7 @@ describe('the Claude resources page', () => {
     await wrapper.findAll('[data-testid="memory-group"] > button')[0]!.trigger('click')
     await wrapper.find('[data-testid="resource-row"]').trigger('click')
     await flushPromises()
+    await vi.dynamicImportSettled()
 
     await wrapper.find('[data-testid="resource-delete"]').trigger('click')
     expect(api.deleteResourceFile).not.toHaveBeenCalled()
@@ -291,6 +295,7 @@ describe('the Claude resources page', () => {
     await wrapper.findAll('[data-testid="memory-group"] > button')[0]!.trigger('click')
     await wrapper.find('[data-testid="resource-row"]').trigger('click')
     await flushPromises()
+    await vi.dynamicImportSettled()
     await wrapper.find('[data-testid="editor"]').setValue('draft text')
 
     await wrapper.find('[data-testid="resource-tab-skills"]').trigger('click')

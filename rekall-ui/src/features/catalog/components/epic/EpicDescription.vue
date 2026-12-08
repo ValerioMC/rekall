@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import AppButton from '@/components/ui/AppButton.vue'
-import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
+import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
 import { useDescriptionDraft } from '@/features/catalog/composables/useDescriptionDraft'
 import { useSelectedProjectTasks } from '@/features/catalog/composables/useSelectedProjectTasks'

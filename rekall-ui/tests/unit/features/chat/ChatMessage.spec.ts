@@ -13,6 +13,7 @@ describe('ChatMessage', () => {
 
   it('shows a streamed message growing, repainted at most every 120 ms', async () => {
     const message = mountMessage({ role: 'assistant', text: 'Hel', complete: false })
+    await vi.dynamicImportSettled()
     expect(message.get('[data-testid=markdown]').text()).toBe('Hel')
 
     await message.setProps({ text: 'Hello' })
@@ -30,6 +31,7 @@ describe('ChatMessage', () => {
     expect(message.find('[data-testid=chat-caret]').exists()).toBe(true)
 
     await message.setProps({ text: 'Hello there', complete: true })
+    await vi.dynamicImportSettled()
 
     expect(message.get('[data-testid=markdown]').text()).toBe('Hello there')
     expect(message.attributes('aria-busy')).toBe('false')

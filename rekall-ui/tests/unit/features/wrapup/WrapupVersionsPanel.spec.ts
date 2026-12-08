@@ -45,6 +45,7 @@ describe('the versions panel of a wrapup', () => {
     expect(rows[0]?.text()).toContain('at abcdef1')
     await rows[1]?.trigger('click')
     await flushPromises()
+    await vi.dynamicImportSettled()
 
     expect(wrapper.get('[data-testid="text"]').text()).toBe('Whole text of state 1')
   })

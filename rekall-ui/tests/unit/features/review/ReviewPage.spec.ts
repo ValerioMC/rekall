@@ -110,6 +110,7 @@ async function mountAt(path: string) {
     }
   })
   await flushPromises()
+  await vi.dynamicImportSettled()
   mounted.push(wrapper)
   return wrapper
 }

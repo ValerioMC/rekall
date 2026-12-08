@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
+import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import EntryAddress from '@/features/knowledge/components/EntryAddress.vue'
 import VersionComparison from '@/features/knowledge/components/VersionComparison.vue'
 import type { ChangeDetail } from '@/features/knowledge/lib/change-detail'

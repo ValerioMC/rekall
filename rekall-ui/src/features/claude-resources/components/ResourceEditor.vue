@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
+import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
 import MemoryTypeChip from './MemoryTypeChip.vue'
 import { useEditorMode } from '@/composables/useEditorMode'

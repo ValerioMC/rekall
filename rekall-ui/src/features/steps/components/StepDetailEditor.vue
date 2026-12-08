@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppInput from '@/components/ui/AppInput.vue'
-import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
+import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
 import { useProjectPageReferences } from '@/features/project/composables/useProjectPageReferences'
 import { useSelectedProjectComponents } from '@/features/project/composables/useSelectedProjectComponents'

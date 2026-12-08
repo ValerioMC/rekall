@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import StepPassHistory from '@/features/steps/components/StepPassHistory.vue'
 import type { StepPass } from '@/features/steps/model/task-step'
@@ -16,8 +16,9 @@ function render(passes: StepPass[] = PASSES) {
 }
 
 describe('the sealed passes of a step sent back', () => {
-  it('numbers every pass and opens only the latest, the one the feedback answers', () => {
+  it('numbers every pass and opens only the latest, the one the feedback answers', async () => {
     const wrapper = render()
+    await vi.dynamicImportSettled()
 
     const passes = wrapper.findAll('[data-testid="step-pass"]')
     expect(passes.map((pass) => pass.text())).toEqual([
@@ -31,6 +32,7 @@ describe('the sealed passes of a step sent back', () => {
     const wrapper = render()
 
     await wrapper.findAll('[data-testid="step-pass"] button')[0]!.trigger('click')
+    await vi.dynamicImportSettled()
 
     expect(wrapper.findAll('.md').map((detail) => detail.text())).toEqual([
       'Sum by month',

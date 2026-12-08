@@ -73,7 +73,7 @@ describe('EpicPane', () => {
   it('shows how far the tasks are, the tasks, and the description, with no way to run the epic', async () => {
     seed()
     const wrapper = render()
-    await flushPromises()
+    await vi.dynamicImportSettled()
 
     expect(wrapper.get('[data-testid="epic-progress-panel"]').text()).toContain('1')
     expect(wrapper.findAll('[data-testid="epic-task-row"]').map((row) => row.text())).toEqual([
@@ -159,6 +159,7 @@ describe('EpicPane', () => {
     const store = seed()
     const wrapper = render()
     await wrapper.get('[data-testid="epic-description-mode-write"]').trigger('click')
+    await vi.dynamicImportSettled()
 
     wrapper.getComponent({ name: 'AppMarkdownEditor' }).vm.$emit('update:modelValue', 'A sharper concept.')
     await vi.advanceTimersByTimeAsync(800)
