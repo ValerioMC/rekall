@@ -459,20 +459,28 @@ second width menu, since the page width is the one setting for it. The overview 
 of a decision still to be made. Pinned, the header and dock stay while the body scrolls.
 
 With no step selected, which is how the tab opens, the frame holds the **overview**: its title says
-what waits for you ("1 step waits for you"). Under it a line of notices shows the drafts to
+what waits for you ("1 step waits for you"), what runs, or on a plan nothing has been done on yet
+how many steps are ready to run ("6 steps ready to run"). Under it a line of notices shows the drafts to
 promote and the deviations, when the task has them; then the review queue (Waiting for you,
 Working now, Up next, and Accepted, which opens by itself when nothing else is left), each row a
-step with what it holds (checks passed, commits, pass and claim time for a claim); then the flow to
+step with what it holds (checks passed, commits, pass and claim time for a claim; for an open step,
+the first line of prose of its guide, else of its detail, without headings or a bold label); then the flow to
 lay when the task can take one. The dock holds Accept all, a plain key, once only claims are left, and is absent otherwise: Review next lives on the bar only.
 
 With a step selected, the frame holds its **decision**. The title is renamed in place: pressing it
 turns it into a field, saved as it is typed. The facts line says the state (a pill), the place, when
 it last moved, the pass, and the checks and commits as buttons that open the evidence; a deviation
 and, while a session runs or after it claimed, Log commit follow. At its end sit the Write and Read
-switch, Reopen on a done step (which asks twice) and Overview (Esc does the same). The body is the
-sealed passes hung on one line like a history, then the detail, or the feedback for the next pass
-once the step was sent back, taking the whole width: prose, tables, diagrams and code blocks all
-fill the pane. Under the detail come the
+switch, Reopen on a done step (which asks twice) and Overview (Esc does the same). The body opens
+on a **For you** | **For session** switch (`StepAudienceSwitch`) with a caption naming who reads the
+open text. For you is the step's guide, written for the developer and never sent to a working
+session; a send-back leaves it in place, and while no developer profile is saved a quiet link points
+to Settings. For session is the sealed passes hung on one line like a history, then the detail, or
+the feedback for the next pass once the step was sent back. A step opens on For you when it has a
+guide and is not waiting for feedback, else on For session (`useStepEditor`, which keeps unsaved
+edits on both sides and saves only the side typed into). Either text takes the whole width: prose,
+tables, diagrams and code blocks all fill the pane. A draft carries the same switch; Promote still
+waits for the detail, since it is all a working session receives. Under the detail come the
 skills the step runs with and the checks it has to pass, side by side, which a finished step shows
 only if it carries checks. The evidence (the last run of each check, the commits) is a drawer under
 the header, open on a claim and on a failed check and folded otherwise, so no column is kept for
@@ -488,7 +496,7 @@ saved as it was in the old checklist.
 With a draft selected, the frame holds the **draft** (`StepDraftPanel`), the same frame a step uses.
 The title is a field saved as it is typed; the facts line says Draft, its place among the drafts and
 the Write and Read switch; the keys step to the previous and next draft (J and K). The body is the
-detail, then the setup: skills, the session (Join the session above or New session), the checks and,
+For you | For session switch over the guide or the detail, then the setup: skills, the session (Join the session above or New session), the checks and,
 for a draft from a proposed flow, its routes, read-only. The dock holds Delete draft and Promote to the
 plan, which waits for a detail. A task with only drafts has no overview, so its first draft is open.
 

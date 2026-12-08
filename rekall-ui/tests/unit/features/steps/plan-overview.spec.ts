@@ -24,6 +24,11 @@ describe('the overview title', () => {
     expect(overviewTitle(groupSteps([step(1, 'DONE'), step(2, 'RUNNING')]), 2)).toBe('A session is working on step 2')
   })
 
+  it('counts the steps ready to run on a plan nothing has been done on yet', () => {
+    expect(overviewTitle(groupSteps([step(1, 'OPEN'), step(2, 'OPEN')]), null)).toBe('2 steps ready to run')
+    expect(overviewTitle(groupSteps([step(1, 'OPEN')]), null)).toBe('1 step ready to run')
+  })
+
   it('says every step is done, or that nothing waits while steps remain', () => {
     expect(overviewTitle(groupSteps([step(1, 'DONE')]), null)).toBe('Every step is done')
     expect(overviewTitle(groupSteps([step(1, 'DONE'), step(2, 'OPEN')]), null)).toBe('Nothing waits for you')
@@ -51,6 +56,18 @@ describe('the note a step carries in the overview', () => {
 
     expect(queueNote(written, { checks: null, commits: 0 })).toBe('Declare the suite.')
     expect(queueNote({ ...written, bodyMarkdown: null } as TaskStep, { checks: null, commits: 0 })).toBe('No detail written yet')
+  })
+
+  it('leads with the guide, read as prose without its headings or bold label', () => {
+    const planned = {
+      ...step(1, 'OPEN'),
+      guideMarkdown: '## For you\n**Scenario.** You open the Plan tab.',
+      bodyMarkdown: '**Files.** steps.api.ts'
+    } as TaskStep
+
+    expect(queueNote(planned, { checks: null, commits: 0 })).toBe('You open the Plan tab.')
+    expect(queueNote({ ...planned, guideMarkdown: null } as TaskStep, { checks: null, commits: 0 })).toBe('steps.api.ts')
+    expect(queueNote({ ...planned, guideMarkdown: '**What changes.**\n- Rows read clean.' } as TaskStep, { checks: null, commits: 0 })).toBe('Rows read clean.')
   })
 
   it('says when a step was accepted', () => {

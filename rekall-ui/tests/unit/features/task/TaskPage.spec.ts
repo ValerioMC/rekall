@@ -67,7 +67,7 @@ function makeTask(id: string, overrides: Partial<Task> = {}): Task {
 
 function claimedStep(taskId: string): TaskStep {
   return {
-    id: 's1' as TaskStepId, taskId: taskId as TaskId, title: 'Wire the form', bodyMarkdown: null, state: 'CLAIMED', done: false,
+    id: 's1' as TaskStepId, taskId: taskId as TaskId, title: 'Wire the form', guideMarkdown: null, bodyMarkdown: null, state: 'CLAIMED', done: false,
     runningAt: null, claimedAt: '2026-10-01T09:00:00Z', doneAt: null, position: 0, flowX: null, flowY: null, maxVisits: null,
     startsSession: false, sessionProvider: null, connectionId: null, passes: [], links: [], visits: [],
     createdAt: '2026-10-01T07:00:00Z', updatedAt: '2026-10-01T07:00:00Z'

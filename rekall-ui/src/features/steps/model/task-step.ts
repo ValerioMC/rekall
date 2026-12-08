@@ -55,6 +55,8 @@ export interface TaskStep {
   readonly id: TaskStepId
   readonly taskId: TaskId
   readonly title: string
+  /** What the step is for, written for the developer who reviews it; never sent to a working session. */
+  readonly guideMarkdown: string | null
   readonly bodyMarkdown: string | null
   readonly state: TaskStepState
   readonly done: boolean

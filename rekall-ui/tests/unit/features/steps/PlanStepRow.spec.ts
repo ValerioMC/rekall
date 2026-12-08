@@ -9,6 +9,7 @@ const step: TaskStep = {
   id: 'step-1' as TaskStepId,
   taskId: 'task-1' as TaskId,
   title: 'Seed the demo world',
+  guideMarkdown: null,
   bodyMarkdown: null,
   state: 'DONE',
   done: true,

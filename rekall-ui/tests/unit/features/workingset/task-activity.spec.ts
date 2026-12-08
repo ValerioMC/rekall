@@ -8,6 +8,7 @@ function step(id: string, state: TaskStepState): TaskStep {
     id: id as TaskStepId,
     taskId: 't1' as TaskId,
     title: id,
+    guideMarkdown: null,
     bodyMarkdown: null,
     state,
     done: state === 'DONE',

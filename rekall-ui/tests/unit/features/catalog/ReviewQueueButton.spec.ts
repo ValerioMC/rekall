@@ -44,6 +44,7 @@ const claimedStep: TaskStep = {
   id: 's1' as TaskStepId,
   taskId: report.id,
   title: 'Wire the export',
+  guideMarkdown: null,
   bodyMarkdown: null,
   state: 'CLAIMED',
   done: false,

@@ -6,6 +6,7 @@ import { usePlanTask, type PlanTask } from '@/features/claude/composables/usePla
 import { useChatStore } from '@/features/chat/store/chat.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useConsoleStore } from '@/stores/console.store'
+import { useToastStore } from '@/stores/toast.store'
 import type { TaskId } from '@/model/branded'
 import { CHAT_ID, chatSession } from '../chat/support'
 import { installStorage } from '../../support/memoryStorage'
@@ -63,6 +64,15 @@ describe('planning a task', () => {
     await plan.confirmReplan()
 
     expect(shown()).toEqual([TASK, 'chat', CHAT_ID])
+  })
+
+  it.each(['PLAN', 'PLAN_FLOW'] as const)('says the steps of a %s land on the plan', async (mode) => {
+    openTerminal.mockResolvedValue(chatSession({ mode }))
+
+    planning().start(mode)
+    await flushPromises()
+
+    expect(useToastStore().toasts.map((toast) => toast.message)).toContain('Planning. The steps land here.')
   })
 
   it('floats the terminal it opens and stays on the page', async () => {

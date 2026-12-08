@@ -57,6 +57,7 @@ export function step(id: string, taskId: string, state: TaskStepState): TaskStep
     id: id as TaskStepId,
     taskId: taskId as TaskId,
     title: `Step ${id}`,
+    guideMarkdown: null,
     bodyMarkdown: null,
     state,
     done: state === 'DONE',

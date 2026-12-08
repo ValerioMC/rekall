@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import AppButton from '@/components/ui/AppButton.vue'
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import CopyGlyph from '@/components/ui/CopyGlyph.vue'
 import { rkPlanCommand, rkPlanFlowCommand } from '@/common/format/rk-command'
+import { isDeveloperProfileConfigured } from '@/features/settings/model/developer-profile'
+import { useDeveloperProfileStore } from '@/features/settings/store/developerProfile.store'
+import { useToastStore } from '@/stores/toast.store'
 
 /** What a task with no steps shows: why a checklist helps, and the two ways to start one. */
 const props = defineProps<{ anchor: string }>()
@@ -15,6 +19,12 @@ const GHOST_WIDTHS = [62, 45, 54]
 const PLAN_CHIPS: readonly PlanChip[] = ['plan', 'flow']
 
 const copied = ref<PlanChip | null>(null)
+const profileStore = useDeveloperProfileStore()
+const { profile } = storeToRefs(profileStore)
+const toast = useToastStore()
+const offersProfile = computed<boolean>(() => profileStore.loaded && !isDeveloperProfileConfigured(profile.value))
+
+onMounted(() => void profileStore.ensureLoaded().catch(toast.notifyError))
 
 function planLine(chip: PlanChip): string {
   return chip === 'flow' ? rkPlanFlowCommand(props.anchor) : rkPlanCommand(props.anchor)
@@ -58,12 +68,20 @@ async function copyPlan(chip: PlanChip): Promise<void> {
     </AppButton>
 
     <p class="mt-6 text-small leading-relaxed text-text-muted">
-      Or have Claude propose them: <strong class="font-medium text-text">Plan here</strong> in the
-      arrow of <strong class="font-medium text-text">Run here</strong> opens a session on it, or give this to one you have. It reads the description, the wrapup and
-      the code, and puts each step it suggests on a Drafts shelf here, for you to reword and promote.
-      It builds nothing. When what a step finds decides what comes next (tests that can fail, a
-      review that can reject), <strong class="font-medium text-text">Plan a flow</strong> has it
-      propose the steps and the routes between them instead.
+      Or have Claude plan them: <strong class="font-medium text-text">Plan here</strong> in the
+      arrow of <strong class="font-medium text-text">Run here</strong> opens a session on it, or give this to one you have. It reads the description, the
+      project's pages, your developer profile and the code, and lays open steps on the plan, each with an explanation
+      for you and a brief for the session that works it. Review them, reword them or run them right away; it builds
+      nothing itself. Steps you draft by hand, or ask a session to draft, wait on the Drafts shelf until you promote them.
+      When what a step finds decides what comes next (tests that can fail, a review that can reject),
+      <strong class="font-medium text-text">Plan a flow</strong> has it plan the steps and the routes between them instead.
+    </p>
+    <p v-if="offersProfile" class="mt-2 text-caption text-text-subtle" data-testid="empty-plan-profile">
+      No developer profile yet, so the explanations are written for an experienced engineer.
+      <RouterLink
+        to="/settings/profile"
+        class="focus-ring rounded-key text-text-muted underline decoration-border underline-offset-3 hover:text-text hover:decoration-text-subtle"
+      >Set your developer profile</RouterLink>
     </p>
     <div class="mt-2 flex flex-wrap gap-2">
       <button

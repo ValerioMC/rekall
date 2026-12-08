@@ -24,6 +24,10 @@ vi.mock('@/composables/useNarrowerThan', async () => {
   const narrow = ref(false)
   return { useNarrowerThan: () => narrow, narrowForTest: narrow }
 })
+const developerProfile = { role: '', familiarWith: '', learning: '', preferences: '' }
+vi.mock('@/features/settings/api/developerProfile.api', () => ({
+  fetchDeveloperProfile: async () => developerProfile
+}))
 vi.mock('@/features/adherence/api/adherence.api', () => ({
   fetchTaskAdherence: vi.fn(async () => ({
     stepsTotal: 0, stepsDone: 0, stepsClaimed: 0, acceptedFirstTime: 0, sentBack: 0, passesTotal: 0,
@@ -77,6 +81,7 @@ function makeStep(id: string, position: number, state: TaskStepState): TaskStep 
     id: id as TaskStepId,
     taskId,
     title: `Step ${id}`,
+    guideMarkdown: null,
     bodyMarkdown: null,
     state,
     done: state === 'DONE',
@@ -128,6 +133,7 @@ function render() {
     global: {
       plugins: [pinia],
       stubs: {
+        RouterLink: RouterLinkStub,
         AppMarkdownEditor: true,
         OpenTerminalButton: true,
         LaunchClaudeCodeButton: true,
@@ -376,7 +382,7 @@ describe('TaskPlanTab', () => {
 
       await empty!.get('[data-testid="draft-title"]').trigger('click')
       expect(tab.get('[data-testid="draft-panel"] [data-testid="draft-promote"]').attributes('disabled')).toBeDefined()
-      expect(tab.get('[data-testid="draft-promote-hint"]').text()).toBe('Write the detail to promote it.')
+      expect(tab.get('[data-testid="draft-promote-hint"]').text()).toBe('Write the detail For session to promote it.')
 
       await written!.get('[data-testid="draft-title"]').trigger('click')
       await tab.get('[data-testid="draft-panel"] [data-testid="draft-promote"]').trigger('click')
@@ -630,8 +636,62 @@ describe('TaskPlanTab', () => {
     await tab.get('[data-testid="step-title-field"]').trigger('keydown.enter')
     await new Promise((resolve) => setTimeout(resolve, 800))
 
-    expect(store.saveStep).toHaveBeenCalledWith('s1', { title: 'A better name', bodyMarkdown: '' })
+    expect(store.saveStep).toHaveBeenCalledWith('s1', { title: 'A better name' })
     expect(tab.find('[data-testid="step-title-field"]').exists()).toBe(false)
+  })
+
+  describe('the two texts of a step', () => {
+    it('opens a planned step on For you, its guide kept after a send-back, and shows the brief For session', async () => {
+      const sentBack = {
+        ...makeStep('s1', 0, 'OPEN'),
+        guideMarkdown: 'Why the guard matters.',
+        passes: [{ detailMarkdown: 'First brief', sentBackAt: '2026-10-01T09:30:00Z' }]
+      }
+      seed([{ ...sentBack, bodyMarkdown: 'Keep the guard.' }])
+      const tab = render()
+      await tab.get('[data-testid="plan-step-title"]').trigger('click')
+
+      expect(tab.get('[data-testid="segment-developer"]').attributes('aria-pressed')).toBe('true')
+      expect(tab.get('[data-testid="step-audience-caption"]').text()).toContain('Never sent to the working session')
+      expect(tab.find('[data-testid="step-detail"] [data-testid="step-passes"]').exists()).toBe(false)
+
+      await tab.get('[data-testid="segment-session"]').trigger('click')
+
+      expect(tab.get('[data-testid="step-audience-caption"]').text()).toContain('Sent to the working session')
+      expect(tab.get('[data-testid="step-detail-label"]').text()).toBe('Feedback for pass 2')
+    })
+
+    it('opens a step with no guide straight on For session', async () => {
+      seed([{ ...makeStep('s1', 0, 'OPEN'), bodyMarkdown: 'Declare the suite.' }])
+      const tab = render()
+      await tab.get('[data-testid="plan-step-title"]').trigger('click')
+
+      expect(tab.get('[data-testid="segment-session"]').attributes('aria-pressed')).toBe('true')
+    })
+
+    it('opens a step sent back and waiting for feedback on For session, whatever its guide says', async () => {
+      seed([{ ...makeStep('s1', 0, 'OPEN'), guideMarkdown: 'Why.', passes: [{ detailMarkdown: 'First brief', sentBackAt: '2026-10-01T09:30:00Z' }] }])
+      const tab = render()
+      await tab.get('[data-testid="plan-step-title"]').trigger('click')
+
+      expect(tab.get('[data-testid="segment-session"]').attributes('aria-pressed')).toBe('true')
+    })
+
+    it('points to the developer profile from For you while none is saved', async () => {
+      seed([{ ...makeStep('s1', 0, 'OPEN'), guideMarkdown: 'Why.' }])
+      const tab = render()
+      await tab.get('[data-testid="plan-step-title"]').trigger('click')
+      await flushPromises()
+
+      expect(tab.getComponent(RouterLinkStub).props('to')).toBe('/settings/profile')
+    })
+
+    it('keeps a draft with only a guide off the plan: the session would get nothing', async () => {
+      seed([makeStep('s1', 0, 'OPEN'), { ...makeStep('s2', 1, 'DRAFT'), guideMarkdown: 'What it is for.' }])
+      const tab = render()
+
+      expect(tab.get('[data-testid="draft-row"] [data-testid="draft-promote"]').attributes('disabled')).toBeDefined()
+    })
   })
 
   it('keeps the old title when the new one is emptied', async () => {

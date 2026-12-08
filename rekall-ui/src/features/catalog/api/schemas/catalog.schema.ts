@@ -147,6 +147,7 @@ export const TaskStepSchema = z.object({
   id: taskStepId,
   taskId,
   title: z.string(),
+  guideMarkdown: z.string().nullable().default(null),
   bodyMarkdown: z.string().nullable(),
   state: z.enum(TASK_STEP_STATES),
   done: z.boolean(),

@@ -48,6 +48,7 @@ function step(id: string, state: TaskStepState, taskId = 't1'): TaskStep {
     id: id as TaskStepId,
     taskId: taskId as TaskId,
     title: `Step ${id}`,
+    guideMarkdown: null,
     bodyMarkdown: null,
     state,
     done: state === 'DONE',

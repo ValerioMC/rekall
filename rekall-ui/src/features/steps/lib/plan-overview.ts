@@ -29,12 +29,21 @@ export function overviewTitle(groups: PlanGroups, runningNumber: number | null):
   if (groups.waiting.length) return `${plural(groups.waiting.length, 'step')} ${groups.waiting.length === 1 ? 'waits' : 'wait'} for you`
   if (runningNumber !== null) return `A session is working on step ${runningNumber}`
   if (!groups.upNext.length) return 'Every step is done'
+  if (!groups.done.length) return `${plural(groups.upNext.length, 'step')} ready to run`
   return 'Nothing waits for you'
 }
 
+const HEADING = /^#{1,6}\s/
+const LEADING_MARKUP = /^(?:[-*+]\s+|>\s*|\d+\.\s+)*(?:\*\*[^*]+\*\*|__[^_]+__)?/
+
+/** The first line of prose in a markdown text: headings skipped, the list mark or bold label it opens with left out. */
 function firstLineOf(markdown: string | null): string | null {
-  const line = markdown?.split('\n').find((candidate) => candidate.trim() !== '')
-  return line ? line.trim() : null
+  const lines = markdown?.split('\n').map((candidate) => candidate.trim()) ?? []
+  const prose = lines
+    .filter((candidate) => !HEADING.test(candidate))
+    .map((candidate) => candidate.replace(LEADING_MARKUP, '').trim())
+    .find((candidate) => candidate !== '')
+  return prose ?? null
 }
 
 /** The one line a step's row in the overview says under its title, from what the step holds. */
@@ -55,6 +64,6 @@ export function queueNote(step: TaskStep, facts: QueueFacts): string {
     case 'DONE':
       return step.doneAt ? `Done ${relativeTime(step.doneAt)}` : 'Done'
     default:
-      return firstLineOf(step.bodyMarkdown) ?? 'No detail written yet'
+      return firstLineOf(step.guideMarkdown) ?? firstLineOf(step.bodyMarkdown) ?? 'No detail written yet'
   }
 }

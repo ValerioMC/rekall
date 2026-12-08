@@ -73,7 +73,7 @@ export function usePlanTask(
     if (mode === 'REPLAN') return 'Replanning. The new steps land here.'
     if (mode === 'REFINE') return 'Refining. Its decisions land here.'
     if (mode === 'DISCUSS') return 'Discussing. What you agree lands on the task.'
-    return 'Planning. Its proposals land here.'
+    return 'Planning. The steps land here.'
   }
 
   return { isRunning, isConfirmingReplan, missedMessage, start, confirmReplan, cancelReplan }

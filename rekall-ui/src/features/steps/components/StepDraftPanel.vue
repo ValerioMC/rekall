@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
+import StepAudienceSwitch from '@/features/steps/components/StepAudienceSwitch.vue'
 import DossierFrame from '@/features/steps/components/DossierFrame.vue'
 import StepDetailEditor from '@/features/steps/components/StepDetailEditor.vue'
 import StepRoutesField from '@/features/steps/components/StepRoutesField.vue'
@@ -15,9 +16,9 @@ import type { StepNeighbours } from '@/features/steps/lib/step-navigation'
 import type { TaskStep } from '@/features/steps/model/task-step'
 
 /**
- * A draft written in the pane beside the list, in the same frame a step is decided in: its title
- * and detail, then the skills, session, checks and routes it will carry. The dock holds Promote,
- * which waits for a detail so a step is never put on the plan empty.
+ * A draft written in the pane beside the list, in the same frame a step is decided in: its title,
+ * its guide and detail, then the skills, session, checks and routes it will carry. The dock holds
+ * Promote, which waits for the detail: it is all a working session gets, so a step never reaches one empty.
  */
 const props = defineProps<{
   step: TaskStep
@@ -114,19 +115,26 @@ const ICON_BUTTON =
     </template>
 
     <template #main>
-      <StepDetailEditor
-        bare
-        label="Detail"
-        :step-title="step.title"
-        testid-prefix="draft"
-        editor-height="24rem"
-        :autofocus="autofocus"
-        placeholder="What this step has to do, once it is promoted. Markdown."
-        empty-text="Nothing written under this draft yet."
-        write-prompt="Write the detail"
-        :path-root="task.projectRepoFolder"
-        :task-id="task.id"
-      />
+      <div class="flex flex-col gap-5">
+        <StepAudienceSwitch />
+        <StepDetailEditor
+          :key="editor.audience.value"
+          bare
+          :step-title="step.title"
+          :testid-prefix="editor.audience.value === 'developer' ? 'draft-guide' : 'draft'"
+          editor-height="24rem"
+          :autofocus="autofocus"
+          :placeholder="
+            editor.audience.value === 'developer'
+              ? 'What this step delivers and why, for you to review it by. Markdown; the working session never gets it.'
+              : 'What this step has to do, once it is promoted. Markdown.'
+          "
+          :empty-text="editor.audience.value === 'developer' ? 'No guide written for this draft.' : 'Nothing written under this draft yet.'"
+          :write-prompt="editor.audience.value === 'developer' ? 'Write the guide' : 'Write the detail'"
+          :path-root="task.projectRepoFolder"
+          :task-id="task.id"
+        />
+      </div>
       <StepSetup :step="step" :task="task">
         <StepSessionField :starts-session="step.startsSession" @choose="$emit('session', $event)" />
         <div v-if="step.links.length" class="col-span-full border-t border-border pt-4">
@@ -137,7 +145,7 @@ const ICON_BUTTON =
 
     <template #dock>
       <p class="mr-auto text-caption text-text-subtle" data-testid="draft-promote-hint">
-        {{ canPromote ? 'Promoting puts it on the plan.' : 'Write the detail to promote it.' }}
+        {{ canPromote ? 'Promoting puts it on the plan.' : 'Write the detail For session to promote it.' }}
       </p>
       <AppButton variant="quiet" data-testid="draft-delete" @click="$emit('remove')">Delete draft</AppButton>
       <AppButton variant="primary" :disabled="!canPromote" :loading="promoting" data-testid="draft-promote" @click="$emit('promote')">

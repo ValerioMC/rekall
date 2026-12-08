@@ -63,7 +63,7 @@ export function useStepWrites(state: ConsoleState, timers: ReturnType<typeof use
     })
     if (before?.state === 'CLAIMED' && saved.state === 'DONE')
       await timers.rereadTimerStoppedByAccept(saved.taskId)
-    if (patch.title !== undefined || patch.bodyMarkdown !== undefined)
+    if (patch.title !== undefined || patch.guideMarkdown !== undefined || patch.bodyMarkdown !== undefined)
       await timers.resumeTimerOnWork(saved.taskId)
   }
 

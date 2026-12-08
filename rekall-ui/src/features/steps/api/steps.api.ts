@@ -7,6 +7,7 @@ import type { TaskId, TaskStepId } from '@/model/branded'
 
 export interface TaskStepPatch {
   title?: string
+  guideMarkdown?: string
   bodyMarkdown?: string
   done?: boolean
   draft?: boolean

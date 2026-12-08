@@ -11,8 +11,8 @@ import { useConsoleStore } from '@/stores/console.store'
 import type { TaskId } from '@/model/branded'
 
 /**
- * The title and markdown detail of the step the checklist has open, to write or to read, saved
- * as it is typed. A checklist step and a draft share it, each with its own wording.
+ * The title and the open markdown text (guide or detail) of the step the checklist has open, to
+ * write or to read, saved as it is typed. A checklist step and a draft share it, each with its own wording.
  */
 defineProps<{
   /** Read flush inside a row, in a fixed-height writing surface; unset it reads and writes as a page that grows with its text. */
@@ -35,7 +35,7 @@ defineProps<{
   taskId: TaskId
 }>()
 
-const { mode, title, body, scheduleSave } = useStepEditor()
+const { mode, title, text, scheduleSave } = useStepEditor()
 const projectComponents = useSelectedProjectComponents()
 const projectConnections = useSelectedProjectConnections()
 const projectTasks = useSelectedProjectTasks()
@@ -62,7 +62,7 @@ const { projectPages, openProjectPage } = useProjectPageReferences(() => store.s
         />
         <div class="min-w-0" :class="[compact && 'overflow-hidden', !bare && 'mt-2']" :style="compact ? { height: editorHeight } : undefined">
           <AppMarkdownEditor
-            v-model="body"
+            v-model="text"
             :height="compact ? '100%' : editorHeight"
             :grow="!compact"
             :autofocus="autofocus"
@@ -79,8 +79,8 @@ const { projectPages, openProjectPage } = useProjectPageReferences(() => store.s
         </div>
       </div>
 
-      <div v-else-if="body.trim()" key="read" class="min-w-0 overflow-x-auto" :class="compact ? 'step-detail' : 'step-reading'">
-        <AppMarkdownEditor :model-value="body" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" :pages="projectPages" readonly :compact="compact" :read-settings="false" :data-testid="`${testidPrefix}-detail-read`" @open-page="openProjectPage" />
+      <div v-else-if="text.trim()" key="read" class="min-w-0 overflow-x-auto" :class="compact ? 'step-detail' : 'step-reading'">
+        <AppMarkdownEditor :model-value="text" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" :pages="projectPages" readonly :compact="compact" :read-settings="false" :data-testid="`${testidPrefix}-detail-read`" @open-page="openProjectPage" />
       </div>
 
       <p v-else key="empty" class="py-1 text-small text-text-subtle">

@@ -93,6 +93,7 @@ function step(taskId: TaskId, title: string, doneAt: Date | null): TaskStep {
     id: `st${nextStep++}` as TaskStepId,
     taskId,
     title,
+    guideMarkdown: null,
     bodyMarkdown: null,
     state: doneAt !== null ? 'DONE' : 'OPEN',
     done: doneAt !== null,

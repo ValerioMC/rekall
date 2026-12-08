@@ -16,6 +16,7 @@ export function flowStep(
     id: id as TaskStepId,
     taskId: TASK,
     title: id.charAt(0).toUpperCase() + id.slice(1),
+    guideMarkdown: null,
     bodyMarkdown: null,
     state,
     done: state === 'DONE',
