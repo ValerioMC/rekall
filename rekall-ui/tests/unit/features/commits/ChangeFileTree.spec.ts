@@ -19,7 +19,8 @@ function render(files: readonly ReviewFile[] = FILES, current: string | null = n
   })
 }
 
-const names = (wrapper: ReturnType<typeof render>) => wrapper.findAll('[role="treeitem"]').map((row) => row.text().replace(/\s+/g, ' ').replace(/\+\d+ −\d+/, '').trim())
+const names = (wrapper: ReturnType<typeof render>) =>
+  wrapper.findAll('[role="treeitem"]').map((row) => row.get('.truncate').text())
 
 describe('ChangeFileTree', () => {
   it('shows a path of folders holding nothing else as one element, folders before files', () => {
@@ -43,6 +44,21 @@ describe('ChangeFileTree', () => {
     const wrapper = render()
 
     expect(wrapper.findAll('[data-testid="change-folder-lines"]')[1]!.text()).toBe('+4 −2')
+  })
+
+  it('updates scoped line counts without replacing the file metrics', async () => {
+    const wrapper = render()
+    const fileRow = wrapper.get('[data-testid="change-file-row"]')
+    const metrics = fileRow.get('[data-testid="change-file-lines"]').element
+    const file = FILES[0]!
+
+    await wrapper.setProps({ inScope: new Map([[file.id, { ...file, additions: 30, deletions: 7 }]]) })
+    expect(fileRow.get('[data-testid="change-file-lines"]').element).toBe(metrics)
+    expect(fileRow.get('[data-testid="change-file-lines"]').text()).toBe('+30 −7')
+
+    await wrapper.setProps({ inScope: new Map() })
+    expect(fileRow.attributes('data-in-scope')).toBe('false')
+    expect(fileRow.get('[data-testid="change-file-lines"]').element).toBe(metrics)
   })
 
   it('opens the folders above the file that becomes current', async () => {

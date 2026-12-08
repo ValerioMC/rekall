@@ -283,6 +283,7 @@ const toolbars = computed(() =>
       :toolbars="toolbars"
       :completions="completions"
       :preview="false"
+      no-highlight
       :footers="['markdownTotal']"
       :style="{ height: editorHeight }"
       :placeholder="placeholder"

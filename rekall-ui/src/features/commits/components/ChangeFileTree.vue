@@ -124,10 +124,11 @@ function onKeydown(event: KeyboardEvent): void {
             v-if="row.node.kind === 'folder'"
             type="button"
             role="treeitem"
-            class="focus-ring flex h-7 w-full cursor-pointer items-center gap-1.5 pr-4 text-left transition-colors duration-(--motion-quick) hover:bg-surface-raised"
+            class="focus-ring group flex h-7 w-full cursor-pointer items-center gap-1.5 pr-4 text-left transition-colors duration-(--motion-quick) hover:bg-surface-raised [content-visibility:auto]"
             :style="{ paddingLeft: indentOf(row.depth) }"
             :aria-expanded="row.open"
             :title="row.node.name"
+            :data-in-scope="changedIn(row.node.files).length > 0"
             data-tree-row
             data-testid="change-folder-row"
             @click="toggle(row.node)"
@@ -139,7 +140,7 @@ function onKeydown(event: KeyboardEvent): void {
               <path d="M1.8 3.6c0-.5.4-.9.9-.9h2.9l1.3 1.4h4.4c.5 0 .9.4.9.9v5.5c0 .5-.4.9-.9.9H2.7a.9.9 0 0 1-.9-.9V3.6Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
             </svg>
             <span class="min-w-0 flex-1 truncate font-mono text-small" :class="changedIn(row.node.files).length > 0 ? 'text-text' : 'text-text-subtle'">{{ row.node.name }}</span>
-            <span v-if="changedIn(row.node.files).length > 0" class="shrink-0 font-mono text-caption tabular-nums" data-testid="change-folder-lines">
+            <span class="shrink-0 font-mono text-caption tabular-nums group-data-[in-scope=false]:hidden" data-testid="change-folder-lines">
               <span class="text-safe">+{{ linesIn(row.node.files).additions }}</span> <span class="text-danger">−{{ linesIn(row.node.files).deletions }}</span>
             </span>
           </button>
@@ -147,7 +148,7 @@ function onKeydown(event: KeyboardEvent): void {
             v-else
             type="button"
             role="treeitem"
-            class="focus-ring relative flex h-7 w-full cursor-pointer items-center gap-2 pr-4 text-left transition-colors duration-(--motion-quick) hover:bg-surface-raised"
+            class="focus-ring group relative flex h-7 w-full cursor-pointer items-center gap-2 pr-4 text-left transition-colors duration-(--motion-quick) hover:bg-surface-raised [content-visibility:auto]"
             :class="current === row.node.id && inScope.has(row.node.id) ? 'bg-surface-raised before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-accent' : ''"
             :style="{ paddingLeft: indentOf(row.depth + 1) }"
             :title="inScope.has(row.node.id) ? row.node.file.path : 'Not part of this change: opens it in all changes'"
@@ -165,15 +166,18 @@ function onKeydown(event: KeyboardEvent): void {
               <svg class="size-2.5" viewBox="0 0 10 10" fill="none"><path d="m2 5.2 2 2L8 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </span>
             <span class="min-w-0 flex-1 truncate font-mono text-small" :class="inScope.has(row.node.id) ? (viewed.has(row.node.id) ? 'text-text-muted' : 'text-text') : 'text-text-subtle'">{{ row.node.name }}</span>
-            <template v-if="inScope.has(row.node.id)">
-              <span class="flex shrink-0 gap-px" aria-hidden="true">
-                <i v-for="(block, index) in changeBlocks(inScope.get(row.node.id)!.additions, inScope.get(row.node.id)!.deletions)" :key="index" class="h-2.25 w-1.25 rounded-key" :class="BLOCK_CLASS[block]" />
-              </span>
-              <span class="w-15 shrink-0 text-right font-mono text-caption tabular-nums">
-                <span class="text-safe">+{{ inScope.get(row.node.id)!.additions }}</span> <span class="text-danger">−{{ inScope.get(row.node.id)!.deletions }}</span>
-              </span>
-            </template>
-            <span v-else class="shrink-0 text-caption text-text-subtle">not in this</span>
+            <span class="flex shrink-0 gap-px group-data-[in-scope=false]:hidden" aria-hidden="true">
+              <i
+                v-for="(block, index) in changeBlocks((inScope.get(row.node.id) ?? row.node.file).additions, (inScope.get(row.node.id) ?? row.node.file).deletions)"
+                :key="index"
+                class="h-2.25 w-1.25 rounded-key"
+                :class="BLOCK_CLASS[block]"
+              />
+            </span>
+            <span class="w-15 shrink-0 text-right font-mono text-caption tabular-nums group-data-[in-scope=false]:hidden" data-testid="change-file-lines">
+              <span class="text-safe">+{{ (inScope.get(row.node.id) ?? row.node.file).additions }}</span> <span class="text-danger">−{{ (inScope.get(row.node.id) ?? row.node.file).deletions }}</span>
+            </span>
+            <span class="shrink-0 text-caption text-text-subtle group-data-[in-scope=true]:hidden">not in this</span>
           </button>
         </template>
       </div>

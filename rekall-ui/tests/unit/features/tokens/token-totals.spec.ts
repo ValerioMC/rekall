@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { projectTokens, stepTokens, taskTokens, withTaskTallies } from '@/features/tokens/lib/token-totals'
+import { projectTokens, stepTokens, taskTokenTotals, withTaskTallies } from '@/features/tokens/lib/token-totals'
 import type { ProjectId, TaskId, TaskStepId } from '@/model/branded'
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TokenTally } from '@/features/tokens/model/token-usage'
@@ -25,7 +25,9 @@ describe('token totals', () => {
   })
 
   it('sums a task over its own work and its steps', () => {
-    expect(taskTokens(TALLIES, 't1' as TaskId).generated).toBe(12)
+    const totals = taskTokenTotals(TALLIES)
+    expect(totals.get('t1' as TaskId)).toEqual({ generated: 12, input: 2, cacheWrite: 20, cacheRead: 200 })
+    expect(totals.get('t2' as TaskId)?.generated).toBe(11)
   })
 
   it('sums a project over its tasks and nothing else', () => {
@@ -36,10 +38,6 @@ describe('token totals', () => {
       cacheWrite: 30,
       cacheRead: 300
     })
-  })
-
-  it('is zero for something nothing was spent on', () => {
-    expect(taskTokens(TALLIES, 'nowhere' as TaskId).generated).toBe(0)
   })
 
   it('replaces one task’s tallies and keeps the others', () => {

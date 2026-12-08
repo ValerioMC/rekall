@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History kinds</title>
+<style>
+  @font-face { font-family: 'Fira Sans'; font-weight: 400; src: url('../../../rekall-ui/node_modules/@fontsource/fira-sans/files/fira-sans-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Sans'; font-weight: 500; src: url('../../../rekall-ui/node_modules/@fontsource/fira-sans/files/fira-sans-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Sans'; font-weight: 600; src: url('../../../rekall-ui/node_modules/@fontsource/fira-sans/files/fira-sans-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fira Code'; font-weight: 300 700; src: url('../../../rekall-ui/node_modules/@fontsource-variable/fira-code/files/fira-code-latin-wght-normal.woff2') format('woff2'); }
+
+  :root {
+    --canvas: #0d1017; --surface: #151922; --raised: #1d2330; --hover: #262d3c;
+    --border: #2a3243; --border-strong: #3b4558;
+    --text: #f2f5f9; --muted: #a3acba; --subtle: #8c96a6;
+    --accent: #eaa43c; --accent-strong: #ffd88e; --accent-soft: #eaa43c24;
+    --font-sans: 'Fira Sans', ui-sans-serif, -apple-system, sans-serif;
+    --font-mono: 'Fira Code', ui-monospace, Menlo, monospace;
+    --t-micro: 11px; --t-caption: 11.5px; --t-small: 12.5px; --t-body: 13.5px; --t-title: 15px;
+    --r-key: 3px; --r-control: 5px; --r-card: 8px;
+    --quick: 140ms;
+    --lift: 0 1px 2px rgb(0 0 0 / .55), 0 10px 22px -8px rgb(0 0 0 / .65);
+
+    --k-task: #4ea1e0;
+    --k-plan: #46c9b0;
+    --k-decision: #e263b0;
+    --k-deviation: #f0955a;
+    --k-note: #b8a98a;
+    --k-knowledge: #9f78e6;
+    --k-diagram: #7fd66a;
+    --k-project: #a3acba;
+    --k-session: #a3acba;
+    --k-screen: #8c96a6;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--canvas); color: var(--text); font: 400 var(--t-body)/1.45 var(--font-sans); -webkit-font-smoothing: antialiased; padding: 32px 24px 48px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  ::selection { background: var(--accent-soft); color: var(--accent-strong); }
+  kbd { font: 400 var(--t-micro) var(--font-mono); color: var(--muted); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: var(--r-key); padding: 0 5px; line-height: 16px; background: var(--raised); }
+
+  header.intro { max-width: 1280px; margin: 0 auto 28px; }
+  header.intro h1 { font-size: var(--t-title); font-weight: 600; }
+  header.intro p { color: var(--muted); font-size: var(--t-small); max-width: 72ch; margin-top: 6px; }
+
+  .board { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 32px 40px; align-items: start; }
+  .col h2 { font-size: var(--t-body); font-weight: 600; }
+  .col > p { color: var(--subtle); font-size: var(--t-small); margin: 4px 0 14px; max-width: 52ch; }
+
+  .pop { width: min(400px, 100%); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-card); box-shadow: var(--lift); padding: 4px; }
+  .pop-head { display: flex; gap: 8px; padding: 6px 10px; font-size: var(--t-caption); color: var(--subtle); }
+  .pop-head .count { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .pop-foot { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 8px 10px 6px; margin-top: 4px; border-top: 1px solid var(--border); font-size: var(--t-caption); color: var(--subtle); }
+  .cut { padding: 6px 10px 4px 40px; font-size: var(--t-caption); color: var(--subtle); }
+
+  .trail { position: relative; }
+  .trail::before { content: ''; position: absolute; left: 17.5px; top: 22px; bottom: 22px; width: 1px; background: var(--border-strong); }
+  .row { --ground: var(--surface); width: 100%; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; min-height: 44px; padding: 6px 10px 6px 8px; border-radius: var(--r-control); transition: background-color var(--quick) ease; }
+  .row:hover:not([aria-disabled]) { --ground: var(--hover); background: var(--ground); }
+  .row[aria-disabled] { cursor: default; }
+  .node { grid-row: span 2; align-self: stretch; display: grid; place-items: center; color: var(--kind); }
+  .node svg { width: 14px; height: 14px; box-sizing: content-box; padding: 3px; border-radius: var(--r-key); background: var(--ground); }
+  .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .t .code { font: 400 var(--t-small) var(--font-mono); }
+  .c { grid-column: 2; font-size: var(--t-caption); color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .d { grid-column: 3; grid-row: 1 / span 2; font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); white-space: nowrap; }
+  .row.ahead .t { color: var(--muted); }
+  .row.here { --ground: color-mix(in srgb, var(--accent) 14%, var(--surface)); background: var(--accent-soft); }
+  .row.here .d { color: var(--accent-strong); }
+  .row.gone .t { font-weight: 400; color: var(--subtle); }
+  .row.gone .node { color: var(--subtle); }
+  .gone-tag { display: inline-flex; align-items: center; height: 18px; margin-left: 8px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 9999px; font-size: var(--t-micro); font-weight: 400; color: var(--muted); vertical-align: 1px; }
+
+  /* B: the glyph sits on a tile of its kind's tone, so the colour reads as an area, not a hairline. */
+  .b .trail::before { left: 18.5px; }
+  .b .row { grid-template-columns: 22px minmax(0, 1fr) auto; }
+  .b .node svg { width: 14px; height: 14px; padding: 3px; border-radius: var(--r-control); background: color-mix(in srgb, var(--kind) 16%, var(--ground)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind) 34%, transparent); }
+  .b .row.gone .node svg { background: var(--ground); box-shadow: none; outline: 1px dashed var(--border-strong); outline-offset: -1px; }
+  .b .kindword { color: var(--kind); font-weight: 500; }
+  .b .t .sep { color: var(--subtle); }
+
+  .key { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 16px; margin-top: 14px; max-width: 640px; }
+  .key div { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: var(--t-small); }
+  .key svg { width: 14px; height: 14px; color: var(--kind); flex: none; padding: 3px; box-sizing: content-box; border-radius: var(--r-control); background: color-mix(in srgb, var(--kind) 16%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind) 34%, transparent); }
+  .key small { color: var(--subtle); font-size: var(--t-caption); }
+  section.legend { max-width: 1280px; margin: 40px auto 0; }
+  section.legend h2 { font-size: var(--t-body); font-weight: 600; }
+  section.legend > p { color: var(--subtle); font-size: var(--t-small); margin-top: 4px; max-width: 72ch; }
+</style>
+</head>
+<body>
+<header class="intro">
+  <h1>History trail · a glyph and a tone per kind of place</h1>
+  <p>Same trail, same order. Each place now says what it is before you read it: a task, its plan, a decision, a deviation, a note, a knowledge page, a diagram. Project pages, screens and sessions stay grey: they are where you were, not what you were looking at. Hover a row to see its ground.</p>
+</header>
+
+<div class="board">
+  <div class="col a">
+    <h2>A · Tinted glyph on the spine</h2>
+    <p>The smallest change: today's node, drawn in its kind's tone. The row reads as before; the colour is a hairline.</p>
+    <div class="pop" data-trail></div>
+  </div>
+  <div class="col b">
+    <h2>B · Glyph on a tile, kind word in its tone</h2>
+    <p>The glyph sits on a soft tile of its tone and the tab's name after the code takes the same tone, so the eye can scan the column of tiles or the words. A deleted place keeps its glyph on a dashed tile, so you still see what it was.</p>
+    <div class="pop" data-trail></div>
+  </div>
+</div>
+
+<section class="legend">
+  <h2>The key</h2>
+  <p>Tones come from the jewel ring the console already keeps for diagram kinds and tags, clear of amber (here), cyan (anchors) and the status colours. Decision keeps the magenta it already has on diagrams. Description, Changes, Wrapup and Time are the task itself and take the task glyph; the title names the tab.</p>
+  <div class="key" id="key"></div>
+</section>
+
+<script>
+const GLYPH = {
+  task: '<rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="m5.2 8.2 1.9 1.8 3.7-4"/>',
+  plan: '<path d="m2.3 4.2 1.3 1.3 2.2-2.4M8 4.5h5.7M2.3 10.2l1.3 1.3 2.2-2.4M8 10.5h5.7"/>',
+  decision: '<path d="M8 14.2V8.6M8 8.6 3.6 3.4M8 8.6l4.4-5.2M3.2 6.2V3h3.1M12.8 6.2V3H9.7"/>',
+  deviation: '<path d="M5 14V2" stroke-dasharray="1.6 2"/><path d="M5 11.5c0-3.2 6.5-2.8 6.5-6.8V2.4M9.2 4.6l2.3-2.3 2.3 2.3"/>',
+  note: '<path d="M3.5 2h6l3 3v9h-9zM9.5 2v3h3M6 8h4M6 10.8h2.8"/>',
+  knowledge: '<path d="M8 4C6.5 2.8 4.5 2.5 2 2.8v9.7c2.5-.3 4.5 0 6 1.2 1.5-1.2 3.5-1.5 6-1.2V2.8c-2.5-.3-4.5 0-6 1.2Zm0 0v9.7"/>',
+  diagram: '<rect x="1.8" y="2" width="5" height="4" rx="1"/><rect x="9.2" y="10" width="5" height="4" rx="1"/><path d="M4.3 6v6h4.9"/>',
+  project: '<path d="M2 4.5c0-.6.4-1 1-1h3.2l1.4 1.6H13c.6 0 1 .4 1 1v6.4c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1z"/>',
+  session: '<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.5"/><path d="m4.6 6.4 2 1.7-2 1.7M8.4 10h3"/>',
+  screen: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6h12"/>'
+};
+
+const svg = (kind) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[kind]}</svg>`;
+
+const ROWS = [
+  { kind: 'diagram', code: null, part: 'Diagrams', rest: 'Rekall vR · Diagrams', ctx: 'VFORGE', d: '7 back' },
+  { kind: 'knowledge', code: null, part: 'Adding a migration', rest: 'Rekall vR · Knowledge', ctx: 'VFORGE', d: '6 back' },
+  { kind: 'task', code: 'RV-251', part: 'Description', ctx: 'VFORGE / Rekall vR', d: '5 back' },
+  { kind: 'note', code: 'RV-251', part: 'Notes', tail: 'Sync race analysis', ctx: 'VFORGE / Rekall vR', d: '4 back', gone: true },
+  { kind: 'screen', code: null, part: 'Review', rest: '', ctx: null, d: '3 back' },
+  { kind: 'decision', code: 'RV-259', part: 'Decisions', ctx: 'VFORGE / Rekall vR', d: '2 back' },
+  { kind: 'plan', code: 'RV-259', part: 'Plan', ctx: 'VFORGE / Rekall vR', d: '1 back' },
+  { kind: 'deviation', code: 'RV-259', part: 'Deviation of step 2', ctx: 'VFORGE / Rekall vR', d: 'here', here: true },
+  { kind: 'session', code: 'RV-259', part: 'Terminal', ctx: 'VFORGE / Rekall vR', d: '1 ahead', ahead: true },
+  { kind: 'project', code: null, part: 'Tasks', rest: 'Rekall vR · Tasks', ctx: 'VFORGE', d: '2 ahead', ahead: true }
+];
+
+function titleA(row) {
+  if (row.code) return `<span class="code">${row.code}</span> · ${row.part}${row.tail ? ' · ' + row.tail : ''}`;
+  return row.rest || row.part;
+}
+
+function titleB(row) {
+  const word = `<span class="kindword">${row.part}</span>`;
+  if (row.code) return `<span class="code">${row.code}</span> <span class="sep">·</span> ${word}${row.tail ? ' <span class="sep">·</span> ' + row.tail : ''}`;
+  if (!row.rest) return word;
+  const [owner] = row.rest.split(' · ');
+  return `${owner} <span class="sep">·</span> ${word}`;
+}
+
+function rowHtml(row, title) {
+  const cls = ['row', row.here && 'here', row.ahead && 'ahead', row.gone && 'gone'].filter(Boolean).join(' ');
+  const ctx = row.gone ? `${row.ctx} · deleted since you were there` : row.ctx;
+  const disabled = row.here || row.gone ? ' aria-disabled="true"' : '';
+  return `<button class="${cls}" style="--kind: var(--k-${row.kind})"${disabled}>
+    <span class="node">${svg(row.kind)}</span>
+    <span class="t">${title(row)}${row.gone ? '<span class="gone-tag">deleted</span>' : ''}</span>
+    <span class="d">${row.d}</span>
+    ${ctx ? `<span class="c">${ctx}</span>` : ''}
+  </button>`;
+}
+
+function trailHtml(title) {
+  return `<div class="pop-head"><span>This window</span><span class="count">7 back · 2 ahead</span></div>
+    <p class="cut">+ 4 older places · Back reaches them</p>
+    <div class="trail">${ROWS.map((row) => rowHtml(row, title)).join('')}</div>
+    <div class="pop-foot"><span><kbd>↑</kbd> further back</span><span><kbd>↓</kbd> forward</span><span><kbd>↵</kbd> jump</span><span><kbd>esc</kbd> close</span></div>`;
+}
+
+const [a, b] = document.querySelectorAll('[data-trail]');
+a.innerHTML = trailHtml(titleA);
+b.innerHTML = trailHtml(titleB);
+
+const KEY = [
+  ['task', 'Task', 'Description, Changes, Wrapup, Time'],
+  ['plan', 'Plan', 'checklist or flow'],
+  ['decision', 'Decisions', ''],
+  ['deviation', 'Deviations', ''],
+  ['note', 'Notes', 'a note or the list'],
+  ['knowledge', 'Knowledge', 'page, component, blueprint'],
+  ['diagram', 'Diagrams', 'project tab or library'],
+  ['session', 'Terminal / Chat', 'grey'],
+  ['project', 'Project page', 'grey'],
+  ['screen', 'Screen', 'grey']
+];
+document.getElementById('key').innerHTML = KEY.map(([kind, name, hint]) =>
+  `<div style="--kind: var(--k-${kind})">${svg(kind)}<span>${name}${hint ? ` <small>${hint}</small>` : ''}</span></div>`).join('');
+</script>
+</body>
+</html>

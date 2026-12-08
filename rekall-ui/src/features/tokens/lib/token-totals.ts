@@ -29,9 +29,12 @@ export function stepTokens(tallies: readonly TokenTally[], stepId: TaskStepId): 
   return summed(tallies.filter((tally) => tally.stepId === stepId))
 }
 
-/** A task's own work and every one of its steps'. */
-export function taskTokens(tallies: readonly TokenTally[], taskId: TaskId): TokenTotals {
-  return summed(tallies.filter((tally) => tally.taskId === taskId))
+export function taskTokenTotals(tallies: readonly TokenTally[]): ReadonlyMap<TaskId, TokenTotals> {
+  const totals = new Map<TaskId, TokenTotals>()
+  for (const tally of tallies) {
+    totals.set(tally.taskId, addTokenSpend(totals.get(tally.taskId) ?? NO_TOKENS, tally))
+  }
+  return totals
 }
 
 /** The sum of the project's tasks. */

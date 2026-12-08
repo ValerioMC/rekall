@@ -8,8 +8,10 @@ export function useElementWidth(target: Ref<HTMLElement | null>): Ref<number> {
   onMounted(() => {
     const element = target.value
     if (!element) return
-    width.value = element.clientWidth
-    if (typeof ResizeObserver === 'undefined') return
+    if (typeof ResizeObserver === 'undefined') {
+      width.value = element.clientWidth
+      return
+    }
     watcher = new ResizeObserver(() => (width.value = element.clientWidth))
     watcher.observe(element)
   })

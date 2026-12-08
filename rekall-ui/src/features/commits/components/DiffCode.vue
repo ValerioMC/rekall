@@ -21,6 +21,7 @@ const TONE_CLASS: Readonly<Record<CodeTone, string>> = {
       data-testid="diff-word"
       >{{ part.text }}</mark
     >
-    <span v-else :class="TONE_CLASS[part.tone]">{{ part.text }}</span>
+    <span v-else-if="part.tone !== 'plain'" :class="TONE_CLASS[part.tone]">{{ part.text }}</span>
+    <template v-else>{{ part.text }}</template>
   </template>
 </template>

@@ -62,6 +62,7 @@ describe('the token usage store', () => {
     const store = useTokenUsageStore()
     await store.load()
 
+    expect(store.ofTask('t1' as TaskId).generated).toBe(5)
     store.apply({ taskId: 't1' as TaskId, tallies: [tally('t1', 's1', 40)], days: [day('t1', '2026-10-02', 40)] })
 
     expect(store.ofTask('t1' as TaskId).generated).toBe(40)
@@ -70,5 +71,9 @@ describe('the token usage store', () => {
       ['t2', '2026-10-01'],
       ['t1', '2026-10-02']
     ])
+
+    store.apply({ taskId: 't1' as TaskId, tallies: [], days: [] })
+    expect(store.ofTask('t1' as TaskId).generated).toBe(0)
+    expect(store.ofTask('t2' as TaskId).generated).toBe(3)
   })
 })

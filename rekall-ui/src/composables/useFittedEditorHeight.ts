@@ -19,8 +19,14 @@ export function useFittedEditorHeight(
     const view = options.grow() ? editor.value?.getEditorView() : null
     const frame = root.value?.querySelector<HTMLElement>('.md-editor')
     if (!view || !frame) return
-    const chrome = frame.offsetHeight - view.scrollDOM.clientHeight
-    fitted.value = fittedEditorHeight(view.contentHeight, chrome, pixelsOf(options.height(), 420))
+    view.requestMeasure({
+      key: fitted,
+      read: () => {
+        const chrome = frame.offsetHeight - view.scrollDOM.clientHeight
+        return fittedEditorHeight(view.contentHeight, chrome, pixelsOf(options.height(), 420))
+      },
+      write: (height) => (fitted.value = height)
+    })
   }
 
   let sizeWatcher: ResizeObserver | null = null

@@ -1,11 +1,11 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { fetchTokenDays, fetchTokenTallies } from '@/features/tokens/api/token-usage.api'
-import { projectTokens, stepTokens, taskTokens, tokensByProvider, withTaskDays, withTaskTallies } from '@/features/tokens/lib/token-totals'
+import { projectTokens, stepTokens, taskTokenTotals, tokensByProvider, withTaskDays, withTaskTallies } from '@/features/tokens/lib/token-totals'
 import { useTokenUsageStream } from '@/features/tokens/composables/useTokenUsageStream'
 import type { ProjectId, TaskId, TaskStepId } from '@/model/branded'
 import type { Task } from '@/features/catalog/model/catalog'
-import type { ProviderTokenTally, TokenDay, TokenTally, TokenTotals, TokenUsageStreamEvent } from '@/features/tokens/model/token-usage'
+import { NO_TOKENS, type ProviderTokenTally, type TokenDay, type TokenTally, type TokenTotals, type TokenUsageStreamEvent } from '@/features/tokens/model/token-usage'
 
 /**
  * The tokens agent sessions spent, per step, per task and per task and day, read by the shell
@@ -14,6 +14,7 @@ import type { ProviderTokenTally, TokenDay, TokenTally, TokenTotals, TokenUsageS
 export const useTokenUsageStore = defineStore('tokenUsage', () => {
   const tallies = ref<readonly TokenTally[]>([])
   const days = ref<readonly TokenDay[]>([])
+  const totalsByTask = computed(() => taskTokenTotals(tallies.value))
 
   async function load(): Promise<void> {
     const [loadedTallies, loadedDays] = await Promise.all([fetchTokenTallies(), fetchTokenDays()])
@@ -31,7 +32,7 @@ export const useTokenUsageStore = defineStore('tokenUsage', () => {
   }
 
   function ofTask(taskId: TaskId): TokenTotals {
-    return taskTokens(tallies.value, taskId)
+    return totalsByTask.value.get(taskId) ?? NO_TOKENS
   }
 
   function ofProject(projectId: ProjectId, tasks: readonly Task[]): TokenTotals {

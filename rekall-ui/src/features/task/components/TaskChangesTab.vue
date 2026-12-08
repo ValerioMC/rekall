@@ -120,13 +120,13 @@ function scrollColumn(top: number): void {
 
 function selectScope(next: ChangeScope): void {
   if (sameScope(scope.value, next)) return
+  scrollColumn(0)
   scope.value = next
   jumpTarget.value = null
   current.value = null
   void nextTick(() => {
     if (jumpTarget.value !== null) return
     current.value = scopedFiles.value[0]?.id ?? null
-    scrollColumn(0)
   })
 }
 
@@ -301,7 +301,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             This change has no file to show.
           </p>
           <template v-for="batch in visibleBatches" :key="batch.start">
-            <template v-if="batch.state?.kind === 'ready'">
+            <div v-if="batch.state?.kind === 'ready'" class="last:[&>section:last-child]:mb-10">
               <template v-for="(file, index) in batch.state.files" :key="file.id">
                 <ChangeRepositoryBand
                   v-if="severalRepositories && ((index === 0 && !batch.continuesPrevious) || file.repository.id !== scopedFiles[batch.start + index - 1]?.repository.id)"
@@ -326,7 +326,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                   @open-source="openSource"
                 />
               </template>
-            </template>
+            </div>
             <div v-else class="mx-6 mb-10 mt-5 flex min-h-8 items-center justify-center gap-3">
               <p v-if="batch.state?.kind === 'pending'" role="status" class="text-small text-text-subtle" data-testid="changes-batch-loading">
                 Loading file diffs…

@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, ref, type ComputedRef } from 'vue'
 import { useNarrowerThan } from '@/composables/useNarrowerThan'
@@ -25,6 +25,26 @@ describe('useNarrowerThan', () => {
   beforeEach(() => {
     installStorage()
     setActivePinia(createPinia())
+    vi.stubGlobal('ResizeObserver', undefined)
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('waits for the first resize delivery before reading layout in the browser', () => {
+    let deliver = () => {}
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) {
+        deliver = callback
+      }
+
+      observe() {}
+      disconnect() {}
+    })
+    const { narrow } = narrowerThanSixtyRem(959)
+
+    expect(narrow.value).toBe(false)
+    deliver()
+    expect(narrow.value).toBe(true)
   })
 
   it('compares the element with the threshold in rem at the default text scale', () => {

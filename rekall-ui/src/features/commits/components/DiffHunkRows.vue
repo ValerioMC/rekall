@@ -38,7 +38,7 @@ function sideOf(kind: DiffLineKind | 'EMPTY'): 'added' | 'removed' | null {
       <div
         v-for="(row, index) in unified"
         :key="index"
-        class="grid grid-cols-[3rem_3rem_1.25rem_minmax(0,1fr)]"
+        class="grid grid-cols-[3rem_3rem_1.25rem_minmax(0,1fr)] [contain-intrinsic-block-size:auto_1lh] [content-visibility:auto]"
         :class="ROW_TINT[row.kind]"
         data-testid="diff-row"
       >
@@ -49,7 +49,7 @@ function sideOf(kind: DiffLineKind | 'EMPTY'): 'added' | 'removed' | null {
       </div>
     </template>
     <template v-else>
-      <div v-for="(row, index) in split" :key="index" class="grid grid-cols-[3rem_minmax(0,1fr)_3rem_minmax(0,1fr)]" data-testid="diff-row">
+      <div v-for="(row, index) in split" :key="index" class="grid grid-cols-[3rem_minmax(0,1fr)_3rem_minmax(0,1fr)] [contain-intrinsic-block-size:auto_1lh] [content-visibility:auto]" data-testid="diff-row">
         <span class="select-none pr-2.5 text-right tabular-nums" :class="NUMBER_TINT[row.left.kind]">{{ row.left.number }}</span>
         <span class="whitespace-pre-wrap border-r border-border px-3 [overflow-wrap:anywhere]" :class="ROW_TINT[row.left.kind]">
           <DiffCode :parts="row.left.parts" :side="sideOf(row.left.kind)" />

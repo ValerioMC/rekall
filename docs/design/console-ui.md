@@ -90,6 +90,7 @@ One vocabulary, defined in `DESIGN.md` (Motion). The shared transitions in `main
 | Name | Where | What moves |
 |---|---|---|
 | `route-pane` | A tab or pane replacing another (task tabs, settings sections, project panes, peek) | Opacity from 0.8 |
+| `route-pane-in` | Task tabs, the Plan inspector, note bodies and Security views | The incoming pane animates from 0.8 opacity. The outgoing pane leaves immediately. |
 | `disclosure` | A row, group or panel opening in place (tree, ledger row, commit rail, advisory card) | Opacity and 4px of transform |
 | `dialog`, `slide-over` | Dialogs, confirms, side sheets | Opacity and 6px of transform; a sheet slides from its edge |
 | `popover` | Menus, the dock, the usage meter | Opacity and a few pixels from the key |
@@ -505,6 +506,8 @@ The column on the right loads up to eight files at a time from `POST /api/tasks/
 The index supplies the whole tree and scope totals up front. Scrolling near the end or pressing
 **Show more** fetches the next window, and selecting a file fetches its own window directly.
 A failed batch can be retried in place. Batches read the same captured patches as their index.
+The file rail keeps its rows and their counters mounted when the scope changes. The browser
+can skip drawing diff rows outside the viewport while keeping their text searchable.
 If that snapshot expires, the panel keeps the visible diffs while it reads a fresh index and
 replaces the requested windows. Each file has a sticky header: **Split** (old file
 beside new) or **Unified**, real old and new line numbers, the words an edit changed marked inside
@@ -607,8 +610,9 @@ Screens that draw their own header (`AppCatalogHeader`, routes marked `customHea
 until they finish leaving so the two headers never collide. Every change of screen animates only what reloads, with
 `<Transition name="route-pane">` and immediate leave (`@leave="(_element, done) => done()"`): the page behind the
 router view, the catalog pane inside `CatalogShell`, the settings pane inside `SettingsPage`, the task, review or
-session pane inside `App.vue`, and the Library and Security panes inside `DiagramsPage`, `ExportsPage`,
-`ClaudeResourcesPage` and `SecurityPage`.
+session pane inside `App.vue`, and the Library panes inside `DiagramsPage`, `ExportsPage` and
+`ClaudeResourcesPage`. Within a task and Security, the incoming pane uses the `route-pane-in` CSS animation.
+The Security overview stays mounted while a project or advisory view is visible.
 
 **The project page** opens with a scope bar and a header that is the same on every working
 screen, the `/rk` search and the status capsule (`ConsoleHeader`). The title is the project switcher

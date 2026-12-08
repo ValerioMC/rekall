@@ -150,22 +150,20 @@ async function confirmDelete(): Promise<void> {
         </div>
 
         <div class="min-h-0 flex-1 page-scroll p-4">
-          <Transition name="route-pane" @leave="(_element, done) => done()">
-            <div :key="selectedDocument.id" class="h-full" data-testid="note-body">
-              <Transition name="fade-quick" mode="out-in">
-                <AppMarkdownEditor
-                  v-if="mode === 'write'"
-                  key="write"
-                  v-model="draft.bodyMarkdown"
-                  height="100%"
-                  :path-root="notePathRoot"
-                  :picture-owner="{ kind: 'TASK', id: selectedDocument.taskId }"
-                  @update:model-value="scheduleSave"
-                />
-                <AppMarkdownEditor v-else key="read" :model-value="draft.bodyMarkdown" readonly :read-settings="false" />
-              </Transition>
-            </div>
-          </Transition>
+          <div :key="selectedDocument.id" class="route-pane-in h-full" data-testid="note-body">
+            <Transition name="fade-quick" mode="out-in">
+              <AppMarkdownEditor
+                v-if="mode === 'write'"
+                key="write"
+                v-model="draft.bodyMarkdown"
+                height="100%"
+                :path-root="notePathRoot"
+                :picture-owner="{ kind: 'TASK', id: selectedDocument.taskId }"
+                @update:model-value="scheduleSave"
+              />
+              <AppMarkdownEditor v-else key="read" :model-value="draft.bodyMarkdown" readonly :read-settings="false" />
+            </Transition>
+          </div>
         </div>
       </div>
     </template>

@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
+import hljs from 'highlight.js/lib/common'
 import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
 
 vi.mock('@/features/diagram/lib/static-diagram', () => ({ showStaticDiagram: vi.fn() }))
@@ -99,6 +100,20 @@ describe('AppMarkdownEditor', () => {
 
     // The local instance is in use rather than merely present: hljs marks up what it parses.
     expect(wrapper.find('.hljs-keyword, .hljs-string, .hljs-title, .hljs-type').exists()).toBe(true)
+  })
+
+  it('highlights a writing pane only through the visible live preview', async () => {
+    const highlight = vi.spyOn(hljs, 'highlight')
+    try {
+      const wrapper = mount(AppMarkdownEditor, { props: { modelValue: WITH_CODE } })
+      await flushPromises()
+
+      expect(wrapper.find('.cm-rk-codeblock .hljs-keyword, .cm-rk-codeblock .hljs-title').exists()).toBe(true)
+      expect(highlight.mock.calls.filter(([source]) => source.includes('record Task'))).toHaveLength(1)
+      wrapper.unmount()
+    } finally {
+      highlight.mockRestore()
+    }
   })
 
   it('turns a mermaid fence into a frame for the console drawing without reaching for a cdn', async () => {

@@ -39,7 +39,7 @@ function stepNumberOf(stepId: TaskStepId | null): number | null {
 
 <template>
   <section
-    class="mx-6 mt-5 rounded-card border border-border bg-canvas last:mb-10"
+    class="mx-6 mt-5 rounded-card border border-border bg-canvas"
     :aria-label="file.path"
     :data-file-id="file.id"
     :data-current="current"

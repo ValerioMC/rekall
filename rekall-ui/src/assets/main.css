@@ -1187,6 +1187,16 @@
   opacity: 0.8;
 }
 
+:root:not([data-motion='reduced']) .route-pane-in {
+  animation: route-pane-in var(--motion-quick) var(--ease-enter);
+}
+
+@keyframes route-pane-in {
+  from {
+    opacity: 0.8;
+  }
+}
+
 :root:not([data-motion='reduced']) .disclosure-enter-active {
   transition:
     opacity var(--motion-quick) ease-out,
@@ -1286,9 +1296,10 @@
 }
 
 /* Fullscreen editors must escape the stacking context of an in-progress fade. */
-:root :is(.route-pane-enter-active, .fade-quick-enter-active):has(.md-editor-fullscreen) {
+:root :is(.route-pane-enter-active, .route-pane-in, .fade-quick-enter-active):has(.md-editor-fullscreen) {
   opacity: 1;
   transition: none;
+  animation: none;
 }
 
 /*
