@@ -63,7 +63,6 @@ describe('the header session provider', () => {
     const { header, router } = await mountHeader()
     const key = header.get('[data-testid="header-session-provider"]')
     expect(key.attributes('aria-label')).toContain('Claude Code')
-    expect(key.text()).toBe('')
     expect(key.findAll('svg')).toHaveLength(1)
     expect(key.get('svg').attributes('data-provider')).toBe('CLAUDE')
 
@@ -72,6 +71,8 @@ describe('the header session provider', () => {
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
     expect(document.activeElement).toBe(providerOption('Codex'))
     providerOption('Codex').click()
+    await flushPromises()
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
     expect(document.activeElement).toBe(key.element)
 

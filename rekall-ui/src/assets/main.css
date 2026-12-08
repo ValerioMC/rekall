@@ -1110,14 +1110,18 @@
 }
 
 /*
- * The header's session provider: a square key as tall as a capsule, with a deeper bottom edge,
+ * The header's session provider: a key as tall as a capsule, square around the mark alone and wider
+ * with the model and effort beside it, with a deeper bottom edge,
  * tinted in its provider's colour (`--provider-tint`). `--provider-edge` repaints the edge alone.
  */
 @utility provider-keycap {
-  display: grid;
-  place-items: center;
-  width: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 36px;
   height: 36px;
+  padding: 0 8px;
   border: 1px solid var(--provider-edge, color-mix(in srgb, var(--provider-tint) 55%, transparent));
   border-bottom-width: 3px;
   border-radius: var(--radius-card);

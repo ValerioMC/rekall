@@ -10,6 +10,11 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{ choose: [value: string]; retry: [] }>()
+
+/** The menu moves focus without scrolling, so a row reached by keyboard in the capped list is scrolled into view here. */
+function revealRow(event: FocusEvent): void {
+  if (event.target instanceof HTMLElement) event.target.scrollIntoView({ block: 'nearest' })
+}
 </script>
 
 <template>
@@ -41,7 +46,7 @@ const emit = defineEmits<{ choose: [value: string]; retry: [] }>()
         </button>
       </span>
     </div>
-    <div class="grid gap-px">
+    <div class="grid max-h-56 gap-px overflow-y-auto overscroll-contain" data-testid="launch-model-rows" @focusin="revealRow">
       <button
         v-for="option in options"
         :key="option.value"

@@ -818,10 +818,15 @@ Forward, the menu and the project switcher in that order. The menu key opens one
 (`AppNavMenu`); its accessible label names the page on display and sums the alerts, and each alert
 shows beside its row. The centre cell, at most 620px, is the
 `/rk` field: at rest it shows the open task's, project's or company's anchors as chips, and `⌘K` or a click opens
-the switcher. The right cell opens with the icon-only provider selector and the status capsule,
-centred together in the room between the `/rk` field and the header actions. The selector is a 36px
-`provider-keycap` tinted by `--provider-tint` for the provider it holds; an unavailable provider
-repaints its edge in the warn tone (`--provider-edge`). On task, project and tree screens `HeaderStatus` (teleported
+the switcher. The right cell opens with the provider selector and the status capsule,
+centred together in the room between the `/rk` field and the header actions. The selector is a
+`provider-keycap` tinted by `--provider-tint` for the provider it holds, with the model on top and the
+effort beneath beside the mark; under a 30rem cell it folds to the 36px mark alone. An unavailable
+provider repaints its edge in the warn tone (`--provider-edge`). Its 320px menu is headed "Next session
+starts on": three provider tiles, the model rows with the value the CLI is started with in mono, the
+effort as one notched scale in a well (or a dashed line saying why there is none), and a footer that says
+the choice is saved for every new session and links to Settings. A choice keeps the menu open and ticks
+the footer for a moment. On task, project and tree screens `HeaderStatus` (teleported
 into `#app-header-status`, itself a `header-capsule`) fills the capsule with the account usage, the
 run queue, the review count and the waiting knowledge changes (segments drawn with `status-segment`, parted by
 hairlines), where review is the only amber segment because it is the only one asking for action. Other screens leave

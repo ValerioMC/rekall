@@ -308,13 +308,16 @@ the family aliases, always with the saved value. Only a pick writes a preference
 
 In the console, `HeaderNavigation` holds Back, Forward, the menu and the project switcher
 on the left of the header. The menu lists one row per page in one column, with Projects covering
-the project, company and connection views. `AppHeaderChrome` draws the icon-only session provider selector on the
-right, a keycap tinted for its provider, beside the status capsule where `HeaderStatus` puts the
+the project, company and connection views. `AppHeaderChrome` draws the session provider selector on the
+right, a keycap tinted for its provider that names the model and effort the next session starts on, beside the status capsule where `HeaderStatus` puts the
 account usage, the run queue and the review count; the two are centred in the room before the
 header actions. Each `AccountUsageMeter` packs its provider mark and percentage into a fixed-width
-dial. Its popover shows the provider's limit windows and reset times. The selector and
-Settings share the reactive preference in `session-launch.ts`, persisted in browser storage with
-a visit fallback. `useRunProvider` resolves task actions to the live session’s provider or the
+dial. Its popover shows the provider's limit windows and reset times. The selector's menu
+(`HeaderSessionProvider`) switches provider, model and effort; `useLaunchModelChoices` gives the three
+providers' lists one shape. The selector and Settings share the preferences in `session-launch.ts` and
+`claude-launch.ts`, persisted in browser storage through `launch-storage.ts`, whose reads are reactive so
+either view follows a save made in the other; the provider alone keeps a visit fallback when storage
+refuses writes. `useRunProvider` resolves task actions to the live session’s provider or the
 global choice for a new session. `usePlanTask` uses that resolution for Discuss, Plan, Replan and
 Refine. The session store handles launch conflicts and view fallback.
 

@@ -8,7 +8,9 @@ interactive sessions, the **Session view** and the MCP server address. Below it,
 provider holds its connection, model, reasoning effort and permission setting. Existing sessions
 and automatic renewals keep the provider and options they started with, unless the next session was given another provider: it then opens on that provider with its account-default model and effort and the permission stance of the session it replaces.
 
-Choose Claude Code or Codex in the top bar. This is the same choice shown in Settings, and the
+Choose the provider, its model and its reasoning effort in the top bar: the keycap names the model and
+effort the next session starts on, and its menu changes all three. Each provider keeps its own model and
+effort, and a choice there is the default for every new session, the same one shown in Settings. The
 browser remembers it across screens and reloads. **Run here**, **Start quick task** and the other
 interactive launch actions use that provider for new sessions. If a task has a live session,
 its **Run here** and planning actions use that session’s provider. With no live session, a task whose plan stores a provider on the session holding its next open step uses that one instead of the top bar: **Run here** carries that provider's mark, the arrow menu says the plan decided it and what the top bar says, and the queue dialog from **Run in queue** opens with it selected, still changeable for that entry. A task with no stored provider, such as an old plan, uses the top bar as before. The top bar menu marks a
