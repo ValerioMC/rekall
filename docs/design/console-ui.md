@@ -707,8 +707,9 @@ viewer with the Walkthrough), Exports (grouped by company and project) and Claud
 an editor, skeleton loading and retry on error). **Security** is the overview with its alert banner, the Needs attention list and the
 project rail (and narrow view picker, both naming each project's company). **Settings** is a screen at `/settings/:section?/:topic?` whose tree lists the sections in four groups and narrows
 them by a search of their names and what they hold (`matchingSettingsGroups`), under the key `Settings` in the
-menu. Workspace: General (the databases), Data and backup. Work: Sessions and run queue
-(below), Review and notifications (open the next item after a decision, confirm before sending work back, notify while Rekall is in the background), Time and usage
+menu. Workspace: General (the databases), Data and backup. Work: Developer profile (who the developer is, what they
+know and want unpacked and how to explain to them, saved on the server and read by every session's context;
+`DeveloperProfileSection`, `useDeveloperProfileStore`), Sessions and run queue (below), Review and notifications (open the next item after a decision, confirm before sending work back, notify while Rekall is in the background), Time and usage
 (the workday goal the report's dashed line reads, the percentage the usage meter warns from). Connections is not a section: it has its own screen, reached from the menu. A search that finds nothing offers to show every section. Console: Appearance
 (density, which is the project task ledger's, motion, text scale), Keyboard. Reference: Help and About. Help lists its topics (Load, Tasks,
 Steps, Wrapup, Notes and pages, Revisions, Diagrams, Security, Outside Rekall) under its own tree entry, each a `:topic` address:

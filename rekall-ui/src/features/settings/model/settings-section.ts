@@ -1,6 +1,7 @@
 export const SETTINGS_SECTIONS = [
   'general',
   'data',
+  'profile',
   'sessions',
   'review',
   'time',
@@ -14,6 +15,7 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
 
 export const SETTINGS_SECTION_LABEL: Readonly<Record<SettingsSection, string>> = {
   general: 'General',
+  profile: 'Developer profile',
   appearance: 'Appearance',
   review: 'Review and notifications',
   sessions: 'Sessions and run queue',
@@ -31,7 +33,7 @@ export interface SettingsGroup {
 
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   { label: 'Workspace', sections: ['general', 'data'] },
-  { label: 'Work', sections: ['sessions', 'review', 'time'] },
+  { label: 'Work', sections: ['profile', 'sessions', 'review', 'time'] },
   { label: 'Console', sections: ['appearance', 'keyboard'] },
   { label: 'Reference', sections: ['help', 'about'] }
 ]
@@ -39,6 +41,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 /** Words a section answers to in the tree's search, beyond its own name. */
 export const SETTINGS_SECTION_KEYWORDS: Readonly<Record<SettingsSection, string>> = {
   general: 'database folder location sqlite restart storage',
+  profile: 'developer profile background stack languages experience learning style explanations plan guide',
   data: 'backups restore export import unused images pictures langfuse traces telemetry',
   sessions: 'provider model effort permissions mcp protections guard claude codex antigravity agy queue terminal chat parallel ceiling',
   review: 'send back next item advance accept decision confirm notifications notify background claimed alerts',
