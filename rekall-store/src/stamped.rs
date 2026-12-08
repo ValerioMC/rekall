@@ -24,4 +24,4 @@ macro_rules! stamped {
     )+};
 }
 
-stamped!(company, project, task, task_step, document, task_deviation, task_decision, task_feedback, wrapup, tag, project_section, section_context, section_coordinate, knowledge_change, project_component, done_check, step_link, external_connection, project_connection, security_advisory, vulnerability_exposure, scan_scope, deployment_graph, telemetry_setting);
+stamped!(company, project, task, task_step, document, task_deviation, task_decision, task_feedback, wrapup, tag, project_section, section_context, section_coordinate, knowledge_change, project_component, done_check, step_link, external_connection, project_connection, security_advisory, vulnerability_exposure, scan_scope, deployment_graph, telemetry_setting, developer_profile);

@@ -94,6 +94,28 @@ fn sending_a_claim_back_keeps_its_detail_as_a_pass_and_clears_it_for_feedback() 
 }
 
 #[test]
+fn sending_a_claim_back_leaves_the_guide_in_place() {
+    let mut step = new_step();
+    step.guide_markdown = Some("Totals per month feed the report header".into());
+    step.body_markdown = Some("Sum by month".into());
+    step.mark_state(TaskStepState::Claimed);
+
+    step.send_back(Instant::now()).unwrap();
+    step.restore_sent_back_detail().unwrap();
+
+    assert_eq!(step.guide_markdown.as_deref(), Some("Totals per month feed the report header"));
+    assert_eq!(step.body_markdown.as_deref(), Some("Sum by month"));
+}
+
+#[test]
+fn a_guide_longer_than_the_cap_is_refused() {
+    let mut step = new_step();
+    step.guide_markdown = Some("g".repeat(MAX_CHARACTERS + 1));
+
+    assert!(step.validate().is_err());
+}
+
+#[test]
 fn a_second_send_back_keeps_the_feedback_after_the_brief() {
     let mut step = new_step();
     step.body_markdown = Some("Sum by month".into());

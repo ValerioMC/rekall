@@ -19,6 +19,8 @@ pub struct Model {
     pub id: Id,
     pub task_id: Id,
     pub title: String,
+    /// What the step is for, explained to the developer reviewing it; a send-back leaves it in place.
+    pub guide_markdown: Option<String>,
     pub body_markdown: Option<String>,
     pub state: TaskStepState,
     pub running_at: Option<Instant>,
@@ -68,6 +70,7 @@ impl Model {
             id: Id::random(),
             task_id,
             title,
+            guide_markdown: None,
             body_markdown: None,
             state: TaskStepState::Draft,
             running_at: None,
@@ -173,6 +176,7 @@ impl Model {
         Violations::new("TaskStep")
             .not_blank("title", Some(&self.title))
             .max_length("title", Some(&self.title), TITLE_MAX_CHARACTERS)
+            .max_length("guideMarkdown", self.guide_markdown.as_deref(), MAX_CHARACTERS)
             .max_length("bodyMarkdown", self.body_markdown.as_deref(), MAX_CHARACTERS)
             .finish()
     }

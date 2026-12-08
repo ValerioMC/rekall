@@ -1,7 +1,7 @@
-//! The queries whose rules live in SQL: label lookups, catalog order, and note search.
+//! The queries whose rules live in SQL: label lookups, catalog order, and note and step search.
 
 use rekall_kernel::{Id, Instant};
-use rekall_store::{company, document, project, task, DocumentContextMode, ProjectStatus};
+use rekall_store::{company, document, project, task, task_step, DocumentContextMode, ProjectStatus};
 use rekall_store::repository as repo;
 use sea_orm::{ActiveModelTrait, ConnectionTrait, IntoActiveModel};
 
@@ -114,6 +114,23 @@ async fn note_search_takes_percent_and_underscore_literally() {
 
     assert_eq!(found, ["Budget"]);
     assert!(wildcard.is_empty(), "an underscore matches only an underscore");
+}
+
+#[tokio::test]
+async fn step_search_finds_a_term_written_only_in_the_guide() {
+    let database = rekall_store::open_temporary().await.unwrap();
+    let db = &database.conn;
+    let acme = a_company(db, "Acme").await;
+    let vega = a_project(db, &acme, "vega").await;
+    let task = a_task(db, &vega, "report").await;
+    let mut step = task_step::Model::new(task.id, "Aggregate the rows".into(), 0, Instant::now());
+    step.guide_markdown = Some("Monthly totals feed the Report header".into());
+    step.body_markdown = Some("Sum by month".into());
+    step.clone().into_active_model().insert(db).await.unwrap();
+
+    let found: Vec<String> = repo::task_step::search(db, "report HEADER", 10).await.unwrap().into_iter().map(|s| s.title).collect();
+
+    assert_eq!(found, ["Aggregate the rows"]);
 }
 
 #[tokio::test]

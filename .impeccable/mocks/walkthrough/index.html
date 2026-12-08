@@ -99,19 +99,13 @@
   .about ul { padding-left: 16px; display: grid; gap: 5px; }
 
   .place { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .place.opened > .scopebar, .place.opened > .tabs { display: none; }
 
-  /* task page shell */
-  .taskhead { flex: none; padding: 10px 24px 0; }
-  .crumbrow { display: flex; align-items: center; gap: 12px; min-height: 32px; }
-  .crumbrow nav { flex: 1; min-width: 0; color: var(--muted); font-size: var(--t-small); }
-  .taskhead h1 { margin-top: 2px; font-size: var(--t-heading); font-weight: 600; letter-spacing: -0.015em; }
-  .props { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
-  .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--r-full); font-size: var(--t-caption); font-weight: 500; background: var(--accent-soft); color: var(--accent-strong); }
+  /* page tabs */
   .tabs { flex: none; display: flex; align-items: stretch; gap: 2px; height: 40px; margin-top: 8px; padding: 0 16px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
   .tab { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 0 10px; color: var(--muted); font-size: var(--t-body); white-space: nowrap; }
   .tab .cnt { font-size: var(--t-caption); color: var(--subtle); font-variant-numeric: tabular-nums; }
-  .tab .flag { width: 6px; height: 6px; border-radius: var(--r-full); background: var(--warn); }
   .tab[aria-current="page"] { color: var(--text); }
   .tab[aria-current="page"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; }
   @media (hover: hover) and (pointer: fine) { .tab:hover { color: var(--text); } }
@@ -129,15 +123,6 @@
   .panehead p { color: var(--subtle); font-size: var(--t-small); margin-top: 2px; }
   .panehead .grow { flex: 1; min-width: 200px; }
 
-  /* the task's walkthrough ledger */
-  .ledger { border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
-  .lrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto 20px; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 16px; border-top: 1px solid var(--border); }
-  .lrow:first-child { border-top: 0; }
-  @media (hover: hover) and (pointer: fine) { .lrow:hover { background: var(--raised); } .lrow:hover .chev { color: var(--text); transform: translateX(2px); } }
-  .lrow .t { font-weight: 500; }
-  .lrow .q { color: var(--subtle); font-size: var(--t-caption); margin-top: 2px; }
-  .lrow .meta { color: var(--subtle); font: 400 var(--t-caption) var(--font-mono); text-align: right; }
-  .chev { color: var(--subtle); transition: transform var(--motion-quick) var(--ease-enter), color var(--motion-quick) ease; }
   .pending { display: flex; align-items: center; gap: 12px; padding: 10px 16px; margin-bottom: 12px; border: 1px solid #8a90ff40; border-radius: var(--r-card); background: #8a90ff0f; }
   .orb { width: 10px; height: 10px; border-radius: var(--r-full); background: var(--session); box-shadow: 0 0 0 3px #8a90ff2e; animation: breathe var(--motion-loop) ease-in-out infinite; flex: none; }
   .pending .t { flex: 1; min-width: 0; }
@@ -169,26 +154,27 @@
   .driftbar .msg b { color: var(--text); font-weight: 500; }
   .driftbar .msg .sub { display: block; color: var(--subtle); font-size: var(--t-caption); margin-top: 1px; }
 
-  .wbbody { flex: 1; min-height: 0; display: grid; }
-  .wbbody.a { grid-template-columns: 344px minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "rail stage code"; }
-  .wbbody.b { grid-template-columns: minmax(0, 1fr) minmax(400px, 46%); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "doc stage" "doc code"; }
-  .wbbody.canvas { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage"; }
-  .wbbody.canvas .rail, .wbbody.canvas .doc, .wbbody.canvas .code { display: none; }
-  @media (max-width: 1360px) {
-    .wbbody.a { grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "rail stage" "rail code"; }
-  }
+  .wbbody { --doc-w: clamp(380px, 30%, 500px); --stage-h: 58%; position: relative; flex: 1; min-height: 0; display: grid; }
+  .wbbody.b { grid-template-columns: var(--doc-w) minmax(0, 1fr); grid-template-rows: var(--stage-h) minmax(0, 1fr); grid-template-areas: "doc stage" "doc code"; }
+  .wbbody.canvas { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "stage"; }
+  .wbbody.canvas .doc, .wbbody.canvas .code, .wbbody.canvas .split { display: none; }
+  /* drag handles: a hairline that thickens to the accent while held */
+  .split { position: absolute; z-index: 5; display: grid; place-items: center; }
+  .split::after { content: ''; background: transparent; border-radius: 2px; transition: background-color var(--motion-quick) ease; }
+  .split.v { top: 0; bottom: 0; left: calc(var(--doc-w) - 4px); width: 8px; cursor: col-resize; }
+  .split.v::after { width: 2px; height: 100%; }
+  .split.h { left: var(--doc-w); right: 0; top: calc(var(--stage-h) - 4px); height: 8px; cursor: row-resize; }
+  .split.h::after { width: 100%; height: 2px; }
+  @media (hover: hover) and (pointer: fine) { .split:hover::after { background: var(--border-field); } }
+  .split.held::after { background: var(--accent); }
+  body.resizing, body.resizing * { user-select: none; }
   @media (max-width: 1000px) {
-    .wbbody.a { grid-template-columns: 280px minmax(0, 1fr); }
-    .wbbody.b { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .taskhead, .pane { padding-left: 16px; padding-right: 16px; }
+    .wbbody { --doc-w: 340px; }
+    .pane { padding-left: 16px; padding-right: 16px; }
   }
 
-  /* Direction A: explanation rail */
-  .rail { grid-area: rail; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--surface); }
-  .railscroll { flex: 1; min-height: 0; overflow: auto; padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 18px; }
   .lab { font-size: var(--t-caption); font-weight: 500; color: var(--subtle); margin-bottom: 6px; }
   .ask { font-size: var(--t-title); font-weight: 500; line-height: 1.35; letter-spacing: -0.005em; }
-  .askmeta { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; color: var(--subtle); font-size: var(--t-caption); }
   .prose { line-height: 1.55; color: var(--text); display: grid; gap: 8px; max-width: 68ch; }
   .prose p { color: var(--muted); } .prose p strong { color: var(--text); font-weight: 500; }
   .rules { list-style: none; display: grid; gap: 8px; }
@@ -197,18 +183,10 @@
   .scen { color: var(--muted); font-size: var(--t-small); line-height: 1.55; border: 1px solid var(--border); border-radius: var(--r-control); padding: 9px 11px; background: var(--canvas); }
   .notice { border: 1px dashed var(--border-strong); border-radius: var(--r-control); padding: 10px 12px; color: var(--muted); font-size: var(--t-small); line-height: 1.5; display: grid; gap: 8px; justify-items: start; }
 
-  .chapters { list-style: none; display: grid; gap: 4px; }
-  .chap { border-radius: var(--r-control); }
-  .chap > button { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: start; width: 100%; padding: 7px 8px; border-radius: var(--r-control); }
-  @media (hover: hover) and (pointer: fine) { .chap > button:hover { background: var(--raised); } }
   .cn { width: 20px; height: 20px; border-radius: var(--r-full); border: 1px solid var(--border-strong); display: grid; place-items: center; font: 500 var(--t-micro) var(--font-mono); color: var(--subtle); margin-top: 1px; }
-  .chap.done .cn { color: var(--accent); border-color: #eaa43c59; }
-  .chap.on .cn { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  .ct { font-weight: 500; line-height: 1.35; }
   .chap:not(.on) .ct { color: var(--muted); }
   .cdrift { width: 6px; height: 6px; border-radius: var(--r-full); margin-top: 8px; }
   .cdrift.warn { background: var(--warn); } .cdrift.danger { background: var(--danger); }
-  .csum { grid-column: 2 / 4; color: var(--subtle); font-size: var(--t-small); line-height: 1.5; margin-top: 2px; }
   .beats { list-style: none; display: grid; gap: 1px; margin: 2px 0 6px 30px; }
   .beat { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; width: 100%; padding: 5px 8px; border-radius: var(--r-control); font-size: var(--t-small); color: var(--muted); }
   .beat .bn { font: 400 var(--t-micro) var(--font-mono); color: var(--subtle); }
@@ -221,26 +199,25 @@
   .dmark.shifted, .dmark.modified { color: var(--warn); background: var(--warn-soft); }
   .dmark.broken { color: var(--danger); background: var(--danger-soft); }
 
-  .stepcard { border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--raised); padding: 12px 14px; display: grid; gap: 8px; }
-  .stepcard h3 { font: 600 var(--t-small)/1.35 var(--font-mono); overflow-wrap: anywhere; }
-  .stepcard p { color: var(--muted); font-size: var(--t-small); line-height: 1.55; }
-  .ends { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: var(--t-caption); color: var(--subtle); }
-  .ends b { color: var(--muted); font-weight: 500; }
 
-  .transport { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); }
+  .transport { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); background: var(--canvas); }
   .key { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-control); color: var(--muted); border: 1px solid var(--border); background: var(--raised); box-shadow: var(--shadow-key); flex: none; }
   @media (hover: hover) and (pointer: fine) { .key:hover { color: var(--text); background: var(--hover); } }
   .key[aria-pressed="true"] { color: var(--accent-strong); border-color: #eaa43c59; }
   .counter { flex: 1; text-align: center; font-size: var(--t-caption); color: var(--subtle); }
   .counter b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
 
-  /* Direction B: the article */
+  /* the article: the explanation you read, narrow enough to leave the room to the diagram and code */
   .doc { grid-area: doc; min-height: 0; overflow: auto; border-right: 1px solid var(--border); scroll-behavior: smooth; }
   [data-motion="reduced"] .doc { scroll-behavior: auto; }
-  .article { max-width: 720px; margin: 0 auto; padding: 28px 32px 45vh; display: grid; gap: 22px; }
-  .article .ask { font-size: var(--t-display); font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
+  .doc { display: flex; flex-direction: column; overflow: hidden; }
+  .docscroll { flex: 1; min-height: 0; overflow: auto; scroll-behavior: smooth; }
+  [data-motion="reduced"] .docscroll { scroll-behavior: auto; }
+  .article { padding: 22px 22px 45vh 24px; display: grid; gap: 20px; }
+  .article .ask { font-size: var(--t-heading); font-weight: 500; letter-spacing: -0.015em; line-height: 1.3; text-wrap: balance; }
+  .article .askon { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; color: var(--subtle); font-size: var(--t-caption); }
   .article .prose { font-size: var(--t-body); }
-  .article h2 { font-size: var(--t-heading); font-weight: 500; letter-spacing: -0.01em; margin-top: 14px; display: flex; align-items: baseline; gap: 10px; }
+  .article h2 { font-size: var(--t-title); font-weight: 600; letter-spacing: -0.01em; margin-top: 14px; display: flex; align-items: baseline; gap: 10px; }
   .article h2 .cn { position: relative; top: -2px; }
   .article .csum2 { color: var(--muted); line-height: 1.55; margin-top: -12px; }
   .para { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 4px 10px; padding: 10px 12px; border-radius: var(--r-card); border: 1px solid transparent; cursor: pointer; transition: background-color var(--motion-quick) ease, border-color var(--motion-quick) ease; }
@@ -255,14 +232,24 @@
   /* the supporting diagram */
   .stage { grid-area: stage; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--canvas); position: relative; }
   .wbbody.b .stage, .wbbody.canvas .stage { border-right: 0; }
-  @media (max-width: 1360px) { .wbbody.a .stage { border-right: 0; border-bottom: 1px solid var(--border); } }
+  .wbbody.canvas .stage .where { max-width: 520px; }
   .wbbody.b .stage { border-bottom: 1px solid var(--border); }
-  .stagehead { flex: none; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--border); }
-  .stagehead .where { flex: 1; min-width: 0; font-size: var(--t-small); color: var(--muted); }
-  .stagehead .where b { color: var(--text); font-weight: 500; }
-  .seqwrap { flex: 1; min-height: 0; position: relative; overflow: hidden; cursor: grab; }
+  /* the canvas behaves like the Diagrams viewer: dotted ground, drag to pan, ⌘/Ctrl + wheel to zoom */
+  .seqwrap { flex: 1; min-height: 0; position: relative; overflow: hidden; cursor: grab; touch-action: none;
+    background-image: radial-gradient(circle, #8c96a661 0.9px, transparent 1.2px); background-size: 24px 24px; }
+  .overlay { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
+  .overlay > * { pointer-events: auto; }
+  .overlay .sp { flex: 1; pointer-events: none; }
+  .glass { display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; border: 1px solid var(--border); border-radius: var(--r-card); background: rgb(21 25 34 / 0.88); backdrop-filter: blur(10px); box-shadow: var(--shadow-lift); }
+  .glass .where { padding: 0 8px 0 6px; font-size: var(--t-small); color: var(--muted); max-width: 340px; }
+  .glass .where b { color: var(--text); font-weight: 500; }
+  .glass .seg { border: 0; background: transparent; padding: 0; }
+  .glass .rule { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+  .tkey { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-control); color: var(--muted); }
+  .zoom { min-width: 48px; height: 28px; padding: 0 6px; border-radius: var(--r-control); color: var(--muted); font: 400 var(--t-caption) var(--font-mono); font-variant-numeric: tabular-nums; text-align: center; }
+  @media (hover: hover) and (pointer: fine) { .tkey:hover, .zoom:hover { background: var(--raised); color: var(--text); } }
   .seqwrap:active { cursor: grabbing; }
-  .seqwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .seqwrap > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .lane { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 5; }
   .lane.lit { stroke: var(--border-strong); }
   .head rect { fill: var(--surface); stroke: var(--border-strong); }
@@ -368,47 +355,26 @@
 
   <div class="mockbar" role="group" aria-label="Mock controls">
     <span class="tag">MOCK</span>
-    <div class="mgroup"><span>Where</span><div class="seg" id="segPlace"><button data-v="task">Task RV-258</button><button data-v="project">Project · Diagrams</button></div></div>
-    <div class="mgroup"><span>Layout</span><div class="seg" id="segLayout"><button data-v="a">A · Workbench</button><button data-v="b">B · Guide</button></div></div>
     <div class="mgroup"><span>Code</span><div class="seg" id="segDrift"><button data-v="fresh">Verified</button><button data-v="shifted">Lines shifted</button><button data-v="modified">Code changed</button></div></div>
     <div class="mgroup"><span>Motion</span><div class="seg" id="segMotion"><button data-v="full">Full</button><button data-v="reduced">Reduced</button></div></div>
     <details class="about">
       <summary>About this mock</summary>
       <div>
-        <p><b>A walkthrough answers a question first and draws it second.</b> The explanation, the supporting sequence and the live source sit on one screen, inside the task or project you are working on. Nothing opens in a modal.</p>
+        <p><b>Direction B, revised.</b> A walkthrough is an article you read; reading or stepping moves the diagram and the source beside it. It lives where diagrams live today: Project → Diagrams, and opening one gives it the whole screen.</p>
         <ul>
-          <li><b>A · Workbench</b> (recommended): explanation rail on the left, the diagram framed to the active chapter, the source file docked beside it (below it under 1360px).</li>
-          <li><b>B · Guide</b>: the explanation is an article you read; scrolling or stepping moves the sticky diagram and source beside it.</li>
+          <li>The article takes about 30% of the width (380–500px); the diagram and the code take the rest. Both dividers drag.</li>
+          <li>The diagram is a canvas like the Diagrams viewer: drag to pan, wheel to scroll, <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + wheel or a pinch to zoom around the pointer, and the zoom capsule.</li>
           <li><b>Code</b> switches the stored walkthrough between verified, shifted lines (one-click repair) and changed code (Reconcile opens a session; this mock finishes it after a few seconds).</li>
           <li>Return arrows that only carry a value are drawn faint and are not steps. 17 steps, not 30.</li>
+          <li>No Walkthroughs tab on the task page.</li>
         </ul>
-        <p>Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>Space</kbd> play, <kbd>[</kbd> <kbd>]</kbd> chapter, <kbd>F</kbd> diagram canvas, <kbd>Esc</kbd> back.</p>
+        <p>Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>Space</kbd> play, <kbd>[</kbd> <kbd>]</kbd> chapter, <kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> zoom, <kbd>F</kbd> fit, <kbd>D</kbd> diagram canvas, <kbd>Esc</kbd> back.</p>
         <p>Data is the real Rekall code at f73e91a6; the commit hashes of the drift states are made up.</p>
       </div>
     </details>
   </div>
 
-  <main class="place" id="taskPlace" aria-label="Task page">
-    <div class="taskhead">
-      <div class="crumbrow"><nav>VFORGE · Rekall vR</nav><button class="btn sm secondary press">Start session</button></div>
-      <h1>RV-258 Walkthrought in Rekall</h1>
-      <div class="props"><span class="pill">In progress</span><span class="anchor">task:RV-258</span><span class="kind">0 of 7 steps</span></div>
-    </div>
-    <nav class="tabs" aria-label="Task">
-      <button class="tab" data-tab="other">Description</button>
-      <button class="tab" data-tab="other">Decisions <span class="cnt">1</span></button>
-      <button class="tab" data-tab="other">Plan <span class="cnt">7</span></button>
-      <button class="tab" data-tab="other">Changes</button>
-      <button class="tab" data-tab="other">Wrapup</button>
-      <button class="tab" data-tab="other">Notes <span class="cnt">1</span></button>
-      <button class="tab" data-tab="walk" id="taskWalkTab">Walkthroughs <span class="cnt">2</span><span class="flag" id="taskWalkFlag" hidden></span></button>
-      <button class="tab" data-tab="other">Time</button>
-      <button class="tab" data-tab="other">Deviations</button>
-    </nav>
-    <div class="tabbody" id="taskBody"></div>
-  </main>
-
-  <main class="place" id="projectPlace" aria-label="Project page" hidden>
+  <main class="place" id="projectPlace" aria-label="Project page">
     <div class="scopebar">
       <span class="pmark">RV</span>
       <div><h1>Rekall vR</h1><p>VFORGE · rekall-rust</p></div>
@@ -442,27 +408,36 @@
 <template id="wbTemplate">
   <section class="wb" aria-label="Walkthrough">
     <div class="wbhead">
-      <button class="backkey press hov" data-act="back"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg><span data-ref="backLabel">Walkthroughs</span></button>
+      <button class="backkey press hov" data-act="back"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg><span>Rekall vR · Diagrams</span></button>
       <span class="wbtitle trunc" data-ref="title"></span>
       <span class="wbmeta" data-ref="meta"></span>
       <span data-ref="stateChip"></span>
       <span class="sp"></span>
-      <div class="seg" data-ref="view"><button data-v="walk">Walkthrough</button><button data-v="canvas">Diagram canvas <kbd style="margin-left:4px">F</kbd></button></div>
+      <div class="seg" data-ref="view"><button data-v="walk">Walkthrough</button><button data-v="canvas">Diagram canvas <kbd style="margin-left:4px">D</kbd></button></div>
     </div>
     <div class="driftbar" data-ref="driftbar" hidden></div>
     <div class="wbbody" data-ref="body">
-      <aside class="rail" data-ref="rail"><div class="railscroll" data-ref="railscroll"></div>
+      <div class="doc" data-ref="doc">
+        <div class="docscroll" data-ref="docscroll"><div class="article" data-ref="article"></div></div>
         <div class="transport">
           <button class="key press" data-act="prev" aria-label="Previous step (←)" title="Previous step (←)"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m10 3.5-4.5 4.5 4.5 4.5"/></svg></button>
           <button class="key press" data-act="play" data-ref="play" aria-label="Play (Space)" aria-pressed="false"></button>
           <span class="counter" data-ref="counter"></span>
           <button class="key press" data-act="next" aria-label="Next step (→)" title="Next step (→)"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg></button>
         </div>
-      </aside>
-      <div class="doc" data-ref="doc"><div class="article" data-ref="article"></div></div>
+      </div>
       <section class="stage" aria-label="Supporting diagram">
-        <div class="stagehead"><span class="where trunc" data-ref="where"></span><div class="seg" data-ref="frame"><button data-v="chapter">Chapter</button><button data-v="all">Whole</button></div></div>
         <div class="seqwrap" data-ref="seqwrap"><svg data-ref="svg" role="img" aria-label="Sequence diagram"></svg>
+          <div class="overlay">
+            <div class="glass"><span class="where trunc" data-ref="where"></span><span class="rule"></span><div class="seg" data-ref="frame"><button data-v="chapter">Chapter</button><button data-v="all">Whole</button></div></div>
+            <span class="sp"></span>
+            <div class="glass" role="toolbar" aria-label="Canvas">
+              <button class="tkey press" data-act="zoomout" title="Zoom out (−)" aria-label="Zoom out"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8h8"/></svg></button>
+              <button class="zoom press" data-act="zoomreset" data-ref="zoom" title="Actual size (0)" aria-label="Zoom to actual size">100%</button>
+              <button class="tkey press" data-act="zoomin" title="Zoom in (+)" aria-label="Zoom in"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8h8M8 4v8"/></svg></button>
+              <button class="tkey press" data-act="fit" title="Fit the sheet (F)" aria-label="Fit the sheet"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3"/></svg></button>
+            </div>
+          </div>
         </div>
       </section>
       <section class="code" aria-label="Source">
@@ -471,6 +446,8 @@
         <div class="linknote" data-ref="linknote" hidden></div>
         <div class="editor" data-ref="editor" tabindex="0" aria-label="Source file"><div class="lines" data-ref="lines"></div></div>
       </section>
+      <div class="split v" data-split="doc" role="separator" aria-orientation="vertical" aria-label="Resize the article"></div>
+      <div class="split h" data-split="stage" role="separator" aria-orientation="horizontal" aria-label="Resize the diagram and the code"></div>
     </div>
   </section>
 </template>
@@ -582,10 +559,7 @@ const KEYWORDS = new Set('use pub fn async let mut impl struct enum const static
 const $ = (id) => document.getElementById(id);
 const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const icon = {
-  check: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>',
   walk: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5v11M13 2.5v11M3 5.5h8M11 4l2 1.5L11 7M13 10.5H5M5 9l-2 1.5L5 12"/></svg>',
-  sheet: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6 6.5h4M6 9.5h4"/></svg>',
-  chev: '<svg class="i chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>',
   shift: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v11M4.5 10 8 13.5 11.5 10"/></svg>',
   warn: '<svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 14 13H2Z"/><path d="M8 6.5v3M8 11.3v.2"/></svg>',
   play: '<svg class="i" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.3v9.4c0 .5.5.8.9.5l7-4.7c.4-.3.4-.8 0-1.1l-7-4.6c-.4-.3-.9 0-.9.5Z"/></svg>',
@@ -594,8 +568,8 @@ const icon = {
 };
 
 const ui = {
-  place: 'task', layout: 'a', drift: 'shifted', motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full',
-  open: null, view: 'walk', frame: 'chapter', cur: 0, playing: false, reconciling: false, reconciledAt: null, pendingExplain: null
+  drift: 'shifted', motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full',
+  open: null, sizes: { doc: null, stage: null }, view: 'walk', frame: 'chapter', cur: 0, playing: false, reconciling: false, reconciledAt: null, pendingExplain: null
 };
 let timer = null;
 let wb = null;
@@ -628,39 +602,21 @@ function spanOf(step) {
 
 /* ---------- places and lists ---------- */
 function renderPlace() {
-  $('taskPlace').hidden = ui.place !== 'task';
-  $('projectPlace').hidden = ui.place !== 'project';
-  $('menuname').textContent = ui.place === 'task' ? 'Projects' : 'Projects';
-  $('taskWalkFlag').hidden = driftOf().state === 'fresh' || ui.reconciling;
-  document.querySelectorAll('#taskPlace .tab').forEach((tab) => tab.toggleAttribute('aria-current', tab.dataset.tab === 'walk'));
-  document.querySelectorAll('#taskPlace .tab[aria-current]').forEach((tab) => tab.setAttribute('aria-current', 'page'));
   $('capOrb').hidden = !(ui.reconciling || ui.pendingExplain);
   $('capSessions').textContent = ui.reconciling || ui.pendingExplain ? '1 session' : '0 sessions';
-  const host = ui.place === 'task' ? $('taskBody') : $('projectBody');
-  $('taskBody').innerHTML = '';
-  $('projectBody').innerHTML = '';
-  if (ui.open) mountWorkbench(host); else host.append(ui.place === 'task' ? taskList() : projectGallery());
+  $('projectPlace').classList.toggle('opened', !!ui.open);
+  $('menuname').textContent = ui.open ? 'Diagrams' : 'Projects';
+  const host = $('projectBody');
+  host.innerHTML = '';
+  if (ui.open) mountWorkbench(host); else host.append(projectGallery());
 }
 
-function pendingCards(scope) {
+function pendingCards() {
+  const scope = 'project:rekall-vrust';
   const out = [];
   if (ui.reconciling) out.push(`<div class="pending"><span class="orb"></span><div class="t"><b>Reconciling “How connections work in Rekall”</b><span>Session on <span class="mono">${scope}</span> · reading what moved since c8bce30</span></div><button class="btn sm secondary press">Watch session</button></div>`);
   if (ui.pendingExplain) out.push(`<div class="pending"><span class="orb"></span><div class="t"><b>Explaining “${esc(ui.pendingExplain)}”</b><span>Session on <span class="mono">${scope}</span> · the walkthrough appears here when it is written</span></div><button class="btn sm secondary press">Watch session</button><button class="btn sm ghost press" data-act="dismiss">Dismiss</button></div>`);
   return out.join('');
-}
-
-function taskList() {
-  const pane = document.createElement('div');
-  pane.className = 'pane swap';
-  pane.innerHTML = `
-    <div class="panehead"><div class="grow"><h2>Walkthroughs</h2><p>Explanations and diagrams written while working on this task. Each one opens here, next to the task.</p></div>
-      <button class="btn secondary press" data-act="generate">Generate diagram</button><button class="btn primary press" data-act="explain">Explain code</button></div>
-    ${pendingCards('task:RV-258')}
-    <div class="ledger">
-      <button class="lrow press" data-open="main"><span style="color:var(--muted)">${icon.walk}</span><span><div class="t">How connections work in Rekall</div><div class="q">5 chapters · 17 steps · 6 files · written by Claude Code on 24 Nov</div></span>${stateChip()}<span class="meta">c8bce30</span>${icon.chev}</button>
-      <button class="lrow press" data-open="legacy"><span style="color:var(--muted)">${icon.walk}</span><span><div class="t">how connection works in rekall</div><div class="q">17 steps · no written answer · written before chapters existed</div></span>${stateChip('legacy')}<span class="meta">no commit</span>${icon.chev}</button>
-    </div>`;
-  return pane;
 }
 
 function projectGallery() {
@@ -677,7 +633,7 @@ function projectGallery() {
   pane.innerHTML = `
     <div class="panehead"><div class="grow"><h2>Diagrams</h2><p>6 diagrams of this project. Drift is checked against the project folder each time this tab opens.</p></div>
       <button class="btn ghost press">Import</button><button class="btn secondary press" data-act="generate">Generate diagram</button><button class="btn primary press" data-act="explain">Explain code</button></div>
-    ${pendingCards('project:rekall-vrust')}
+    ${pendingCards()}
     <div class="gallery">${cards.map((c) => `
       <button class="dcard press" ${c.open ? `data-open="${c.open}"` : 'data-inert'}>
         <span class="t">${esc(c.t)}</span><span class="q">${esc(c.q)}</span>
@@ -692,10 +648,9 @@ function mountWorkbench(host) {
   const node = $('wbTemplate').content.firstElementChild.cloneNode(true);
   const refs = {};
   node.querySelectorAll('[data-ref]').forEach((el) => { refs[el.dataset.ref] = el; });
-  wb = { node, refs, cam: null, target: null, raf: null, fileShown: null, observer: null, drag: null };
+  wb = { node, refs, cam: null, target: null, raf: null, fileShown: null, observer: null, drag: null, sizes: { doc: null, stage: null } };
   host.append(node);
   node.classList.add('swap');
-  refs.backLabel.textContent = ui.place === 'task' ? 'Walkthroughs' : 'Diagrams';
   refs.title.textContent = ui.open === 'legacy' ? LEGACY.title : 'How connections work in Rekall';
   refs.meta.textContent = ui.open === 'legacy' ? `${LEGACY.steps} steps · task:RV-258` : `5 chapters · 17 steps · task:RV-258`;
   refs.stateChip.innerHTML = ui.open === 'legacy' ? stateChip('legacy') : stateChip();
@@ -708,6 +663,7 @@ function mountWorkbench(host) {
   layoutBody();
   drawSequence();
   bindPan();
+  bindSplits();
   new ResizeObserver(() => frameCamera(true)).observe(refs.seqwrap);
   go(ui.cur, 'init');
 }
@@ -715,10 +671,9 @@ function mountWorkbench(host) {
 function layoutBody() {
   const { refs } = wb;
   setPressed(refs.view, ui.view);
-  refs.body.className = `wbbody ${ui.view === 'canvas' ? 'canvas' : ui.layout}`;
-  refs.rail.hidden = ui.layout !== 'a';
-  refs.doc.hidden = ui.layout !== 'b';
-  if (ui.layout === 'a') renderRail(); else renderArticle();
+  refs.body.className = `wbbody ${ui.view === 'canvas' ? 'canvas' : 'b'}`;
+  refs.doc.hidden = ui.view === 'canvas';
+  renderArticle();
   if (ui.view === 'canvas') { ui.frame = 'all'; setPressed(refs.frame, 'all'); }
   requestAnimationFrame(() => frameCamera(true));
 }
@@ -735,7 +690,7 @@ function renderDriftbar() {
   if (ui.reconciling) {
     bar.hidden = false;
     bar.className = 'driftbar running';
-    bar.innerHTML = `<span class="ic"><span class="orb"></span></span><div class="msg"><b>Reconciling with the current code.</b><span class="sub">A session on <span class="mono">${ui.place === 'task' ? 'task:RV-258' : 'project:rekall-vrust'}</span> reads the drift report and the changed files, then replaces this walkthrough in place. It updates here when the session finishes.</span></div><button class="btn secondary press">Watch session</button>`;
+    bar.innerHTML = `<span class="ic"><span class="orb"></span></span><div class="msg"><b>Reconciling with the current code.</b><span class="sub">A session on <span class="mono">project:rekall-vrust</span> reads the drift report and the changed files, then replaces this walkthrough in place. It updates here when the session finishes.</span></div><button class="btn secondary press">Watch session</button>`;
     return;
   }
   if (drift.state === 'fresh') { bar.hidden = true; return; }
@@ -748,7 +703,7 @@ function renderDriftbar() {
   }
 }
 
-function legacyRail() {
+function legacyArticle() {
   return `
     <div><div class="lab">You asked</div><div class="ask">“${esc(LEGACY.question)}”</div></div>
     <div class="notice"><span>This walkthrough was written before walkthroughs carried an answer, rules and chapters. Its 17 steps follow every call and return in order.</span><button class="btn sm secondary press" data-act="reconcile">Reconcile to upgrade it</button></div>
@@ -775,35 +730,11 @@ function dmark(step) {
   return `<span class="dmark ${d.kind}">${words[d.kind]}</span>`;
 }
 
-function renderRail() {
-  const scroll = wb.refs.railscroll;
-  if (ui.open === 'legacy') { scroll.innerHTML = legacyRail(); paintTransport(); return; }
-  const step = STEPS[ui.cur];
-  scroll.innerHTML = `
-    <div><div class="lab">You asked</div><div class="ask">“How do connections work in Rekall?”</div>
-      <div class="askmeta"><span>Explain code on</span><span class="anchor">task:RV-258</span><span>· 24 Nov</span></div></div>
-    <div><div class="lab">Answer</div><div class="prose">${ANSWER}</div></div>
-    <div><div class="lab">Rules that hold</div><ul class="rules">${RULES.map((r) => `<li>${icon.rule}<span>${esc(r)}</span></li>`).join('')}</ul></div>
-    <div><div class="lab">Scenario</div><div class="scen">${SCENARIO}</div></div>
-    <div><div class="lab">Chapters</div><ol class="chapters">${CHAPTERS.map((c, i) => {
-      const steps = STEPS.filter((s) => s.ch === i);
-      const on = step.ch === i;
-      const done = steps[steps.length - 1].n - 1 < ui.cur;
-      const dd = ui.reconciling ? null : chapterDrift(i);
-      return `<li class="chap ${on ? 'on' : ''} ${done ? 'done' : ''}">
-        <button class="press" data-chapter="${i}" aria-expanded="${on}"><span class="cn">${i + 1}</span><span class="ct">${esc(c.title)}</span>${dd ? `<span class="cdrift ${dd}" title="Drifted links in this chapter"></span>` : '<span></span>'}${on ? `<span class="csum">${esc(c.summary)}</span>` : ''}</button>
-        ${on ? `<ol class="beats">${steps.map((s) => `<li><button class="beat press ${s.n - 1 === ui.cur ? 'on' : s.n - 1 < ui.cur ? 'played' : ''}" data-step="${s.n - 1}"><span class="bn">${s.n}</span><span class="bt">${esc(s.label)}</span>${dmark(s)}</button></li>`).join('')}</ol>` : ''}
-      </li>`; }).join('')}</ol></div>
-    <div class="stepcard swap" aria-live="polite"><div class="ends"><b>Step ${step.n}</b><span>·</span><span>${PARTS.find((p) => p.id === step.from).name} → ${PARTS.find((p) => p.id === step.to).name}</span>${dmark(step)}</div><h3>${esc(step.title)}</h3><p>${esc(step.explain)}</p></div>`;
-  paintTransport();
-  scroll.querySelector('.beat.on')?.scrollIntoView({ block: 'nearest' });
-}
-
 function renderArticle() {
   const art = wb.refs.article;
-  if (ui.open === 'legacy') { art.innerHTML = legacyRail(); return; }
+  if (ui.open === 'legacy') { art.innerHTML = legacyArticle(); return; }
   art.innerHTML = `
-    <div><div class="lab">You asked · Explain code on <span class="mono" style="color:var(--anchor)">task:RV-258</span></div><h1 class="ask">How do connections work in Rekall?</h1></div>
+    <div><h1 class="ask">How do connections work in Rekall?</h1><div class="askon"><span>Asked with Explain code on</span><span class="anchor">task:RV-258</span><span>· 24 Nov</span></div></div>
     <div class="prose">${ANSWER}</div>
     <div><div class="lab">Rules that hold</div><ul class="rules">${RULES.map((r) => `<li>${icon.rule}<span>${esc(r)}</span></li>`).join('')}</ul></div>
     <div><div class="lab">Scenario</div><div class="scen">${SCENARIO}</div></div>
@@ -817,7 +748,7 @@ function renderArticle() {
     if (wb.scrollLock) return;
     const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
     if (visible) go(Number(visible.target.dataset.step), 'scroll');
-  }, { root: wb.refs.doc, rootMargin: '-30% 0px -60% 0px' });
+  }, { root: wb.refs.docscroll, rootMargin: '-30% 0px -60% 0px' });
   art.querySelectorAll('.para').forEach((p) => wb.observer.observe(p));
 }
 
@@ -962,12 +893,35 @@ function applyCamera() {
   const { s, tx, ty } = wb.cam;
   wb.refs.svg.querySelector('.world').setAttribute('transform', `translate(${tx} ${ty}) scale(${s})`);
   wb.refs.svg.querySelector('.heads').setAttribute('transform', `translate(${tx} 0) scale(${s})`);
+  wb.refs.seqwrap.style.backgroundSize = `${24 * s}px ${24 * s}px`;
+  wb.refs.seqwrap.style.backgroundPosition = `${tx}px ${ty}px`;
+  wb.refs.zoom.textContent = `${Math.round(s * 100)}%`;
+}
+
+const MIN_SCALE = 0.15, MAX_SCALE = 2.5;
+function zoomAt(factor, px, py, animated) {
+  const from = wb.cam;
+  const s = Math.min(MAX_SCALE, Math.max(MIN_SCALE, from.s * factor));
+  wb.target = { s, tx: px - (px - from.tx) * (s / from.s), ty: py - (py - from.ty) * (s / from.s) };
+  animateCamera(!animated || ui.motion === 'reduced');
+}
+function zoomAtCentre(factor) {
+  const box = wb.refs.seqwrap.getBoundingClientRect();
+  zoomAt(factor, box.width / 2, box.height / 2, true);
+}
+function resetZoom() { zoomAtCentre(1 / wb.cam.s); }
+function fitSheet() {
+  const box = wb.refs.seqwrap.getBoundingClientRect();
+  const s = Math.max(MIN_SCALE, Math.min(1.1, (box.width - 48) / G.width, (box.height - 80) / (G.height - G.top + 40)));
+  wb.target = { s, tx: (box.width - G.width * s) / 2, ty: G.headH * s + 6 - (G.top - 40) * s };
+  animateCamera(ui.motion === 'reduced');
 }
 
 function bindPan() {
   const wrap = wb.refs.seqwrap;
   wrap.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.msg[data-step]')) return;
+    if (e.button !== 0 || e.target.closest('.msg[data-step], .overlay')) return;
+    cancelAnimationFrame(wb.raf);
     wb.drag = { x: e.clientX, y: e.clientY, tx: wb.cam.tx, ty: wb.cam.ty };
     wrap.setPointerCapture(e.pointerId);
   });
@@ -978,7 +932,46 @@ function bindPan() {
     applyCamera();
   });
   wrap.addEventListener('pointerup', () => { wb.drag = null; });
-  wrap.addEventListener('wheel', (e) => { e.preventDefault(); wb.cam.tx -= e.deltaX; wb.cam.ty -= e.deltaY; applyCamera(); }, { passive: false });
+  wrap.addEventListener('pointercancel', () => { wb.drag = null; });
+  wrap.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    cancelAnimationFrame(wb.raf);
+    if (e.ctrlKey || e.metaKey) {
+      const box = wrap.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.0022), e.clientX - box.left, e.clientY - box.top, false);
+      return;
+    }
+    wb.cam.tx -= e.deltaX; wb.cam.ty -= e.deltaY; applyCamera();
+  }, { passive: false });
+}
+
+/* the article / canvas and canvas / code dividers keep their size while the walkthrough is open */
+function bindSplits() {
+  wb.refs.body.querySelectorAll('[data-split]').forEach((handle) => {
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      handle.classList.add('held');
+      document.body.classList.add('resizing');
+    });
+    handle.addEventListener('pointermove', (e) => { if (handle.classList.contains('held')) dragSplit(handle.dataset.split, e); });
+    const release = () => { handle.classList.remove('held'); document.body.classList.remove('resizing'); };
+    handle.addEventListener('pointerup', release);
+    handle.addEventListener('pointercancel', release);
+  });
+  applySizes();
+}
+function dragSplit(which, e) {
+  const box = wb.refs.body.getBoundingClientRect();
+  if (which === 'doc') wb.sizes.doc = Math.round(Math.min(box.width - 480, Math.max(320, e.clientX - box.left)));
+  else wb.sizes.stage = Math.round(Math.min(box.height - 140, Math.max(160, e.clientY - box.top)));
+  applySizes();
+}
+function applySizes() {
+  const style = wb.refs.body.style;
+  if (ui.sizes.doc || wb.sizes.doc) style.setProperty('--doc-w', `${wb.sizes.doc || ui.sizes.doc}px`);
+  if (ui.sizes.stage || wb.sizes.stage) style.setProperty('--stage-h', `${wb.sizes.stage || ui.sizes.stage}px`);
+  ui.sizes = { doc: wb.sizes.doc || ui.sizes.doc, stage: wb.sizes.stage || ui.sizes.stage };
 }
 
 /* ---------- source reader ---------- */
@@ -1142,7 +1135,8 @@ function paintEditor(via) {
 function go(index, via) {
   ui.cur = Math.max(0, Math.min(STEPS.length - 1, index));
   if (!wb) return;
-  if (ui.layout === 'a' && ui.view !== 'canvas') renderRail(); else if (ui.layout === 'b' && ui.view !== 'canvas') paintArticle(via === 'init' ? 'init' : via);
+  if (ui.view !== 'canvas') paintArticle(via === 'init' ? 'init' : via);
+  paintTransport();
   paintSequence();
   paintFiles();
   paintCrumbs();
@@ -1153,7 +1147,7 @@ function go(index, via) {
 
 function restartTimer() {
   clearTimeout(timer);
-  if (ui.playing) timer = setTimeout(() => { if (ui.cur < STEPS.length - 1) go(ui.cur + 1, 'play'); else { ui.playing = false; if (wb && ui.layout === 'a') paintTransport(); } }, 3600);
+  if (ui.playing) timer = setTimeout(() => { if (ui.cur < STEPS.length - 1) go(ui.cur + 1, 'play'); else { ui.playing = false; if (wb) paintTransport(); } }, 3600);
 }
 function togglePlay() {
   if (!ui.playing && ui.cur === STEPS.length - 1) ui.cur = 0;
@@ -1173,6 +1167,10 @@ function onWorkbenchClick(e) {
   if (act === 'play') return togglePlay();
   if (act === 'relink') return relink();
   if (act === 'reconcile') return reconcile();
+  if (act === 'zoomin') return zoomAtCentre(1.25);
+  if (act === 'zoomout') return zoomAtCentre(0.8);
+  if (act === 'zoomreset') return resetZoom();
+  if (act === 'fit') return fitSheet();
   const chapter = e.target.closest('[data-chapter]');
   if (chapter) return go(STEPS.find((s) => s.ch === Number(chapter.dataset.chapter)).n - 1, 'pointer');
   const step = e.target.closest('[data-step]');
@@ -1207,8 +1205,7 @@ function reconcile() {
 }
 function refreshAll() {
   if (!wb) { renderPlace(); return; }
-  const host = ui.place === 'task' ? $('taskBody') : $('projectBody');
-  host.innerHTML = '';
+  $('projectBody').innerHTML = '';
   wb = null;
   renderPlace();
 }
@@ -1223,7 +1220,7 @@ function toast(text) {
 /* ---------- explain dialog ---------- */
 function openExplain(kind) {
   $('dlgTitle').textContent = kind === 'generate' ? 'Generate diagram' : 'Explain code';
-  $('dlgScope').innerHTML = ui.place === 'task' ? '<span class="anchor">project:rekall-vrust</span><span class="anchor">task:RV-258</span>' : '<span class="anchor">project:rekall-vrust</span>';
+  $('dlgScope').innerHTML = '<span class="anchor">project:rekall-vrust</span>';
   $('scrim').hidden = false;
   requestAnimationFrame(() => $('scrim').setAttribute('data-open', ''));
   $('dlgQuestion').focus();
@@ -1252,8 +1249,6 @@ function bindSeg(id, key, after) {
     after();
   });
 }
-bindSeg('segPlace', 'place', () => { const open = ui.open; wb = null; ui.open = open; renderPlace(); });
-bindSeg('segLayout', 'layout', () => { if (wb) { ui.view = 'walk'; layoutBody(); go(ui.cur, 'init'); } });
 bindSeg('segDrift', 'drift', () => { ui.reconciledAt = null; ui.reconciling = false; refreshAll(); });
 bindSeg('segMotion', 'motion', () => { document.documentElement.dataset.motion = ui.motion; });
 document.documentElement.dataset.motion = ui.motion;
@@ -1264,8 +1259,6 @@ document.addEventListener('click', (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (!wb && (act === 'explain' || act === 'generate')) return openExplain(act);
   if (act === 'dismiss') { ui.pendingExplain = null; renderPlace(); }
-  const tab = e.target.closest('#taskPlace .tab');
-  if (tab && tab.dataset.tab === 'walk' && ui.open) closeWorkbench();
 });
 
 document.addEventListener('keydown', (e) => {
@@ -1279,12 +1272,16 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === '[') chapterJump(-1);
   else if (e.key === 'Home') go(0, 'key');
   else if (e.key === 'End') go(STEPS.length - 1, 'key');
-  else if (e.key === 'f' || e.key === 'F') { ui.view = ui.view === 'canvas' ? 'walk' : 'canvas'; if (ui.view === 'walk') { ui.frame = 'chapter'; setPressed(wb.refs.frame, 'chapter'); } layoutBody(); go(ui.cur, 'key'); }
+  else if (e.key === '+' || e.key === '=') zoomAtCentre(1.25);
+  else if (e.key === '-' || e.key === '_') zoomAtCentre(0.8);
+  else if (e.key === '0') resetZoom();
+  else if (e.key === 'f' || e.key === 'F') fitSheet();
+  else if (e.key === 'd' || e.key === 'D') { ui.view = ui.view === 'canvas' ? 'walk' : 'canvas'; if (ui.view === 'walk') { ui.frame = 'chapter'; setPressed(wb.refs.frame, 'chapter'); } layoutBody(); go(ui.cur, 'key'); }
   else if (e.key === 'Escape') { if (ui.view === 'canvas') { ui.view = 'walk'; ui.frame = 'chapter'; setPressed(wb.refs.frame, 'chapter'); layoutBody(); go(ui.cur, 'key'); } else closeWorkbench(); }
 });
 
 const params = new URLSearchParams(location.search);
-['place', 'layout', 'drift', 'motion'].forEach((key) => { if (params.get(key)) { ui[key] = params.get(key); setPressed($({ place: 'segPlace', layout: 'segLayout', drift: 'segDrift', motion: 'segMotion' }[key]), ui[key]); } });
+['drift', 'motion'].forEach((key) => { if (params.get(key)) { ui[key] = params.get(key); setPressed($({ drift: 'segDrift', motion: 'segMotion' }[key]), ui[key]); } });
 document.documentElement.dataset.motion = ui.motion;
 if (params.get('open')) ui.open = params.get('open');
 if (params.get('step')) ui.cur = Number(params.get('step')) - 1;

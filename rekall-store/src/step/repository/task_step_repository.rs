@@ -29,7 +29,7 @@ pub async fn list_all_in_order(db: &impl ConnectionTrait) -> Result<Vec<Model>, 
         .await?)
 }
 
-/// `search`: steps whose title or detail holds the (escaped, literal) term, newest first.
+/// `search`: steps whose title, guide or detail holds the (escaped, literal) term, newest first.
 pub async fn search(db: &impl ConnectionTrait, term: &str, limit: usize) -> Result<Vec<Model>, RekallError> {
     Ok(Entity::find()
         .order_by_desc(Column::UpdatedAt)
@@ -38,6 +38,7 @@ pub async fn search(db: &impl ConnectionTrait, term: &str, limit: usize) -> Resu
         .into_iter()
         .filter(|s| {
             contains_ignore_case(&s.title, term)
+                || s.guide_markdown.as_deref().is_some_and(|g| contains_ignore_case(g, term))
                 || s.body_markdown.as_deref().is_some_and(|b| contains_ignore_case(b, term))
         })
         .take(limit)

@@ -39,6 +39,7 @@ pub mod inventory;
 pub mod knowledge;
 pub mod note;
 pub mod picture;
+pub mod profile;
 pub mod queue;
 pub mod section;
 pub mod skill;
@@ -75,6 +76,7 @@ pub use knowledge::{
 };
 pub use note::entity::document;
 pub use picture::repository::picture_text_repository::TextTable;
+pub use profile::entity::developer_profile;
 pub use queue::{entity::run_queue, entity::run_queue_item};
 pub use section::entity::{project_section, section_context, section_coordinate};
 pub use skill::{entity::skill_arguments, entity::skill_name, entity::skill_placement, entity::tag_skill, entity::task_skill};
@@ -100,6 +102,7 @@ pub mod prelude {
     pub use super::company_logo_image::{Entity as CompanyLogoImage, Model as CompanyLogoImageModel};
     pub use super::done_check::{Entity as DoneCheck, Model as DoneCheckModel};
     pub use super::done_check_result::{Entity as DoneCheckResult, Model as DoneCheckResultModel};
+    pub use super::developer_profile::{Entity as DeveloperProfile, Model as DeveloperProfileModel};
     pub use super::deployment_graph::{Entity as DeploymentGraph, Model as DeploymentGraphModel};
     pub use super::diagram::{Entity as Diagram, Model as DiagramModel};
     pub use super::document::{Entity as Document, Model as DocumentModel};
