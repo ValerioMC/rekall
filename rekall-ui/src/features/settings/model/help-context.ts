@@ -185,6 +185,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
       { line: '/rk project:{project} components', does: 'Reads the project\'s folders and writes each part as a component: a summary and a structured description.', calls: ['rekall_component', 'rekall_read_components'] },
       { line: '/rk project:{project} autoconfigure', does: 'Reads the repository and stores how it is built and how it takes a change, as pages.', calls: ['rekall_project_section'] },
       { line: '/rk project:{project} consolidate', does: 'Reads the pages, the blueprint and the components, checks them against the code and proposes merges, moves and removals. Nothing changes until you accept.', calls: ['rekall_read_knowledge', 'rekall_read_sections', 'rekall_propose_knowledge'] },
+      { line: '/rk project:{project} blueprint', does: 'Reads the repository and the knowledge base and proposes the blueprint as a short brief: what it is, stack, layout, build, rules and pages to read. Nothing changes until you accept.', calls: ['rekall_read_knowledge', 'rekall_read_sections', 'rekall_propose_knowledge'] },
       { line: '/rk task:{task} enrich', does: 'Proposes what the task adds to the project’s knowledge base; step:3 enrich for one step.', calls: ['rekall_read_knowledge', 'rekall_propose_knowledge'] },
       { line: '/rk project:{project} harvest', does: 'Reads the executed tasks not read yet, a few at a time, and proposes what they add.', calls: ['rekall_read_knowledge', 'rekall_propose_knowledge'] }
     ],

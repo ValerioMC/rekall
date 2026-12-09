@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
+import { launchChoices } from '@/common/config/session-launch'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useKnowledgeCoverageStore } from '@/features/knowledge/store/coverage.store'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
@@ -11,7 +12,7 @@ import type { Terminal } from '@/features/claude/model/terminal'
 
 export const NO_FOLDER = "Set this project's folder in Settings to open a session from it"
 
-/** The sessions the Knowledge tab opens on a project: scanning its tasks, restructuring, autoconfiguring and scanning its folder. */
+/** The sessions opened on a project's knowledge: scanning its tasks, restructuring, autoconfiguring, scanning its folder and generating its blueprint. */
 export function useKnowledgeSessions(project: () => Project) {
   const sections = useProjectSectionsStore()
   const components = useProjectComponentsStore()
@@ -52,6 +53,13 @@ export function useKnowledgeSessions(project: () => Project) {
     return launch(() => components.scan(project().id), `A session is ${work}`)
   }
 
+  function generateBlueprint(): Promise<void> {
+    return launch(
+      () => terminals.openForProject(project().id, { ...launchChoices(), mode: 'BLUEPRINT' }),
+      `A session is writing the blueprint of ${project().title}. It waits for your review in Knowledge > Changes.`
+    )
+  }
+
   function showScanSession(): void {
     const session = scanSession.value
     if (!session) return
@@ -59,5 +67,5 @@ export function useKnowledgeSessions(project: () => Project) {
     else terminals.float(session.id)
   }
 
-  return { refusal, scanSession, launching, scanTasks, restructure, autoconfigure, scanFolder, showScanSession }
+  return { refusal, scanSession, launching, scanTasks, restructure, autoconfigure, scanFolder, generateBlueprint, showScanSession }
 }

@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
+import BlueprintGenerateAction from '@/features/project/components/BlueprintGenerateAction.vue'
 import ExportAction from '@/features/export/components/ExportAction.vue'
 import HistoryKey from '@/features/knowledge/components/HistoryKey.vue'
 import ProjectPaneFrame from '@/features/project/components/ProjectPaneFrame.vue'
@@ -78,6 +79,7 @@ onUnmounted(flush)
         <div class="flex items-center gap-3">
           <h2 class="min-w-0 flex-1 truncate text-title font-semibold tracking-[-0.01em] text-text">Blueprint</h2>
           <div class="flex shrink-0 items-center gap-2">
+            <BlueprintGenerateAction :project="project" />
             <ExportAction :project-id="project.id" :selection="blueprintOnly" :empty-reason="emptyReason" :settle="settle" />
             <HistoryKey :to="`/projects/${project.id}/blueprint/history`" :count="versions.versionsOf(project.id).length" />
             <TaskWidthMenu v-model="preferences.taskWidth" />

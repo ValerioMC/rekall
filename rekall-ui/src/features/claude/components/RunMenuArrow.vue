@@ -25,14 +25,14 @@ const props = defineProps<{
 
 const emit = defineEmits<{ choose: [action: RunMenuAction] }>()
 
-const MENU_WIDTH = 208
+const MENU_WIDTH = 232
 
-const ENTRIES: Record<RunMenuAction, { label: string; testid: string }> = {
-  RUN_IN_QUEUE: { label: 'Run in queue', testid: 'run-in-queue' },
-  DISCUSS: { label: 'Discuss', testid: 'discuss' },
-  PLAN: { label: 'Plan here', testid: 'plan-here' },
-  PLAN_FLOW: { label: 'Plan a flow', testid: 'plan-flow' },
-  REPLAN: { label: 'Replan', testid: 'replan' }
+const ENTRIES: Record<RunMenuAction, { label: string; testid: string; icon: string }> = {
+  RUN_IN_QUEUE: { label: 'Run in queue', testid: 'run-in-queue', icon: 'M2 4h12M2 8h5m-5 4h5m3-5 4 3-4 3Z' },
+  DISCUSS: { label: 'Discuss', testid: 'discuss', icon: 'M4.5 3h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H8l-3.5 2.5V11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z' },
+  PLAN: { label: 'Plan here', testid: 'plan-here', icon: 'm2 4.5 1.5 1.5L6 3.5m2.5 1.5H14M2 10l1.5 1.5L6 9m2.5 1.5H14' },
+  PLAN_FLOW: { label: 'Plan a flow', testid: 'plan-flow', icon: 'M2 6.5h3v3H2zM11 2.5h3v3h-3zM11 10.5h3v3h-3zM5 8h3m0 0V4h3M8 8v4h3' },
+  REPLAN: { label: 'Replan', testid: 'replan', icon: 'M13 8a5 5 0 1 1-1.6-3.7m1.6-1.5v2.7h-2.7' }
 }
 
 const arrow = ref<HTMLButtonElement | null>(null)
@@ -99,8 +99,10 @@ function choose(action: RunMenuAction): void {
         data-testid="run-menu"
         @keydown="handleKeydown"
       >
-        <p class="flex items-center gap-1.5 px-2.5 pt-1.5 pb-1 text-caption text-text-muted" data-testid="run-menu-provider">
-          <SessionProviderMark :provider="provider" :size="12" />
+        <p class="flex items-center gap-2.5 px-2.5 pt-1.5 pb-1 text-caption text-text-muted" data-testid="run-menu-provider">
+          <span class="grid size-4 shrink-0 place-items-center">
+            <SessionProviderMark :provider="provider" :size="12" />
+          </span>
           With {{ SESSION_PROVIDER_LABEL[provider] }}
         </p>
         <p v-if="topBarProvider" class="px-2.5 pb-1 text-caption leading-snug text-text-subtle" data-testid="run-menu-top-bar">
@@ -125,21 +127,21 @@ function choose(action: RunMenuAction): void {
             type="button"
             role="menuitem"
             tabindex="-1"
-            class="focus-ring flex w-full items-start justify-between gap-3 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-surface"
+            class="focus-ring flex w-full items-start gap-2.5 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-surface"
             :class="isDisabled(action) ? 'cursor-default' : 'cursor-pointer'"
             :aria-disabled="isDisabled(action) || undefined"
             :data-testid="ENTRIES[action].testid"
             @click="choose(action)"
           >
-            <span class="text-small font-medium" :class="isDisabled(action) ? 'text-text-muted' : 'text-text'">
+            <svg class="mt-0.5 size-4 shrink-0 text-text-subtle" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path :d="ENTRIES[action].icon" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="min-w-0 text-small font-medium leading-5" :class="isDisabled(action) ? 'text-text-muted' : 'text-text'">
               {{ ENTRIES[action].label }}
               <span v-if="action === 'RUN_IN_QUEUE' && queueWarning" class="mt-0.5 block text-caption font-normal leading-snug text-text-muted">
                 {{ queueWarning }}
               </span>
             </span>
-            <svg v-if="action === 'REPLAN'" class="size-4 shrink-0 text-text-subtle" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M13 8a5 5 0 1 1-1.6-3.7m1.6-1.5v2.7h-2.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
           </button>
         </template>
       </div>

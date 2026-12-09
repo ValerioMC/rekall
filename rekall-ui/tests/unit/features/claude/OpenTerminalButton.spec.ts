@@ -427,6 +427,19 @@ describe('the Run here button', () => {
     wrapper.unmount()
   })
 
+  it('shows a distinct decorative icon for each run action', async () => {
+    const wrapper = mountButton()
+
+    await wrapper.get('[data-testid="run-menu-arrow"]').trigger('click')
+
+    const icons = ['run-in-queue', 'discuss', 'plan-here', 'plan-flow'].map((action) =>
+      menuButton(action).querySelector('svg[aria-hidden="true"] path')?.getAttribute('d')
+    )
+    expect(icons.every(Boolean)).toBe(true)
+    expect(new Set(icons).size).toBe(icons.length)
+    wrapper.unmount()
+  })
+
   it('walks the menu with the arrow keys straight over the separator', async () => {
     installBothSessionProviders()
     const wrapper = mount(OpenTerminalButton, {

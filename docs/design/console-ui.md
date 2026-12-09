@@ -647,7 +647,9 @@ counts the project's diagrams, checks drift against the project folder on open, 
 **Generate** and **Explain code** pre-scoped to the project, shows pending generation and reconciliation
 cards above the grid, and opens a diagram or walkthrough full-screen at `/projects/:id/diagrams?diagram=<id>`
 (hiding the scope bar, project tabs and working-set bar, with a back key returning to `<Project> · Diagrams`).
-Walkthroughs live on **Project → Diagrams** and **Library → Diagrams**, with no separate task-page tab.
+Walkthroughs live on **Project → Diagrams** and **Library → Diagrams**. A walkthrough linked to a
+task can show its task anchor in the viewer. Explain code and Generate can record a task as the
+origin, and reconciliation opens on that task when the diagram has one.
 The company is named beside a project in the
 projects table, on the project page, the project summary, the ⌘K palette and the task composer's project menu.
 
@@ -672,7 +674,8 @@ of a page, a component or an entry are asked in place (`KnowledgeConfirmBar`). T
 and uses the shared Page width presets for its maximum width within the available column. Pages and components
 keep their stores in `features/project/`; entries, coverage and versions have theirs in `features/knowledge/store/`, read again on the
 `project-section`, `project-component` and `knowledge` frames of the event stream. The Blueprint tab opens the
-same history view for the blueprint. The project's **Settings** rail ends on a **Knowledge** pane
+same history view for the blueprint, and its **Generate** key (`BlueprintGenerateAction`) opens a `BLUEPRINT`
+session through `useKnowledgeSessions`, refused like the Knowledge tab's keys while the project has no folder. The project's **Settings** rail ends on a **Knowledge** pane
 (`KnowledgeSettings`) with two switches, **Propose knowledge when a session finishes** and **Review what sessions
 write**, each saved as it is switched (`SavedSwitch`, in `components/ui`). While the second is on, the **New** menu's hints and the
 messages of **Autoconfigure** and **Scan folder** say that what the session writes waits for review. The **Claims** pane before it (`ProjectClaimsPane`) holds the project's checks (`ProjectChecksEditor`) and one more `SavedSwitch`, **Approve a claim at once**, which saves `autoApproveSteps`.

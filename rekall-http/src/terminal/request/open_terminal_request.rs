@@ -13,7 +13,7 @@ use crate::terminal::TerminalModeName;
 /// `EXPLAIN` need a `request`, and `kinds` names the diagram types a generation draws;
 /// `RECONCILE_DIAGRAM` needs the `diagramId` of the stored diagram to bring back in line with the code; `ASSESS`
 /// needs the GHSA id of the `advisory` to judge, and `ASSESS_ALL` judges every one not judged yet;
-/// `AUTOCONFIGURE` has a project's session learn how to contribute to it; `CONSOLIDATE` has it propose how to restructure what the project already says; `SCAN_COMPONENTS` has it record the project's components; `ENRICH` has a task's session propose what the task, or its `step` (its number on the checklist), adds to the knowledge base; `HARVEST` has a project's session build it from the executed tasks; `REWRITE_FIX` and
+/// `AUTOCONFIGURE` has a project's session learn how to contribute to it; `CONSOLIDATE` has it propose how to restructure what the project already says; `BLUEPRINT` has it propose the project's blueprint; `SCAN_COMPONENTS` has it record the project's components; `ENRICH` has a task's session propose what the task, or its `step` (its number on the checklist), adds to the knowledge base; `HARVEST` has a project's session build it from the executed tasks; `REWRITE_FIX` and
 /// `REWRITE_RESTRUCTURE` have a task's session replace its description, whatever else the request carries.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -63,6 +63,7 @@ impl OpenTerminalRequest {
             Some(TerminalModeName::AssessAll) => Ok(TerminalMode::AssessAll),
             Some(TerminalModeName::Autoconfigure) => Ok(TerminalMode::Autoconfigure),
             Some(TerminalModeName::Consolidate) => Ok(TerminalMode::Consolidate),
+            Some(TerminalModeName::Blueprint) => Ok(TerminalMode::Blueprint),
             Some(TerminalModeName::Enrich) => Ok(TerminalMode::Enrich { step: self.enriched_step()? }),
             Some(TerminalModeName::Harvest) => Ok(TerminalMode::Harvest),
             Some(TerminalModeName::ScanComponents) => Ok(TerminalMode::ScanComponents),

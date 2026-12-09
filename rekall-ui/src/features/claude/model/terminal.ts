@@ -8,12 +8,13 @@ import type { ConnectionId, ProjectId, TaskId, TerminalId } from '@/model/brande
  * `INVENTORY` types `/rk <anchor> inventory`, `ASSESS` types `/rk <anchor> assess advisory:<id>`,
  * `ASSESS_ALL` types `/rk <anchor> assess` to judge every advisory not assessed yet, `AUTOCONFIGURE`
  * types `/rk <anchor> autoconfigure` to learn how the project takes a contribution, `CONSOLIDATE` types
- * `/rk <anchor> consolidate` to propose how to restructure what the project already says, `ENRICH` types `/rk <anchor> enrich` (or
+ * `/rk <anchor> consolidate` to propose how to restructure what the project already says, `BLUEPRINT` types `/rk <anchor> blueprint`
+ * to propose the project's blueprint, `ENRICH` types `/rk <anchor> enrich` (or
  * `/rk <anchor> step:<n> enrich`) to propose what the task adds to the knowledge base, `HARVEST` types
  * `/rk <anchor> harvest` to build it from the project's executed tasks, `SCAN_COMPONENTS` types `/rk <anchor> components` to record its parts, `MERGE` types
  * `/rk <anchor> merge` to resolve the conflicts of an accepted task's branch.
  */
-export type TerminalMode = 'WORK' | 'PLAN' | 'PLAN_FLOW' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'RECONCILE_DIAGRAM' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'CONSOLIDATE' | 'SCAN_COMPONENTS' | 'MERGE' | 'ENRICH' | 'HARVEST'
+export type TerminalMode = 'WORK' | 'PLAN' | 'PLAN_FLOW' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'RECONCILE_DIAGRAM' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'CONSOLIDATE' | 'BLUEPRINT' | 'SCAN_COMPONENTS' | 'MERGE' | 'ENRICH' | 'HARVEST'
 
 /**
  * A terminal that acts on a task's plan or thread: a checklist of drafts, a flow, drafts joined by

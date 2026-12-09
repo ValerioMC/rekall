@@ -132,6 +132,7 @@ An anchor is `entity:value`, where the entity is `company`, `project` or `task` 
 | `/rk project:vega harvest` | Build the knowledge base from the executed tasks not read yet, a few at a time, for you to review |
 | `/rk … section "Deployment" "how we ship"` | Write a titled section on the task's project, or rewrite the one with that title |
 | `/rk project:<label> consolidate` | Read the pages, blueprint and components, check them against the code and propose merges, moves and removals for you to review |
+| `/rk project:<label> blueprint` | Read the repository and the knowledge base and propose the blueprint as a short brief (what it is, stack, layout, build and run, rules, pages to read) for you to review |
 | `/rk … plan` | Propose the task's checklist, open and ready to work, with Mermaid diagrams of the solution where they help, then stop; `plan flow` proposes a flow |
 | `/rk … replan ["what the plan missed"]` | Redesign the task's draft and open steps as new ready-to-work steps, bending them to the quoted message when there is one; running, claimed and done steps stay |
 | `/rk … refine` | Go through the task with you before it runs and record each question, answer, correction and hold with `rekall_decision`; builds nothing |
@@ -139,7 +140,8 @@ An anchor is `entity:value`, where the entity is `company`, `project` or `task` 
 | `/rk … rewrite fix` / `rewrite restructure` | Replace the task's description with `rekall_description`: the same text with its wording corrected, or laid out under Goal, Problem, Solution, Implementation and Out of scope (a project page titled `Task template` replaces those headings); nothing keeps the old text, then stop |
 | `/rk … step:3 start` / `step:3 done` | Move a step to running / claimed; on a flow `done outcome:<name>` follows that route |
 | `/rk project:vega generate kinds:sequence,state "how checkout charges"` | Store a diagram answering the request, one sheet per type |
-| `/rk project:vega explain "how an order is placed"` | Store a walkthrough the console plays step by step |
+| `/rk project:vega explain "how an order is placed"` | Store a walkthrough with a direct answer, chapters, sequence sheets and code links |
+| `/rk project:vega reconcile diagram:<id>` | Load the stored diagram and its drift report, then rewrite it in place against the current code |
 | `/rk project:vega inventory` | Record every dependency at its exact version |
 | `/rk project:vega assess advisory:GHSA-xxxx-xxxx-xxxx` | Record whether that advisory's vulnerable code is really reached; without `advisory:`, every one not assessed yet |
 | `/rk note:3f2a9c1e` | A note sent by reference, loaded in full |

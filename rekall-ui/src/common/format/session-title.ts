@@ -21,6 +21,8 @@ function projectWorkTitle(mode: Terminal['mode'], projectLabel: string): string 
       return `Autoconfigure ${projectLabel}`
     case 'CONSOLIDATE':
       return `Restructure ${projectLabel}`
+    case 'BLUEPRINT':
+      return `Blueprint of ${projectLabel}`
     case 'SCAN_COMPONENTS':
       return `Scan components of ${projectLabel}`
     case 'HARVEST':

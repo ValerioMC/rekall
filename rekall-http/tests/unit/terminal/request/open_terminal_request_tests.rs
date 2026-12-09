@@ -114,6 +114,11 @@ fn a_consolidate_request_opens_a_consolidate_terminal() {
 }
 
 #[test]
+fn a_blueprint_request_opens_a_blueprint_terminal() {
+    assert_eq!(parsed(r#"{"mode":"BLUEPRINT"}"#).mode().unwrap(), TerminalMode::Blueprint);
+}
+
+#[test]
 fn an_assess_request_names_the_advisory_by_its_ghsa_id() {
     assert_eq!(
         parsed(r#"{"mode":"ASSESS","advisory":"ghsa-JFH8-c2jp-5v3q"}"#).mode().unwrap(),
