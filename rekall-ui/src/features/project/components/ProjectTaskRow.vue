@@ -18,6 +18,7 @@ import { useProjectTasksStore } from '@/features/project/store/projectTasks.stor
 import TaskDeleteButton from '@/features/task/components/TaskDeleteButton.vue'
 import TaskEditButton from '@/features/task/components/TaskEditButton.vue'
 import TaskStatusMenu from '@/features/task/components/TaskStatusMenu.vue'
+import TaskWork from '@/features/task/components/TaskWork.vue'
 import ProjectTaskDelivery from '@/features/project/components/ProjectTaskDelivery.vue'
 import ProjectTaskPeek from '@/features/project/components/ProjectTaskPeek.vue'
 import ProjectTaskStepLine from '@/features/project/components/ProjectTaskStepLine.vue'
@@ -37,7 +38,7 @@ const props = defineProps<{
 const emit = defineEmits<{ toggleEpic: [] }>()
 
 const projectTasks = useProjectTasksStore()
-const { columns, density, previewsBeside, peekedTaskId, previewed } = storeToRefs(projectTasks)
+const { columns, workWords, density, previewsBeside, peekedTaskId, previewed } = storeToRefs(projectTasks)
 const { steps } = storeToRefs(useConsoleStore())
 
 const task = computed(() => props.row.task)
@@ -45,9 +46,6 @@ const shownColumns = computed(() => new Set<TaskColumnId>(columns.value.map((col
 const mark = computed(() => taskMark(task.value, steps.value, false))
 const filed = computed(() => props.row.kind === 'filed')
 const hasPlan = computed(() => task.value.stepCount > 0)
-const reviewLabel = computed(() =>
-  props.row.kind === 'review' && props.row.claimedSteps > 0 ? `${props.row.claimedSteps} to review` : undefined
-)
 const expanded = computed(() => !previewsBeside.value && peekedTaskId.value === task.value.id)
 const selected = computed(() => expanded.value || (previewsBeside.value && previewed.value?.task.id === task.value.id))
 const memberSummary = computed(() => {
@@ -127,10 +125,12 @@ function activate(): void {
       </span>
 
       <span>
-        <TaskStatusMenu :row="row" :label="reviewLabel" listed @changed="projectTasks.linger(task.id)" />
+        <TaskStatusMenu :row="row" @changed="projectTasks.linger(task.id)" />
       </span>
 
-      <span class="flex min-w-0 items-center gap-2.5 font-mono text-caption" data-testid="task-row-plan">
+      <TaskWork :row="row" :words="workWords" />
+
+      <span v-if="shownColumns.has('plan')" class="flex min-w-0 items-center gap-2.5 font-mono text-caption" data-testid="task-row-plan">
         <template v-if="hasPlan">
           <PlanTube class="w-26" :done="task.stepsDone" :claimed="row.claimedSteps" :total="task.stepCount" :live="row.running" />
           {{ task.stepsDone }}/{{ task.stepCount }}
@@ -150,7 +150,7 @@ function activate(): void {
       <span v-if="shownColumns.has('time')" class="whitespace-nowrap text-right font-mono text-caption tabular-nums text-text-subtle" data-testid="task-row-time">
         {{ row.trackedSeconds > 0 ? formatDuration(row.trackedSeconds) : '' }}
       </span>
-      <span class="text-right font-mono text-caption tabular-nums text-text-subtle">{{ ageLabel(task.updatedAt, now) }}</span>
+      <span v-if="shownColumns.has('updated')" class="text-right font-mono text-caption tabular-nums text-text-subtle" data-testid="task-row-updated">{{ ageLabel(task.updatedAt, now) }}</span>
 
       <span
         class="flex items-center justify-end"

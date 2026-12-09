@@ -78,7 +78,7 @@ The console is used down to an 800px window at every text scale (90% to 125%) wi
 | Header with the Windows window buttons | 48rem | The usage dials after the first are left out; the Provider tokens page has all of them. |
 | Task page (`TaskPage`, `TaskRail`) | 60rem | The properties bar stays an icon bar and opens over the tab on request; it closes on Escape or a press outside, and the remembered choice is untouched. |
 | Plan tab (`TaskPlanTab`) | 52rem | The steps and the open step take the tab in turn: the overview is left out, opening a step hides the list, and Back to the overview returns to it. |
-| Project task ledger (`task-columns.ts`) | 910px / 830px of the list's own width | Updated, then Plan, leave the columns; the optional columns already leave earlier. |
+| Project task ledger (`task-columns.ts`) | 980px / 900px of the list's own width | Updated, then Plan, leave the columns; the optional columns already leave earlier. Work keeps its words only on a list that folded nothing and leaves it 200px, and keeps its glyphs and counts otherwise, each named for a screen reader and in a tooltip. |
 | Note header (`NotePane`) | 16rem of title | The kind and Delete controls wrap under the title. |
 | Walkthrough workbench (`WalkthroughWorkbench`) | 62.5rem / 50rem | Under 62.5rem the article column fixes at 340px; under 50rem the article, diagram and live source panes stack vertically. |
 
@@ -273,9 +273,13 @@ The views are sub-navigation tabs with counts: **Needs me**, **Running**, **Open
 search over title, code and step line, the **Status**, **Tag**, **Epic** and **Type** (Planned,
 Quick, Epic) filters, **Clear** while any of them narrows the list, and **View**. A filter takes
 any number of values, each shown with how many tasks of the view hold it under the search and the
-other filters (`lib/task-filters.ts`). Picking an epic lists it with its tasks. Filters are kept per
-project; the status filter is dropped when the view changes, and a tag or epic the project no longer
-has stops narrowing it.
+other filters (`lib/task-filters.ts`). Picking an epic lists it with its tasks. **Status** offers the
+five stored statuses, In progress, Blocked, To do, Backlog and Done, and the Status sort runs in the
+same order with newest first among equals: what sessions do never moves a task under either. Filters
+are kept per project; the status filter is dropped when the view changes, and a tag or epic the
+project no longer has stops narrowing it. A status filter saved before it read the stored status is
+read back as the stored status it named, and a saved Running or Review value is dropped, so it cannot
+hide every row.
 
 The ledger is paged (`lib/task-pagination.ts`, `ProjectTaskPager`): 25, 50 or 100 rows, an epic
 always on the page of its listed tasks, so a page can run short. The pager is pinned to the bottom of
@@ -296,10 +300,13 @@ review segment and the Review queue count every project, and the tests hold them
 
 A task's title and leading chevron each open its Description. An epic's chevron folds its members
 and its title opens the epic. The status pill is a menu (`TaskStatusMenu`, the same one the
-task page's properties bar uses): the pill says what the work is doing now, or how many claimed
-steps wait for review (soft amber in a list, so a column of waiting tasks is not a column of keys; the
-task page keeps the solid one), the menu marks the stored status, and a change keeps the row listed for a
-moment like an accept. Copy anchor, Edit and Delete stay visible at the end of the row.
+task page's properties bar uses): the pill names the stored status in its tone, the menu, headed
+**Task status**, marks it and ends with "Sessions never change it. Their work shows under Work.", and a
+change keeps the row listed for a moment like an accept. The **Work** column after it says what
+sessions do, as plain text with a glyph and never as a pill (`TaskWork`): **Working step N** or
+**Working whole task** with the indigo session orb, and **N to review** or **Task handed in** with an
+amber check. Both can show at once, and a task nobody works and nothing waits on leaves it empty.
+**Running** and **Needs me** list by these facts, and a task listed there keeps its own status pill. Copy anchor, Edit and Delete stay visible at the end of the row.
 Edit opens the existing task dialog for that row. Delete asks for confirmation in the list
 (`TaskDeleteButton`). A quick task wears a `Quick` badge beside its title.
 
@@ -338,7 +345,7 @@ The arrow keys walk the menu items only, so they pass over the separator, and a 
 under its key opens above it (`useAnchoredMenu`). A live discussion alone does not turn the key to
 Working; a running step does (`sessionAtWork`).
 Beside every tab sits the properties bar (`TaskRail`), 272px wide, folding to an icon bar that names each group (Labels, Context, Git) under its icon and that the browser remembers. Plan keeps its own choice and starts folded, so the steps and the step being read
-have the width; the other tabs start open. In a column narrower than 60rem the bar stays an icon bar whatever was chosen and opens over the tab (see Narrow windows). Open, it holds: the status pill that changes the status and, on a line of its own so it is never cut, the copyable `/rk` anchor on top,
+have the width; the other tabs start open. In a column narrower than 60rem the bar stays an icon bar whatever was chosen and opens over the tab (see Narrow windows). Open, it holds on top the **Status** line (the status pill that changes the status), the **Session** and **Review** lines (`TaskWorkLines`: Working on step N and its title, N to review or Task handed in, and None while quiet, so the block keeps its shape when a session starts) and, on a line of its own so it is never cut, the copyable `/rk` anchor,
 then Labels (tag, skills, dependencies), Context (what `/rk` hands a session, as a total and a bar of
 its heaviest parts, with the tokens the task generated), Window (the context-fill badge of the task,
 shown only once a chat turn has recorded one) and Git (the branch and the commits, shown
@@ -538,7 +545,7 @@ A tab with nothing to show draws the same centred empty state (a title, one sent
 keeps its author and age, the freshness tag, Versions, Wrapup here and the editor. Notes is a list
 of the task's notes (a ring marks one loaded on request, Add information, Delete) beside the note
 pane. Description keeps the review bar, Fix wording and the revisions; on a task that belongs to an
-epic a card names the epic. An epic opens **Overview** at the existing Description address. The task table takes the main column (a task whose claim waits shows the soft amber **Awaiting review** pill in place of its stored status), with aggregate progress above it and the editable shared
+epic a card names the epic. An epic opens **Overview** at the existing Description address. The task table takes the main column (each task shows its stored status, with the unlabelled work glyphs beside it when a session works it or a claim waits), with aggregate progress above it and the editable shared
 description beside it. A narrower pane stacks the description below the table. A task's page
 offers **Convert to epic**, which lists what is carried over, the tasks the steps become (how many are Done and In progress, and the commits that move with them) and what is deleted before it converts.
 Time shows tracked time, sessions and tokens with the timer (a plain key: Start, Resume or Pause) and the log of sessions.
@@ -610,8 +617,8 @@ Delete, New project and **Shared connections** (`CompanyConnections`:
 kind, name, address, credential, who uses it, and **Share a connection**). A company is found by its name, so a
 name with a space is written quoted, `company:"Acme Robotics"`, wherever its anchor is shown (`companyAnchor`).
 A project node opens its summary (`ProjectSummaryPage`): the figure strip, the folder, the tasks waiting for a
-decision and the ones in progress (a group with nothing in it is not drawn, and a project with neither says so
-once), and beside them a Sections ledger (`ProjectSectionsLedger`, rows from `lib/project-sections.ts`) with a link
+decision and the ones in progress, each with its stored status and the unlabelled work glyphs beside it (a group
+with nothing in it is not drawn, and a project with neither says so once), and beside them a Sections ledger (`ProjectSectionsLedger`, rows from `lib/project-sections.ts`) with a link
 to each of the project's pages. Its headline action follows what waits: **Review N waiting** (amber, opens the
 Tasks page on Needs me) while a task is claimed, a plain **Open tasks** otherwise.
 `/connections` is a table under three filters (company, kind, status);

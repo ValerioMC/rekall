@@ -2,18 +2,23 @@
 import { computed } from 'vue'
 import CopyAnchorButton from '@/components/console/CopyAnchorButton.vue'
 import TaskStatusMenu from '@/features/task/components/TaskStatusMenu.vue'
+import TaskWorkLines from '@/features/task/components/TaskWorkLines.vue'
 import type { TaskRow } from '@/features/task/model/task-row'
 import { rkCommand } from '@/common/format/rk-command'
 
-/** The top of the properties bar: the status pill that changes the status, and the copyable `/rk` anchor. */
+/** The top of the properties bar: the task's status, what its sessions do, and the copyable `/rk` anchor. */
 const props = defineProps<{ row: TaskRow }>()
 
 const task = computed(() => props.row.task)
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col items-start gap-2 border-b border-border px-4 py-3" data-testid="rail-identity">
-    <TaskStatusMenu :row="row" class="shrink-0" />
+  <div class="flex min-w-0 flex-col items-start gap-3 border-b border-border px-4 py-3" data-testid="rail-identity">
+    <dl class="grid w-full grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3.5 gap-y-2 text-small text-text">
+      <dt class="text-text-subtle">Status</dt>
+      <dd class="flex min-w-0"><TaskStatusMenu :row="row" class="shrink-0" /></dd>
+      <TaskWorkLines :row="row" />
+    </dl>
     <div class="flex min-w-0 max-w-full items-center gap-2">
       <span class="anchor-chip min-w-0 truncate px-1.5 py-px font-mono text-caption" data-testid="task-anchor">{{ rkCommand(task.anchor) }}</span>
       <CopyAnchorButton :anchor="task.anchor" />

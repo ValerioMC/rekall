@@ -7,7 +7,7 @@ import { router } from '@/router'
 import { useConsoleStore } from '@/stores/console.store'
 import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
 import type { Task } from '@/features/catalog/model/catalog'
-import { project, task } from './project-task-fixtures'
+import { project, step, task } from './project-task-fixtures'
 
 async function mountList(tasks: Task[]) {
   setActivePinia(createPinia())
@@ -115,13 +115,53 @@ describe('the task list of a project', () => {
     expect(wrapper.findAll('[data-testid="task-peek"]')).toHaveLength(1)
   })
 
-  it('counts a claim in the status pill', async () => {
-    const { wrapper } = await mountList([task('PR-1', { stepCount: 2 })])
-    useConsoleStore().steps = [
-      { id: 's1', taskId: 'PR-1', title: 'One', state: 'CLAIMED', position: 1, visits: [], links: [], passes: [], updatedAt: '2026-09-20T09:00:00Z' } as never
-    ]
+  it('shows the stored status beside the work, with words when the list has room and glyphs when it is narrow', async () => {
+    const { wrapper, projectTasks } = await mountList([task('PR-1', { status: 'BLOCKED', stepCount: 3 })])
+    useConsoleStore().steps = [step('s1', 'PR-1', 'CLAIMED'), { ...step('s2', 'PR-1', 'RUNNING'), position: 2 }]
+    projectTasks.measure(1400)
     await nextTick()
 
-    expect(wrapper.get('[data-testid="task-status"]').text()).toBe('1 to review')
+    expect(wrapper.get('[data-testid="task-status"]').text()).toBe('Blocked')
+    expect(wrapper.get('[data-testid="task-head-work"]').text()).toBe('Work')
+    expect(wrapper.get('[data-testid="task-work-session"]').text()).toBe('Working step 2')
+    expect(wrapper.get('[data-testid="task-work-review"]').text()).toBe('1 to review')
+
+    projectTasks.measure(880)
+    await nextTick()
+
+    expect(wrapper.find('[data-testid="task-row-plan"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="task-row-updated"]').exists()).toBe(false)
+    const review = wrapper.get('[data-testid="task-work-review"]')
+    expect(wrapper.get('[data-testid="task-status"]').text()).toBe('Blocked')
+    expect(wrapper.get('[data-testid="task-work-session"] .sr-only').text()).toBe('A session is working on step 2')
+    expect(review.get('[aria-hidden="true"].font-mono').text()).toBe('1')
+    expect(review.get('.sr-only').text()).toBe('1 to review, waiting for you')
+    expect(review.attributes('title')).toBe('1 to review, waiting for you')
+  })
+
+  it('leaves the Work cell empty on a task nobody works and nothing waits on', async () => {
+    const { wrapper } = await mountList([task('PR-1', { status: 'IN_PROGRESS' })])
+
+    expect(wrapper.get('[data-testid="task-status"]').text()).toBe('In progress')
+    expect(wrapper.get('[data-testid="task-work"]').text()).toBe('')
+  })
+
+  it('keeps the stored status under Running and Needs me, and counts them from the work', async () => {
+    const { wrapper, projectTasks } = await mountList([
+      task('PR-1', { status: 'BLOCKED', stepCount: 2 }),
+      task('PR-2', { status: 'TODO', reviewActive: true, reviewState: 'CLAIMED' }),
+      task('PR-3', { status: 'IN_PROGRESS' })
+    ])
+    useConsoleStore().steps = [step('s1', 'PR-1', 'RUNNING'), step('s2', 'PR-1', 'CLAIMED')]
+    projectTasks.view = 'running'
+    await nextTick()
+
+    expect(projectTasks.counts).toMatchObject({ running: 1, needs: 2, open: 3 })
+    expect(wrapper.findAll('[data-testid="task-status"]').map((status) => status.text())).toEqual(['Blocked'])
+
+    projectTasks.view = 'needs'
+    await nextTick()
+
+    expect(wrapper.findAll('[data-testid="task-status"]').map((status) => status.text())).toEqual(['To do', 'Blocked'])
   })
 })

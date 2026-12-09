@@ -11,7 +11,7 @@ import * as diagramApi from '@/features/diagram/api/diagrams.api'
 import * as changesApi from '@/features/knowledge/api/changes.api'
 import { useConsoleStore } from '@/stores/console.store'
 import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
-import { project, task } from '../project/project-task-fixtures'
+import { project, step, task } from '../project/project-task-fixtures'
 import type { ProjectId } from '@/model/branded'
 
 vi.mock('@/features/connection/api/connections.api')
@@ -83,6 +83,22 @@ describe('the project summary', () => {
       { title: 'Waiting for you', tasks: ['Waiting'] },
       { title: 'In progress', tasks: ['Moving'] }
     ])
+  })
+
+  it('prints the stored status of each task, with the work glyphs beside it', async () => {
+    const store = useConsoleStore()
+    store.tasks = [...store.tasks, task('busy', { projectId: 'vega' as ProjectId, title: 'Busy', status: 'BLOCKED', stepCount: 1 })]
+    store.steps = [step('s1', 'busy', 'RUNNING')]
+    const page = await render()
+
+    const rows = page.findAll('[data-testid="summary-task"]')
+    const status = (title: string) => rows.find((row) => row.text().includes(title))!.get('[data-testid="status-pill"]').text()
+    expect(status('Waiting')).toBe('In progress')
+    expect(status('Busy')).toBe('Blocked')
+    expect(rows.find((row) => row.text().includes('Busy'))!.get('[data-testid="task-work-session"]').attributes('title')).toBe(
+      'A session is working on step 1'
+    )
+    expect(rows.find((row) => row.text().includes('Waiting'))!.find('[data-testid="task-work-review"]').exists()).toBe(true)
   })
 
   it('says where the project lives and when it last moved', async () => {

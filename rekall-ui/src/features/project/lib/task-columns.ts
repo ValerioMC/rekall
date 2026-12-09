@@ -1,7 +1,7 @@
 import { hasDelivery } from '@/features/project/lib/task-delivery'
 import type { ListedTask, OptionalTaskColumn, ProjectTaskSortKey } from '@/features/project/model/project-task-list'
 
-export type TaskColumnId = 'peek' | 'mark' | 'task' | 'title' | 'status' | 'plan' | 'updated' | 'actions' | OptionalTaskColumn
+export type TaskColumnId = 'peek' | 'mark' | 'task' | 'title' | 'status' | 'work' | 'plan' | 'updated' | 'actions' | OptionalTaskColumn
 
 export interface TaskColumn {
   readonly id: TaskColumnId
@@ -21,6 +21,11 @@ interface OptionalColumn extends TaskColumn {
 }
 
 const TITLE_TRACK = 'minmax(240px, 1fr)'
+const COLUMN_GAP = 14
+const SIDE_PADDING = 24
+
+const WORK_GLYPHS: TaskColumn = { id: 'work', label: 'Work', track: '64px' }
+const WORK_WORDS: TaskColumn = { id: 'work', label: 'Work', track: '200px' }
 
 const STEP: OptionalColumn = { id: 'step', label: 'Step or summary', track: 'minmax(0, 1.15fr)', minWidth: 1420, hasValue: (row) => row.line.text !== '' }
 const TAG: OptionalColumn = { id: 'tag', label: 'Tag', track: '118px', sortKey: 'tag', minWidth: 1220, hasValue: (row) => row.task.tagId !== null }
@@ -38,13 +43,14 @@ const COLUMNS_IN_ORDER: readonly (TaskColumn | OptionalColumn)[] = [
   { id: 'title', label: 'Title', track: TITLE_TRACK, sortKey: 'title' },
   STEP,
   TAG,
-  { id: 'status', label: 'Status', track: '136px', sortKey: 'status' },
-  { id: 'plan', label: 'Plan', track: '150px', sortKey: 'plan', shownFrom: 830 },
+  { id: 'status', label: 'Status', track: '120px', sortKey: 'status' },
+  WORK_GLYPHS,
+  { id: 'plan', label: 'Plan', track: '150px', sortKey: 'plan', shownFrom: 900 },
   DELIVERY,
   NOTES,
   TOKENS,
   TIME,
-  { id: 'updated', label: 'Updated', track: '66px', sortKey: 'updated', alignEnd: true, shownFrom: 910 },
+  { id: 'updated', label: 'Updated', track: '66px', sortKey: 'updated', alignEnd: true, shownFrom: 980 },
   { id: 'actions', label: 'Actions', track: '84px' }
 ]
 
@@ -59,12 +65,35 @@ export interface ColumnChoice {
   readonly rows: readonly ListedTask[]
 }
 
+function trackFloor(track: string): number {
+  return Number(/(\d+)px/.exec(track)?.[1] ?? 0)
+}
+
+/** The narrowest list that draws these columns without cutting the title below its floor. */
+function widthNeeded(columns: readonly TaskColumn[]): number {
+  const tracks = columns.reduce((sum, column) => sum + trackFloor(column.track), 0)
+  return tracks + COLUMN_GAP * (columns.length - 1) + SIDE_PADDING
+}
+
+/** Work spells its facts out on a list that folded nothing and leaves it room; otherwise it keeps glyphs and counts. */
+function withWorkWords(columns: TaskColumn[], width: number): TaskColumn[] {
+  const folded = !columns.some((column) => column.id === 'updated')
+  const room = width - widthNeeded(columns)
+  if (folded || room < trackFloor(WORK_WORDS.track) - trackFloor(WORK_GLYPHS.track)) return columns
+  return columns.map((column) => (column === WORK_GLYPHS ? WORK_WORDS : column))
+}
+
 /** The columns a list this wide draws, in order. */
 export function columnsFor({ width, hidden, rows }: ColumnChoice): TaskColumn[] {
-  return COLUMNS_IN_ORDER.filter((column) => {
+  const columns = COLUMNS_IN_ORDER.filter((column) => {
     if (!isOptional(column)) return width >= (column.shownFrom ?? 0)
     return !hidden.has(column.id) && width >= column.minWidth && rows.some(column.hasValue)
   })
+  return withWorkWords(columns, width)
+}
+
+export function workHasWords(columns: readonly TaskColumn[]): boolean {
+  return columns.includes(WORK_WORDS)
 }
 
 /** Why a column that is ticked is not on screen, or null when nothing keeps it off. */
