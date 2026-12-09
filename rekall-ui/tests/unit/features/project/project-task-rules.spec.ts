@@ -84,8 +84,21 @@ describe('sortRows', () => {
     expect(by('tag', false)).toEqual(['RK-5', 'RK-3', 'RK-1', 'RK-4', 'RK-2'])
   })
 
-  it('puts a running session first by status, then what awaits review', () => {
-    expect(by('status', true).slice(0, 2)).toEqual(['RK-4', 'RK-1'])
+  it('orders by the stored status, whatever a session is doing, newest first among equals', () => {
+    const mixed = listed(
+      [
+        task('RK-1', { status: 'DONE' }),
+        task('RK-2', { status: 'BACKLOG' }),
+        task('RK-3', { status: 'TODO', reviewActive: true, reviewState: 'CLAIMED' }),
+        task('RK-4', { status: 'BLOCKED', stepCount: 1 }),
+        task('RK-5'),
+        task('RK-6')
+      ],
+      [step('s1', 'RK-4', 'RUNNING')]
+    )
+
+    expect(codes(sortRows(mixed, { key: 'status', descending: true }))).toEqual(['RK-6', 'RK-5', 'RK-4', 'RK-3', 'RK-2', 'RK-1'])
+    expect(codes(sortRows(mixed, { key: 'status', descending: false }))).toEqual(['RK-1', 'RK-2', 'RK-3', 'RK-4', 'RK-6', 'RK-5'])
   })
 
   it('orders by the share of the plan handed in, tasks without steps last', () => {

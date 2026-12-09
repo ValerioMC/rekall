@@ -4,6 +4,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 export type PopoverMenuEntry =
   | Readonly<{ kind: 'heading'; label: string }>
   | Readonly<{ kind: 'separator' }>
+  | Readonly<{ kind: 'note'; label: string }>
   | Readonly<{
       kind: 'item'
       id: string
@@ -95,6 +96,14 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onPointerDown, t
             {{ entry.label }}
           </p>
           <hr v-else-if="entry.kind === 'separator'" class="my-1 border-border" role="separator" />
+          <p
+            v-else-if="entry.kind === 'note'"
+            class="mt-1 max-w-[232px] border-t border-border px-2.5 pb-1 pt-2 text-caption text-text-subtle"
+            role="presentation"
+            data-testid="popover-menu-note"
+          >
+            {{ entry.label }}
+          </p>
           <button
             v-else
             type="button"

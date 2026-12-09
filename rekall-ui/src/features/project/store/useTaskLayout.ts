@@ -4,6 +4,7 @@ import { nextSort } from '@/features/project/lib/project-task-rules'
 import {
   columnAbsence,
   columnsFor,
+  workHasWords,
   SIDE_PREVIEW_MIN_WIDTH,
   SIDE_PREVIEW_SPAN
 } from '@/features/project/lib/task-columns'
@@ -30,6 +31,7 @@ export function useTaskLayout(remembered: ProjectTaskPreferences, rows: Ref<read
     rows: rows.value
   }))
   const columns = computed(() => columnsFor(columnChoice.value))
+  const workWords = computed(() => workHasWords(columns.value))
 
   function sortBy(key: ProjectTaskSortKey): void {
     sort.value = nextSort(sort.value, key)
@@ -48,5 +50,5 @@ export function useTaskLayout(remembered: ProjectTaskPreferences, rows: Ref<read
     width.value = listWidth
   }
 
-  return { density, sort, pageSize, hiddenColumns, sidePreview, sidePreviewFits, previewsBeside, columns, sortBy, toggleColumn, absenceOf, measure }
+  return { density, sort, pageSize, hiddenColumns, sidePreview, sidePreviewFits, previewsBeside, columns, workWords, sortBy, toggleColumn, absenceOf, measure }
 }

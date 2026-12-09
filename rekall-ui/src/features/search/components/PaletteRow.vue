@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import ProjectMark from '@/components/ui/ProjectMark.vue'
-import StatusPill from '@/components/ui/StatusPill.vue'
+import TaskWork from '@/features/task/components/TaskWork.vue'
+import { TASK_STATUS_LABEL } from '@/features/catalog/model/task-status'
+import { hasWork } from '@/features/task/lib/task-work'
 import { highlightSegments } from '@/features/search/lib/highlight'
 import { optionId } from '@/features/search/lib/palette-entries'
 import type { PaletteEntry } from '@/features/search/model/palette'
@@ -65,7 +67,10 @@ const isText = props.entry.mark.kind === 'text'
         {{ entry.owner.label }}
       </span>
       <span v-if="entry.anchor" class="font-mono text-caption text-anchor" data-testid="palette-anchor">{{ entry.anchor }}</span>
-      <StatusPill v-if="entry.status" :tone="entry.status.tone">{{ entry.status.label }}</StatusPill>
+      <template v-if="entry.taskRow">
+        <TaskWork v-if="hasWork(entry.taskRow)" :row="entry.taskRow" :words="false" />
+        <span class="text-small text-text-muted" data-testid="palette-status">{{ TASK_STATUS_LABEL[entry.taskRow.task.status] }}</span>
+      </template>
     </span>
   </div>
 </template>

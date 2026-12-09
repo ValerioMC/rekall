@@ -7,7 +7,9 @@ import TagBadge from '@/components/ui/TagBadge.vue'
 import TaskMark from '@/features/catalog/components/TaskMark.vue'
 import EpicTaskPicker from '@/features/catalog/components/epic/EpicTaskPicker.vue'
 import { TASK_STATUS_LABEL, type TaskStatus } from '@/features/catalog/model/task-status'
-import { TASK_ROW_KIND_LABEL } from '@/features/task/model/task-row'
+import TaskWork from '@/features/task/components/TaskWork.vue'
+import { hasWork } from '@/features/task/lib/task-work'
+import { taskRows } from '@/features/task/lib/task-rows'
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import { taskMark } from '@/features/catalog/model/task-mark'
@@ -28,13 +30,13 @@ const STATUS_TONE: Readonly<Record<TaskStatus, StatusPillTone>> = {
 
 const isAttaching = ref(false)
 
-const rows = computed(() =>
-  props.children.map((task) => {
-    const mark = taskMark(task, props.steps, props.runningTaskIds.has(task.id))
-    const waitsOnYou = mark.state === 'CLAIMED' || mark.state === 'LIVE_CLAIMED'
-    return { task, mark, waitsOnYou }
+const rows = computed(() => {
+  const rowOf = new Map(taskRows(props.children, props.steps, () => 0).map((row) => [row.task.id, row]))
+  return props.children.flatMap((task) => {
+    const row = rowOf.get(task.id)
+    return row ? [{ task, row, mark: taskMark(task, props.steps, props.runningTaskIds.has(task.id)) }] : []
   })
-)
+})
 
 function attach(id: TaskId): void {
   isAttaching.value = false
@@ -78,14 +80,14 @@ function attach(id: TaskId): void {
             <th scope="col" class="border-b border-border py-2 pr-2 pl-4 font-medium @min-[36rem]/epic-tasks:pl-6">
               Task <span class="ml-1.5 font-normal text-text-subtle">Oldest first</span>
             </th>
-            <th scope="col" class="w-23 border-b border-border pr-2 font-medium @min-[36rem]/epic-tasks:w-26">Status</th>
+            <th scope="col" class="w-28 border-b border-border pr-2 font-medium @min-[36rem]/epic-tasks:w-40">Status</th>
             <th scope="col" class="w-20 border-b border-border pr-2 font-medium @min-[36rem]/epic-tasks:w-40">Steps</th>
             <th scope="col" class="w-10 border-b border-border @min-[36rem]/epic-tasks:w-12"><span class="sr-only">Membership</span></th>
           </tr>
         </thead>
         <TransitionGroup tag="tbody" name="project-list" @leave="(_element, done) => done()">
           <tr
-            v-for="{ task, mark, waitsOnYou } in rows"
+            v-for="{ task, row, mark } in rows"
             :key="task.id"
             class="h-12 cursor-pointer hover:bg-surface focus-within:bg-surface"
             @click="emit('open', task.id)"
@@ -121,9 +123,10 @@ function attach(id: TaskId): void {
               </div>
             </td>
             <td class="border-b border-border pr-2">
-              <StatusPill :tone="waitsOnYou ? 'progress' : STATUS_TONE[task.status]" data-testid="epic-task-status">
-                {{ waitsOnYou ? TASK_ROW_KIND_LABEL.review : TASK_STATUS_LABEL[task.status] }}
-              </StatusPill>
+              <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <TaskWork v-if="hasWork(row)" :row="row" :words="false" />
+                <StatusPill :tone="STATUS_TONE[task.status]" data-testid="epic-task-status">{{ TASK_STATUS_LABEL[task.status] }}</StatusPill>
+              </span>
             </td>
             <td class="border-b border-border pr-2">
               <div class="flex flex-wrap items-center gap-x-2">

@@ -40,13 +40,14 @@ vi.mock('@/features/catalog/api/catalog.api', () => ({ fetchProjectRepository: v
 
 const PROJECT = 'p-1' as ProjectId
 
-const project = {
+const project: Project = {
   id: PROJECT,
   companyId: 'c-1' as CompanyId,
   companyName: 'Acme',
   taskCount: 1,
   title: 'Vega',
   label: 'vega',
+  taskKey: 'VG',
   anchor: 'project:vega',
   status: 'ACTIVE',
   icon: 'folder',
@@ -54,12 +55,18 @@ const project = {
   description: null,
   blueprintMarkdown: '# Blueprint text',
   repoFolder: null,
-  autoCommit: false
-} as unknown as Project
+  autoCommit: false,
+  mainBranch: null,
+  pullRequestFlow: false,
+  knowledgeProposals: false,
+  reviewSessionWrites: false,
+  autoApproveSteps: false,
+  updatedAt: '2026-10-05T10:00:00Z'
+}
 
 const OTHER = 'p-2' as ProjectId
 
-const other = { ...project, id: OTHER, title: 'Atlas', label: 'atlas', anchor: 'project:atlas' } as unknown as Project
+const other: Project = { ...project, id: OTHER, title: 'Atlas', label: 'atlas', taskKey: 'AT', anchor: 'project:atlas' }
 
 const task = workTask('t-1', { projectId: PROJECT, title: 'Build the report' })
 

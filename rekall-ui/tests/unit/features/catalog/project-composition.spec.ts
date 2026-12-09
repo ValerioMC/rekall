@@ -4,7 +4,7 @@ import type { TaskRowKind, TaskRow } from '@/features/task/model/task-row'
 import { task } from '../project/project-task-fixtures'
 
 function row(kind: TaskRowKind, needs = 0): TaskRow {
-  return { task: task(`${kind}-${needs}`), kind, claimedSteps: needs, needs, running: kind === 'running', tokens: 0 }
+  return { task: task(`${kind}-${needs}`), kind, claimedSteps: needs, needs, running: kind === 'running', working: kind === 'running' ? { kind: 'task' } : null, tokens: 0 }
 }
 
 describe('projectComposition', () => {

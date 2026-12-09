@@ -42,10 +42,21 @@ describe('taskRows', () => {
     expect(rows[0]).toMatchObject({ running: true, kind: 'running', needs: 1 })
   })
 
+  it('says which step a session works, numbered as the checklist lists it without its drafts', () => {
+    const steps = [
+      { ...step('s1', 'RK-1', 'DONE'), position: 0 },
+      { ...step('s2', 'RK-1', 'DRAFT'), position: 1 },
+      { ...step('s3', 'RK-1', 'RUNNING'), position: 2, title: 'Wire the filter' }
+    ]
+
+    expect(taskRows([task('RK-1', { stepCount: 2 })], steps, noTokens)[0]!.working).toEqual({ kind: 'step', number: 2, title: 'Wire the filter' })
+    expect(taskRows([task('RK-2')], [], noTokens)[0]!.working).toBeNull()
+  })
+
   it('marks a task with no checklist running while its review runs', () => {
     const rows = taskRows([task('RK-1', { reviewActive: true, reviewState: 'RUNNING' })], [], noTokens)
 
-    expect(rows[0]).toMatchObject({ running: true, kind: 'running' })
+    expect(rows[0]).toMatchObject({ running: true, kind: 'running', working: { kind: 'task' } })
   })
 
   it.each([

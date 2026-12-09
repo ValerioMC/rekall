@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import TagBadge from '@/components/ui/TagBadge.vue'
 import ProjectTaskPeek from '@/features/project/components/ProjectTaskPeek.vue'
 import TaskStatusMenu from '@/features/task/components/TaskStatusMenu.vue'
+import TaskWorkLines from '@/features/task/components/TaskWorkLines.vue'
 import { formatDuration } from '@/common/format/duration'
 import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
 import { useConsoleStore } from '@/stores/console.store'
@@ -37,6 +38,8 @@ const plan = computed(() =>
           </RouterLink>
         </h3>
         <dl class="my-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-small text-text">
+          <TaskWorkLines :row="row" />
+          <hr class="col-span-full my-0.5 border-border" />
           <dt class="text-text-subtle">Tag</dt>
           <dd class="flex min-w-0">
             <TagBadge v-if="task.tagName && task.tagIcon && task.tagColor" :name="task.tagName" :icon="task.tagIcon" :color="task.tagColor" />

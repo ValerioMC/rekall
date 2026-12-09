@@ -2,7 +2,7 @@ import type { Task } from '@/features/catalog/model/catalog'
 import { newestFirst } from '@/features/catalog/model/task-code'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { TaskId } from '@/model/branded'
-import type { TokensOfTask, TaskRowKind, TaskRow } from '@/features/task/model/task-row'
+import type { SessionWork, TokensOfTask, TaskRowKind, TaskRow } from '@/features/task/model/task-row'
 
 function claimedStepsByTask(steps: readonly TaskStep[]): Map<TaskId, number> {
   const claimed = new Map<TaskId, number>()
@@ -12,15 +12,21 @@ function claimedStepsByTask(steps: readonly TaskStep[]): Map<TaskId, number> {
   return claimed
 }
 
-function runningTaskIds(tasks: readonly Task[], steps: readonly TaskStep[]): Set<TaskId> {
-  const running = new Set<TaskId>()
+function checklistNumber(step: TaskStep, steps: readonly TaskStep[]): number {
+  return steps.filter((other) => other.taskId === step.taskId && other.state !== 'DRAFT' && other.position < step.position).length + 1
+}
+
+function workingByTask(tasks: readonly Task[], steps: readonly TaskStep[]): Map<TaskId, SessionWork> {
+  const working = new Map<TaskId, SessionWork>()
   for (const step of steps) {
-    if (step.state === 'RUNNING') running.add(step.taskId)
+    if (step.state === 'RUNNING' && !working.has(step.taskId)) {
+      working.set(step.taskId, { kind: 'step', number: checklistNumber(step, steps), title: step.title })
+    }
   }
   for (const task of tasks) {
-    if (task.reviewActive && task.stepCount === 0 && task.reviewState === 'RUNNING') running.add(task.id)
+    if (task.reviewActive && task.stepCount === 0 && task.reviewState === 'RUNNING') working.set(task.id, { kind: 'task' })
   }
-  return running
+  return working
 }
 
 /** A task handed in whole: it has no checklist and its wrapup claimed it. The review queue counts it too. */
@@ -41,11 +47,12 @@ function kindOf(task: Task, running: boolean, needs: number): TaskRowKind {
 /** One row per task, newest first. `steps` may hold every task's steps. */
 export function taskRows(tasks: readonly Task[], steps: readonly TaskStep[], tokensOf: TokensOfTask): TaskRow[] {
   const claimed = claimedStepsByTask(steps)
-  const running = runningTaskIds(tasks, steps)
+  const working = workingByTask(tasks, steps)
   return [...tasks].sort(newestFirst).map((task): TaskRow => {
     const claimedSteps = claimed.get(task.id) ?? 0
     const needs = claimedSteps + (handedInWhole(task) ? 1 : 0)
-    const isRunning = running.has(task.id)
-    return { task, kind: kindOf(task, isRunning, needs), claimedSteps, needs, running: isRunning, tokens: tokensOf(task.id) }
+    const sessionWork = working.get(task.id) ?? null
+    const running = sessionWork !== null
+    return { task, kind: kindOf(task, running, needs), claimedSteps, needs, running, working: sessionWork, tokens: tokensOf(task.id) }
   })
 }

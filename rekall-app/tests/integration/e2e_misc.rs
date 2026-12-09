@@ -821,6 +821,13 @@ async fn a_session_stores_a_walkthrough_through_mcp_which_the_console_reads_back
                 "example": "Order 42, two books",
                 "outcome": "The order is stored and the shopper sees order 42"
             },
+            "explanation": {
+                "answer": "OrderController forwards the basket to OrderService, which inserts the order into Postgres and returns the saved record.",
+                "invariants": ["Orders are persisted before returning their id."],
+                "chapters": [
+                    { "title": "Store the order", "summary": "OrderService inserts the order and returns the assigned id.", "sheet": 0, "fromMessage": 1, "toMessage": 4 }
+                ]
+            },
             "sheets": [
                 {
                     "mermaid": entry,
@@ -839,7 +846,8 @@ async fn a_session_stores_a_walkthrough_through_mcp_which_the_console_reads_back
     assert!(refused.contains(r##"sheets[0].walkthrough.messages["#1"].opens: there is no sheet 5"##), "{refused}");
     assert!(app.get("/api/diagrams").await.list().is_empty());
 
-    let answer = app.call_tool("rekall_diagram", walkthrough(1)).await;
+    let requested = walkthrough(1);
+    let answer = app.call_tool("rekall_diagram", requested.clone()).await;
     assert!(answer.contains("2 sheets (sequence, sequence)"), "{answer}");
     let stored = &app.get("/api/diagrams").await.list()[0];
     assert_eq!(stored["walkthrough"], json!(true));
@@ -848,11 +856,17 @@ async fn a_session_stores_a_walkthrough_through_mcp_which_the_console_reads_back
     assert_eq!(read["sheets"][0]["walkthrough"]["messages"]["#1"]["opens"], json!(1));
     assert_eq!(read["sheets"][1]["walkthrough"], json!(null));
     assert_eq!(read["scenario"]["example"], json!("Order 42, two books"));
+    assert_eq!(read["explanation"], requested["explanation"]);
+
+    let mut no_scenario = walkthrough(1);
+    no_scenario.as_object_mut().unwrap().remove("scenario");
+    let refused = app.call_tool("rekall_diagram", no_scenario).await;
+    assert!(refused.contains("scenario: a diagram opens on its scenario"), "{refused}");
 
     let mut unexplained = walkthrough(1);
-    unexplained.as_object_mut().unwrap().remove("scenario");
+    unexplained.as_object_mut().unwrap().remove("explanation");
     let refused = app.call_tool("rekall_diagram", unexplained).await;
-    assert!(refused.contains("scenario: a diagram opens on its scenario"), "{refused}");
+    assert!(refused.contains("explanation: a walkthrough answers the question before it draws"), "{refused}");
 }
 
 struct FixedFeed(Release);

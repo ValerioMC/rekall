@@ -111,7 +111,7 @@ describe('the project tasks store', () => {
 
   it('drops the status filter when the view changes and keeps the others', async () => {
     const { projectTasks } = seed()
-    projectTasks.toggleFilter('status', 'review')
+    projectTasks.toggleFilter('status', 'BLOCKED')
     projectTasks.toggleFilter('type', 'planned')
 
     projectTasks.view = 'all'
@@ -127,7 +127,7 @@ describe('the project tasks store', () => {
     projectTasks.view = 'open'
     projectTasks.toggleFilter('type', 'quick')
 
-    expect(projectTasks.optionsOf('status').map((option) => [option.value, option.count])).toEqual([['todo', 1]])
+    expect(projectTasks.optionsOf('status').map((option) => [option.value, option.count])).toEqual([['TODO', 1]])
   })
 
   it('clears the search and the filters together', () => {

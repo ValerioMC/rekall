@@ -1,5 +1,4 @@
 import type { Project, Task } from '@/features/catalog/model/catalog'
-import { TASK_STATUS_LABEL } from '@/features/catalog/model/task-status'
 import type { RekallDocument } from '@/features/notes/model/document'
 import { NAV_PAGES, viewsOf } from '@/model/nav-tab'
 import { PALETTE_GROUPS } from '@/features/search/model/palette'
@@ -11,12 +10,14 @@ import type {
   PaletteResults,
   PaletteScope,
   PaletteSection,
-  PaletteStatus,
   PaletteTarget
 } from '@/features/search/model/palette'
 import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import { SEARCH_HIT_LABEL, isTextQuery } from '@/features/search/model/search'
 import type { SearchHit } from '@/features/search/model/search'
+import type { TaskStep } from '@/features/steps/model/task-step'
+import { taskRows } from '@/features/task/lib/task-rows'
+import type { TaskRow } from '@/features/task/model/task-row'
 import type { ProjectId, TaskId } from '@/model/branded'
 
 const ROWS_PER_GROUP: Readonly<Record<PaletteGroup, number>> = {
@@ -35,7 +36,7 @@ export interface PaletteSources {
   readonly projects: readonly Project[]
   readonly tasks: readonly Task[]
   readonly documents: readonly RekallDocument[]
-  readonly needsReview: ReadonlyMap<TaskId, number>
+  readonly steps: readonly TaskStep[]
   readonly textHits: readonly SearchHit[]
   readonly pinnedProjectIds: readonly ProjectId[]
   readonly recentProjectIds: readonly ProjectId[]
@@ -93,11 +94,6 @@ function taskAnchor(task: Task): string {
   return task.anchor.split(' ').find((part) => part.startsWith('task:')) ?? `task:${task.code}`
 }
 
-function taskStatus(task: Task, needs: number): PaletteStatus {
-  if (needs > 0) return { label: `${needs} to review`, tone: 'progress' }
-  return { label: TASK_STATUS_LABEL[task.status], tone: task.status === 'DONE' ? 'done' : 'neutral' }
-}
-
 function screenEntries(terms: readonly string[]): PaletteEntry[] {
   return viewsOf(NAV_PAGES)
     .filter((view) => matches(`${view.label} ${view.hint}`, terms))
@@ -107,7 +103,7 @@ function screenEntries(terms: readonly string[]): PaletteEntry[] {
       title: view.label,
       subtitle: view.hint,
       anchor: null,
-      status: null,
+      taskRow: null,
       excerpt: null,
       owner: null,
       mark: { kind: 'screen' },
@@ -122,7 +118,7 @@ function projectEntry(project: Project): PaletteEntry {
     title: project.title,
     subtitle: project.companyName,
     anchor: project.anchor,
-    status: null,
+    taskRow: null,
     excerpt: null,
     owner: null,
     mark: projectMark(project),
@@ -136,14 +132,15 @@ function projectEntries(projects: readonly Project[], terms: readonly string[]):
     .map(projectEntry)
 }
 
-function taskEntry(task: Task, project: Project | undefined, needs: number): PaletteEntry {
+function taskEntry(row: TaskRow, project: Project | undefined): PaletteEntry {
+  const task = row.task
   return {
     key: `task:${task.id}`,
     group: 'Tasks',
     title: task.title,
     subtitle: placeOf(task.companyName, task.projectTitle),
     anchor: taskAnchor(task),
-    status: taskStatus(task, needs),
+    taskRow: row,
     excerpt: null,
     owner: null,
     mark: project ? projectMark(project) : { kind: 'task' },
@@ -153,13 +150,16 @@ function taskEntry(task: Task, project: Project | undefined, needs: number): Pal
 
 function taskEntries(
   tasks: readonly Task[],
+  steps: readonly TaskStep[],
   projectOf: ReadonlyMap<ProjectId, Project>,
-  needsReview: ReadonlyMap<TaskId, number>,
   terms: readonly string[]
 ): PaletteEntry[] {
-  return tasks
-    .filter((task) => matches(`${task.code} ${task.title} ${task.projectLabel} ${task.projectTitle}`, terms))
-    .map((task) => taskEntry(task, projectOf.get(task.projectId), needsReview.get(task.id) ?? 0))
+  const found = tasks.filter((task) => matches(`${task.code} ${task.title} ${task.projectLabel} ${task.projectTitle}`, terms))
+  const rowOf = new Map(taskRows(found, steps, () => 0).map((row) => [row.task.id, row]))
+  return found.flatMap((task) => {
+    const row = rowOf.get(task.id)
+    return row ? [taskEntry(row, projectOf.get(task.projectId))] : []
+  })
 }
 
 function noteEntries(
@@ -178,7 +178,7 @@ function noteEntries(
         title: document.title,
         subtitle: task ? `on ${task.title}` : '',
         anchor: document.anchor,
-        status: null,
+        taskRow: null,
         excerpt: null,
         owner: task ? ownerOf(projectOf.get(task.projectId)) : null,
         mark: { kind: 'note' },
@@ -204,7 +204,7 @@ function textEntries(
         title: hit.title,
         subtitle: '',
         anchor: task ? taskAnchor(task) : null,
-        status: null,
+        taskRow: null,
         excerpt: hit.excerpt,
         owner: task ? ownerOf(projectOf.get(task.projectId)) : null,
         mark: { kind: 'text', label: SEARCH_HIT_LABEL[hit.kind] },
@@ -225,7 +225,7 @@ function knowledgeEntries(hits: readonly SearchHit[], projectOf: ReadonlyMap<Pro
         title: hit.title,
         subtitle: '',
         anchor: hit.where,
-        status: null,
+        taskRow: null,
         excerpt: hit.excerpt,
         owner: ownerOf(projectOf.get(hit.projectId)),
         mark: { kind: 'text', label: SEARCH_HIT_LABEL[hit.kind] },
@@ -250,7 +250,7 @@ function jumpSections(
 ): PaletteSection[] {
   const ids = [...new Set([...sources.pinnedProjectIds, ...sources.recentProjectIds])]
   const mine = ids.flatMap((id) => projectOf.get(id) ?? []).filter((project) => project.status !== 'ARCHIVED')
-  const waiting = tasks.filter((entry) => entry.status?.label.endsWith('to review'))
+  const waiting = tasks.filter((entry) => (entry.taskRow?.needs ?? 0) > 0)
   return [
     section('Projects', 'Your projects', mine.map(projectEntry), JUMP_ROWS),
     section('Tasks', 'Waiting on you', waiting, JUMP_ROWS)
@@ -274,7 +274,7 @@ export function paletteResults(query: string, sources: PaletteSources, scope: Pa
   const taskOf = new Map(sources.tasks.map((task) => [task.id, task]))
   const found: Record<PaletteGroup, readonly PaletteEntry[]> = {
     Projects: projectEntries(sources.projects, terms),
-    Tasks: taskEntries(sources.tasks, projectOf, sources.needsReview, terms),
+    Tasks: taskEntries(sources.tasks, sources.steps, projectOf, terms),
     Notes: noteEntries(sources.documents, taskOf, projectOf, terms),
     Knowledge: knowledgeEntries(sources.textHits, projectOf),
     'Go to': screenEntries(terms),

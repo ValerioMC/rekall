@@ -6,7 +6,8 @@ import {
   type TaskFilterOption,
   type TaskFilters
 } from '@/features/project/model/project-task-list'
-import { TASK_ROW_KIND_LABEL, type TaskRow, type TaskRowKind } from '@/features/task/model/task-row'
+import { TASK_STATUS_LABEL, type TaskStatus } from '@/features/catalog/model/task-status'
+import type { TaskRow } from '@/features/task/model/task-row'
 
 /** The value of a task that has no tag, or belongs to no epic. */
 export const NO_VALUE = 'none'
@@ -14,7 +15,7 @@ export const NO_VALUE = 'none'
 const TYPE_LABEL: Readonly<Record<string, string>> = { planned: 'Planned', quick: 'Quick', epic: 'Epic' }
 
 const FIXED_ORDER: Partial<Readonly<Record<TaskFilterKey, readonly string[]>>> = {
-  status: ['running', 'review', 'progress', 'blocked', 'todo', 'backlog', 'filed'],
+  status: ['IN_PROGRESS', 'BLOCKED', 'TODO', 'BACKLOG', 'DONE'] satisfies TaskStatus[],
   type: ['planned', 'quick', 'epic']
 }
 
@@ -24,7 +25,7 @@ function typeOf(row: TaskRow): string {
 }
 
 const VALUE_OF: Readonly<Record<TaskFilterKey, (row: TaskRow) => string>> = {
-  status: (row) => row.kind,
+  status: (row) => row.task.status,
   tag: (row) => row.task.tagId ?? NO_VALUE,
   epic: (row) => (isEpic(row.task) ? row.task.id : (row.task.epicId ?? NO_VALUE)),
   type: typeOf
@@ -51,7 +52,7 @@ export function applicableFilters(filters: TaskFilters, rows: readonly TaskRow[]
 }
 
 function labelOf(key: TaskFilterKey, value: string, rows: readonly TaskRow[]): string {
-  if (key === 'status') return TASK_ROW_KIND_LABEL[value as TaskRowKind]
+  if (key === 'status') return TASK_STATUS_LABEL[value as TaskStatus]
   if (key === 'type') return TYPE_LABEL[value] ?? value
   if (key === 'tag') return rows.find((row) => row.task.tagId === value)?.task.tagName ?? 'No tag'
   return rows.find((row) => row.task.id === value)?.task.title ?? 'No epic'

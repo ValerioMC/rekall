@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task status and session work</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Fira+Sans:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --canvas: #0d1017; --surface: #151922; --raised: #1d2330; --hover: #262d3c;
+    --border: #2a3243; --border-strong: #3b4558; --field: #5e6a82;
+    --text: #f2f5f9; --muted: #a3acba; --subtle: #8c96a6;
+    --accent: #eaa43c; --accent-soft: #eaa43c24; --accent-strong: #ffd88e; --accent-ink: #2b1804;
+    --anchor: #55c9ea; --session: #7c83f7; --session-strong: #b4b9ff;
+    --safe: #3ddc97; --danger: #fb7185; --filed: #8fa89d; --filed-soft: #8fa89d14; --filed-line: #8fa89d33;
+    --sans: 'Fira Sans', ui-sans-serif, sans-serif; --mono: 'Fira Code', ui-monospace, monospace;
+    --scale: 1;
+    --micro: calc(11px * var(--scale)); --caption: calc(11.5px * var(--scale)); --small: calc(12.5px * var(--scale));
+    --body: calc(13.5px * var(--scale)); --title: calc(15px * var(--scale)); --heading: calc(19px * var(--scale));
+    --key: 3px; --control: 5px; --card: 8px;
+    --lift: 0 1px 2px rgb(0 0 0 / .55), 0 10px 22px -8px rgb(0 0 0 / .65);
+    --ease: cubic-bezier(.16, 1, .3, 1);
+  }
+  :root[data-text="125"] { --scale: 1.25; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--canvas); color: var(--text); font: 400 var(--body)/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus-visible, .is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--accent-soft); color: var(--accent-strong); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; border: 3px solid transparent; background-clip: padding-box; }
+  svg { display: block; flex: none; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* review harness: not part of the console */
+  .harness { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 10px 20px; background: #000; border-bottom: 2px solid var(--border-strong); font-size: 12.5px; color: var(--muted); }
+  .harness b { color: var(--text); font-weight: 600; }
+  .harness .group { display: flex; align-items: center; gap: 8px; }
+  .seg { display: flex; gap: 2px; height: 28px; padding: 2px; border: 1px solid var(--border); border-radius: var(--control); background: var(--canvas); }
+  .seg button { padding: 0 10px; border-radius: var(--key); color: var(--muted); white-space: nowrap; font-size: 12.5px; }
+  .seg button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+  .sheet { padding: 24px 20px 64px; display: flex; flex-direction: column; gap: 40px; }
+  .caption { max-width: 78ch; font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 12px; }
+  .caption b { color: var(--text); font-weight: 600; }
+  .sheet h2 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+
+  /* shared console vocabulary */
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: calc(22px * var(--scale)); padding: 0 10px; border: 1px solid var(--border); border-radius: 99px; font-size: var(--caption); font-weight: 500; white-space: nowrap; color: var(--muted); }
+  .pill.progress { border-color: #eaa43c59; background: var(--accent-soft); color: var(--accent-strong); }
+  .pill.blocked { border-color: #fb718559; background: #fb71851a; color: var(--danger); }
+  .pill.done { border-color: var(--filed-line); background: var(--filed-soft); color: var(--filed); }
+  .status-key { border-radius: 99px; transition: filter .15s var(--ease); }
+  .status-key:hover { filter: brightness(1.2); }
+  .status-key .chev { opacity: 0; margin-right: -3px; transition: opacity .15s var(--ease), transform .15s var(--ease); }
+  .status-key:hover .chev, .status-key:focus-visible .chev, .status-key.is-focus .chev, .row:hover .status-key .chev { opacity: .8; }
+  .status-key[aria-expanded="true"] .chev { opacity: 1; transform: rotate(180deg); }
+
+  /* the work reading: plain text and a glyph, never a pill, so it never reads as the status */
+  .work { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: var(--small); white-space: nowrap; }
+  .work .fact { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .work .fact span { overflow: hidden; text-overflow: ellipsis; }
+  .working { color: var(--session-strong); }
+  .working .orb { flex: none; width: 7px; height: 7px; border-radius: 99px; background: var(--session); box-shadow: 0 0 0 3px #7c83f733; animation: breathe 1.8s ease-in-out infinite; }
+  .working .where { color: var(--muted); }
+  .waiting { color: var(--accent-strong); }
+  .idle { color: var(--subtle); }
+  .count { font-family: var(--mono); font-size: var(--caption); font-variant-numeric: tabular-nums; }
+  @keyframes breathe { 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  :root[data-motion="reduced"] * { animation: none !important; transition: none !important; }
+
+  /* the ledger frame */
+  .console { background: var(--canvas); border: 1px solid var(--border); border-radius: var(--card); overflow: hidden; }
+  .views { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+  .tab { position: relative; display: flex; align-items: center; gap: 8px; height: calc(40px * var(--scale)); padding: 0 12px; color: var(--muted); font-size: var(--body); }
+  .tab[aria-selected="true"] { color: var(--text); }
+  .tab[aria-selected="true"]::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+  .tab .n { font-size: var(--caption); font-variant-numeric: tabular-nums; color: var(--subtle); }
+  .tab .n.hot { background: var(--accent); color: var(--accent-ink); border-radius: 99px; padding: 0 6px; font-weight: 500; }
+  .tools { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 6px 0; }
+  .filter { display: flex; align-items: center; gap: 6px; height: calc(30px * var(--scale)); padding: 0 10px; border: 1px solid var(--border); border-radius: var(--control); font-size: var(--small); color: var(--muted); }
+  .filter.on { background: var(--raised); border-color: var(--field); color: var(--text); }
+  .filter b { font-weight: 600; }
+  .body { display: flex; align-items: stretch; }
+  .ledger { flex: 1; min-width: 0; padding: 0 12px 12px; }
+  .cols { display: grid; grid-template-columns: var(--template); align-items: center; column-gap: 14px; padding: 0 8px; }
+  [data-width="regular"] .cols { --template: 24px 14px 64px minmax(160px, 1fr) minmax(0, 230px) 112px 196px 130px 56px; }
+  [data-width="narrow"] .cols { --template: 24px 14px 60px minmax(120px, 1fr) 104px 104px 56px; }
+  [data-width="narrow"] .wide-only { display: none; }
+  .head { height: calc(36px * var(--scale)); border-bottom: 1px solid var(--border); font-size: var(--caption); color: var(--subtle); }
+  .head .on { color: var(--text); display: inline-flex; align-items: center; gap: 4px; }
+  .row { min-height: calc(44px * var(--scale)); border-bottom: 1px solid #2a32438c; border-radius: var(--control); color: var(--muted); cursor: pointer; }
+  .row:hover { background: var(--surface); color: var(--text); }
+  .row.picked { background: var(--raised); color: var(--text); }
+  .row > * { min-width: 0; }
+  .row.filed { color: var(--filed); }
+  .open-key { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--key); color: var(--text); }
+  .open-key:hover { background: var(--hover); color: var(--accent-strong); }
+  .mark { width: 14px; height: 14px; border-radius: 99px; border: 1.5px solid var(--accent); position: relative; }
+  .mark::after { content: ''; position: absolute; inset: 3px; border-radius: 99px; background: var(--accent); }
+  .mark.live { border-color: #7c83f766; } .mark.live::after { background: var(--session-strong); animation: breathe 1.8s infinite; }
+  .mark.claimed { border-color: var(--accent); border-right-color: transparent; } .mark.claimed::after { inset: 3.5px; }
+  .mark.rest { border-color: var(--subtle); } .mark.rest::after { background: var(--subtle); }
+  .mark.blocked { border-color: var(--danger); } .mark.blocked::after { background: var(--danger); }
+  .mark.filed { border-color: var(--safe); background: var(--safe); } .mark.filed::after { display: none; }
+  .code { font: var(--caption) var(--mono); color: var(--anchor); white-space: nowrap; }
+  .filed .code { color: var(--filed); }
+  .title { display: flex; align-items: center; min-width: 0; color: var(--text); font-weight: 500; white-space: nowrap; }
+  .title .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .filed .title { color: var(--muted); font-weight: 400; }
+  .quick { flex: none; margin-left: 8px; font-size: var(--caption); padding: 0 6px; border: 1px solid var(--border); border-radius: var(--key); color: var(--muted); font-weight: 400; }
+  .step { font-size: var(--small); color: var(--subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plan { display: flex; align-items: center; gap: 10px; font: var(--caption) var(--mono); }
+  .tube { width: 72px; height: 6px; border-radius: 99px; background: var(--raised); display: flex; overflow: hidden; }
+  .tube i { display: block; height: 100%; }
+  .tube .d { background: var(--safe); } .tube .c { background: var(--accent); } .tube .r { background: var(--session); }
+  .age { text-align: right; font: var(--caption) var(--mono); color: var(--subtle); }
+  .work .short { display: none; }
+  [data-width="narrow"] .work .label { display: none; }
+  [data-width="narrow"] .work .short, .line .work .short { display: inline; }
+  [data-width="narrow"] .work { gap: 10px; }
+  [data-width="narrow"] .working .orb, .line .working .orb { width: 9px; height: 9px; box-shadow: 0 0 0 3px #7c83f74d; }
+  .facts .work .fact { align-items: flex-start; }
+  .facts .work .fact > svg { margin-top: 2px; }
+  .facts .working .orb { margin-top: calc(6px * var(--scale)); }
+
+  /* the preview beside a wide ledger */
+  .preview { width: calc(340px * var(--scale)); flex: none; border-left: 1px solid var(--border); padding: 14px 16px 16px; }
+  [data-width="narrow"] .preview { display: none; }
+  .preview h3 { margin-top: 10px; font-size: var(--title); font-weight: 600; }
+  .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 16px; margin: 14px 0; font-size: var(--small); }
+  .facts dt { color: var(--subtle); }
+  .facts dd { min-width: 0; }
+  .facts .work { white-space: normal; flex-wrap: wrap; row-gap: 4px; }
+  .facts hr { grid-column: 1 / -1; border: 0; border-top: 1px solid var(--border); margin: 2px 0; }
+  .claims { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .claim { display: flex; align-items: center; gap: 8px; font-size: var(--small); }
+  .claim .n { font: var(--caption) var(--mono); color: var(--subtle); }
+  .claim span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .key { display: inline-flex; align-items: center; height: calc(26px * var(--scale)); padding: 0 9px; border: 1px solid var(--border); border-radius: var(--control); background: var(--raised); font-size: var(--small); white-space: nowrap; }
+  .key:hover { background: var(--hover); }
+
+  /* the task rail */
+  .rails { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .rail-case { display: flex; flex-direction: column; gap: 8px; }
+  .rail-case > p { font-size: 12px; color: var(--subtle); }
+  .rail { width: 272px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--card); overflow: hidden; }
+  .rail-top { height: 44px; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--border); font-size: var(--small); font-weight: 600; }
+  .identity { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .identity .facts { margin: 0 0 12px; gap: 8px 14px; align-items: center; }
+  .identity .facts .work { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .anchor-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .anchor-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--caption) var(--mono); color: var(--anchor); background: var(--canvas); border: 1px solid var(--border); border-radius: var(--key); padding: 2px 6px; white-space: nowrap; }
+  .icon-key { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--key); color: var(--muted); }
+  .icon-key:hover { background: var(--hover); color: var(--text); }
+  .rail .group { padding: 12px 16px; font-size: var(--small); color: var(--subtle); }
+
+  /* menus */
+  .menus { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .menu-case { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .menu { min-width: 232px; padding: 6px; border: 1px solid var(--border-strong); border-radius: var(--card); background: var(--raised); box-shadow: var(--lift); }
+  .menu h4 { font-size: var(--caption); font-weight: 500; color: var(--subtle); padding: 6px 8px 4px; }
+  .item { display: flex; align-items: center; gap: 10px; width: 100%; height: calc(32px * var(--scale)); padding: 0 8px; border-radius: var(--control); font-size: var(--small); text-align: left; }
+  .item:hover, .item:focus-visible { background: var(--hover); }
+  .item:focus-visible { outline-offset: -2px; }
+  .item .tick { width: 14px; color: var(--accent); }
+  .item .n { margin-left: auto; padding-left: 16px; font-size: var(--caption); color: var(--subtle); font-variant-numeric: tabular-nums; }
+  .item input { accent-color: var(--accent); width: 14px; height: 14px; }
+  .menu .foot { border-top: 1px solid var(--border); margin-top: 6px; padding: 8px 8px 4px; font-size: var(--caption); color: var(--subtle); max-width: 232px; line-height: 1.45; }
+
+  /* compact surfaces */
+  .compacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--card); padding: 12px 14px; }
+  .panel h3 { font-size: var(--small); font-weight: 600; margin-bottom: 8px; }
+  .line { display: flex; align-items: center; gap: 10px; min-height: calc(36px * var(--scale)); border-top: 1px solid #2a32438c; font-size: var(--small); }
+  .line .title { flex: 1; font-weight: 400; }
+  .line .work .label { display: none; }
+  .palette .line .title { color: var(--text); }
+  .palette .meta { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--caption); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="harness" role="toolbar" aria-label="Review controls">
+  <div class="group"><b>Ledger</b>
+    <div class="seg" data-control="width">
+      <button data-value="regular">Regular · 1440</button>
+      <button data-value="narrow">Narrow · 960</button>
+    </div>
+  </div>
+  <div class="group"><b>Text</b>
+    <div class="seg" data-control="text">
+      <button data-value="100">100%</button>
+      <button data-value="125">125%</button>
+    </div>
+  </div>
+  <div class="group"><b>Motion</b>
+    <div class="seg" data-control="motion">
+      <button data-value="full">Full</button>
+      <button data-value="reduced">Reduced</button>
+    </div>
+  </div>
+  <div class="group"><b>Colour</b>
+    <div class="seg" data-control="colour">
+      <button data-value="on">On</button>
+      <button data-value="off">Greyscale</button>
+    </div>
+  </div>
+</div>
+
+<main class="sheet">
+  <section>
+    <h2>The ledger and its preview</h2>
+    <p class="caption">The <b>Status</b> pill is the stored task status and nothing else: it is the menu that edits it. What sessions are doing sits in its own <b>Work</b> column as plain text with a glyph, never a pill: <b>Working</b> on a step (indigo orb) and <b>N to review</b> (amber check). Both can show at once. A task nobody is working on leaves Work empty. RV-264 is the scenario: <b>Blocked</b>, step 3 running, step 2 waiting for review.</p>
+    <div class="console" id="ledger-frame">
+      <nav class="views" aria-label="Task views">
+        <button class="tab" aria-selected="false">Needs me <span class="n hot">3</span></button>
+        <button class="tab" aria-selected="false">Running <span class="n">3</span></button>
+        <button class="tab" aria-selected="false">Open <span class="n">6</span></button>
+        <button class="tab" aria-selected="false">Filed <span class="n">1</span></button>
+        <button class="tab" aria-selected="true">All <span class="n">7</span></button>
+        <div class="tools">
+          <button class="filter">Status</button>
+          <button class="filter wide-only">Tag</button>
+          <button class="filter wide-only">Epic</button>
+          <button class="filter">View</button>
+        </div>
+      </nav>
+      <div class="body">
+        <div class="ledger" role="table" aria-label="Tasks">
+          <div class="cols head" role="row">
+            <span></span><span></span><span role="columnheader">Task</span><span role="columnheader">Title</span>
+            <span class="wide-only" role="columnheader">Step or summary</span>
+            <span role="columnheader" class="on">Status
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="m2.5 4 2.5 2.5L7.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span role="columnheader">Work</span>
+            <span class="wide-only" role="columnheader">Plan</span>
+            <span role="columnheader" style="text-align:right">Updated</span>
+          </div>
+          <div id="rows"></div>
+        </div>
+        <aside class="preview" aria-label="Task preview" id="preview"></aside>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The task rail</h2>
+    <p class="caption">The rail's identity block names its lines like the preview: <b>Status</b> (the menu), <b>Session</b> and <b>Review</b>. The Session and Review lines are always there, reading <b>None</b> when quiet, so the block never changes shape when a session starts.</p>
+    <div class="rails" id="rails"></div>
+  </section>
+
+  <section>
+    <h2>The status menu and the Status filter</h2>
+    <p class="caption">The menu edits only the stored status, ticks the current one and says that sessions do not move it. The ledger's <b>Status</b> filter and sort read the same five values. <b>Running</b> and <b>Needs me</b> stay views, because they answer "what is being worked" and "what waits for me", not "what status is it". An old saved Running or Review filter value is dropped when it is read back, so it cannot hide rows.</p>
+    <div class="menus">
+      <div class="menu-case">
+        <span class="pill blocked">Blocked
+          <svg class="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true" style="opacity:1;transform:rotate(180deg)"><path d="m2 3.75 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div class="menu" role="menu" aria-label="Change the status">
+          <h4>Task status</h4>
+          <button class="item" role="menuitemradio" aria-checked="false"><span class="tick"></span>Backlog</button>
+          <button class="item" role="menuitemradio" aria-checked="false"><span class="tick"></span>To do</button>
+          <button class="item" role="menuitemradio" aria-checked="false"><span class="tick"></span>In progress</button>
+          <button class="item" role="menuitemradio" aria-checked="true" id="focus-item"><span class="tick"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m3 7.2 2.6 2.6L11 4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Blocked</button>
+          <button class="item" role="menuitemradio" aria-checked="false"><span class="tick"></span>Done</button>
+          <p class="foot">Sessions never change it. Their work shows under Work.</p>
+        </div>
+      </div>
+      <div class="menu-case">
+        <button class="filter on">Status <b>Blocked</b></button>
+        <div class="menu" role="group" aria-label="Filter by status">
+          <h4>Task status</h4>
+          <label class="item"><input type="checkbox">In progress<span class="n">2</span></label>
+          <label class="item"><input type="checkbox" checked>Blocked<span class="n">1</span></label>
+          <label class="item"><input type="checkbox">To do<span class="n">2</span></label>
+          <label class="item"><input type="checkbox">Backlog<span class="n">1</span></label>
+          <label class="item"><input type="checkbox">Done<span class="n">1</span></label>
+        </div>
+      </div>
+      <div class="menu-case" style="flex:1;min-width:420px">
+        <div class="console" style="width:100%">
+          <nav class="views" aria-label="Task views">
+            <button class="tab" aria-selected="false">Needs me <span class="n hot">3</span></button>
+            <button class="tab" aria-selected="true">Running <span class="n">3</span></button>
+          </nav>
+          <div style="padding:4px 12px 10px" id="running-view"></div>
+        </div>
+        <p class="caption" style="margin:4px 0 0">The Running view lists the three tasks with a running step or a whole-task run. Each keeps its own status: Blocked, In progress, To do.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Compact views</h2>
+    <p class="caption">The read-only lists that today print review or running <i>instead of</i> the status now print the status and add the work glyphs beside it, with no labels. Each glyph has an accessible name and a tooltip.</p>
+    <div class="compacts" id="compacts"></div>
+  </section>
+</main>
+
+<script>
+const ICON = {
+  open: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  chev: '<svg class="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="m2 3.75 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  check: '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.6" stroke="currentColor" stroke-width="1.3" stroke-dasharray="28 7" transform="rotate(20 7 7)"/><path d="m4.4 7.2 1.8 1.8 3.4-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  copy: '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="4.5" y="4.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M9.5 2.5h-5a2 2 0 0 0-2 2v5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>'
+}
+const STATUS = { BACKLOG: ['Backlog', ''], TODO: ['To do', ''], IN_PROGRESS: ['In progress', 'progress'], BLOCKED: ['Blocked', 'blocked'], DONE: ['Done', 'done'] }
+
+const TASKS = [
+  { code: 'RV-264', title: 'Differentiate statuses', status: 'BLOCKED', step: 'Step 3 · Wire the status filter', running: { label: 'step 3' }, review: 1, wholeClaim: false, plan: [1, 1, 6], mark: 'live', age: '2m',
+    claims: [['2', 'Create the status mockup']], runningTitle: 'Wire the status filter' },
+  { code: 'RV-258', title: 'Paged ledger keeps epics together', status: 'IN_PROGRESS', step: 'Step 4 · Keep an epic on its page', running: { label: 'step 4' }, review: 1, plan: [2, 1, 5], mark: 'live', age: '9m',
+    claims: [['3', 'Count rows per page']], runningTitle: 'Keep an epic on its page' },
+  { code: 'RV-259', title: 'Shorten the toast copy', status: 'TODO', quick: true, step: 'Short toasts for accept and send back', running: { label: 'whole task' }, review: 0, plan: null, mark: 'live', age: '14m', claims: [], runningTitle: 'The whole task' },
+  { code: 'RV-260', title: 'Rename anchors when a company is renamed', status: 'TODO', step: 'Anchors follow the company label', running: null, review: 0, wholeClaim: true, plan: null, mark: 'claimed', age: '1h', claims: [] },
+  { code: 'RV-251', title: 'Fold the run queue into the header', status: 'IN_PROGRESS', step: 'Step 4 · Queue segment opens the list', running: null, review: 0, plan: [3, 0, 5], mark: '', age: '3h', claims: [] },
+  { code: 'RV-262', title: 'Diagram drift chips on the canvas', status: 'BACKLOG', step: 'Chips on links that no longer match', running: null, review: 0, plan: null, mark: 'rest', age: '2d', claims: [] },
+  { code: 'RV-242', title: 'Release notes for 0.9', status: 'DONE', step: 'Notes for the 0.9 release', running: null, review: 0, plan: [4, 0, 4], mark: 'filed', age: '5d', claims: [] }
+]
+
+function statusKey(task, open) {
+  const [label, tone] = STATUS[task.status]
+  return `<button class="status-key" type="button" aria-haspopup="menu" aria-expanded="${open ? 'true' : 'false'}" title="Change the task status" data-testid="task-status">
+    <span class="pill ${tone}">${label}${ICON.chev}</span></button>`
+}
+function statusPill(task) {
+  const [label, tone] = STATUS[task.status]
+  return `<span class="pill ${tone}">${label}</span>`
+}
+function reviewText(task) {
+  if (task.wholeClaim) return 'Task handed in'
+  return `${task.review} to review`
+}
+function work(task, { long = false } = {}) {
+  const facts = []
+  if (task.running) {
+    const where = long ? `on ${task.running.label === 'whole task' ? 'the whole task' : `${task.running.label} · ${task.runningTitle}`}` : task.running.label
+    facts.push(`<span class="fact working" title="A session is working on ${task.running.label}"><i class="orb" aria-hidden="true"></i><span><span class="label">Working </span><span class="where label">${where}</span><span class="vh">A session is working on ${task.running.label}</span></span></span>`)
+  }
+  if (task.review > 0 || task.wholeClaim) {
+    const text = reviewText(task)
+    const short = task.wholeClaim ? '1' : String(task.review)
+    facts.push(`<span class="fact waiting" title="${text}, waiting for you">${ICON.check}<span><span class="label">${text}</span><span class="count short" aria-hidden="true">${short}</span><span class="vh">${text}, waiting for you</span></span></span>`)
+  }
+  return `<span class="work">${facts.join('')}</span>`
+}
+function plan(task) {
+  if (!task.plan) return `<span class="plan" style="color:var(--subtle);font-family:var(--sans)">no steps</span>`
+  const [done, claimed, total] = task.plan
+  const running = task.running ? 1 : 0
+  const pct = (n) => `${(n / total) * 100}%`
+  return `<span class="plan"><span class="tube"><i class="d" style="width:${pct(done)}"></i><i class="c" style="width:${pct(claimed)}"></i><i class="r" style="width:${pct(running)}"></i></span>${done}/${total}</span>`
+}
+function row(task, picked) {
+  return `<div class="cols row ${task.status === 'DONE' ? 'filed' : ''} ${picked ? 'picked' : ''}" role="row" tabindex="0" aria-label="${task.code} ${task.title}">
+    <a class="open-key" href="#" aria-label="Open task ${task.code}">${ICON.open}</a>
+    <span class="mark ${task.mark} ${task.status === 'BLOCKED' && !task.mark ? 'blocked' : ''}" aria-hidden="true"></span>
+    <span class="code">${task.code}</span>
+    <span class="title"><span class="text">${task.title}</span>${task.quick ? '<span class="quick">Quick</span>' : ''}</span>
+    <span class="step wide-only">${task.step}</span>
+    <span>${statusKey(task, false)}</span>
+    ${work(task)}
+    <span class="wide-only">${plan(task)}</span>
+    <span class="age">${task.age}</span>
+  </div>`
+}
+function facts(task, idleWord) {
+  const session = task.running ? work({ ...task, review: 0, wholeClaim: false }, { long: true }) : `<span class="idle">${idleWord}</span>`
+  const review = task.review > 0 || task.wholeClaim ? work({ ...task, running: null }, { long: true }) : `<span class="idle">${idleWord}</span>`
+  return `<dt>Session</dt><dd>${session}</dd><dt>Review</dt><dd>${review}</dd>`
+}
+function preview(task) {
+  const planText = task.plan ? `${task.plan[0]} of ${task.plan[2]} steps done` : 'No steps'
+  const claims = task.claims.map(([n, title]) => `<div class="claim"><span class="n">${n}</span><span>${title}</span><button class="key">Send back</button><button class="key">Accept</button></div>`).join('')
+  return `${statusKey(task, false)}
+    <h3>${task.title}</h3>
+    <dl class="facts">${facts(task, 'None')}<hr><dt>Tag</dt><dd>console</dd><dt>Plan</dt><dd>${planText}</dd><dt>Epic</dt><dd>Status honesty</dd><dt>Time</dt><dd>1h 12m</dd></dl>
+    ${claims ? `<div class="claims">${claims}</div>` : ''}`
+}
+function rail(task, caption) {
+  return `<div class="rail-case"><p>${caption}</p><aside class="rail" aria-label="Task properties">
+    <div class="rail-top">Properties</div>
+    <div class="identity" data-testid="rail-identity">
+      <dl class="facts"><dt>Status</dt><dd>${statusKey(task, false)}</dd>${facts(task, 'None')}</dl>
+      <div class="anchor-line"><span class="anchor-chip">/rk task:${task.code}</span><button class="icon-key" aria-label="Copy the anchor">${ICON.copy}</button></div>
+    </div>
+    <div class="group">Labels · Context · Git</div>
+  </aside></div>`
+}
+function compactLine(task, trailing = '') {
+  return `<div class="line"><span class="code">${task.code}</span><span class="title">${task.title}</span>${work(task)}${statusPill(task)}${trailing}</div>`
+}
+
+function render() {
+  const picked = TASKS[0]
+  document.getElementById('rows').innerHTML = TASKS.map((task) => row(task, task === picked)).join('')
+  document.getElementById('preview').innerHTML = preview(picked)
+  document.getElementById('rails').innerHTML = [
+    rail(TASKS[0], 'Blocked, step 3 running, step 2 to review'),
+    rail(TASKS[4], 'In progress, nobody working'),
+    rail(TASKS[3], 'To do, no steps, handed in whole'),
+    rail(TASKS[6], 'Done')
+  ].join('')
+  document.getElementById('running-view').innerHTML = TASKS.filter((task) => task.running).map((task) =>
+    `<div class="line"><span class="code">${task.code}</span><span class="title">${task.title}</span>${statusPill(task)}${work(task)}</div>`).join('')
+  document.getElementById('compacts').innerHTML = `
+    <div class="panel"><h3>Project overview · tasks in flight</h3>${[TASKS[0], TASKS[1], TASKS[3], TASKS[4]].map((task) => compactLine(task)).join('')}</div>
+    <div class="panel"><h3>Epic · its tasks</h3>${[TASKS[0], TASKS[3], TASKS[5], TASKS[6]].map((task) => compactLine(task)).join('')}</div>
+    <div class="panel palette"><h3>Search · Tasks</h3>${[TASKS[0], TASKS[3], TASKS[4]].map((task) =>
+      `<div class="line"><span class="code">${task.code}</span><span class="title">${task.title}</span><span class="meta">${work(task)}${STATUS[task.status][0]}</span></div>`).join('')}</div>`
+}
+
+const state = { width: 'regular', text: '100', motion: 'full', colour: 'on' }
+function apply() {
+  const root = document.documentElement
+  root.dataset.text = state.text
+  root.dataset.motion = state.motion
+  root.style.filter = state.colour === 'off' ? 'grayscale(1)' : ''
+  const frame = document.getElementById('ledger-frame')
+  frame.dataset.width = state.width
+  frame.style.width = state.width === 'narrow' ? '960px' : '1440px'
+  frame.style.maxWidth = 'none'
+  document.querySelectorAll('.seg').forEach((seg) => seg.querySelectorAll('button').forEach((button) =>
+    button.setAttribute('aria-pressed', String(state[seg.dataset.control] === button.dataset.value))))
+  const query = new URLSearchParams(state).toString()
+  history.replaceState(null, '', `?${query}`)
+}
+const requested = new URLSearchParams(location.search)
+requested.forEach((value, key) => { if (key in state) state[key] = value })
+document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click', (event) => {
+  const button = event.target.closest('button')
+  if (!button) return
+  state[seg.dataset.control] = button.dataset.value
+  apply()
+}))
+render()
+apply()
+if (requested.get('focus') === 'keys') {
+  document.getElementById('focus-item').classList.add('is-focus')
+  document.querySelector('#rows .status-key').classList.add('is-focus')
+}
+</script>
+</body>
+</html>

@@ -88,13 +88,14 @@ describe('EpicPane', () => {
     wrapper.unmount()
   })
 
-  it('names a task that waits for review as awaiting review, in place of its stored status', async () => {
+  it('prints the stored status of each task, with the glyph of a claim that waits beside it', async () => {
     const store = seed()
-    store.tasks = [...store.tasks, task('t6' as TaskId, { epicId: epic, status: 'IN_PROGRESS', code: 'P-6', reviewActive: true, reviewState: 'CLAIMED' })]
+    store.tasks = [...store.tasks, task('t6' as TaskId, { epicId: epic, status: 'BLOCKED', code: 'P-6', reviewActive: true, reviewState: 'CLAIMED' })]
     const wrapper = render()
     await flushPromises()
 
-    expect(wrapper.findAll('[data-testid="epic-task-status"]').map((pill) => pill.text())).toEqual(['Done', 'In progress', 'Awaiting review'])
+    expect(wrapper.findAll('[data-testid="epic-task-status"]').map((pill) => pill.text())).toEqual(['Done', 'In progress', 'Blocked'])
+    expect(wrapper.findAll('[data-testid="task-work-review"]').map((glyph) => glyph.attributes('title'))).toEqual(['Task handed in, waiting for you'])
     wrapper.unmount()
   })
 

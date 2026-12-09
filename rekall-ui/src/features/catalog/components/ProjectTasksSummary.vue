@@ -5,7 +5,10 @@ import AnchorChip from '@/components/ui/AnchorChip.vue'
 import PaneBlock from '@/components/ui/PaneBlock.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import { plural } from '@/features/connection/lib/connection-impact'
-import { TASK_ROW_KIND_LABEL, TASK_ROW_KIND_TONE, type TaskRow } from '@/features/task/model/task-row'
+import TaskWork from '@/features/task/components/TaskWork.vue'
+import { hasWork } from '@/features/task/lib/task-work'
+import { TASK_STATUS_LABEL, TASK_STATUS_TONE } from '@/features/catalog/model/task-status'
+import type { TaskRow } from '@/features/task/model/task-row'
 
 /** A project's tasks that ask for a person, then the ones under way. */
 const props = defineProps<{ rows: readonly TaskRow[] }>()
@@ -43,8 +46,10 @@ const groups = computed(() =>
           <RouterLink :to="`/task/${row.task.id}`" class="focus-ring truncate text-text after:absolute after:inset-0">
             {{ row.task.title }}
           </RouterLink>
-          <span v-if="row.needs" class="text-small tabular-nums text-text-muted" data-testid="summary-claimed">{{ row.needs }} claimed</span>
-          <StatusPill v-else :tone="TASK_ROW_KIND_TONE[row.kind]" :live="row.running">{{ TASK_ROW_KIND_LABEL[row.kind] }}</StatusPill>
+          <span class="flex items-center gap-3">
+            <TaskWork v-if="hasWork(row)" :row="row" :words="false" />
+            <StatusPill :tone="TASK_STATUS_TONE[row.task.status]">{{ TASK_STATUS_LABEL[row.task.status] }}</StatusPill>
+          </span>
         </li>
       </ul>
     </section>

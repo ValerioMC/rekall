@@ -7,7 +7,8 @@ import type {
   ProjectTaskSortKey,
   ProjectTaskView
 } from '@/features/project/model/project-task-list'
-import type { TaskRow, TaskRowKind } from '@/features/task/model/task-row'
+import type { TaskStatus } from '@/features/catalog/model/task-status'
+import type { TaskRow } from '@/features/task/model/task-row'
 
 const VIEW_RULES: Readonly<Record<ProjectTaskView, (row: TaskRow) => boolean>> = {
   needs: (row) => row.needs > 0,
@@ -46,14 +47,12 @@ export function viewCounts(rows: readonly TaskRow[]): ProjectTaskCounts {
   }
 }
 
-const STATUS_RANK: Readonly<Record<TaskRowKind, number>> = {
-  filed: 0,
-  backlog: 1,
-  todo: 2,
-  blocked: 3,
-  progress: 4,
-  review: 5,
-  running: 6
+const STATUS_RANK: Readonly<Record<TaskStatus, number>> = {
+  DONE: 0,
+  BACKLOG: 1,
+  TODO: 2,
+  BLOCKED: 3,
+  IN_PROGRESS: 4
 }
 
 function planShare(row: TaskRow): number {
@@ -64,7 +63,7 @@ const ASCENDING: Readonly<Record<ProjectTaskSortKey, (a: ListedTask, b: ListedTa
   task: (a, b) => oldestFirst(a.task, b.task),
   title: (a, b) => compareText(a.task.title, b.task.title),
   tag: (a, b) => compareText(a.task.tagName ?? '', b.task.tagName ?? ''),
-  status: (a, b) => STATUS_RANK[a.kind] - STATUS_RANK[b.kind],
+  status: (a, b) => STATUS_RANK[a.task.status] - STATUS_RANK[b.task.status],
   plan: (a, b) => planShare(a) - planShare(b),
   notes: (a, b) => a.task.documentCount - b.task.documentCount,
   tokens: (a, b) => a.tokens - b.tokens,

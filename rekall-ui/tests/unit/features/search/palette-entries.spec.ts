@@ -5,7 +5,7 @@ import type { PaletteScope } from '@/features/search/model/palette'
 import type { RekallDocument } from '@/features/notes/model/document'
 import type { SearchHit } from '@/features/search/model/search'
 import type { DocumentId, KnowledgeEntryId, ProjectId, ProjectSectionId, TaskId, TaskStepId } from '@/model/branded'
-import { project, task } from '../project/project-task-fixtures'
+import { project, step, task } from '../project/project-task-fixtures'
 
 const vega = 'vega' as ProjectId
 const orion = 'orion' as ProjectId
@@ -45,7 +45,7 @@ const sources: PaletteSources = {
     task('t2', { title: 'Retry policy', code: 'PR-2', projectId: vega, projectLabel: 'vega', anchor: 'project:vega task:PR-2' })
   ],
   documents: [note],
-  needsReview: new Map([['t2' as TaskId, 2]]),
+  steps: [step('s1', 't2', 'CLAIMED'), step('s2', 't2', 'CLAIMED')],
   textHits: [],
   pinnedProjectIds: [],
   recentProjectIds: []
@@ -85,7 +85,7 @@ describe('paletteResults with nothing typed', () => {
   })
 
   it('falls back to every group when there is nothing of the reader to lead with', () => {
-    expect(groupsOf('', { needsReview: new Map() })).toEqual(['Projects', 'Tasks', 'Notes', 'Go to'])
+    expect(groupsOf('', { steps: [] })).toEqual(['Projects', 'Tasks', 'Notes', 'Go to'])
   })
 
   it('lists a whole group when it is the scope, so every project can be browsed', () => {
@@ -119,12 +119,12 @@ describe('paletteResults for a query', () => {
     expect(entry.target).toEqual({ kind: 'path', to: '/projects/vega' })
   })
 
-  it('shows a task with its company and project, its anchor and how many claims wait on it, else its status', () => {
-    const [plain, waiting] = entriesOf('', { needsReview: new Map([['t2' as TaskId, 2]]) }, 'Tasks')
+  it('shows a task with its company and project, its anchor, its stored status and how many claims wait on it', () => {
+    const [plain, waiting] = entriesOf('', { tasks: [sources.tasks[0]!, { ...sources.tasks[1]!, status: 'BLOCKED' }] }, 'Tasks')
 
-    expect(plain).toMatchObject({ subtitle: 'Acme / Vega', anchor: 'task:t1', status: { label: 'In progress', tone: 'neutral' } })
+    expect(plain).toMatchObject({ subtitle: 'Acme / Vega', anchor: 'task:t1', taskRow: { needs: 0, task: { status: 'IN_PROGRESS' } } })
     expect(plain!.mark).toMatchObject({ kind: 'project', projectId: 'vega' })
-    expect(waiting).toMatchObject({ anchor: 'task:PR-2', status: { label: '2 to review', tone: 'progress' } })
+    expect(waiting).toMatchObject({ anchor: 'task:PR-2', taskRow: { needs: 2, task: { status: 'BLOCKED' } } })
     expect(plain!.target).toEqual({ kind: 'path', to: '/task/t1' })
   })
 

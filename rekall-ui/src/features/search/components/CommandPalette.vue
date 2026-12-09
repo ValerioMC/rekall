@@ -12,7 +12,6 @@ import { usePaletteStore } from '@/features/search/store/palette.store'
 import { usePinnedProjectsStore } from '@/features/catalog/store/pinnedProjects.store'
 import { useRecentProjectsStore } from '@/features/catalog/store/recentProjects.store'
 import { useConsoleStore } from '@/stores/console.store'
-import type { TaskId } from '@/model/branded'
 
 /**
  * Moves between screens, projects, tasks and notes from one field, and finds a phrase in the text
@@ -31,12 +30,6 @@ const scope = ref<PaletteScope>('all')
 const activeIndex = ref(0)
 const { hits, searching, failed } = useTextSearch(query)
 
-const needsReview = computed(() => {
-  const counts = new Map<TaskId, number>()
-  for (const item of store.reviewQueue) counts.set(item.taskId, (counts.get(item.taskId) ?? 0) + 1)
-  return counts
-})
-
 const results = computed(() =>
   paletteResults(
     query.value,
@@ -44,7 +37,7 @@ const results = computed(() =>
       projects: store.projects,
       tasks: store.tasks,
       documents: store.documents,
-      needsReview: needsReview.value,
+      steps: store.steps,
       textHits: hits.value,
       pinnedProjectIds: pinned.ids,
       recentProjectIds: recent.ids

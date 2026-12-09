@@ -1,4 +1,5 @@
 import { asCompanyId, asProjectId, type CompanyId, type ProjectId } from '@/model/branded'
+import { TASK_STATUSES, type TaskStatus } from '@/features/catalog/model/task-status'
 import {
   DEFAULT_PROJECT_TASK_SORT,
   OPTIONAL_TASK_COLUMNS,
@@ -68,11 +69,29 @@ function sortFrom(value: unknown): ProjectTaskSort {
   return { key: oneOf(PROJECT_TASK_SORT_KEYS, key, DEFAULT_PROJECT_TASK_SORT.key), descending }
 }
 
+/** Status filters saved before the filter read the stored status; Running and Review have no status to become. */
+const LEGACY_STATUS: Readonly<Record<string, TaskStatus>> = {
+  progress: 'IN_PROGRESS',
+  blocked: 'BLOCKED',
+  todo: 'TODO',
+  backlog: 'BACKLOG',
+  filed: 'DONE'
+}
+
+function statusesFrom(values: readonly string[]): string[] {
+  const statuses = values.flatMap((value) => {
+    if ((TASK_STATUSES as readonly string[]).includes(value)) return [value]
+    const legacy = LEGACY_STATUS[value]
+    return legacy ? [legacy] : []
+  })
+  return [...new Set(statuses)]
+}
+
 function filtersFrom(value: unknown): Record<string, TaskFilters> {
   return Object.fromEntries(
     Object.entries(record(value)).map(([projectId, stored]) => {
       const filters = Object.fromEntries(TASK_FILTER_KEYS.map((key) => [key, texts(record(stored)[key])]))
-      return [projectId, filters as unknown as TaskFilters]
+      return [projectId, { ...filters, status: statusesFrom(filters.status ?? []) } as unknown as TaskFilters]
     })
   )
 }

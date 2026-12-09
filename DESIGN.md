@@ -205,7 +205,7 @@ The vocabulary is `--motion-press`, `-quick`, `-move`, `-slow` (90, 140, 220, 32
 - **Hover / Focus:** colour changes at 140ms; a 2px amber outline with a 2px offset on keyboard focus (`focus-ring`), or inset inside full-bleed rows of overflow-clipped cards (`focus-ring-inset`).
 
 ### Status Pill
-A 22px full-radius pill with one word, the state of a record: neutral, progress (soft gold), review (solid gold), done (green), filed (verdigris), running (indigo with a pulsing orb) or danger.
+A 22px full-radius pill with one word, the state of a record: neutral, progress (soft gold), review (solid gold), done (green), filed (verdigris), running (indigo with a pulsing orb) or danger. A task's pill is its stored status alone; what sessions do on it is plain text with a glyph beside it (the indigo orb, the amber check), never a pill.
 
 ### Anchor Chip
 Fira Code in cyan on the surface well with a hairline, 3px corners. A copy button beside it copies `/rk` followed by the anchor; the current anchor is the bright one.

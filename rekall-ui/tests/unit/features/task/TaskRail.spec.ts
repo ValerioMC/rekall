@@ -9,9 +9,11 @@ import { useConsoleStore } from '@/stores/console.store'
 import { useClaudeResourcesStore } from '@/features/claude-resources/store/claudeResources.store'
 import { taskRows } from '@/features/task/lib/task-rows'
 import type { Task } from '@/features/catalog/model/catalog'
+import type { TaskStep } from '@/features/steps/model/task-step'
 import type { CommitReference } from '@/features/commits/model/commitReference'
 import type { TaskBranch } from '@/features/worktree/model/taskBranch'
 import type { ProjectId, TaskId } from '@/model/branded'
+import { step } from '../project/project-task-fixtures'
 
 vi.mock('@/features/context/api/context.api', () => ({ fetchContextSize: vi.fn(() => new Promise(() => undefined)) }))
 vi.mock('@/features/worktree/api/taskBranch.api', () => ({ fetchTaskBranch: vi.fn() }))
@@ -20,7 +22,7 @@ vi.mock('vue-router', () => ({ useRouter: () => ({}) }))
 
 const taskId = 't1' as TaskId
 
-function task(): Task {
+function task(overrides: Partial<Task> = {}): Task {
   return {
     id: taskId,
     label: 'rail',
@@ -37,7 +39,8 @@ function task(): Task {
     reviewState: 'OPEN',
     kind: 'TASK',
     anchor: 'task:RK-1',
-    updatedAt: '2026-10-01T10:00:00Z'
+    updatedAt: '2026-10-01T10:00:00Z',
+    ...overrides
   } as Task
 }
 
@@ -71,11 +74,11 @@ function hidden(element: Element): boolean {
   return (element as HTMLElement).style.display === 'none'
 }
 
-async function render(props: { onPlan?: boolean; overlay?: boolean } = {}) {
+async function render(props: { onPlan?: boolean; overlay?: boolean } = {}, shown: Task = task(), steps: TaskStep[] = []) {
   const store = useConsoleStore()
-  store.tasks = [task()]
+  store.tasks = [shown]
   store.selectTask(taskId)
-  const row = taskRows([task()], [], () => 0)[0]!
+  const row = taskRows([shown], steps, () => 0)[0]!
   const wrapper = mount(TaskRail, { props: { row, ...props } })
   await flushPromises()
   return wrapper
@@ -96,6 +99,29 @@ describe('TaskRail', () => {
     expect(wrapper.find('[data-testid="rail-labels"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="rail-context"]').exists()).toBe(true)
     expect(hidden(wrapper.get('[data-testid="rail-git"]').element)).toBe(true)
+  })
+
+  it('keeps the stored status apart from the step a session works and the claim that waits', async () => {
+    const steps = [{ ...step('s1', 't1', 'CLAIMED'), title: 'Create the mockup' }, { ...step('s2', 't1', 'RUNNING'), title: 'Wire the filter', position: 1 }]
+    const wrapper = await render({}, task({ status: 'BLOCKED', stepCount: 2 }), steps)
+
+    const identity = wrapper.get('[data-testid="rail-identity"]')
+    expect(identity.get('[data-testid="status-pill"]').text()).toBe('Blocked')
+    expect(identity.get('[data-testid="task-session-line"]').text()).toBe('Working on step 2 · Wire the filter')
+    expect(identity.get('[data-testid="task-review-line"]').text()).toBe('1 to review')
+    expect(identity.text()).toContain('/rk task:RK-1')
+  })
+
+  it('reads None on the Session and Review lines of a quiet task, and Task handed in for a whole-task claim', async () => {
+    const quiet = await render()
+
+    expect(quiet.get('[data-testid="task-session-line"]').text()).toBe('None')
+    expect(quiet.get('[data-testid="task-review-line"]').text()).toBe('None')
+
+    const handedIn = await render({}, task({ reviewActive: true, reviewState: 'CLAIMED' }))
+
+    expect(handedIn.get('[data-testid="status-pill"]').text()).toBe('To do')
+    expect(handedIn.get('[data-testid="task-review-line"]').text()).toBe('Task handed in')
   })
 
   it('shows Git with the branch and the commits the task has', async () => {

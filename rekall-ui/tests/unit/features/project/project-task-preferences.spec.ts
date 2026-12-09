@@ -32,7 +32,7 @@ describe('work preferences', () => {
       pageSize: 100,
       hiddenColumns: ['notes'],
       sidePreview: false,
-      filters: { p1: { status: ['blocked'], tag: ['t1'], epic: ['none'], type: ['quick'] } },
+      filters: { p1: { status: ['BLOCKED'], tag: ['t1'], epic: ['none'], type: ['quick'] } },
       companyId: 'c1' as CompanyId,
       projectId: 'p1' as ProjectId
     }
@@ -66,6 +66,23 @@ describe('work preferences', () => {
       hiddenColumns: ['tag'],
       filters: { p1: { status: [], tag: ['t1'], epic: [], type: [] } }
     })
+  })
+
+  it('reads a status filter saved before it read the stored status, and drops Running and Review', () => {
+    window.localStorage.setItem(
+      'rekall.work.preferences',
+      JSON.stringify({ filters: { p1: { status: ['running', 'review', 'blocked', 'filed', 'progress', 'BLOCKED', 'gone'] } } })
+    )
+
+    expect(loadProjectTaskPreferences().filters).toEqual({
+      p1: { status: ['BLOCKED', 'DONE', 'IN_PROGRESS'], tag: [], epic: [], type: [] }
+    })
+  })
+
+  it('drops a saved Running or Review status so the Status filter cannot hide every row', () => {
+    window.localStorage.setItem('rekall.work.preferences', JSON.stringify({ filters: { p1: { status: ['running', 'review'] } } }))
+
+    expect(loadProjectTaskPreferences().filters).toEqual({ p1: { status: [], tag: [], epic: [], type: [] } })
   })
 
   it('falls back to the default when the stored text is not JSON', () => {

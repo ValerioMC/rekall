@@ -1,5 +1,5 @@
-import type { StatusPillTone } from '@/components/ui/StatusPill.vue'
 import type { SearchHit } from '@/features/search/model/search'
+import type { TaskRow } from '@/features/task/model/task-row'
 
 export const PALETTE_GROUPS = ['Projects', 'Tasks', 'Notes', 'Knowledge', 'Go to', 'In the text'] as const
 
@@ -30,18 +30,14 @@ export interface PaletteOwner {
   readonly label: string
 }
 
-export interface PaletteStatus {
-  readonly label: string
-  readonly tone: StatusPillTone
-}
-
 export interface PaletteEntry {
   readonly key: string
   readonly group: PaletteGroup
   readonly title: string
   readonly subtitle: string
   readonly anchor: string | null
-  readonly status: PaletteStatus | null
+  /** Set on a task: its stored status and what its sessions do. */
+  readonly taskRow: TaskRow | null
   readonly excerpt: string | null
   readonly owner: PaletteOwner | null
   readonly mark: PaletteMark

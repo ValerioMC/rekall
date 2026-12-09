@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { nextTick, ref, shallowRef } from 'vue'
+import { effectScope, nextTick, ref, shallowRef, type EffectScope } from 'vue'
 import ExplainCodeDialog from '@/features/diagram/components/dialogs/ExplainCodeDialog.vue'
 import DiagramTitleCard from '@/features/diagram/components/viewer/DiagramTitleCard.vue'
 import ViewModeSwitch from '@/features/diagram/components/viewer/ViewModeSwitch.vue'
@@ -82,7 +82,13 @@ describe('the view switch', () => {
 })
 
 describe('useWalkthrough', () => {
-  afterEach(() => vi.useRealTimers())
+  let scope: EffectScope
+
+  beforeEach(() => { scope = effectScope() })
+  afterEach(() => {
+    scope.stop()
+    vi.useRealTimers()
+  })
 
   const INNER: SequenceScene = { ...SCENE, steps: [{ type: 'message', number: 1, from: 'S', to: 'S', text: 'validate', line: 'solid', head: 'arrow' }] }
 
@@ -95,7 +101,8 @@ describe('useWalkthrough', () => {
     const sheets = ref<readonly DiagramSheet[]>([sheet(WORDS, 'Place an order'), sheet(null, 'Inside place')])
     const sheetIndex = ref(0)
     const drawing = shallowRef<SheetDrawing | null>(drawn(SCENE))
-    return { sheetIndex, drawing, walk: useWalkthrough(sheets, sheetIndex, drawing, ref(scenario), ref(chapters)) }
+    const walk = scope.run(() => useWalkthrough(sheets, sheetIndex, drawing, ref(scenario), ref(chapters)))!
+    return { sheetIndex, drawing, walk }
   }
 
   it('plays the calls and passes the replies that only carry a value', () => {

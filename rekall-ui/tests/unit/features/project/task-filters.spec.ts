@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { applicableFilters, filterOptions, hasFilters, passesFilters } from '@/features/project/lib/task-filters'
 import { NO_TASK_FILTERS } from '@/features/project/model/project-task-list'
 import type { TagId, TaskId } from '@/model/branded'
-import { listed, task } from './project-task-fixtures'
+import { listed, step, task } from './project-task-fixtures'
 
-const rows = listed([
-  task('RK-1', { kind: 'EPIC', title: 'Webhooks' }),
-  task('RK-2', { epicId: 'RK-1' as TaskId, tagId: 'g1' as TagId, tagName: 'ui' }),
-  task('RK-3', { quick: true, status: 'BLOCKED', tagId: 'g2' as TagId, tagName: 'backend' }),
-  task('RK-4', { status: 'TODO' })
-])
+const rows = listed(
+  [
+    task('RK-1', { kind: 'EPIC', title: 'Webhooks' }),
+    task('RK-2', { epicId: 'RK-1' as TaskId, tagId: 'g1' as TagId, tagName: 'ui' }),
+    task('RK-3', { quick: true, status: 'BLOCKED', tagId: 'g2' as TagId, tagName: 'backend', stepCount: 2 }),
+    task('RK-4', { status: 'TODO' })
+  ],
+  [step('s1', 'RK-3', 'RUNNING'), step('s2', 'RK-3', 'CLAIMED')]
+)
 
 const passing = (filters: Partial<typeof NO_TASK_FILTERS>): string[] =>
   rows.filter((row) => passesFilters(row, { ...NO_TASK_FILTERS, ...filters })).map((row) => row.task.code)
@@ -20,7 +23,11 @@ describe('passesFilters', () => {
   })
 
   it('takes any of the values picked in one filter', () => {
-    expect(passing({ status: ['blocked', 'todo'] })).toEqual(['RK-4', 'RK-3'])
+    expect(passing({ status: ['BLOCKED', 'TODO'] })).toEqual(['RK-4', 'RK-3'])
+  })
+
+  it('reads the stored status, whatever a session is doing on the task', () => {
+    expect(passing({ status: ['BLOCKED'] })).toEqual(['RK-3'])
   })
 
   it('asks every filter at once', () => {
@@ -38,7 +45,7 @@ describe('passesFilters', () => {
   })
 
   it('can leave one filter out', () => {
-    const filters = { ...NO_TASK_FILTERS, status: ['todo'] }
+    const filters = { ...NO_TASK_FILTERS, status: ['TODO'] }
 
     expect(rows.filter((row) => passesFilters(row, filters, 'status'))).toHaveLength(4)
   })
@@ -53,9 +60,9 @@ describe('hasFilters', () => {
 
 describe('applicableFilters', () => {
   it('drops a tag or an epic the project no longer has and keeps statuses and types', () => {
-    const stored = { status: ['review'], tag: ['g1', 'gone'], epic: ['gone'], type: ['quick'] }
+    const stored = { status: ['DONE'], tag: ['g1', 'gone'], epic: ['gone'], type: ['quick'] }
 
-    expect(applicableFilters(stored, rows)).toEqual({ status: ['review'], tag: ['g1'], epic: [], type: ['quick'] })
+    expect(applicableFilters(stored, rows)).toEqual({ status: ['DONE'], tag: ['g1'], epic: [], type: ['quick'] })
   })
 })
 
@@ -72,14 +79,14 @@ describe('filterOptions', () => {
     expect(filterOptions('epic', rows, [], rows).map((option) => option.label)).toEqual(['Webhooks', 'No epic'])
   })
 
-  it('keeps statuses in the order work moves and a picked one even at zero', () => {
-    const options = filterOptions('status', rows, ['review'], rows)
+  it('offers the stored statuses in the order work moves, and a picked one even at zero', () => {
+    const options = filterOptions('status', rows, ['DONE'], rows)
 
     expect(options.map((option) => `${option.label} ${option.count}`)).toEqual([
-      'Awaiting review 0',
       'In progress 2',
       'Blocked 1',
-      'To do 1'
+      'To do 1',
+      'Done 0'
     ])
   })
 })
