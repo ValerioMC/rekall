@@ -152,7 +152,8 @@ describe('TaskPage', () => {
     expect(page.get('[data-testid="task-title"]').text()).toBe('[RK-1] Task rk-1')
     expect(page.get('[data-testid="crumb-project"]').text()).toBe('Acme · Vega')
     expect(page.get('[data-testid="task-anchor"]').text()).toBe('/rk task:RK-1')
-    expect(page.get('[data-testid="task-status"]').text()).toContain('Awaiting review')
+    expect(page.get('[data-testid="task-status"]').text()).toBe('In progress')
+    expect(page.get('[data-testid="task-review-line"]').text()).toBe('1 to review')
   })
 
   it('lists the eight tabs as links, with Plan counting its steps and turning amber while one waits', async () => {
