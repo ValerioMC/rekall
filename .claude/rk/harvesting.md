@@ -10,11 +10,16 @@ change no code, no task and no step, write no wrapup and make no commit.
 3. Call `rekall_read_knowledge` with the project anchor: how many executed tasks are read, the next
    due ones (oldest first, with the length of their sources), what the knowledge base says and what
    is waiting. With none due, say all executed tasks are read and stop.
-4. Take that batch, at most 5 tasks, one by one: `rekall_read_knowledge` with `task:<code>`.
-5. Condense the batch into changes. Extend the pages and the waiting changes (`replace`) instead of
-   adding near duplicates. Where two tasks disagree the newer one wins, checked against the
-   repository. A one-time step of something already done, and a fact a later task replaced, are not
-   carried.
+4. Take that batch, at most 5 tasks, one by one: `rekall_read_knowledge` with `task:<code>`. Treat
+   each task's description, step guides and details, wrapup, notes, decisions, deviations and
+   commits as raw material to distill, never to transcribe.
+5. Condense the batch into functional changes: extract durable application principles, behaviour,
+   rules and high-level design, and strip out implementation inventories (source file names, enum
+   types, internal structs, functions, components and database columns) from step details, wrapups
+   and commits. Extend the pages and the waiting changes (`replace`) instead of adding near
+   duplicates. Where two tasks disagree the newer one wins, checked against the repository to verify
+   behaviour and rules, not code symbols. A one-time step of something already done, and a fact a
+   later task replaced, are not carried.
 6. Call `rekall_propose_knowledge` with the project anchor after **every** batch: the changes, each
    naming its `sources`, and `covered` with every code of the batch, also when there is no change.
 7. Go back to step 3. Stop earlier when your context grows long: the tasks not yet covered stay due.

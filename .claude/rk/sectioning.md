@@ -16,11 +16,13 @@ documentation in a section named xxx" means: the name is the title, the rest of 
 
 1. Drop the `section` term and the quoted texts, and call `rekall_context` with the anchors that are
    left, unless that exact task is already loaded in this session.
-2. Write the section from the code and from what the quoted text asks for, in markdown, to be read on
-   its own by someone who was not here.
-3. Call `rekall_project_section` with those anchors, the `title` and the whole section as `body`. If
+2. Read `knowledge.md`, beside this file: what belongs in the knowledge base and how it is written.
+3. Write the section from the code and from what the quoted text asks for, in markdown, to be read on
+   its own by someone who was not here. Keep it at the level of application principles, behaviour,
+   rules and high-level architecture — no source file names, enum types or low-level code graphs.
+4. Call `rekall_project_section` with those anchors, the `title` and the whole section as `body`. If
    the project already has a section under that title and this one supersedes it, pass `replace: true`.
-4. Say in one line which section you wrote or rewrote and on which project, or that it waits for my
+5. Say in one line which section you wrote or rewrote and on which project, or that it waits for my
    review. Then stop.
 
 `replace` overwrites the body outright (only the console restores a replaced text), so send the whole

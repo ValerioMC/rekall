@@ -8,10 +8,15 @@ finished long ago too. You change no code, no checklist and no task.
    unless that exact task is already loaded in this session.
 2. Read `knowledge.md`, beside this file: what belongs in the knowledge base and how it is written.
 3. Call `rekall_read_knowledge` on the task, with `step` set to the number of the `step:` term when
-   there is one.
+   there is one. Treat the task's description, step guides and details, wrapup, notes, decisions,
+   deviations and commits as raw material: distill the durable application principles, behaviour,
+   rules and high-level design, and strip out implementation inventories (source file names, enum
+   types, internal structs, functions, components and database columns).
 4. Read the pages the work touches with `rekall_read_sections` and the components with
    `rekall_read_components`.
-5. Check what the sources claim against the repository. An open step is a plan, not knowledge.
+5. Check what the sources claim against the repository to confirm the behaviour, rules and
+   operational commands still hold — not to copy code symbols into the page. An open step is a plan,
+   not knowledge.
 6. Call `rekall_propose_knowledge` once, with the task anchor and every change. For a whole task pass
    its code in `covered`, also when there is no change to propose. For one step never pass `covered`:
    the rest of the task has not been read.

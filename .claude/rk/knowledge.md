@@ -1,30 +1,42 @@
 ## Writing knowledge
 
-A project's knowledge base is what it tells the developer who works on it next: pages grouped in
-areas, the **Where to find it** entries on those pages, the components and the blueprint (the short
-brief every session receives whole). A task's steps, notes and wrapup serve the task and are left
-behind with it. What a developer needs again belongs in the knowledge base, and every text proposed
-to it follows this file.
+A project's knowledge base explains what the application is, how it behaves and the principles that
+govern it: pages grouped in areas, the **Where to find it** entries on those pages, the components
+and the blueprint (the short brief every session receives whole). It is functional and architectural
+knowledge for a developer, never a graph of how the code is wired. A task's steps, notes and wrapup
+hold the implementation detail and stay with the task. Every text proposed to the knowledge base
+follows this file.
 
 ### What belongs there
 
-| A developer needs it again | It stays with the task |
+| Belongs in the knowledge base | Stays in the code or with the task |
 |---|---|
-| where to see something running: a URL, a command, a path, and the connection that reaches it | how the work went: attempts, review rounds, failures on the way |
-| how a part works and why it is built that way | the plan, its steps and what was settled for this task alone |
-| how to run, configure, deploy, watch and change it | which files changed |
-| a rule every later change has to keep | what the code already says plainly |
+| application principles, product and domain behaviour, business rules and invariants | source file names and internal source paths (`.rs`, `.ts`, `.vue`…) |
+| user and operator flows, high-level architecture, boundaries and design trade-offs | enum types and variant names, structs, classes, functions, components and composables |
+| operational addresses in **Where to find it** entries: URLs, commands, paths and the connection that reaches each | database table and column schemas, internal DTO or JSON field names |
+| external interfaces a developer types or invokes: CLI and `/rk` commands, URLs, environment variables, settings, external API contracts | line-level mechanics, wiring details and what the code already says plainly |
+| durable rules every later change has to keep | task history: attempts, review rounds, plans, steps and which files changed |
+
+Rare references to a high-level implementation mechanism are allowed only when a principle,
+boundary or constraint cannot be stated without it — still without citing source file names or enum
+types.
 
 ### How to write it
 
+- **Principles and behaviour, not an implementation graph.** Explain what the application does, the
+  rules it enforces, why it is shaped that way and how its high-level parts fit. Never list source
+  files, enum types, internal symbols or database columns to explain a feature.
 - **The state, never the history.** Say what is true now: no "added", "now", "previously", no dates,
   no story of a task.
-- **Checked against the repository.** A step or a wrapup says what was planned or built then; the code
-  says what holds now. What you cannot confirm is left out.
+- **Checked against the repository.** A step or a wrapup says what was planned or built then; the
+  code says whether the behaviour, rules and operational commands still hold now. What you cannot
+  confirm is left out. Never use code reading as a reason to pull file names, types or internal
+  symbols into a knowledge page.
 - **One fact, one place.** Extend the page that owns the subject instead of writing a second one, and
   point to it with `[[page:Title]]`. The blueprint does not repeat a page.
-- **Short and complete, in a developer's words.** Someone who never saw the task understands it.
-  Plain words first, code names after. No introduction, no praise, no filler.
+- **Short, clear and pitched to the reader.** Someone who never saw the task understands it without
+  opening the code. When the context carries `<developer>`, pitch depth and vocabulary to that
+  profile (`reader.md`). No introduction, no praise, no filler.
 - **Addresses become Where to find it entries.** A URL, command or path a developer opens is an entry
   on its page, with its environment and the connection that reaches it, not a line buried in prose.
 - **Never a credential.** No password, token, key or secret, and no address that holds one. Say which

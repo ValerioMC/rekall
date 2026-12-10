@@ -60,3 +60,51 @@ fn the_base_command_stays_under_its_word_limit() {
     let words = PACKAGED_COMMAND.split_whitespace().count();
     assert!(words < BASE_COMMAND_WORD_LIMIT, "rk.md has {words} words, the limit is {BASE_COMMAND_WORD_LIMIT}");
 }
+
+const KNOWLEDGE_MODE_FILES: [&str; 8] = [
+    "enriching.md",
+    "harvesting.md",
+    "consolidating.md",
+    "sectioning.md",
+    "discussing.md",
+    "blueprinting.md",
+    "autoconfiguring.md",
+    "scanning-components.md",
+];
+
+fn packaged_mode(file: &str) -> &'static str {
+    PACKAGED_MODES
+        .iter()
+        .find(|(name, _)| *name == file)
+        .map(|(_, text)| *text)
+        .unwrap_or_else(|| panic!("{file} is not packaged"))
+}
+
+#[test]
+fn every_knowledge_mode_references_knowledge_contract() {
+    for file in KNOWLEDGE_MODE_FILES {
+        let text = packaged_mode(file);
+        assert!(text.contains("knowledge.md"), "{file} must reference knowledge.md");
+    }
+}
+
+#[test]
+fn packaged_knowledge_contract_enforces_functional_over_implementation() {
+    let text = packaged_mode("knowledge.md").to_ascii_lowercase();
+    assert!(text.contains("principles"));
+    assert!(text.contains("behaviour"));
+    assert!(text.contains("high-level"));
+    assert!(text.contains("file names"));
+    assert!(text.contains("enum types"));
+    assert!(!text.contains("plain words first, code names after"));
+}
+
+#[test]
+fn packaged_consolidating_rewrites_implementation_heavy_pages() {
+    let text = packaged_mode("consolidating.md").to_ascii_lowercase();
+    assert!(text.contains("implementation-heavy"));
+    assert!(text.contains("principles"));
+    assert!(text.contains("behaviour"));
+    assert!(text.contains("file names"));
+    assert!(text.contains("enum"));
+}

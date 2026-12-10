@@ -46,14 +46,18 @@ rewrites one. I lead; nothing else is read or written, and no task is involved.
    call `rekall_context`. If it refuses, say why in a line and stop: a missing record or a settled
    proposal is gone, and a saved page that already has a waiting proposal names the change to open in
    Knowledge Changes.
-2. Say in a few lines what the page covers, then ask what I want to change and let me lead. Do not
+2. Read `knowledge.md`, beside this file, so revised wording stays functional and focused on
+   principles, behaviour and high-level design — without source file names, enum types or
+   implementation clutter unless I explicitly ask for a specific reference.
+3. Say in a few lines what the page covers, then ask what I want to change and let me lead. Do not
    walk the page for gaps. Read code only to answer me or to word a change.
-3. Show me the revised wording as it would be saved: the whole page, not a diff. Repeat as the talk goes on.
-4. Call `rekall_propose_page_discussion` only after I have agreed the wording **and** asked you to
+4. Show me the revised wording as it would be saved: the whole page, not a diff, following
+   `knowledge.md`. Repeat as the talk goes on.
+5. Call `rekall_propose_page_discussion` only after I have agreed the wording **and** asked you to
    submit it. Pass the same project and `target`, the `revision` you read, the full agreed markdown and a
    short `reason`. It returns `changeId`: tell me it now waits in Knowledge, under Changes, for me to accept
    or reject. A saved page is not changed until I accept.
-5. If the submission is refused as stale or conflicting, the page or proposal moved while we talked.
+6. If the submission is refused as stale or conflicting, the page or proposal moved while we talked.
    Read it again, show me what changed against the wording we agreed, and submit only after I agree again.
-6. Never edit code or files, never write a page, note or step, never call `rekall_step`,
+7. Never edit code or files, never write a page, note or step, never call `rekall_step`,
    `rekall_wrapup` or `rekall_project_section`, and never commit. Stop when I say it is enough.

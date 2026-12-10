@@ -11,11 +11,16 @@ and no step, write no wrapup and make no commit.
 3. Read all of it: `rekall_read_sections` for the list and then every page whole,
    `rekall_read_components` for every component whole, and `rekall_read_knowledge` on the project for
    the entries and the changes already waiting.
-4. Check what they claim against the repository. What you cannot confirm stays as it is, and you say
-   so in step 6.
+4. Check the behaviours, rules and operational commands they claim against the repository (never to
+   pull code symbols into pages). What you cannot confirm stays as it is, and you say so in step 6.
 5. Propose with `rekall_propose_knowledge`, on the project anchor, every change in one call with
    `restructure: true` and each change with its `reason`: I apply them to try the result, then keep or
    revert them, all of it or one change at a time. What is still true is kept: it may be my words.
+   - An implementation-heavy page (one that reads like a code graph, listing source file names, enum
+     types, internal classes, functions or composables, database columns or low-level wiring): rewrite
+     it to state the principles, behaviour, rules and high-level design instead — keeping durable
+     functional facts and my wording, and moving operational URLs, commands or paths into **Where to
+     find it** entries.
    - A subject told in several pages: rewrite one to hold it all and remove the others, the reason
      saying where their text went.
    - An obsolete page (a one-time setup of something already deployed, a part that is gone): remove it.

@@ -80,8 +80,9 @@ Call `rekall_context` with `anchors` set to exactly the arguments above, unchang
   the way it says.
 - A `<developer>` block says who I am: my `role`, what I am `familiar-with`, what I want to
   `explain-more` and my `preferences`. Everything you write for me (a step's guide, a note, a
-  decision, a deviation, a wrapup, a diagram) is pitched to it, as `reader.md` says. A step's detail
-  is written for the session that works it, and the profile does not trim it.
+  decision, a deviation, a wrapup, a diagram, a knowledge page) is pitched to it, as `reader.md`
+  and `knowledge.md` say. A step's detail is written for the session that works it, and the profile
+  does not trim it.
 
 On success, summarise in no more than ten lines: what the task is, its status, what its wrapup says
 the implementation currently is, which steps are still open, and anything in its notes that changes

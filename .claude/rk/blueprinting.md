@@ -21,7 +21,9 @@ component and no task, write no wrapup and make no commit.
    - `## Stack`: one line per layer (language, framework, storage, runtime, UI), with the version
      where the manifests pin one.
    - `## Layout`: a table of the parts, `| Part | Folder | What it does |`, one row each, the folders
-     relative to the project's folder. A part recorded as a component keeps the component's name.
+     relative to the project's folder. Name top-level parts and folders only — never individual
+     source files, enum types or internal symbols. A part recorded as a component keeps the
+     component's name.
    - `## Build and run`: the commands to build, test, lint and start it, exactly as the project runs
      them, each in a code span.
    - `## Rules`: the rules every change keeps, one line each: the architecture it must not break, the
