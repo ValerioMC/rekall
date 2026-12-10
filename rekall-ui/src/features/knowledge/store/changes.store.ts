@@ -11,6 +11,7 @@ import { asProjectId, type KnowledgeVersionId, type ProjectId } from '@/model/br
  */
 export const useKnowledgeChangesStore = defineStore('knowledgeChanges', () => {
   const counts = ref<Readonly<Record<string, number>>>({})
+  const countsLoaded = ref(false)
   const byProject = ref<Readonly<Record<string, KnowledgeChanges>>>({})
 
   const waitingProjects = computed<ProjectId[]>(() =>
@@ -31,6 +32,7 @@ export const useKnowledgeChangesStore = defineStore('knowledgeChanges', () => {
   async function loadCounts(): Promise<void> {
     const rows = await fetchPendingCounts()
     counts.value = Object.fromEntries(rows.map((row) => [row.projectId, row.count]))
+    countsLoaded.value = true
   }
 
   async function load(projectId: ProjectId): Promise<void> {
@@ -65,5 +67,5 @@ export const useKnowledgeChangesStore = defineStore('knowledgeChanges', () => {
     await thenReload(projectId, () => restoreVersion(versionId))
   }
 
-  return { total, waitingProjects, pendingCountOf, changesOf, loadCounts, load, refresh, decide, decideAll, restore }
+  return { total, countsLoaded, waitingProjects, pendingCountOf, changesOf, loadCounts, load, refresh, decide, decideAll, restore }
 })

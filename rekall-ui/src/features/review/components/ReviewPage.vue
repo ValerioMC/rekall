@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import SubNav, { type SubNavItem } from '@/components/ui/SubNav.vue'
-import KnowledgeReviewGroup from '@/features/knowledge/components/KnowledgeReviewGroup.vue'
+import KnowledgeReviewPane from '@/features/knowledge/components/KnowledgeReviewPane.vue'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import ReviewClaimsPane from '@/features/review/components/ReviewClaimsPane.vue'
 import { useConsoleStore } from '@/stores/console.store'
@@ -57,7 +57,7 @@ const tabItems = computed<readonly SubNavItem<ReviewTab>[]>(() => [
 
       <Transition name="route-pane" @leave="(_element, done) => done()">
         <ReviewClaimsPane v-if="activeTab === 'claims'" ref="claimsPane" key="claims" />
-        <KnowledgeReviewGroup v-else key="knowledge" :claims-waiting="false" />
+        <KnowledgeReviewPane v-else key="knowledge" />
       </Transition>
     </main>
   </div>
