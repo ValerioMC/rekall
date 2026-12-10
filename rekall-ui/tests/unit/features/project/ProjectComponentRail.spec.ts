@@ -69,14 +69,19 @@ describe('the components rail', () => {
     expect(wrapper.get('[data-testid="component-group-toggle-services"]').attributes('aria-expanded')).toBe('true')
   })
 
-  it('opens every group with a match while filtering and counts what it shows', async () => {
+  it('opens every group with a match while filtering, counts what it shows and clears in one click', async () => {
     const wrapper = rail(MANY, 'money')
 
+    expect(wrapper.find('[data-testid="components-filter-clear"]').exists()).toBe(false)
     await wrapper.get('[data-testid="components-filter"]').setValue('led')
 
     expect(rowNames(wrapper)).toEqual(['ledger'])
     expect(wrapper.get('[data-testid="components-count"]').text()).toBe('1 of 10')
     expect(wrapper.find('[data-testid="components-fold-all"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="components-filter-clear"]').trigger('click')
+    expect(wrapper.get('[data-testid="components-count"]').text()).toBe('10')
+    expect(wrapper.find('[data-testid="components-filter-clear"]').exists()).toBe(false)
   })
 
   it('lists components in a plain list when they all share one folder', () => {

@@ -305,6 +305,7 @@ describe('the Knowledge tab', () => {
     vi.mocked(componentsApi.createProjectComponent).mockResolvedValue(component('billing', 2))
     const tab = await render()
 
+    await tab.get('[data-testid="rail-switch-components"]').trigger('click')
     await tab.get('[data-testid="rail-add-component"]').trigger('click')
     await tab.get('[data-testid="new-component-folder"]').setValue('/work/billing/')
     await tab.get('[data-testid="component-composer"]').trigger('submit')
@@ -312,6 +313,52 @@ describe('the Knowledge tab', () => {
 
     expect(componentsApi.createProjectComponent).toHaveBeenCalledWith(PROJECT, { folder: '/work/billing/', name: 'billing', summary: '' })
     expect(router.currentRoute.value.path).toBe('/projects/p-1/knowledge/component/billing')
+  })
+
+  it('switches the rail between Pages and Components without stacking them, and follows the opened record', async () => {
+    const tab = await render()
+
+    expect(tab.get('[data-testid="rail-switch-pages"]').attributes('aria-pressed')).toBe('true')
+    expect(tab.get('[data-testid="rail-pages-count"]').text()).toBe('2')
+    expect(tab.get('[data-testid="rail-components-count"]').text()).toBe('2')
+    expect(tab.find('[data-testid="project-section-rail"]').exists()).toBe(true)
+    expect(tab.find('[data-testid="project-component-rail"]').exists()).toBe(false)
+
+    await tab.get('[data-testid="rail-switch-components"]').trigger('click')
+    expect(tab.get('[data-testid="rail-switch-components"]').attributes('aria-pressed')).toBe('true')
+    expect(tab.find('[data-testid="project-section-rail"]').exists()).toBe(false)
+    expect(tab.find('[data-testid="project-component-rail"]').exists()).toBe(true)
+    expect(tab.get('[data-testid="section-heading"]').text()).toBe('Monitoring')
+
+    await tab.setProps({ address: { view: 'component', componentId: component('ui').id, history: false } })
+    expect(tab.get('[data-testid="rail-switch-components"]').attributes('aria-pressed')).toBe('true')
+
+    await tab.setProps({ address: { view: 'page', pageId: page('s-2', 'Deployment').id, history: false } })
+    expect(tab.get('[data-testid="rail-switch-pages"]').attributes('aria-pressed')).toBe('true')
+    expect(tab.find('[data-testid="project-section-rail"]').exists()).toBe(true)
+  })
+
+  it('opens the rail directly on Components when arriving at a component address', async () => {
+    const tab = await render({ address: { view: 'component', componentId: component('ui').id, history: false } })
+
+    expect(tab.get('[data-testid="rail-switch-components"]').attributes('aria-pressed')).toBe('true')
+    expect(tab.find('[data-testid="project-component-rail"]').exists()).toBe(true)
+    expect(tab.find('[data-testid="project-section-rail"]').exists()).toBe(false)
+  })
+
+  it('switches back to Pages when New page is triggered from the first-run screen', async () => {
+    vi.mocked(sectionsApi.fetchProjectSections).mockResolvedValue([])
+    vi.mocked(sectionsApi.fetchSectionContexts).mockResolvedValue([])
+    const tab = await render()
+
+    await tab.get('[data-testid="rail-switch-components"]').trigger('click')
+    expect(tab.find('[data-testid="project-component-rail"]').exists()).toBe(true)
+
+    await tab.get('[data-testid="first-run-new"]').trigger('click')
+    await flushPromises()
+
+    expect(tab.get('[data-testid="rail-switch-pages"]').attributes('aria-pressed')).toBe('true')
+    expect(tab.find('[data-testid="rail-new-form"]').exists()).toBe(true)
   })
 
   it('moves and deletes a component from its menu, asking first', async () => {

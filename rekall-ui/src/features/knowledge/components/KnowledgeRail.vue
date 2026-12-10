@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import KnowledgeGlyph from '@/features/knowledge/components/KnowledgeGlyph.vue'
@@ -13,8 +13,8 @@ import type { ProjectSection } from '@/features/project/model/project-section'
 import type { SectionContext } from '@/features/project/model/section-context'
 import type { ProjectComponentId, ProjectSectionId, SectionContextId } from '@/model/branded'
 
-/** The index of a knowledge base: Where to find it, the waiting changes, the pages by area, the components, and its upkeep at the foot. */
-defineProps<{
+/** The index of a knowledge base: Where to find it, the waiting changes, a switch between pages and components, and its upkeep at the foot. */
+const props = defineProps<{
   placesPath: string
   placesShown: boolean
   entryCount: number
@@ -59,15 +59,38 @@ const emit = defineEmits<{
   scanFolder: []
 }>()
 
-const pagesRail = ref<InstanceType<typeof ProjectSectionRail> | null>(null)
+type RailView = 'pages' | 'components'
 
-defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
+const pagesRail = ref<InstanceType<typeof ProjectSectionRail> | null>(null)
+const railView = ref<RailView>(props.selectedComponentId !== null ? 'components' : 'pages')
+
+watch(
+  () => props.selectedComponentId,
+  (id) => {
+    if (id !== null) railView.value = 'components'
+  }
+)
+
+watch(
+  () => props.selectedPageId,
+  (id) => {
+    if (id !== null) railView.value = 'pages'
+  }
+)
+
+async function startNewPage(): Promise<void> {
+  railView.value = 'pages'
+  await nextTick()
+  void pagesRail.value?.startNewPage()
+}
+
+defineExpose({ startNewPage })
 </script>
 
 <template>
   <nav class="flex min-h-0 flex-col pb-12" aria-label="Knowledge base" data-testid="knowledge-rail">
-    <div class="flex min-h-0 flex-1 flex-col gap-3.5 pb-3">
-      <div class="flex shrink-0 flex-col">
+    <div class="flex min-h-0 flex-1 flex-col gap-2.5 pb-3">
+      <div class="flex shrink-0 flex-col border-b border-border pb-2.5">
         <RouterLink v-slot="{ href, navigate }" :to="placesPath" custom>
           <a
             :href="href"
@@ -106,35 +129,68 @@ defineExpose({ startNewPage: () => pagesRail.value?.startNewPage() })
           </a>
         </RouterLink>
       </div>
-      <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pr-0.5" data-testid="rail-scroll">
-      <ProjectSectionRail
-        ref="pagesRail"
-        :contexts="contexts"
-        :sections="sections"
-        :selected-id="selectedPageId"
-        :changed-ids="changedPageIds"
-        :trial-ids="trialPageIds"
-        :loading="loadingPages"
-        :creating="creatingPage"
-        :session-refusal="sessionRefusal"
-        :reviews-writes="reviewsWrites"
-        @create="(title, contextId) => emit('create', title, contextId)"
-        @create-context="emit('createContext', $event)"
-        @rename-context="(id, title) => emit('renameContext', id, title)"
-        @move-context="(id, direction) => emit('moveContext', id, direction)"
-        @delete-context="emit('deleteContext', $event)"
-        @move-page="(id, contextId, beforeId) => emit('movePage', id, contextId, beforeId)"
-        @autoconfigure="emit('autoconfigure')"
-        @scan-folder="emit('scanFolder')"
-        @import="emit('import')"
-      />
-      <ProjectComponentRail
-        :components="components"
-        :selected-id="selectedComponentId"
-        :loading="loadingComponents"
-        :project-folder="projectFolder"
-        @add="emit('addComponent')"
-      />
+      <div
+        class="grid shrink-0 grid-cols-2 gap-0.5 rounded-control border border-border bg-surface p-0.5"
+        role="group"
+        aria-label="Knowledge index"
+        data-testid="rail-switch"
+      >
+        <button
+          type="button"
+          class="focus-ring flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-key px-2 text-small font-medium transition-colors duration-(--motion-quick)"
+          :class="railView === 'pages' ? 'bg-surface-raised text-text shadow-[var(--shadow-key)]' : 'text-text-muted hover:text-text'"
+          :aria-pressed="railView === 'pages'"
+          data-testid="rail-switch-pages"
+          @click="railView = 'pages'"
+        >
+          <span>Pages</span>
+          <span class="text-caption font-normal tabular-nums text-text-subtle" data-testid="rail-pages-count">{{ sections.length }}</span>
+        </button>
+        <button
+          type="button"
+          class="focus-ring flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-key px-2 text-small font-medium transition-colors duration-(--motion-quick)"
+          :class="railView === 'components' ? 'bg-surface-raised text-text shadow-[var(--shadow-key)]' : 'text-text-muted hover:text-text'"
+          :aria-pressed="railView === 'components'"
+          data-testid="rail-switch-components"
+          @click="railView = 'components'"
+        >
+          <span>Components</span>
+          <span class="text-caption font-normal tabular-nums text-text-subtle" data-testid="rail-components-count">{{ components.length }}</span>
+        </button>
+      </div>
+      <div class="flex min-h-0 flex-1 flex-col overflow-y-auto pr-0.5" data-testid="rail-scroll">
+        <KeepAlive>
+          <ProjectSectionRail
+            v-if="railView === 'pages'"
+            ref="pagesRail"
+            :contexts="contexts"
+            :sections="sections"
+            :selected-id="selectedPageId"
+            :changed-ids="changedPageIds"
+            :trial-ids="trialPageIds"
+            :loading="loadingPages"
+            :creating="creatingPage"
+            :session-refusal="sessionRefusal"
+            :reviews-writes="reviewsWrites"
+            @create="(title, contextId) => emit('create', title, contextId)"
+            @create-context="emit('createContext', $event)"
+            @rename-context="(id, title) => emit('renameContext', id, title)"
+            @move-context="(id, direction) => emit('moveContext', id, direction)"
+            @delete-context="emit('deleteContext', $event)"
+            @move-page="(id, contextId, beforeId) => emit('movePage', id, contextId, beforeId)"
+            @autoconfigure="emit('autoconfigure')"
+            @scan-folder="emit('scanFolder')"
+            @import="emit('import')"
+          />
+          <ProjectComponentRail
+            v-else
+            :components="components"
+            :selected-id="selectedComponentId"
+            :loading="loadingComponents"
+            :project-folder="projectFolder"
+            @add="emit('addComponent')"
+          />
+        </KeepAlive>
       </div>
     </div>
     <KnowledgeUpkeep

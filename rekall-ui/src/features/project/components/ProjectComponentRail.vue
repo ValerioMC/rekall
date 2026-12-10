@@ -97,18 +97,39 @@ watch(
         </div>
       </div>
 
-      <div v-if="components.length >= FILTER_FROM">
+      <div v-if="components.length >= FILTER_FROM" class="relative">
         <label class="sr-only" for="components-filter">Filter components</label>
+        <svg
+          class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-text-subtle"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d="M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm3.6-1.4L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
         <input
           id="components-filter"
           v-model="query"
           type="search"
           autocomplete="off"
           spellcheck="false"
-          placeholder="Filter"
-          class="field text-text h-8 w-full rounded-control px-2.5 text-small"
+          placeholder="Filter components"
+          class="field text-text h-8 w-full rounded-control pl-8 text-small"
+          :class="query ? 'pr-7' : 'pr-2.5'"
           data-testid="components-filter"
         />
+        <button
+          v-if="query"
+          type="button"
+          class="focus-ring absolute right-1 top-1/2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-key text-text-subtle transition-colors duration-(--motion-quick) hover:bg-surface-raised hover:text-text"
+          aria-label="Clear filter"
+          data-testid="components-filter-clear"
+          @click="query = ''"
+        >
+          <svg class="size-3" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -146,7 +167,7 @@ watch(
           <svg class="size-2.5 shrink-0 transition-transform duration-(--motion-quick)" :class="openKeys.has(group.key) ? '' : '-rotate-90'" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span class="min-w-0 flex-1 truncate">{{ group.label }}</span>
+          <span class="min-w-0 flex-1 truncate" :class="group.key !== '.' ? 'font-mono text-caption' : ''">{{ group.label }}</span>
           <span class="text-caption tabular-nums text-text-subtle">{{ group.components.length }}</span>
         </button>
         <ul v-if="openKeys.has(group.key)" class="mt-0.5 ml-3 flex flex-col gap-px border-l border-border pl-1.5">
