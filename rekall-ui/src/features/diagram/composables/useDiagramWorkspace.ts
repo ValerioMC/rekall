@@ -2,14 +2,14 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
+import { useWatchedSession } from '@/features/claude/composables/useWatchedSession'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useDiagramStream } from '@/features/diagram/composables/useDiagramStream'
 import { useDiagramStore, type GenerationRequest, type PendingGeneration } from '@/features/diagram/store/diagram.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
 import type { DiagramDraft } from '@/features/diagram/model/diagram'
-import type { DiagramId, TerminalId } from '@/model/branded'
+import type { DiagramId } from '@/model/branded'
 
 /**
  * Shared state and actions for any screen that shows diagrams and opens one on the whole screen
@@ -22,7 +22,7 @@ export function useDiagramWorkspace() {
   const toast = useToastStore()
   const route = useRoute()
   const router = useRouter()
-  const openInPane = useOpenSessionInPane()
+  const { watched, watchSession, stopWatched } = useWatchedSession()
   const { run, isRunning } = useAsyncAction()
 
   useDiagramStream((event) => void store.applyEvent(event))
@@ -67,12 +67,6 @@ export function useDiagramWorkspace() {
     return terminal?.anchors ?? null
   })
 
-  const watchedId = computed(() => (typeof route.query.session === 'string' ? (route.query.session as TerminalId) : null))
-  /** The drawer shows a terminal; a chat session is watched full-size instead. */
-  const watched = computed(
-    () => terminals.terminals.find((terminal) => terminal.id === watchedId.value && terminal.live && terminal.kind === 'TERMINAL') ?? null
-  )
-
   const blast = computed(() =>
     diagram.value
       ? `Deletes “${diagram.value.title}” and its ${diagram.value.sheets.length} sheet(s). The code is not touched.`
@@ -89,15 +83,6 @@ export function useDiagramWorkspace() {
   )
 
   onUnmounted(() => store.close())
-
-  function watchSession(id: TerminalId | null): void {
-    const chatSession = terminals.terminals.find((terminal) => terminal.id === id && terminal.kind === 'CHAT')
-    if (chatSession) {
-      openInPane(chatSession)
-      return
-    }
-    void router.replace({ query: { ...route.query, session: id ?? undefined } })
-  }
 
   function show(id: DiagramId | null): void {
     if (id !== null) returnFocusId.value = id
@@ -167,13 +152,6 @@ export function useDiagramWorkspace() {
     if (!current) return
     const removed = await run(() => store.remove(current.id), 'Diagram deleted.')
     if (removed !== null) show(null)
-  }
-
-  async function stopWatched(): Promise<void> {
-    const terminal = watched.value
-    if (!terminal) return
-    watchSession(null)
-    await run(() => terminals.close(terminal.id))
   }
 
   return {

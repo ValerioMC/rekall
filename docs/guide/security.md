@@ -14,7 +14,7 @@ A rail on the left lists the projects in scope, the most urgent first (open warn
 - **Critical advisories**: the feed, searched by GHSA, CVE, package or summary, narrowed by ecosystem or to those reaching a project, with the one picked read beside it: its affected ranges, the safe version, the projects it reaches and its description. **Open on GitHub** opens the advisory in the browser.
 - **A project**: its posture and what it is built from, then two tabs. **Exposures** shows each advisory reaching it as a card with its way out (`4.17.15 → 4.17.21`) and a track of where it stands (found, judged, fixed). **Dependencies** lists the whole inventory however long, drawn a window at a time: searched by package or manifest path, narrowed by ecosystem or to the flagged packages, which sort first and name their advisory.
 
-Under 768px the rail gives way to a picker. The screen follows the top bar's scope. Inventory and assessment sessions open in a sheet over the bottom of the screen (`?session=`); from the live-work bar they open on the Diagrams screen, which shows any session on a project alone.
+Under 768px the rail gives way to a picker. The screen follows the top bar's scope. Inventory and assessment sessions open in a sheet over the bottom of the screen (`?session=`); from the live-work bar they open there too, on the project they inventory or assess.
 
 | Route | Effect |
 |---|---|

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge session sheet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Fira+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  --canvas: #0d1017; --surface: #151922; --raised: #1d2330; --hover: #262d3c;
+  --border: #2a3243; --border-strong: #3b4558;
+  --text: #f2f5f9; --muted: #a3acba; --subtle: #8c96a6;
+  --accent: #eaa43c; --accent-soft: #eaa43c24; --accent-strong: #ffd88e; --accent-ink: #2b1804;
+  --anchor: #55c9ea; --session: #7c83f7; --safe: #3ddc97; --danger: #fb7185; --danger-soft: #fb71851a; --claude: #d97757;
+  --sans: 'Fira Sans', ui-sans-serif, sans-serif; --mono: 'Fira Code', ui-monospace, monospace;
+  --micro: 11px; --caption: 11.5px; --small: 12.5px; --body: 13.5px; --title: 15px; --heading: 19px;
+  --key: 3px; --control: 5px; --card: 8px;
+  --raise: 0 1px 0 rgb(255 255 255 / .05), 0 6px 18px -6px rgb(0 0 0 / .6);
+  --modal: 0 2px 6px rgb(0 0 0 / .6), 0 40px 80px -24px rgb(0 0 0 / .9);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; background: var(--canvas); color: var(--text); font: 400 var(--body)/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: var(--accent-soft); color: var(--accent-strong); }
+svg { display: block; flex: none; }
+.muted { color: var(--muted); } .quiet { color: var(--subtle); } .small { font-size: var(--small); } .caption { font-size: var(--caption); }
+.mono { font-family: var(--mono); } .grow { flex: 1; min-width: 0; } .row { display: flex; align-items: center; gap: 8px; }
+.chip { font: var(--micro) var(--mono); color: var(--anchor); }
+
+.harness { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 7px 16px; background: #000; border-bottom: 2px solid var(--border-strong); font-size: var(--caption); color: var(--muted); }
+.harness b { color: var(--text); font-weight: 600; }
+.harness button { padding: 2px 8px; border-radius: var(--key); }
+.harness button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+.harness .note { flex-basis: 100%; color: var(--subtle); }
+
+.top { flex: none; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+.crumb { font-size: var(--small); color: var(--muted); }
+.crumb b { color: var(--text); font-weight: 600; }
+.tabs { display: flex; gap: 2px; padding: 0 16px; border-bottom: 1px solid var(--border); }
+.tabs span { padding: 10px 12px; font-size: var(--small); color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs span.here { color: var(--text); border-color: var(--accent); }
+
+.stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.knowledge { flex: 1; min-height: 0; display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 16px; padding: 16px; }
+.rail { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--border); border-radius: var(--card); background: var(--surface); }
+.rail-body { flex: 1; overflow: auto; padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
+.entry { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: var(--control); font-size: var(--small); color: var(--muted); }
+.entry .n { margin-left: auto; font-size: var(--micro); color: var(--subtle); font-variant-numeric: tabular-nums; }
+.entry.here { background: var(--raised); color: var(--text); }
+.entry.fresh .n { color: var(--accent-strong); }
+.area { margin: 12px 10px 4px; font-size: var(--micro); color: var(--subtle); }
+.page { padding-left: 22px; }
+.upkeep { border-top: 1px solid var(--border); padding: 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+.trough { height: 6px; border-radius: 99px; background: var(--canvas); box-shadow: inset 0 1px 2px rgb(0 0 0 / .5); overflow: hidden; }
+.trough i { display: block; height: 100%; width: 64%; border-radius: 99px; background: var(--session); }
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.key { height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--key); background: var(--raised); box-shadow: 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .5); font-size: var(--caption); color: var(--text); }
+.key:hover { background: var(--hover); }
+.key.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.key.danger { color: var(--danger); background: var(--danger-soft); border-color: #fb718545; }
+.orb { width: 8px; height: 8px; border-radius: 50%; background: var(--session); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+.sheet { min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--card); background: var(--surface); box-shadow: var(--raise); padding: 22px 28px; }
+.sheet h1 { font-size: var(--heading); font-weight: 500; margin-bottom: 4px; }
+.sheet p { max-width: 68ch; color: var(--muted); margin-top: 12px; line-height: 1.6; }
+.sheet code { font: var(--small) var(--mono); color: var(--text); background: var(--raised); padding: 1px 5px; border-radius: var(--key); }
+
+/* the session sheet: the same drawer Diagrams and Security use, moved to the claude feature */
+.drawer { position: absolute; left: 16px; right: 16px; bottom: 52px; height: min(46vh, 420px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--card); background: rgb(21 25 34 / .94); backdrop-filter: blur(14px); box-shadow: var(--modal); animation: rise 260ms cubic-bezier(.16, 1, .3, 1); }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+.drawer header { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.drawer .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--safe); }
+.drawer .title { font-size: var(--small); font-weight: 600; }
+.icon-key { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--control); color: var(--subtle); }
+.icon-key:hover { background: var(--raised); color: var(--text); }
+.screen { flex: 1; min-height: 0; background: #0b0b0d; padding: 10px 14px; font: 12px/1.6 var(--mono); color: #d6d9e0; overflow: hidden; }
+.screen { display: flex; flex-direction: column; }
+.screen:focus-visible { outline: none; }
+.prompt { margin-top: auto; padding: 4px 8px; border: 1px solid #3b4558; border-radius: 4px; color: #f2f5f9; }
+.screen:focus .prompt { border-color: #8b93a3; }
+.caret { display: inline-block; width: 7px; height: 14px; margin-left: 1px; vertical-align: -2px; background: #d6d9e0; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.hint { margin-top: 2px; }
+.screen .c { color: var(--claude); } .screen .g { color: #8b93a3; } .screen .y { color: #e9c46a; } .screen .ok { color: var(--safe); }
+
+.dock { flex: none; height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-top: 1px solid var(--border); background: var(--surface); font-size: var(--caption); color: var(--muted); }
+.dock .sessions { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: var(--control); }
+.dock .sessions[aria-expanded="true"] { background: var(--raised); color: var(--text); }
+.panel { position: absolute; left: 16px; bottom: 44px; width: 360px; border: 1px solid var(--border-strong); border-radius: var(--card); background: var(--surface); box-shadow: var(--modal); padding: 6px; }
+.panel h3 { font-size: var(--micro); font-weight: 500; color: var(--subtle); padding: 6px 8px; }
+.sess { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--control); text-align: left; }
+.sess:hover, .sess.hot { background: var(--raised); }
+.sess .where { margin-left: auto; font-size: var(--micro); color: var(--subtle); }
+
+.scrim { position: absolute; inset: 0; background: rgb(5 7 11 / .6); display: grid; place-items: center; }
+.confirm { width: 440px; border: 1px solid var(--border-strong); border-radius: var(--card); background: var(--surface); box-shadow: var(--modal); }
+.confirm .body { padding: 20px; }
+.confirm h2 { font-size: var(--title); font-weight: 600; margin-bottom: 8px; }
+.confirm .blast { margin-top: 10px; font-size: var(--small); color: var(--muted); }
+.confirm footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--canvas); }
+
+.diagrams { flex: 1; display: grid; place-items: center; color: var(--subtle); font-size: var(--small); }
+.wrong { position: absolute; top: 14px; right: 16px; padding: 6px 10px; border-radius: var(--control); background: var(--danger-soft); color: var(--danger); font-size: var(--caption); border: 1px solid #fb718545; }
+</style>
+</head>
+<body>
+<div class="harness" id="harness"></div>
+<div class="top"><span class="crumb">VFORGE / <b>Vega</b></span><span class="grow"></span><span class="chip">project:vega</span></div>
+<div class="tabs" id="tabs"></div>
+<div class="stage" id="stage"></div>
+<div class="dock"><button class="sessions" id="dockSessions" aria-expanded="false"><span class="orb"></span>1 session</button><span class="quiet">Restructure vega · Claude</span></div>
+
+<script>
+const icon = (d, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
+const PATHS = {
+  pin: 'M8 14s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8Zm0-6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z',
+  changes: 'M5 2.5v7M1.5 6h7M8 12.5h6.5',
+  page: 'M4 2h5.5L13 5.5V14H4ZM9.5 2v3.5H13',
+  merge: 'M2.5 4.5h7M2.5 8h11M2.5 11.5h5M11.5 3l2 1.5-2 1.5M9.5 10l2 1.5-2 1.5',
+  close: 'M4 4l8 8M12 4l-8 8'
+}
+
+const SCENES = {
+  before: { label: 'Before (today)', note: 'Today: "Open" on a project session from the dock, the run queue or the "already open" dialog goes to Library › Diagrams, the only home a session on a project alone once had.' },
+  launch: { label: 'Restructure from Knowledge', note: 'Pressing Restructure, Scan tasks, Autoconfigure or Scan folder: the session opens in the sheet over the Knowledge tab, as a diagram session does over Diagrams.' },
+  dock: { label: 'From the dock', note: 'The dock sessions list says where each project session lives and opens it there: knowledge sessions on Knowledge, diagram sessions on Diagrams, inventory and assessment on Security.' },
+  conflict: { label: '"Already open" dialog', note: 'Launching while another session runs on the project: "Open Claude terminal" shows the running one in the same sheet on Knowledge, not on Diagrams.' }
+}
+let scene = 'launch'
+let typed = ''
+const said = []
+
+function harness() {
+  document.getElementById('harness').innerHTML = `<b>RV-270 · knowledge session sheet</b>` +
+    Object.entries(SCENES).map(([id, s]) => `<button data-scene="${id}" aria-pressed="${scene === id}">${s.label}</button>`).join('') +
+    `<span class="note">${SCENES[scene].note}</span>`
+}
+
+function tabs() {
+  const here = scene === 'before' ? null : 'Knowledge'
+  document.getElementById('tabs').innerHTML = (scene === 'before'
+    ? ['Diagrams', 'Exports', 'Claude'].map((t) => `<span class="${t === 'Diagrams' ? 'here' : ''}">${t}</span>`)
+    : ['Tasks', 'Blueprint', 'Knowledge', 'Diagrams', 'Deployment', 'Connections', 'Settings'].map((t) => `<span class="${t === here ? 'here' : ''}">${t}</span>`)).join('')
+  document.querySelector('.crumb').innerHTML = scene === 'before' ? 'Library / <b>Diagrams</b>' : 'VFORGE / <b>Vega</b>'
+}
+
+function rail() {
+  return `<nav class="rail" aria-label="Knowledge">
+    <div class="rail-body">
+      <span class="entry">${icon(PATHS.pin)}Where to find it<span class="n">14</span></span>
+      <span class="entry fresh">${icon(PATHS.changes)}Waiting changes<span class="n">3 new</span></span>
+      <span class="area">Operations</span>
+      <span class="entry page here">${icon(PATHS.page)}Monitoring</span>
+      <span class="entry page">${icon(PATHS.page)}Deploying to prod-eu</span>
+      <span class="area">Backend</span>
+      <span class="entry page">${icon(PATHS.page)}Payment retries</span>
+      <span class="entry page">${icon(PATHS.page)}Database migrations</span>
+    </div>
+    <div class="upkeep">
+      <span class="row small muted"><span class="orb"></span>Restructuring the knowledge of Vega</span>
+      <div class="keys"><button class="key">Show session</button><button class="key" disabled style="opacity:.5">${icon(PATHS.merge)}Restructure</button></div>
+    </div>
+  </nav>`
+}
+
+function page() {
+  return `<article class="sheet"><h1>Monitoring</h1><span class="caption quiet">Operations · updated by task:VG-12</span>
+    <p>The payment service exposes <code>/metrics</code> with the request counter and the duration histogram. The Grafana dashboard keeps error rate and latency side by side, and the rule <code>PaymentsErrorRate</code> pages the on-call above 1% for five minutes.</p>
+    <p>The dashboard is kept as code in <code>ops/grafana/payments.json</code>; change it there, never in the Grafana editor.</p></article>`
+}
+
+function drawer(title) {
+  return `<section class="drawer" role="dialog" aria-modal="false" aria-label="Session: ${title}">
+    <header><span class="dot"></span><span class="grow"><span class="title">${title}</span><br><span class="chip">project:vega consolidate</span></span>
+      <span class="caption muted row"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="var(--claude)"/></svg>Claude</span>
+      <span class="caption quiet">connected</span>
+      <button class="key danger">Stop</button>
+      <button class="icon-key" aria-label="Hide the session (Alt+Esc)" title="Hide the session (Alt+Esc); it keeps running">${icon(PATHS.close)}</button></header>
+    <div class="screen" id="screen" tabindex="0" aria-label="Terminal: type to answer the session">
+      <div><span class="c">●</span> /rk project:vega consolidate</div>
+      <div class="g">  ⎿ rekall_context project:vega · 7 pages, 2 components</div>
+      <div><span class="c">●</span> Reading <span class="y">Monitoring</span> against ops/grafana/payments.json</div>
+      <div><span class="c">●</span> <span class="y">Deploying to prod-eu</span> and <span class="y">Rollback</span> say the same thing: proposing a merge</div>
+      <div class="g">  ⎿ rekall_propose_knowledge · 3 changes <span class="ok">waiting for review</span></div>
+      <div><span class="c">●</span> Checking <span class="y">Payment retries</span> against src/retry.rs…</div>
+      <div id="said">${said.map((line) => `<div><span class="g">&gt;</span> ${line}</div><div class="g">  ⎿ noted, carrying on</div>`).join('')}</div>
+      <div class="prompt"><span class="g">&gt;</span> <span id="typed">${typed}</span><span class="caret"></span></div>
+      <div class="g hint">  ? for shortcuts · type to answer the session, Enter sends</div>
+    </div>
+  </section>`
+}
+
+function panel() {
+  return `<div class="panel" role="menu"><h3>Sessions</h3>
+    <button class="sess hot"><span class="orb"></span><span><span class="small">Restructure vega</span><br><span class="chip">project:vega</span></span><span class="where">opens on Knowledge</span></button>
+  </div>`
+}
+
+function conflict() {
+  return `<div class="scrim"><div class="confirm" role="alertdialog" aria-label="A session is already open">
+    <div class="body"><h2>A session is already open</h2><p class="small muted">Restructure vega is still running on this project.</p>
+      <p class="blast">Retrying will end the open Claude terminal session.</p>
+      <button class="key" style="margin-top:12px" data-scene="launch">Open Claude terminal</button></div>
+    <footer><button class="key">Cancel</button><button class="key primary">Close Claude and retry with Codex</button></footer></div></div>`
+}
+
+function stage() {
+  const body = scene === 'before'
+    ? `<div class="diagrams">No diagram open</div><span class="wrong">Wrong screen: a knowledge session over Diagrams</span>${drawer('Restructure vega')}`
+    : `<div class="knowledge">${rail()}${page()}</div>` +
+      (scene === 'launch' ? drawer('Restructure vega') : '') +
+      (scene === 'dock' ? panel() : '') +
+      (scene === 'conflict' ? conflict() : '')
+  document.getElementById('stage').innerHTML = body
+  document.getElementById('dockSessions').setAttribute('aria-expanded', String(scene === 'dock'))
+}
+
+function render() {
+  harness(); tabs(); stage()
+  document.getElementById('screen')?.focus()
+}
+const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+document.addEventListener('keydown', (event) => {
+  if (document.activeElement?.id !== 'screen' || event.metaKey || event.ctrlKey) return
+  if (event.key === 'Enter' && typed.trim()) { said.push(typed); typed = '' }
+  else if (event.key === 'Backspace') typed = typed.slice(0, -1)
+  else if (event.key.length === 1) typed += escape(event.key)
+  else return
+  event.preventDefault()
+  stage()
+  document.getElementById('screen').focus()
+})
+document.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-scene], .sess, #dockSessions')
+  if (!target) return
+  if (target.dataset.scene) scene = target.dataset.scene
+  else if (target.classList.contains('sess')) scene = 'launch'
+  else scene = scene === 'dock' ? 'launch' : 'dock'
+  render()
+})
+render()
+</script>
+</body>
+</html>

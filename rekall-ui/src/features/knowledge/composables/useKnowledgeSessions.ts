@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
+import { useOpenSession } from '@/features/claude/composables/useOpenSession'
 import { launchChoices } from '@/common/config/session-launch'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useKnowledgeCoverageStore } from '@/features/knowledge/store/coverage.store'
@@ -19,42 +19,46 @@ export function useKnowledgeSessions(project: () => Project) {
   const coverage = useKnowledgeCoverageStore()
   const terminals = useTerminalStore()
   const toast = useToastStore()
-  const openInPane = useOpenSessionInPane()
+  const openSession = useOpenSession()
   const { run, isRunning: launching } = useAsyncAction()
 
   const refusal = computed(() => (project().repoFolder ? null : NO_FOLDER))
   const scanSession = computed(() => coverage.scanSessionOf(project().id))
 
-  async function launch(open: () => Promise<Terminal>, announcement: string): Promise<void> {
-    if (launching.value) return
+  async function launch(open: () => Promise<Terminal>, announcement: string): Promise<Terminal | null> {
+    if (launching.value) return null
     const opened = await run(open)
-    if (!opened) return
-    if (opened.kind === 'TERMINAL') terminals.select(opened.id)
-    toast.notify(announcement)
+    if (opened) toast.notify(announcement)
+    return opened
+  }
+
+  async function launchShown(open: () => Promise<Terminal>, announcement: string): Promise<void> {
+    const opened = await launch(open, announcement)
+    if (opened) openSession(opened)
   }
 
   function scanTasks(): Promise<void> {
-    return launch(() => coverage.scan(project().id), `A session is reading the worked tasks of ${project().title}.`)
+    return launchShown(() => coverage.scan(project().id), `A session is reading the worked tasks of ${project().title}.`)
   }
 
   function restructure(): Promise<void> {
-    return launch(() => sections.consolidate(project().id), `A session is working out how to restructure the knowledge of ${project().title}.`)
+    return launchShown(() => sections.consolidate(project().id), `A session is working out how to restructure the knowledge of ${project().title}.`)
   }
 
   function autoconfigure(): Promise<void> {
     const waits = project().reviewSessionWrites ? ' The pages it writes wait for your review.' : ''
-    return launch(() => sections.autoconfigure(project().id), `A session is learning how ${project().title} takes a contribution.${waits}`)
+    return launchShown(() => sections.autoconfigure(project().id), `A session is learning how ${project().title} takes a contribution.${waits}`)
   }
 
   function scanFolder(): Promise<void> {
     const work = project().reviewSessionWrites
       ? `reading ${project().title}. The components it writes wait for your review.`
       : `reading ${project().title} and writing its components.`
-    return launch(() => components.scan(project().id), `A session is ${work}`)
+    return launchShown(() => components.scan(project().id), `A session is ${work}`)
   }
 
-  function generateBlueprint(): Promise<void> {
-    return launch(
+  async function generateBlueprint(): Promise<void> {
+    await launch(
       () => terminals.openForProject(project().id, { ...launchChoices(), mode: 'BLUEPRINT' }),
       `A session is writing the blueprint of ${project().title}. It waits for your review in Knowledge > Changes.`
     )
@@ -62,9 +66,7 @@ export function useKnowledgeSessions(project: () => Project) {
 
   function showScanSession(): void {
     const session = scanSession.value
-    if (!session) return
-    if (session.kind === 'CHAT') openInPane(session)
-    else terminals.float(session.id)
+    if (session) openSession(session)
   }
 
   return { refusal, scanSession, launching, scanTasks, restructure, autoconfigure, scanFolder, generateBlueprint, showScanSession }

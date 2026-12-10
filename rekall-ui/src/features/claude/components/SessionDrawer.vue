@@ -8,7 +8,7 @@ import { sessionTitle } from '@/common/format/session-title'
 import type { Terminal } from '@/features/claude/model/terminal'
 
 /**
- * The session drawing a diagram, live, in a sheet over the bottom of the screen: to watch it
+ * A session on a project, live, in a sheet over the bottom of its screen: to watch it
  * work or answer what it asks. Closing the sheet leaves the session running.
  */
 const props = defineProps<{ terminal: Terminal }>()
