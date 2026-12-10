@@ -16,14 +16,17 @@ pub(super) fn task_sources_text(task: &TaskSourcesView) -> String {
     blocks.join("\n\n")
 }
 
+const DISTILL_FRAMING: &str = "Treat these task records as raw material: extract durable application principles, behaviour, rules \
+    and high-level design, and leave out source file names, enum types, internal symbols, database columns and low-level code wiring.";
+
 fn heading(task: &TaskSourcesView) -> String {
     let heading = format!("# Sources of `{}` \"{}\" ({})", task.anchor, task.title, task.status.name());
     match task.step_number {
         Some(number) => format!(
             "{heading}\n\nNarrowed to step {number}: the steps, decisions, deviations and commits are that step's; the description, \
-             wrapup and notes are the whole task's."
+             wrapup and notes are the whole task's.\n\n{DISTILL_FRAMING}"
         ),
-        None => heading,
+        None => format!("{heading}\n\n{DISTILL_FRAMING}"),
     }
 }
 

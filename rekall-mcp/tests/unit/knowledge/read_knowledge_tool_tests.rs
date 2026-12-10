@@ -66,6 +66,7 @@ fn the_answer_carries_the_tasks_sources_each_in_its_tag() {
 
     assert!(told.starts_with("# Sources of `task:VG-12` \"Monitor \"payments\"\" (DONE)"), "{told}");
     for expected in [
+        "Treat these task records as raw material: extract durable application principles, behaviour, rules",
         "<description>\nWatch the payment service.\n</description>",
         "<step n=\"1\" state=\"done\" title=\"Cluster\">\nIn `payments-prod`.\n</step>",
         "<wrapup>\nMetrics are scraped.\n</wrapup>",
@@ -99,7 +100,14 @@ fn a_read_narrowed_to_a_step_says_so_and_an_empty_base_says_it_holds_nothing() {
 
     let told = task_report(&TaskKnowledgeView { task, base: empty });
 
-    for expected in ["Narrowed to step 3", "The project has no pages.", "No entries.", "The project has no components.", "Nothing is waiting."] {
+    for expected in [
+        "Narrowed to step 3",
+        "Treat these task records as raw material: extract durable application principles, behaviour, rules",
+        "The project has no pages.",
+        "No entries.",
+        "The project has no components.",
+        "Nothing is waiting.",
+    ] {
         assert!(told.contains(expected), "{expected} is missing from {told}");
     }
 }

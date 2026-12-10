@@ -24,6 +24,7 @@ fn a_saved_profile_opens_the_context_once_before_every_record() {
 
     assert_eq!(rendered.matches("<developer>").count(), 1, "{rendered}");
     assert!(rendered.find("<developer>").unwrap() < rendered.find("## Task").unwrap(), "{rendered}");
+    assert!(rendered.contains("knowledge pages"), "{rendered}");
     assert!(rendered.contains("- `role`:\n  Backend architect\n"), "{rendered}");
     assert!(rendered.contains("- `explain-more`:\n  Vue 3 reactivity\n  CSS grid\n"), "{rendered}");
 }

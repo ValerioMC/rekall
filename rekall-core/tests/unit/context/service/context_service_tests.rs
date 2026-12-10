@@ -34,6 +34,8 @@ async fn a_project_that_proposes_knowledge_tells_the_session_to_before_its_last_
 
     assert!(told.starts_with("propose."), "{told}");
     assert!(told.contains("Before the wrapup that ends this session"), "{told}");
+    assert!(told.contains("principles, behaviour and high-level design"), "{told}");
+    assert!(told.contains("never source file names"), "{told}");
 }
 
 #[tokio::test]

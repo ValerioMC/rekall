@@ -14,3 +14,34 @@ fn every_tool_that_writes_steps_tells_the_guide_for_the_developer_from_the_detai
     }
     assert!(reader!().contains("`<developer>`"));
 }
+
+#[test]
+fn every_knowledge_writing_tool_ends_on_the_knowledge_contract() {
+    for text in [PROPOSE_KNOWLEDGE, PROJECT_SECTION, PROPOSE_PAGE_DISCUSSION] {
+        assert!(text.ends_with(knowledge!()), "{}", &text[..60]);
+    }
+}
+
+#[test]
+fn knowledge_and_component_prompts_enforce_functional_over_implementation_detail() {
+    let contract = knowledge!().to_ascii_lowercase();
+    assert!(contract.contains("principles"));
+    assert!(contract.contains("behaviour"));
+    assert!(contract.contains("file names"));
+    assert!(contract.contains("enum types"));
+    assert!(contract.contains("`<developer>`"));
+
+    let read = READ_KNOWLEDGE.to_ascii_lowercase();
+    assert!(read.contains("distill"));
+    assert!(read.contains("never transcribe"));
+
+    let component = COMPONENT.to_ascii_lowercase();
+    assert!(!component.contains("of the folders and files that matter"));
+    assert!(!component.contains("the files a change touches"));
+    assert!(!component.contains("and a path says where"));
+    assert!(!component.contains("public functions"));
+    assert!(component.contains("each fact is one you read in the folder"));
+    assert!(component.contains("never invent a command, a variable or a route"));
+
+    assert!(CONTEXT.contains("knowledge pages"));
+}

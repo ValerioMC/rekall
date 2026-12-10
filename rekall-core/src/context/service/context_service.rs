@@ -249,7 +249,8 @@ impl ContextService {
                 "knowledge".into(),
                 "propose. Before the wrapup that ends this session (before the claim that closes it; on a flow, before the final \
                  wrapup), propose what the session adds to the project's knowledge base: **At the end of a session** in the `/rk` \
-                 file `enriching.md`."
+                 file `enriching.md`. Proposals capture durable principles, behaviour and high-level design — never source file \
+                 names, enum types or low-level code details."
                     .into(),
             ));
         }
