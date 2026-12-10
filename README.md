@@ -128,12 +128,13 @@ An anchor is `entity:value`, where the entity is `company`, `project` or `task` 
 | `/rk task:"report builder"` | Quote a value containing spaces |
 | `/rk … wrapup` | Write the task's wrapup instead of loading it |
 | `/rk … note "what to keep"` | Write a note on the task, then stop |
-| `/rk task:VG-12 enrich` / `step:3 enrich` | Propose what the task, or one step, adds to the project's knowledge base; nothing changes until you accept |
+| `/rk task:VG-12 enrich` / `step:3 enrich` | Distil the durable principles, behaviour and high-level design the task, or one step, adds to the project's knowledge base; nothing changes until you accept |
 | `/rk project:vega discuss page:<id>` | Talk one saved knowledge page over with you (`change:<id>` for a waiting proposal); the agreed wording is submitted as a change for you to accept |
-| `/rk project:vega harvest` | Build the knowledge base from the executed tasks not read yet, a few at a time, for you to review |
-| `/rk … section "Deployment" "how we ship"` | Write a titled section on the task's project, or rewrite the one with that title |
-| `/rk project:<label> consolidate` | Read the pages, blueprint and components, check them against the code and propose merges, moves and removals for you to review |
-| `/rk project:<label> blueprint` | Read the repository and the knowledge base and propose the blueprint as a short brief (what it is, stack, layout, build and run, rules, pages to read) for you to review |
+| `/rk project:vega harvest` | Build the knowledge base from the executed tasks not read yet, a few at a time, distilling durable principles, behaviour and high-level design for you to review |
+| `/rk … section "Deployment" "how we ship"` | Write a titled functional page on the task's project, or rewrite the one with that title |
+| `/rk project:<label> components` | Read the project's folders and record each part as a component: responsibilities, module boundaries and external interfaces |
+| `/rk project:<label> consolidate` | Read the pages, blueprint and components, check them against the code and propose merges, moves, removals and rewrites of implementation clutter into functional prose for you to review |
+| `/rk project:<label> blueprint` | Read the repository and the knowledge base and propose the blueprint as a short high-level brief (what it is, stack, top-level layout, build and run, rules, pages to read) for you to review |
 | `/rk … plan` | Propose the task's checklist, open and ready to work, with Mermaid diagrams of the solution where they help, then stop; `plan flow` proposes a flow |
 | `/rk … replan ["what the plan missed"]` | Redesign the task's draft and open steps as new ready-to-work steps, bending them to the quoted message when there is one; running, claimed and done steps stay |
 | `/rk … refine` | Go through the task with you before it runs and record each question, answer, correction and hold with `rekall_decision`; builds nothing |
@@ -170,13 +171,13 @@ An anchor brings back the record, everything it references resolved in full with
 | `rekall_feedback` | write | Reply to the open entries of a task's thread, by seq; it cannot create, edit or delete an entry |
 | `rekall_deviation` | write | Record where the work departed from the plan, on one task and for one step; kept apart from the notes |
 | `rekall_decision` | write | Record what a person settles about a task before it runs: a question with its options, its answer, a correction, a hold; shown in the console as it is written |
-| `rekall_project_section` | write | Write a titled markdown section on a project, in a `context` it names, or rewrite one by title with `replace`; on a project that reviews what sessions write, it waits for you |
+| `rekall_project_section` | write | Write a titled functional markdown section on a project, in a `context` it names, or rewrite one by title with `replace`; on a project that reviews what sessions write, it waits for you |
 | `rekall_read_sections` | read | List a project's sections by context and title, or read one whole with `title` |
-| `rekall_read_knowledge` | read | Read a task's record, finished steps in full, or a project's tasks still to read, beside what the knowledge base says and the changes waiting |
-| `rekall_propose_knowledge` | write | Propose changes to a project's pages, Where to find it entries, components and blueprint; nothing changes until a person accepts them |
+| `rekall_read_knowledge` | read | Read a task's raw records (finished steps in full) to distil into functional knowledge, or a project's tasks still to read, beside what the knowledge base says and the changes waiting |
+| `rekall_propose_knowledge` | write | Propose functional, high-level changes to a project's pages, Where to find it entries, components and blueprint; nothing changes until a person accepts them |
 | `rekall_read_page_discussion` | read | Read one saved page or standalone waiting page proposal with its revision token |
-| `rekall_propose_page_discussion` | write | Submit agreed page text for Knowledge review and return the waiting change ID |
-| `rekall_component` | write | Record a folder of a project as a component: a name, a folder, a summary every context carries and a structured markdown description; the component with that name or folder is rewritten; on a project that reviews what sessions write, it waits for you |
+| `rekall_propose_page_discussion` | write | Submit agreed functional page text for Knowledge review and return the waiting change ID |
+| `rekall_component` | write | Record a folder of a project as a component: a name, a folder, a summary every context carries and a structured markdown description of its responsibilities, boundaries and external interfaces; the component with that name or folder is rewritten; on a project that reviews what sessions write, it waits for you |
 | `rekall_read_components` | read | List a project's components with their summaries, or read one whole with `name` |
 | `rekall_search` | read | Find a phrase in descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries, optionally in one project; returns excerpts with the anchor to load with `rekall_context`, or the page to read with `rekall_read_sections` |
 | `rekall_diagram` | write | Store Mermaid sheets generated for a project or one of its tasks, opened by the `scenario` they follow and, on a walkthrough, the `explanation` that answers the question, or replace a diagram by id |
@@ -230,7 +231,7 @@ make test     # every crate's tests, then frontend lint, types and unit tests
 make lint     # clippy, as CI runs it
 ```
 
-`RUST_LOG=rekall=debug make run` turns on debug logging. The `/rk` command the app installs is `.claude/commands/rk.md`, compiled into the binary. It carries the rules every call needs; each mode (`plan`, `wrapup`, `generate`...) has its own file in `.claude/rk/`, which the command tells the session to read only when the terms ask for that mode. `.claude/rk/reader.md` is not a mode: it is the contract every text saved on a task follows. Every text reads well for a person first; a step's guide explains it to the developer, pitched to the saved developer profile, and its detail instructs the session; texts for the developer follow one order (the scenario first, then what changes, the parts involved, the terms, the work). The modes that write such text point to it, and the MCP tools that write a task, a step, a note, a deviation or a decision repeat it in short at the end of their descriptions. The frontend stack and its folders are in [docs/guide/development.md](docs/guide/development.md).
+`RUST_LOG=rekall=debug make run` turns on debug logging. The `/rk` command the app installs is `.claude/commands/rk.md`, compiled into the binary. It carries the rules every call needs; each mode (`plan`, `wrapup`, `generate`...) has its own file in `.claude/rk/`, which the command tells the session to read only when the terms ask for that mode. `.claude/rk/reader.md` is not a mode: it is the contract every text saved on a task follows. Every text reads well for a person first; a step's guide explains it to the developer, pitched to the saved developer profile, and its detail instructs the session; texts for the developer follow one order (the scenario first, then what changes, the parts involved, the terms, the work). The modes that write such text point to it, and the MCP tools that write a task, a step, a note, a deviation or a decision repeat it in short at the end of their descriptions. Beside it, `.claude/rk/knowledge.md` is the contract for a project's knowledge base — durable application principles, domain behaviour, rules and high-level design rather than source file names, enum types or code wiring — referenced by every knowledge mode and repeated in short at the end of the knowledge-writing MCP tools. The frontend stack and its folders are in [docs/guide/development.md](docs/guide/development.md).
 
 [`deploy/langfuse`](deploy/langfuse/README.md) holds an optional local Langfuse stack on Docker Compose, for looking at Claude Code's LLM traces. Rekall runs without it.
 

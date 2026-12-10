@@ -80,7 +80,7 @@ const refusal = computed(() => runDecisions.refusal.value ?? changeDecisions.ref
         <AppButton size="sm" @click="load">Retry</AppButton>
       </AppEmptyState>
       <p v-else-if="changes" class="px-5 py-10 text-center text-body text-text-muted" data-testid="restructures-empty">
-        No restructure yet. A session proposes merges, moves and removals when you press Restructure, and what you apply stays here to keep or revert.
+        No restructure yet. A session proposes merges, moves, removals and rewrites of implementation clutter into functional principles and behaviour when you press Restructure, and what you apply stays here to keep or revert.
       </p>
       <div v-else class="skeleton m-5 h-40 rounded-card" aria-hidden="true" />
     </Transition>

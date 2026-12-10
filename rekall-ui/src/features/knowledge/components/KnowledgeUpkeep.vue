@@ -58,7 +58,7 @@ const restructureRefusal = computed(() => props.sessionRefusal ?? (props.hasPage
     </template>
     <div class="grid grid-cols-2 gap-1.5">
       <AppButton v-if="scanning" size="sm" data-testid="show-scan-session" @click="emit('show')">Show session</AppButton>
-      <span v-else class="grid" :title="scanRefusal ?? 'A session reads the unread tasks and proposes what they know'">
+      <span v-else class="grid" :title="scanRefusal ?? 'A session reads the unread tasks and distils their durable principles, behaviour and high-level design'">
         <AppButton size="sm" :disabled="scanRefusal !== null || launching" data-testid="scan-tasks" @click="emit('scan')">
           <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M2.5 5V2.5H5M11 2.5h2.5V5M13.5 11v2.5H11M5 13.5H2.5V11M5 8h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
@@ -66,7 +66,7 @@ const restructureRefusal = computed(() => props.sessionRefusal ?? (props.hasPage
           Scan tasks
         </AppButton>
       </span>
-      <span class="grid" :title="restructureRefusal ?? 'A session checks every page against the code and proposes merges, moves and removals'">
+      <span class="grid" :title="restructureRefusal ?? 'A session checks every page against the code and proposes merges, moves, removals and rewrites of implementation clutter into functional principles and behaviour'">
         <AppButton size="sm" :disabled="restructureRefusal !== null || launching" data-testid="restructure" @click="emit('restructure')">
           <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M2.5 4.5h7M2.5 8h11M2.5 11.5h5M11.5 3l2 1.5-2 1.5M9.5 10l2 1.5-2 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />

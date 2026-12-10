@@ -37,7 +37,7 @@ const explanation = computed(() => {
       <p class="max-w-[60ch] text-body leading-relaxed text-text-muted">{{ explanation }}</p>
       <dl class="grid w-full grid-cols-[150px_minmax(0,1fr)] gap-x-4 gap-y-2 border-y border-border py-3.5 text-small">
         <dt class="text-text">Pages by area</dt>
-        <dd class="text-text-muted">How a part of the project works and how to run it.</dd>
+        <dd class="text-text-muted">Application principles, behaviour, rules and high-level design.</dd>
         <dt class="text-text">Where to find it</dt>
         <dd class="text-text-muted">The dashboards, clusters, pipelines and commands those tasks named.</dd>
       </dl>
