@@ -73,6 +73,7 @@ describe('the screen menu', () => {
   })
 
   it.each([
+    ['/review-knowledge', 'Review'],
     ['/provider-report', 'Time'],
     ['/exports', 'Library'],
     ['/claude', 'Library']
@@ -141,12 +142,13 @@ describe('the menu model', () => {
     expect(activePageIn(NAV_PAGES, 'console')?.label).toBe('Projects')
     expect(activePageIn(NAV_PAGES, 'task')?.label).toBe('Projects')
     expect(activePageIn(NAV_PAGES, 'review')?.label).toBe('Review')
+    expect(activePageIn(NAV_PAGES, 'review-knowledge')?.label).toBe('Review')
     expect(activePageIn(NAV_PAGES, null)).toBeNull()
   })
 
   it('keeps every view findable by name, each at an address its page owns', () => {
     expect(viewsOf(NAV_PAGES).map((view) => view.label)).toEqual([
-      'Review', 'Projects', 'Companies', 'Connections', 'Time', 'Provider tokens',
+      'Review', 'Review · Knowledge', 'Projects', 'Companies', 'Connections', 'Time', 'Provider tokens',
       'Diagrams', 'Exports', 'Claude files', 'Security', 'Settings'
     ])
     NAV_PAGES.forEach((page) =>

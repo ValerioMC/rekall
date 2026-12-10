@@ -35,7 +35,7 @@ describe('where waiting changes are read', () => {
   it.each([
     ['the project in view', [PROJECT, OTHER], OTHER, '/projects/p-2/knowledge/changes'],
     ['the only project with any', [PROJECT], OTHER, '/projects/p-1/knowledge/changes'],
-    ['Review when several have some', [PROJECT, OTHER], null, '/review']
+    ['Review · Knowledge when several have some', [PROJECT, OTHER], null, '/review/knowledge']
   ])('leads to %s', (_, waiting, shown, path) => {
     expect(changesDestination(waiting, shown)).toBe(path)
   })

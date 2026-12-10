@@ -84,6 +84,7 @@ const PROJECT_TAB_KIND: Readonly<Record<ProjectTab, PlaceKind>> = {
 
 const SCREEN_TITLE: Readonly<Record<string, string>> = {
   review: 'Review',
+  'review-knowledge': 'Review · Knowledge',
   projects: 'Projects',
   connections: 'Connections',
   report: 'Time',
@@ -181,7 +182,8 @@ function nameScreen(address: PlaceAddress, catalog: PlaceCatalog): PlaceName {
   if (address.name === 'settings') return { title: settingsTitleOf(address), context: null, kind: 'screen' }
   if (address.name === 'companies') return { title: companiesTitleOf(address, catalog), context: null, kind: 'screen' }
   const title = typeof address.name === 'string' ? SCREEN_TITLE[address.name] : undefined
-  return { title: title ?? address.path, context: null, kind: address.name === 'diagrams' ? 'diagram' : 'screen' }
+  const kind = address.name === 'diagrams' ? 'diagram' : address.name === 'review-knowledge' ? 'knowledge' : 'screen'
+  return { title: title ?? address.path, context: null, kind }
 }
 
 function settingsTitleOf(address: PlaceAddress): string {

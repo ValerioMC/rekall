@@ -7,6 +7,7 @@ export const router = createRouter({
     { path: '/work', redirect: '/projects' },
     { path: '/work/board', redirect: '/projects' },
     { path: '/task/:id/:tab?/:noteId?', name: 'task', component: () => import('@/App.vue') },
+    { path: '/review/knowledge', name: 'review-knowledge', component: () => import('@/App.vue') },
     { path: '/review/:key?', name: 'review', component: () => import('@/App.vue') },
     { path: '/console', name: 'console', component: () => import('@/App.vue') },
     {

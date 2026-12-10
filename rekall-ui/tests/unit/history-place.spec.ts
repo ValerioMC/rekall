@@ -29,6 +29,7 @@ function titleAt(path: string): string {
 const SCREENS: ReadonlyArray<readonly [string, string]> = [
   ['/review', 'Review'],
   ['/review/claim-1', 'Review'],
+  ['/review/knowledge', 'Review · Knowledge'],
   ['/projects', 'Projects'],
   ['/companies', 'Companies'],
   ['/companies/c-vf', 'Companies · VFORGE'],
@@ -120,7 +121,8 @@ describe('naming a place of the trail', () => {
   })
 
   it.each(SCREENS)('names the screen at %s', (path, title) => {
-    expect(placeAt(path)).toEqual({ title, context: null, kind: path === '/diagrams' ? 'diagram' : 'screen', gone: false })
+    const kind = path === '/diagrams' ? 'diagram' : path === '/review/knowledge' ? 'knowledge' : 'screen'
+    expect(placeAt(path)).toEqual({ title, context: null, kind, gone: false })
   })
 
   it('reads a deleted task by its stored name and marks it gone', () => {

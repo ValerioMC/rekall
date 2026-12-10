@@ -10,8 +10,8 @@ import StepSeal from '@/features/steps/components/StepSeal.vue'
     <div class="flex flex-col items-center gap-4">
       <div class="size-21" aria-hidden="true"><StepSeal state="DONE" complete arriving /></div>
       <p class="text-display font-semibold text-text">Nothing waits for you.</p>
-      <p class="text-body text-text-muted">Claims appear here when sessions hand in work.</p>
-      <RouterLink :to="{ name: 'projects' }" class="focus-ring rounded-control border border-border-strong px-3 py-1.5 text-small text-text hover:bg-surface-raised">
+      <p class="text-body text-text-muted">Claims and knowledge changes appear here when sessions hand in work.</p>
+      <RouterLink :to="{ name: 'projects' }" class="focus-ring key-slate inline-flex h-8 items-center rounded-control px-3.5 text-body">
         Open the projects
       </RouterLink>
     </div>

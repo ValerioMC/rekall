@@ -31,10 +31,13 @@ export const NAV_PAGES: readonly NavPage[] = [
   {
     to: '/review',
     label: 'Review',
-    holds: 'Claims waiting for your decision',
+    holds: 'Claims and knowledge changes waiting for you',
     icon: 'review',
-    routes: ['review'],
-    views: [{ to: '/review', label: 'Review', hint: 'Claims waiting for your decision' }],
+    routes: ['review', 'review-knowledge'],
+    views: [
+      { to: '/review', label: 'Review', hint: 'Claims waiting for your decision' },
+      { to: '/review/knowledge', label: 'Review · Knowledge', hint: 'Knowledge changes waiting across projects' }
+    ],
     alert: 'review-queue'
   },
   {

@@ -124,6 +124,7 @@ describe('ReviewPage', () => {
       history: createMemoryHistory(),
       routes: [
         { path: '/projects', name: 'projects', component: stub },
+        { path: '/review/knowledge', name: 'review-knowledge', component: stub },
         { path: '/review/:key?', name: 'review', component: stub },
         { path: '/projects/:id/knowledge/changes', component: stub },
         { path: '/task/:id/:tab?/:noteId?', name: 'task', component: stub }
@@ -209,19 +210,78 @@ describe('ReviewPage', () => {
     expect(page.get('[data-testid="review-accept"]').text()).toContain('Accept task')
   })
 
-  it('shows the waiting knowledge changes even when no claim waits', async () => {
+  it('shows the Claims empty state with a link to Knowledge when only knowledge changes wait', async () => {
     const store = seed()
     store.tasks = []
     store.steps = []
     vi.mocked(changesApi.fetchPendingCounts).mockResolvedValue([{ projectId: 'p1' as ProjectId, count: 4 }])
     vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [], settled: [] })
     await useKnowledgeChangesStore().loadCounts()
-    vi.mocked(changesApi.fetchChanges).mockImplementation(async () => new Promise(() => undefined))
     const page = await mountAt('/review')
 
     expect(page.get('[data-testid="review-no-claim"]').text()).toBe('No claim waits for you.')
-    expect(page.get('[data-testid="review-knowledge"]').text()).toContain('4 changes waiting')
+    expect(page.get('[data-testid="review-jump-knowledge"]').attributes('href')).toBe('/review/knowledge')
+    expect(page.get('[data-testid="review-jump-knowledge"]').text()).toBe('Review 4 knowledge changes')
+    expect(page.find('[data-testid="review-knowledge"]').exists()).toBe(false)
     expect(page.find('[data-testid="review-empty"]').exists()).toBe(false)
+    expect(page.get('[data-testid="sub-nav-claims"]').text()).toContain('0')
+    expect(page.get('[data-testid="sub-nav-knowledge"]').text()).toContain('4')
+  })
+
+  it('splits Claims and Knowledge into SubNav tabs without stacking Knowledge below claims', async () => {
+    seed()
+    vi.mocked(changesApi.fetchPendingCounts).mockResolvedValue([{ projectId: 'p1' as ProjectId, count: 4 }])
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [], settled: [] })
+    await useKnowledgeChangesStore().loadCounts()
+    const page = await mountAt('/review')
+
+    expect(page.get('[data-testid="sub-nav-claims"]').attributes('aria-selected')).toBe('true')
+    expect(page.get('[data-testid="sub-nav-claims"]').text()).toContain('3')
+    expect(page.get('[data-testid="sub-nav-knowledge"]').attributes('aria-selected')).toBe('false')
+    expect(page.get('[data-testid="sub-nav-knowledge"]').text()).toContain('4')
+    expect(page.find('[data-testid="review-knowledge"]').exists()).toBe(false)
+    expect(page.get('[data-testid="review-count"]').text()).toBe('7')
+  })
+
+  it('opens /review/knowledge without redirecting to a claim or reacting to claim shortcuts', async () => {
+    const store = seed()
+    vi.mocked(changesApi.fetchPendingCounts).mockResolvedValue([{ projectId: 'p1' as ProjectId, count: 4 }])
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [], settled: [] })
+    await useKnowledgeChangesStore().loadCounts()
+    const page = await mountAt('/review/knowledge')
+
+    expect(router.currentRoute.value.name).toBe('review-knowledge')
+    expect(router.currentRoute.value.fullPath).toBe('/review/knowledge')
+    expect(page.get('[data-testid="sub-nav-knowledge"]').attributes('aria-selected')).toBe('true')
+    expect(page.find('[data-testid="review-claims-pane"]').exists()).toBe(false)
+    expect(page.find('[data-testid="review-next"]').exists()).toBe(false)
+
+    press('j')
+    press('k')
+    press('a')
+    press('s')
+    press('u')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('review-knowledge')
+    expect(store.decideStepClaim).not.toHaveBeenCalled()
+    expect(store.decideTaskClaim).not.toHaveBeenCalled()
+    expect(useSendBackGuardStore().pending).toBeNull()
+  })
+
+  it('switches from an open claim to /review/knowledge without bouncing back to the claim', async () => {
+    seed()
+    vi.mocked(changesApi.fetchPendingCounts).mockResolvedValue([{ projectId: 'p1' as ProjectId, count: 2 }])
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [], settled: [] })
+    await useKnowledgeChangesStore().loadCounts()
+    const page = await mountAt('/review/s1')
+
+    await router.push('/review/knowledge')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('review-knowledge')
+    expect(page.get('[data-testid="sub-nav-knowledge"]').attributes('aria-selected')).toBe('true')
+    expect(page.find('[data-testid="review-claims-pane"]').exists()).toBe(false)
   })
 
   it('accepts a claim and moves on to the next', async () => {
