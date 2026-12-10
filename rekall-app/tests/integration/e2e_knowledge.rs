@@ -247,3 +247,95 @@ async fn a_project_that_reviews_writes_keeps_a_sessions_page_and_component_until
     let versions = app.get(&format!("/api/knowledge/records/{}/versions", vega.setup_id)).await.list();
     assert_eq!(versions.len(), 1);
 }
+
+const RELEASE_BODY: &str = "1. Run `./release deploy prod-eu`.\n2. Confirm that the last healthy release is available for rollback.";
+const REVISED_RELEASE_BODY: &str = "1. Confirm that the last healthy release is available for rollback.\n2. Run `./release deploy prod-eu`.";
+
+async fn discussion_read(app: &support::App, target: &Value) -> Value {
+    let answer = app.call_tool("rekall_read_page_discussion", json!({ "anchors": "project:vega", "target": target })).await;
+    serde_json::from_str(&answer).unwrap_or_else(|_| panic!("the read is not JSON: {answer}"))
+}
+
+async fn discussion_submit(app: &support::App, target: &Value, revision: &Value, markdown: &str) -> String {
+    app.call_tool(
+        "rekall_propose_page_discussion",
+        json!({ "anchors": "project:vega", "target": target, "revision": revision, "markdown": markdown, "reason": "The rollback check belongs before the deploy command." }),
+    )
+    .await
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_revises_a_waiting_proposal_in_place_and_the_normal_accept_publishes_it() {
+    let app = app().await;
+    let vega = vega(&app).await;
+    app.call_tool(
+        "rekall_propose_knowledge",
+        json!({ "anchors": "project:vega", "changes": [
+            { "subject": "page", "action": "add", "title": "Deploying to prod-eu", "area": "Operations", "body": RELEASE_BODY, "reason": "Record the prod-eu release." }
+        ] }),
+    )
+    .await;
+    let proposal = change_id(&waiting(&app, &vega).await, "Deploying to prod-eu");
+    let target = json!({ "kind": "change", "id": proposal });
+
+    let read = discussion_read(&app, &target).await;
+    assert_eq!((read["title"].as_str(), read["markdown"].as_str()), (Some("Deploying to prod-eu"), Some(RELEASE_BODY)));
+    let submitted = discussion_submit(&app, &target, &read["revision"], REVISED_RELEASE_BODY).await;
+
+    let answer: Value = serde_json::from_str(&submitted).unwrap_or_else(|_| panic!("the submission is not JSON: {submitted}"));
+    assert_eq!(answer["changeId"], proposal.as_str());
+    assert_eq!(pages(&app, &vega).await, [("Setup".to_string(), "Install staging.".to_string())]);
+    let still_waiting = waiting(&app, &vega).await;
+    assert_eq!(still_waiting.len(), 1);
+    assert_eq!(still_waiting[0]["id"], proposal.as_str());
+    assert_eq!(still_waiting[0]["after"]["body"], REVISED_RELEASE_BODY);
+    assert_eq!(still_waiting[0]["reason"], "The rollback check belongs before the deploy command.");
+
+    let accepted = app.post_empty(&format!("/api/knowledge-changes/{proposal}/accept")).await;
+
+    assert_eq!(accepted.status, 200, "{}", accepted.text);
+    assert_eq!(
+        pages(&app, &vega).await,
+        [("Setup".to_string(), "Install staging.".to_string()), ("Deploying to prod-eu".to_string(), REVISED_RELEASE_BODY.to_string())]
+    );
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_gives_a_saved_page_one_waiting_rewrite_and_refuses_a_draft_the_source_moved_from() {
+    let app = app().await;
+    let vega = vega(&app).await;
+    let target = json!({ "kind": "page", "id": vega.setup_id });
+    let read = discussion_read(&app, &target).await;
+    let edited = app.put(&format!("/api/project-sections/{}", vega.setup_id), json!({ "title": "Setup", "bodyMarkdown": "Install staging, then prod." })).await;
+    assert_eq!(edited.status, 200, "{}", edited.text);
+
+    let refused = discussion_submit(&app, &target, &read["revision"], "Run it locally.").await;
+
+    assert_contains!(refused, "Reload the source and agree on the revision again.");
+    assert!(waiting(&app, &vega).await.is_empty());
+    let fresh = discussion_read(&app, &target).await;
+    assert_eq!(fresh["markdown"], "Install staging, then prod.");
+    let submitted = discussion_submit(&app, &target, &fresh["revision"], "Install staging, then prod, with a rollback check.").await;
+    assert_contains!(submitted, "changeId");
+    assert_eq!(pages(&app, &vega).await, [("Setup".to_string(), "Install staging, then prod.".to_string())]);
+    let rewrite = waiting(&app, &vega).await;
+    assert_eq!((rewrite.len(), rewrite[0]["action"].as_str()), (1, Some("REWRITE")));
+    assert_eq!(rewrite[0]["after"]["body"], "Install staging, then prod, with a rollback check.");
+    let second = app.call_tool("rekall_read_page_discussion", json!({ "anchors": "project:vega", "target": target })).await;
+    assert_contains!(second, "A proposal already waits for this page.");
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_reaches_the_launch_only_through_a_page_or_proposal_of_the_project() {
+    let app = app().await;
+    let vega = vega(&app).await;
+    let unknown = json!({ "kind": "page", "id": "00000000-0000-0000-0000-000000000001" });
+
+    let launch = app
+        .post(&format!("/api/projects/{}/terminals", vega.project_id), json!({ "mode": "DISCUSS_PAGE", "discussion": unknown }))
+        .await;
+    let without_target = app.post(&format!("/api/projects/{}/terminals", vega.project_id), json!({ "mode": "DISCUSS_PAGE" })).await;
+
+    assert_eq!(launch.status, 404, "{}", launch.text);
+    assert_eq!(without_target.status, 400, "{}", without_target.text);
+}
