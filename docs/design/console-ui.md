@@ -81,6 +81,7 @@ The console is used down to an 800px window at every text scale (90% to 125%) wi
 | Project task ledger (`task-columns.ts`) | 980px / 900px of the list's own width | Updated, then Plan, leave the columns; the optional columns already leave earlier. Work keeps its words only on a list that folded nothing and leaves it 200px, and keeps its glyphs and counts otherwise, each named for a screen reader and in a tooltip. |
 | Note header (`NotePane`) | 16rem of title | The kind and Delete controls wrap under the title. |
 | Walkthrough workbench (`WalkthroughWorkbench`) | 62.5rem / 50rem | Under 62.5rem the article column fixes at 340px; under 50rem the article, diagram and live source panes stack vertically. |
+| Review · Knowledge (`KnowledgeReviewPane`) | 48rem | Preview rows tighten their verb column to 8rem and drop the left icon inset to align with the card padding. |
 
 Density (comfortable or compact) and page width (Narrow to Full) change only the height of a ledger row and the width of a reading column: they never fold anything, and a narrow window wins over a wide page width.
 
@@ -108,7 +109,7 @@ The command palette does not animate when it opens, closes or changes scope. Und
 |---|---|---|
 | none | `/`, `/work`, `/work/board` | Redirect to the project list, so an old link does not 404 |
 | `#/task/:id/:tab` | `/task/:id/:tab` | Task page, tab `description`, `decisions`, `plan`, `wrapup`, `notes`, `time` or `deviations` |
-| `#/review/:key` | `/review/:key?` | Review queue |
+| `.impeccable/mocks/review-split/index.html` | `/review/:key?`, `/review/knowledge` | Review: Claims and Knowledge tabs |
 | `#/projects`, `#/projects/:id/:tab` | `/projects`, `/projects/:id/:tab` | All projects, project page (`/projects/:id/diagrams?diagram=<id>` opens a project diagram or walkthrough full-screen) |
 | `.impeccable/mocks/company-tree/index.html` | `/summary/:id` | Project summary beside the tree |
 | `.impeccable/mocks/knowledge/index.html` | `/projects/:id/knowledge/:view?/:record?/:sub?`, `/projects/:id/blueprint/history` | Knowledge tab, waiting changes and version history; `/projects/:id/pages` and `/components` redirect to it |
@@ -554,31 +555,17 @@ queue) is followed to its page, on the tab that shows the pane it asked for.
 
 ## Review
 
-Review at `/review/:key?` lists claimed steps and tasks handed in whole, oldest first. The sticky
-header shows the total waiting, Previous and Next, and a filter that matches company, project, task,
-step or anchor. A row leads with the task title. Its step, company and project, anchor with a copy key,
-and claim age identify the piece of work. Checks, commits and deviations appear as facts when present.
+Review (`ReviewPage`, mockup `.impeccable/mocks/review-split/index.html`) is one section split into two route-backed `SubNav` tabs: **Claims** (`/review/:key?`, `ReviewClaimsPane`) and **Knowledge** (`/review/knowledge`, `KnowledgeReviewPane`). The sticky header shows the combined waiting total over the two tabs, each with its own count; `Previous K` and `Next J` sit in `SubNav`'s trailing slot on Claims only.
 
-Only the open claim shows **Accept** and **Send back**, beside the step brief or the task wrapup.
-Previous passes, check output, commits and deviations stay in the claim. The adherence line and a
-link to the task are below the evidence. At 1180px, checks and commits can sit beside the brief.
-The open claim has its key in the URL. After a decision the next waiting row opens in the current
-filter. With auto-advance off, the next row receives focus and opens when selected.
+**Claims** lists claimed steps and tasks handed in whole, oldest first, with a filter matching company, project, task, step or anchor. A row leads with the task title. Its step, company and project, anchor with a copy key, and claim age identify the piece of work. Checks, commits and deviations appear as facts when present.
 
-**Send back** opens a feedback form. Step feedback becomes the next pass's detail, and the previous
-brief moves into pass history. Feedback on a task handed in whole appears in the next task context.
-The last decision has an **Undo** key in the Review header, including when it clears the queue. Undo
-restores the claim and its original waiting time. For a sent-back step it also restores the brief
-and removes the pass that the send-back created. The server checks that the saved decision is still
-current before it restores anything.
+Only the open claim shows **Accept** (the tab's one amber key) and **Send back**, beside the step brief or the task wrapup. Previous passes, check output, commits and deviations stay in the claim. The adherence line and a link to the task are below the evidence. At 1180px, checks and commits can sit beside the brief. The open claim has its key in the URL. After a decision the next waiting row opens in the current filter. With auto-advance off, the next row receives focus and opens when selected.
 
-**Knowledge changes** follow the claims. They are grouped by project with links to the waiting
-changes. The Review count covers claims only. When the claims and knowledge changes are clear,
-the page shows **Nothing waits for you**.
+**Send back** opens a feedback form. Step feedback becomes the next pass's detail, and the previous brief moves into pass history. Feedback on a task handed in whole appears in the next task context. The last decision has an **Undo** key in the Claims toolbar, including when it clears the queue. Undo restores the claim and its original waiting time. For a sent-back step it also restores the brief and removes the pass that the send-back created. The server checks that the saved decision is still current before it restores anything. When zero claims wait while knowledge changes remain, `/review` stays on Claims (preserving Undo) and links to `/review/knowledge`.
 
-J and K move between claims, A accepts the open claim, S opens its feedback form, and U undoes the
-last decision. Review shortcuts are paused while typing or while a dialog is open. The task-page
-send-back confirmation remains configurable in Settings.
+**Knowledge** (`/review/knowledge`) loads pending counts directly on mount, refreshes on `knowledge`, `project-section` and `project-component` frames, and filters waiting projects by company, project, source task code or change verb/title. Each project card pairs project title and company name with its waiting count, restructure cue, `N out of date` badge, `task:` chips, compact pending-change preview rows, and **Review N changes** into `/projects/:id/knowledge/changes` — amber on the first visible project card only, slate on the rest. When zero knowledge changes wait while claims remain, it links back to `/review`; when neither waits, either tab shows **Nothing waits for you** (`ReviewEmpty`).
+
+J and K move between claims, A accepts the open claim, S opens its feedback form, and U undoes the last decision. Claim shortcuts and `:key` URL syncing live inside `ReviewClaimsPane`, so `/review/knowledge` never redirects to a claim or triggers claim actions. Review shortcuts are paused while typing or while a dialog is open. The task-page send-back confirmation remains configurable in Settings.
 
 ### Run queue
 
@@ -711,7 +698,7 @@ restructure can be reverted; older ones stay readable. A page a restructure wrot
 
 The count of waiting changes shows in four places: the rail row, the Knowledge tab, a header segment
 (`KnowledgeCountSegment`: the sum over every project, leading to the project in view, else the only one with
-changes, else Review) and Review. A page with a waiting change says so under its header (`PageChangeNotice`).
+changes, else `/review/knowledge`) and the **Knowledge** tab of Review. A page with a waiting change says so under its header (`PageChangeNotice`).
 Only one thing is amber: the open card's **Accept** on the changes view; the tab count only while the tab shows no
 amber key of its own (`KnowledgeTab` reports that through its `amber` event); the header segment never.
 

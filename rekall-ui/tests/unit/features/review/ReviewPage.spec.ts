@@ -282,6 +282,18 @@ describe('ReviewPage', () => {
     expect(router.currentRoute.value.name).toBe('review-knowledge')
     expect(page.get('[data-testid="sub-nav-knowledge"]').attributes('aria-selected')).toBe('true')
     expect(page.find('[data-testid="review-claims-pane"]').exists()).toBe(false)
+    expect(page.find('[data-testid="review-knowledge-pane"]').exists()).toBe(true)
+    expect(page.find('[data-testid="review-knowledge-filter"]').exists()).toBe(true)
+  })
+
+  it('shows the Knowledge empty state with a jump back to Claims when only claims wait', async () => {
+    seed()
+    vi.mocked(changesApi.fetchPendingCounts).mockResolvedValue([])
+    const page = await mountAt('/review/knowledge')
+
+    expect(page.get('[data-testid="review-knowledge-empty"]').text()).toContain('No knowledge changes wait for you.')
+    expect(page.get('[data-testid="review-jump-claims"]').attributes('href')).toBe('/review')
+    expect(page.get('[data-testid="review-jump-claims"]').text()).toBe('Review 3 claims')
   })
 
   it('accepts a claim and moves on to the next', async () => {
