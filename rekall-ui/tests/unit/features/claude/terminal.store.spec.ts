@@ -4,7 +4,8 @@ import { flushPromises } from '@vue/test-utils'
 import { ApiError } from '@/api/client'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import type { Terminal } from '@/features/claude/model/terminal'
-import type { ProjectId, TaskId, TerminalId } from '@/model/branded'
+import { asKnowledgeChangeId, asProjectSectionId, type ProjectId, type TaskId, type TerminalId } from '@/model/branded'
+import type { PageDiscussionTarget } from '@/features/claude/model/terminal'
 
 const api = {
   fetchTerminals: vi.fn(),
@@ -169,6 +170,79 @@ describe('the terminal store', () => {
     expect(api.closeTerminal).not.toHaveBeenCalled()
     expect(api.sendTerminalInput).not.toHaveBeenCalled()
     expect(api.openTerminal).toHaveBeenCalledTimes(1)
+  })
+
+  describe('knowledge_page_discussion launch conflicts', () => {
+    const PROJECT = 'p-1' as ProjectId
+    const page = { kind: 'page', id: asProjectSectionId('s-1') } as const
+    const otherPage = { kind: 'page', id: asProjectSectionId('s-2') } as const
+    const change = { kind: 'change', id: asKnowledgeChangeId('c-1') } as const
+    const discussing = (discussion: PageDiscussionTarget = page, over: Partial<Terminal> = {}) =>
+      terminal({ taskId: null, mode: 'DISCUSS_PAGE', discussion, ...over })
+
+    it.each([
+      ['another page', otherPage],
+      ['a proposal', change]
+    ] as const)('offers the open discussion when another discussion on %s is asked for', async (_name, asked) => {
+      const store = useTerminalStore()
+      const existing = discussing(page)
+      const conflict = new ApiError(409, 'A page discussion and another session cannot share this project\'s session.', '')
+      api.openTerminal.mockRejectedValueOnce(conflict).mockResolvedValueOnce(discussing(asked, { id: 'term-2' as TerminalId }))
+      api.fetchTerminals.mockResolvedValue([existing])
+
+      const opening = store.openForProject(PROJECT, { skipPermissions: false, mode: 'DISCUSS_PAGE', discussion: asked })
+      await flushPromises()
+
+      expect(store.launchConflict?.session).toEqual(existing)
+      store.resolveLaunchConflict(true)
+      await expect(opening).resolves.toMatchObject({ discussion: asked })
+      expect(api.closeTerminal).toHaveBeenCalledWith(existing.id)
+    })
+
+    it('offers the open discussion to a project session of another mode, even with the same provider', async () => {
+      const store = useTerminalStore()
+      const existing = discussing(page)
+      const conflict = new ApiError(409, 'A page discussion and another session cannot share this project\'s session.', '')
+      api.openTerminal.mockRejectedValue(conflict)
+      api.fetchTerminals.mockResolvedValue([existing])
+
+      const opening = store.openForProject(PROJECT, { skipPermissions: false, mode: 'HARVEST' })
+      const refused = expect(opening).rejects.toBe(conflict)
+      await flushPromises()
+
+      expect(store.launchConflict?.session).toEqual(existing)
+      store.resolveLaunchConflict(false)
+      await refused
+      expect(api.closeTerminal).not.toHaveBeenCalled()
+    })
+
+    it('offers the open session of another mode to a discussion', async () => {
+      const store = useTerminalStore()
+      const existing = terminal({ taskId: null, mode: 'HARVEST' })
+      const conflict = new ApiError(409, 'A page discussion and another session cannot share this project\'s session.', '')
+      api.openTerminal.mockRejectedValue(conflict)
+      api.fetchTerminals.mockResolvedValue([existing])
+
+      const opening = store.openForProject(PROJECT, { skipPermissions: false, mode: 'DISCUSS_PAGE', discussion: page })
+      const refused = expect(opening).rejects.toBe(conflict)
+      await flushPromises()
+
+      expect(store.launchConflict?.session).toEqual(existing)
+      store.resolveLaunchConflict(false)
+      await refused
+    })
+
+    it('shows the identical live discussion the server returns without asking anything', async () => {
+      const store = useTerminalStore()
+      const existing = discussing(page)
+      api.openTerminal.mockResolvedValue(existing)
+
+      const opened = await store.openForProject(PROJECT, { skipPermissions: false, mode: 'DISCUSS_PAGE', discussion: page })
+
+      expect(opened).toEqual(existing)
+      expect(store.launchConflict).toBeNull()
+      expect(api.fetchTerminals).not.toHaveBeenCalled()
+    })
   })
 
   it('markEnded drops the terminal out of the live set without removing it', () => {

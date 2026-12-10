@@ -5,9 +5,11 @@ import KnowledgeChanges from '@/features/knowledge/components/KnowledgeChanges.v
 import RestructureRuns from '@/features/knowledge/components/RestructureRuns.vue'
 import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
 import { trialCountOf } from '@/features/knowledge/lib/restructure-runs'
+import type { DiscussionAccess } from '@/features/knowledge/lib/page-discussion'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useKnowledgeRunsStore } from '@/features/knowledge/store/runs.store'
 import type { CurrentKnowledge } from '@/features/knowledge/lib/change-detail'
+import type { PageDiscussionTarget } from '@/features/claude/model/terminal'
 import type { KnowledgeChangeId, KnowledgeRunId, ProjectId } from '@/model/branded'
 
 type ChangesTab = 'waiting' | 'restructures'
@@ -19,9 +21,10 @@ const props = defineProps<{
   openId: KnowledgeChangeId | null
   runId: KnowledgeRunId | null
   current: CurrentKnowledge
+  discussion: DiscussionAccess
 }>()
 
-const emit = defineEmits<{ applied: [] }>()
+const emit = defineEmits<{ applied: []; discuss: [target: PageDiscussionTarget]; showDiscussion: [] }>()
 
 const changesStore = useKnowledgeChangesStore()
 const runsStore = useKnowledgeRunsStore()
@@ -58,7 +61,16 @@ const active = computed<ChangesTab>({ get: () => props.tab, set: () => undefined
     </div>
     <div class="min-h-0 flex-1">
       <Transition name="route-pane" @leave="(_element, done) => done()">
-        <KnowledgeChanges v-if="tab === 'waiting'" :project-id="projectId" :open-id="openId" :current="current" @applied="emit('applied')" />
+        <KnowledgeChanges
+          v-if="tab === 'waiting'"
+          :project-id="projectId"
+          :open-id="openId"
+          :current="current"
+          :discussion="discussion"
+          @applied="emit('applied')"
+          @discuss="emit('discuss', $event)"
+          @show-discussion="emit('showDiscussion')"
+        />
         <RestructureRuns v-else :project-id="projectId" :run-id="runId" :current="current" @applied="emit('applied')" />
       </Transition>
     </div>

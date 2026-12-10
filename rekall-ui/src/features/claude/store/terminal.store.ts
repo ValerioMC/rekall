@@ -10,6 +10,7 @@ import {
   type OpenTerminalInput
 } from '@/features/claude/api/terminal.api'
 import { sendMessage } from '@/features/chat/api/chat.api'
+import { clashesAsDiscussion } from '@/features/claude/lib/page-discussion'
 import { awaitRenewedSession } from '@/features/claude/lib/renewed-session'
 import type { PlanMode, RewriteMode, Terminal, TerminalTarget } from '@/features/claude/model/terminal'
 import type { ProjectId, TaskId, TerminalId } from '@/model/branded'
@@ -142,6 +143,7 @@ export const useTerminalStore = defineStore('terminal', () => {
       : session.taskId === null && session.projectId === target.projectId
     if (!sameTarget) return false
     const requiresKind = !input.mode || input.mode === 'WORK' || input.mode === 'MERGE'
+    if (clashesAsDiscussion(session, input)) return true
     return session.provider !== (input.provider ?? 'CLAUDE') || (requiresKind && session.kind !== (input.kind ?? 'TERMINAL'))
   }
 

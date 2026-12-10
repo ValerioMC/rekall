@@ -31,7 +31,8 @@ import type { SectionContextId } from '@/model/branded'
 
 /**
  * One page of the knowledge base: its text, read or written and saved after a pause in typing, with
- * a margin column beside it for where to find what it describes.
+ * a margin column beside it for where to find what it describes. A key in its `tools` slot can ask
+ * for the typed text to be settled first and learn whether it was saved.
  */
 const props = defineProps<{
   project: Project
@@ -138,6 +139,11 @@ async function settle(): Promise<void> {
   else await writing
 }
 
+async function savedAfterSettling(): Promise<boolean> {
+  await settle()
+  return saveState.value === 'saved'
+}
+
 async function write(): Promise<void> {
   if (timer) clearTimeout(timer)
   timer = null
@@ -178,8 +184,8 @@ onUnmounted(() => {
 <template>
   <ProjectPaneFrame :label="section.title" testid="section-pane" flush>
     <template #header>
-      <div class="flex items-start gap-3 px-5 pb-3 pt-3.5">
-        <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-start gap-x-3 gap-y-2 px-5 pb-3 pt-3.5">
+        <div class="min-w-56 flex-1">
           <template v-if="mode === 'write'">
             <label class="sr-only" :for="`section-title-${section.id}`">Page title</label>
             <input
@@ -200,7 +206,8 @@ onUnmounted(() => {
             <span v-if="mode === 'write' || saveState !== 'saved'" :class="saveState === 'unsaved' ? 'text-warn' : ''" role="status" data-testid="section-save-state">{{ saveLabel }}</span>
           </p>
         </div>
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <slot name="tools" :saved-after-settling="savedAfterSettling" />
           <AppModeToggle v-model="mode" testid-prefix="section-mode" />
           <HistoryKey :to="historyPath" :count="versionCount" />
           <TaskWidthMenu v-model="preferences.taskWidth" />

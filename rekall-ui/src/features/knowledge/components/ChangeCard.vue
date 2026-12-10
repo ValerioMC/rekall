@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ChangeDetailView from '@/features/knowledge/components/ChangeDetailView.vue'
+import DiscussKey from '@/features/knowledge/components/DiscussKey.vue'
 import KnowledgeGlyph from '@/features/knowledge/components/KnowledgeGlyph.vue'
 import TaskCodeChip from '@/features/knowledge/components/TaskCodeChip.vue'
 import { relativeTime } from '@/common/format/relative-time'
@@ -10,15 +11,24 @@ import { holdOf, verbOf } from '@/features/knowledge/lib/change-words'
 import type { PendingChange } from '@/features/knowledge/model/change'
 import type { KnowledgeChangeId } from '@/model/branded'
 
-/** One waiting change: its subject and reason in a row, and, opened, its before and after beside the two decisions. */
-const props = defineProps<{ change: PendingChange; open: boolean; current: CurrentKnowledge; busy: boolean }>()
+/**
+ * One waiting change: its subject and reason in a row, and, opened, its before and after beside the
+ * decisions. `discussion` is given only where the change can be talked over.
+ */
+const props = defineProps<{
+  change: PendingChange
+  open: boolean
+  current: CurrentKnowledge
+  busy: boolean
+  discussion: { readonly live: boolean; readonly refusal: string | null; readonly launching: boolean } | null
+}>()
 
-const emit = defineEmits<{ open: []; accept: []; reject: []; show: [id: KnowledgeChangeId] }>()
+const emit = defineEmits<{ open: []; accept: []; reject: []; show: [id: KnowledgeChangeId]; discuss: [] }>()
 
 const hold = computed(() => holdOf(props.change))
 const detail = computed(() => (props.open ? detailOf(props.change, props.current) : null))
 const acceptVariant = computed(() => {
-  if (hold.value) return 'secondary'
+  if (hold.value || props.discussion?.live) return 'secondary'
   return props.open ? 'primary' : 'ghost'
 })
 
@@ -41,7 +51,7 @@ watch(() => props.open, bringIntoView, { immediate: true })
     :class="open ? 'border-border-strong bg-surface-raised shadow-[var(--shadow-raised)]' : 'border-border bg-surface'"
     :data-testid="`change-${change.id}`"
   >
-    <div class="grid grid-cols-[136px_minmax(0,1fr)_auto] items-start gap-3.5 px-4 py-3">
+    <div class="grid grid-cols-1 items-start gap-x-3.5 gap-y-2 px-4 py-3 @[760px]:grid-cols-[136px_minmax(0,1fr)_auto]">
       <span class="inline-flex items-center gap-1.5 pt-0.5 text-small text-text-muted" data-testid="change-verb">
         <KnowledgeGlyph :shape="change.subject" class="size-3.5" />
         {{ verbOf(change) }}
@@ -68,7 +78,8 @@ watch(() => props.open, bringIntoView, { immediate: true })
         </div>
         <p v-if="!open" class="mt-1 truncate text-small text-text-muted">{{ change.reason }}</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <DiscussKey v-if="discussion" :open="discussion.live" :busy="discussion.launching" :refusal="discussion.refusal" @press="emit('discuss')" />
         <AppButton :variant="open ? 'secondary' : 'ghost'" :disabled="busy" data-testid="change-reject" @click="emit('reject')">Reject</AppButton>
         <AppButton :variant="acceptVariant" :disabled="busy || hold !== null" data-testid="change-accept" @click="emit('accept')">Accept</AppButton>
       </div>

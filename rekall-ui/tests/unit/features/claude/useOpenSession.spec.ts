@@ -5,11 +5,11 @@ import { useChatStore } from '@/features/chat/store/chat.store'
 import { useOpenSession } from '@/features/claude/composables/useOpenSession'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useConsoleStore } from '@/stores/console.store'
-import type { TaskId, TerminalId } from '@/model/branded'
+import { asProjectSectionId, type ProjectId, type TaskId, type TerminalId } from '@/model/branded'
 import { chatSession } from '../chat/support'
 import { taskFixture } from '../../support/taskFixture'
 
-const route = { name: 'projects' }
+const route = { name: 'projects', params: {}, query: {} }
 const push = vi.fn()
 
 vi.mock('vue-router', () => ({
@@ -78,9 +78,24 @@ describe('opening a session', () => {
     expect(useTerminalStore().floatingId).toBeNull()
   })
 
-  it('sends a terminal on no task to the Diagrams screen', () => {
-    open()(chatSession({ id: TERMINAL, kind: 'TERMINAL', taskId: null }))
+  it.each([
+    ['CONSOLIDATE', { path: '/projects/p-1/knowledge', query: { session: TERMINAL } }],
+    ['ASSESS', { name: 'security', query: { project: 'p-1', session: TERMINAL } }],
+    ['GENERATE', { name: 'diagrams', query: { session: TERMINAL } }]
+  ] as const)('opens a %s terminal on no task in the sheet of its own screen', (mode, location) => {
+    open()(chatSession({ id: TERMINAL, kind: 'TERMINAL', taskId: null, projectId: 'p-1' as ProjectId, mode }))
 
-    expect(push).toHaveBeenCalledWith({ name: 'diagrams', query: { session: TERMINAL } })
+    expect(push).toHaveBeenCalledWith(expect.objectContaining(location))
+  })
+
+  describe('knowledge_page_discussion', () => {
+    const discussion = { kind: 'page', id: asProjectSectionId('s-1') } as const
+
+    it.each(['TERMINAL', 'CHAT'] as const)('opens a %s discussion beside its page, never full-size on the console', (kind) => {
+      open()(chatSession({ id: TERMINAL, kind, taskId: null, projectId: 'p-1' as ProjectId, mode: 'DISCUSS_PAGE', discussion }))
+
+      expect(push).toHaveBeenCalledWith({ path: '/projects/p-1/knowledge/page/s-1', query: { session: TERMINAL } })
+      expect(useConsoleStore().paneFocus).not.toBe('chat')
+    })
   })
 })

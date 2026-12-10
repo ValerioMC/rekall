@@ -1,7 +1,7 @@
 import { apiClient, request } from '../../../api/client'
 import { TerminalListSchema, TerminalSchema } from './schemas/terminal.schema'
 import { env } from '@/common/config/env'
-import type { SessionKind, Terminal, TerminalMode, TerminalTarget } from '@/features/claude/model/terminal'
+import type { PageDiscussionTarget, SessionKind, Terminal, TerminalMode, TerminalTarget } from '@/features/claude/model/terminal'
 import type { DiagramKind } from '@/features/diagram/model/diagram'
 import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { DiagramId, TerminalId } from '@/model/branded'
@@ -22,6 +22,8 @@ export interface OpenTerminalInput {
   advisory?: string
   /** The checklist number of the one step an `ENRICH` terminal asks about; without it, the whole task. */
   step?: number
+  /** The page or waiting proposal a `DISCUSS_PAGE` terminal talks over. */
+  discussion?: PageDiscussionTarget
 }
 
 function terminalsPath(target: TerminalTarget): string {
@@ -49,7 +51,8 @@ export async function openTerminal(target: TerminalTarget, input: OpenTerminalIn
           kinds: input.kinds ?? null,
           diagramId: input.diagramId ?? null,
           advisory: input.advisory ?? null,
-          step: input.step ?? null
+          step: input.step ?? null,
+          ...(input.discussion ? { discussion: input.discussion } : {})
         }
       })
     )

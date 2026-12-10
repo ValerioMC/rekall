@@ -11,6 +11,7 @@ import * as sectionsApi from '@/features/project/api/project-sections.api'
 import * as componentsApi from '@/features/project/api/project-components.api'
 import { openTerminal } from '@/features/claude/api/terminal.api'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
@@ -27,6 +28,9 @@ vi.mock('@/features/knowledge/api/changes.api')
 vi.mock('@/features/knowledge/api/versions.api')
 vi.mock('@/features/project/api/project-sections.api')
 vi.mock('@/features/project/api/project-components.api')
+vi.mock('@/features/claude/components/AsyncTerminalScreen', () => ({
+  AsyncTerminalScreen: { props: ['terminalId'], template: '<div data-testid="discussion-terminal">{{ terminalId }}</div>' }
+}))
 vi.mock('@/features/claude/api/terminal.api', () => ({
   openTerminal: vi.fn(),
   fetchTerminals: vi.fn(),
@@ -38,7 +42,9 @@ const stubs = {
   AppMarkdownEditor: { props: ['modelValue', 'readonly'], template: '<div data-testid="markdown">{{ modelValue }}</div>' },
   ExportDialog: { props: ['project', 'initial'], template: '<div data-testid="export-dialog" :data-initial="JSON.stringify(initial)" />' },
   FolderPickerButton: true,
-  TaskWidthMenu: true
+  TaskWidthMenu: true,
+  ChatConversation: { props: ['session'], template: '<div data-testid="discussion-chat">{{ session.id }}</div>' },
+  SessionDrawer: { props: ['terminal'], template: '<div data-testid="session-drawer">{{ terminal.id }}</div>' }
 }
 
 let pinia: Pinia
@@ -79,7 +85,7 @@ beforeEach(() => {
   vi.mocked(entriesApi.fetchEntries).mockResolvedValue([entry('dashboard'), entry('rules')])
   vi.mocked(coverageApi.fetchCoverage).mockResolvedValue({ executed: 40, covered: 20, due: 20 })
   vi.mocked(versionsApi.fetchVersions).mockResolvedValue([pageVersion('v-1')])
-  vi.mocked(openTerminal).mockResolvedValue({ id: 't-1', kind: 'TERMINAL' } as unknown as Terminal)
+  vi.mocked(openTerminal).mockResolvedValue({ id: 't-1', projectId: PROJECT, taskId: null, mode: 'CONSOLIDATE', kind: 'TERMINAL' } as unknown as Terminal)
   vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [], settled: [] })
 })
 
@@ -195,8 +201,22 @@ describe('the Knowledge tab', () => {
     expect(tab.find('[data-testid="scan-tasks"]').exists()).toBe(false)
     expect(tab.get('[data-testid="coverage-line"]').text()).toBe('Scanning, 20 of 40 tasks read')
     await tab.get('[data-testid="show-scan-session"]').trigger('click')
+    await flushPromises()
 
-    expect(useTerminalStore().floatingId).toBe('t-9')
+    expect(router.currentRoute.value.query.session).toBe('t-9')
+    expect(tab.get('[data-testid="session-drawer"]').text()).toBe('t-9')
+  })
+
+  it('shows the session it opens in the sheet over the tab, never on Diagrams', async () => {
+    const opened = { id: 't-4', projectId: PROJECT, taskId: null, mode: 'CONSOLIDATE', live: true, kind: 'TERMINAL' } as unknown as Terminal
+    vi.mocked(openTerminal).mockResolvedValue(opened)
+    const tab = await render()
+
+    await tab.get('[data-testid="restructure"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe(`/projects/${PROJECT}/knowledge?session=t-4`)
+    expect(tab.get('[data-testid="session-drawer"]').text()).toBe('t-4')
   })
 
   it('will not scan once every worked task is read', async () => {
@@ -334,5 +354,174 @@ describe('the Knowledge tab', () => {
 
     expect(tab.find('[data-testid="knowledge-changes"]').exists()).toBe(true)
     expect(tab.emitted('amber')?.at(-1)).toEqual([true])
+  })
+})
+
+describe('knowledge_page_discussion in the Knowledge tab', () => {
+  const discussion = { kind: 'page', id: 's-1' } as const
+  const live = (over: Partial<Terminal> = {}): Terminal =>
+    ({
+      id: 't-5',
+      projectId: PROJECT,
+      taskId: null,
+      mode: 'DISCUSS_PAGE',
+      discussion,
+      provider: 'CLAUDE',
+      kind: 'CHAT',
+      live: true,
+      startedAt: '2026-11-20T10:10:00Z',
+      anchors: 'project:vega',
+      ...over
+    }) as unknown as Terminal
+  const pageAddress = (): KnowledgeAddress => ({ view: 'page', pageId: page('s-1', '').id, history: false })
+
+  it('starts a saved page discussion from its header and shows it beside the page', async () => {
+    vi.mocked(openTerminal).mockResolvedValue(live())
+    const tab = await render({ address: pageAddress() })
+
+    await tab.get('[data-testid="section-pane"] [data-testid="discuss-key"]').trigger('click')
+    await flushPromises()
+
+    expect(openTerminal).toHaveBeenCalledWith(
+      { projectId: PROJECT },
+      expect.objectContaining({ mode: 'DISCUSS_PAGE', discussion: { kind: 'page', id: 's-1' } })
+    )
+    expect(router.currentRoute.value.fullPath).toBe(`/projects/${PROJECT}/knowledge/page/s-1?session=t-5`)
+    expect(tab.get('[data-testid="discussion-chat"]').text()).toBe('t-5')
+    expect(tab.get('[data-testid="discussion-subject"]').text()).toBe('MonitoringSaved page · Operations')
+    expect(tab.find('[data-testid="session-drawer"]').exists()).toBe(false)
+  })
+
+  it('shows a terminal discussion in the same pane', async () => {
+    vi.mocked(openTerminal).mockResolvedValue(live({ kind: 'TERMINAL' }))
+    const tab = await render({ address: pageAddress() })
+
+    await tab.get('[data-testid="section-pane"] [data-testid="discuss-key"]').trigger('click')
+    await flushPromises()
+
+    expect(tab.get('[data-testid="discussion-terminal"]').text()).toBe('t-5')
+  })
+
+  it('offers no discussion without a project folder, and says why', async () => {
+    const tab = await render({ address: pageAddress(), repoFolder: null })
+    const key = tab.get('[data-testid="section-pane"] [data-testid="discuss-key"]')
+
+    expect(key.attributes('disabled')).toBeDefined()
+    expect(key.element.parentElement?.getAttribute('title')).toContain("Set this project's folder")
+    expect(openTerminal).not.toHaveBeenCalled()
+  })
+
+  it('does not launch while the typed page cannot be saved', async () => {
+    vi.mocked(sectionsApi.updateProjectSection).mockRejectedValue(new Error('Another page has that title.'))
+    const tab = await render({ address: pageAddress() })
+
+    await tab.get('[data-testid="section-mode-write"]').trigger('click')
+    await tab.get('[data-testid="section-title"]').setValue('Deployment')
+    await tab.get('[data-testid="section-pane"] [data-testid="discuss-key"]').trigger('click')
+    await flushPromises()
+
+    expect(sectionsApi.updateProjectSection).toHaveBeenCalled()
+    expect(openTerminal).not.toHaveBeenCalled()
+  })
+
+  it('launches once the typed page has been saved', async () => {
+    vi.mocked(sectionsApi.updateProjectSection).mockResolvedValue(page('s-1', 'Observability'))
+    vi.mocked(openTerminal).mockResolvedValue(live())
+    const tab = await render({ address: pageAddress() })
+
+    await tab.get('[data-testid="section-mode-write"]').trigger('click')
+    await tab.get('[data-testid="section-title"]').setValue('Observability')
+    await tab.get('[data-testid="section-pane"] [data-testid="discuss-key"]').trigger('click')
+    await flushPromises()
+
+    const [saved] = vi.mocked(sectionsApi.updateProjectSection).mock.invocationCallOrder
+    const [launched] = vi.mocked(openTerminal).mock.invocationCallOrder
+    expect(saved).toBeLessThan(launched ?? 0)
+    expect(openTerminal).toHaveBeenCalledTimes(1)
+  })
+
+  it('says Show discussion on the page already being discussed, and shows it without launching again', async () => {
+    useTerminalStore().upsert(live())
+    const tab = await render({ address: pageAddress() })
+    const key = tab.get('[data-testid="section-pane"] [data-testid="discuss-key"]')
+
+    expect(key.text()).toBe('Show discussion')
+    await key.trigger('click')
+    await flushPromises()
+
+    expect(openTerminal).not.toHaveBeenCalled()
+    expect(router.currentRoute.value.query.session).toBe('t-5')
+    expect(tab.find('[data-testid="knowledge-discussion"]').exists()).toBe(true)
+  })
+
+  it('hides the discussion and keeps the session running', async () => {
+    useTerminalStore().upsert(live())
+    const tab = await render({ address: pageAddress() })
+    await router.push({ query: { session: 't-5' } })
+    await flushPromises()
+
+    await tab.get('[data-testid="discussion-hide"]').trigger('click')
+    await flushPromises()
+
+    expect(tab.find('[data-testid="knowledge-discussion"]').exists()).toBe(false)
+    expect(useTerminalStore().terminals.map((session) => session.id)).toEqual(['t-5'])
+  })
+
+  it('starts a discussion on the open waiting proposal, by its own id', async () => {
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [pageRewrite('c-1', 'Monitoring')], settled: [] })
+    vi.mocked(openTerminal).mockResolvedValue(live({ discussion: { kind: 'change', id: 'c-1' } } as Partial<Terminal>))
+    const tab = await render({ address: { view: 'changes', changeId: null } })
+
+    await tab.get('[data-testid="change-c-1"] [data-testid="discuss-key"]').trigger('click')
+    await flushPromises()
+
+    expect(openTerminal).toHaveBeenCalledWith(
+      { projectId: PROJECT },
+      expect.objectContaining({ mode: 'DISCUSS_PAGE', discussion: { kind: 'change', id: 'c-1' } })
+    )
+    expect(router.currentRoute.value.fullPath).toBe(`/projects/${PROJECT}/knowledge/changes/c-1?session=t-5`)
+    expect(tab.get('[data-testid="discussion-subject"]').text()).toBe('MonitoringWaiting proposal · Rewrite page · Operations')
+  })
+
+  it('leads from a saved page discussion to the rewrite it produced, and keeps leading after the stream refreshes', async () => {
+    useTerminalStore().upsert(live())
+    const tab = await render({ address: pageAddress() })
+    await router.push({ query: { session: 't-5' } })
+    await flushPromises()
+    expect(tab.find('[data-testid="discussion-submitted"]').exists()).toBe(false)
+
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({
+      pending: [pageRewrite('c-7', 'Monitoring', { updatedAt: '2026-11-20T10:30:00Z' })],
+      settled: []
+    })
+    await useKnowledgeChangesStore().refresh(PROJECT)
+    await flushPromises()
+    await useKnowledgeChangesStore().refresh(PROJECT)
+    await flushPromises()
+
+    expect(tab.get('[data-testid="discussion-review"]').attributes('href')).toBe(`/projects/${PROJECT}/knowledge/changes/c-7`)
+  })
+
+  it('says nothing of a review before the session produced anything', async () => {
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [pageRewrite('c-1', 'Monitoring')], settled: [] })
+    useTerminalStore().upsert(live({ discussion: { kind: 'change', id: 'c-1' } } as Partial<Terminal>))
+    const tab = await render({ address: { view: 'changes', changeId: null } })
+    await router.push({ query: { session: 't-5' } })
+    await flushPromises()
+
+    expect(tab.find('[data-testid="knowledge-discussion"]').exists()).toBe(true)
+    expect(tab.find('[data-testid="discussion-submitted"]').exists()).toBe(false)
+  })
+
+  it('sends the request to submit to the session when the developer presses Submit revision', async () => {
+    useTerminalStore().upsert(live())
+    const sendMessage = vi.spyOn(useTerminalStore(), 'sendCommand').mockResolvedValue()
+    const tab = await render({ address: pageAddress() })
+    await router.push({ query: { session: 't-5' } })
+    await flushPromises()
+
+    await tab.get('[data-testid="discussion-submit"]').trigger('click')
+
+    expect(sendMessage).toHaveBeenCalledWith('t-5', 'Submit the revision for review.')
   })
 })

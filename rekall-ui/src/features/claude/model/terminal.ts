@@ -1,6 +1,6 @@
 import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { ConnectionKind } from '@/features/connection/model/connection'
-import type { ConnectionId, ProjectId, TaskId, TerminalId } from '@/model/branded'
+import type { ConnectionId, KnowledgeChangeId, ProjectId, ProjectSectionId, TaskId, TerminalId } from '@/model/branded'
 
 /**
  * What a terminal is opened to do: `WORK` types `/rk <anchor>`, `PLAN` types `/rk <anchor> plan`,
@@ -12,9 +12,9 @@ import type { ConnectionId, ProjectId, TaskId, TerminalId } from '@/model/brande
  * to propose the project's blueprint, `ENRICH` types `/rk <anchor> enrich` (or
  * `/rk <anchor> step:<n> enrich`) to propose what the task adds to the knowledge base, `HARVEST` types
  * `/rk <anchor> harvest` to build it from the project's executed tasks, `SCAN_COMPONENTS` types `/rk <anchor> components` to record its parts, `MERGE` types
- * `/rk <anchor> merge` to resolve the conflicts of an accepted task's branch.
+ * `/rk <anchor> merge` to resolve the conflicts of an accepted task's branch, `DISCUSS_PAGE` types `/rk <anchor> discuss page:<id>` or `... discuss change:<id>` to talk over a knowledge page or a waiting proposal.
  */
-export type TerminalMode = 'WORK' | 'PLAN' | 'PLAN_FLOW' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'RECONCILE_DIAGRAM' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'CONSOLIDATE' | 'BLUEPRINT' | 'SCAN_COMPONENTS' | 'MERGE' | 'ENRICH' | 'HARVEST'
+export type TerminalMode = 'WORK' | 'PLAN' | 'PLAN_FLOW' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'RECONCILE_DIAGRAM' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'CONSOLIDATE' | 'BLUEPRINT' | 'SCAN_COMPONENTS' | 'MERGE' | 'ENRICH' | 'HARVEST' | 'DISCUSS_PAGE'
 
 /**
  * A terminal that acts on a task's plan or thread: a checklist of drafts, a flow, drafts joined by
@@ -29,6 +29,11 @@ export type RewriteStyle = 'FIX' | 'RESTRUCTURE'
 
 /** A terminal that rewrites a task's description and stores it with `rekall_description`. */
 export type RewriteMode = Extract<TerminalMode, `REWRITE_${RewriteStyle}`>
+
+/** The knowledge page, by its section ID, or the waiting proposal, by its change ID, a `DISCUSS_PAGE` session talks over. */
+export type PageDiscussionTarget =
+  | { readonly kind: 'page'; readonly id: ProjectSectionId }
+  | { readonly kind: 'change'; readonly id: KnowledgeChangeId }
 
 /** What a terminal is opened on: a task, or a project alone, which draws a diagram, inventories, assesses, autoconfigures, restructures, scans its components or reads its tasks into the knowledge base. */
 export type TerminalTarget = { readonly taskId: TaskId } | { readonly projectId: ProjectId }
@@ -50,6 +55,8 @@ export interface Terminal {
   readonly taskCode: string | null
   readonly taskTitle: string | null
   readonly mode: TerminalMode
+  /** What a `DISCUSS_PAGE` session is about; absent in every other mode. */
+  readonly discussion?: PageDiscussionTarget
   readonly provider: SessionProvider
   readonly skipPermissions: boolean
   readonly model: string | null

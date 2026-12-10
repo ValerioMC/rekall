@@ -10,6 +10,7 @@ import * as versionsApi from '@/features/knowledge/api/versions.api'
 import { useToastStore } from '@/stores/toast.store'
 import type { PendingChange, SettledChange } from '@/features/knowledge/model/change'
 import type { CurrentKnowledge } from '@/features/knowledge/lib/change-detail'
+import type { DiscussionAccess } from '@/features/knowledge/lib/page-discussion'
 import { asKnowledgeChangeId, asKnowledgeVersionId } from '@/model/branded'
 import { component, entry, operations, page, pageRewrite, PROJECT, RUN, settled, waitingRunChange } from './knowledge-fixtures'
 
@@ -43,6 +44,8 @@ const waitingEntry = pageRewrite('c-4', 'Latency alerts', {
   blocker: { kind: 'PAGE_WAITING', changeId: asKnowledgeChangeId('c-3'), page: 'Alerting' }
 })
 
+const NO_DISCUSSION: DiscussionAccess = { live: null, refusal: null, launching: false }
+
 let pinia: Pinia
 let router: Router
 let wrapper: VueWrapper | null = null
@@ -51,10 +54,10 @@ function answer(pending: readonly PendingChange[], decided: readonly SettledChan
   vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending, settled: decided })
 }
 
-async function render(openId: string | null = null): Promise<VueWrapper> {
+async function render(openId: string | null = null, discussion: DiscussionAccess = NO_DISCUSSION): Promise<VueWrapper> {
   router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }] })
   wrapper = mount(KnowledgeChanges, {
-    props: { projectId: PROJECT, openId: openId ? asKnowledgeChangeId(openId) : null, current },
+    props: { projectId: PROJECT, openId: openId ? asKnowledgeChangeId(openId) : null, current, discussion },
     global: { plugins: [pinia, router], stubs: { AppMarkdownEditor: true } },
     attachTo: document.body
   })
@@ -236,5 +239,67 @@ describe('a restructure among the waiting changes', () => {
     await press(view, 'run-group-apply')
 
     expect(runsApi.moveRun).toHaveBeenCalledWith(RUN, 'apply')
+  })
+})
+
+describe('knowledge_page_discussion on a waiting change', () => {
+  const discussKey = (view: VueWrapper, id: string) => view.find(`[data-testid="change-${id}"] [data-testid="discuss-key"]`)
+
+  it('offers Discuss on the open standalone page change only', async () => {
+    answer([rewrite, pageRewrite('c-5', 'Contributing')])
+    const view = await render()
+
+    expect(discussKey(view, 'c-1').exists()).toBe(true)
+    expect(discussKey(view, 'c-5').exists()).toBe(false)
+  })
+
+  it.each([
+    ['an out-of-date change', () => stale, 'c-2'],
+    ['a removal', () => pageRewrite('c-6', 'Setup', { action: 'REMOVE', after: null }), 'c-6'],
+    ['an entry', () => waitingEntry, 'c-4'],
+    ['a change of a restructure run', () => waitingRunChange('c-8', 'Setup'), 'c-8']
+  ])('offers no Discuss on %s', async (_name, change, id) => {
+    answer([change()])
+    const view = await render(id)
+
+    expect(discussKey(view, id).exists()).toBe(false)
+  })
+
+  it('offers it on a waiting page add', async () => {
+    answer([addedPage])
+    const view = await render('c-3')
+
+    expect(discussKey(view, 'c-3').exists()).toBe(true)
+  })
+
+  it('asks to discuss the change by its own id', async () => {
+    const view = await render()
+
+    await press(view, 'discuss-key')
+
+    expect(view.emitted('discuss')).toEqual([[{ kind: 'change', id: 'c-1' }]])
+  })
+
+  it('shows the discussion already open on the change instead of starting another', async () => {
+    const view = await render(null, { live: { kind: 'change', id: asKnowledgeChangeId('c-1') }, refusal: null, launching: false })
+
+    expect(discussKey(view, 'c-1').text()).toBe('Show discussion')
+    await press(view, 'discuss-key')
+
+    expect(view.emitted('showDiscussion')).toHaveLength(1)
+    expect(view.emitted('discuss')).toBeUndefined()
+  })
+
+  it('says Discuss again while the open discussion is about something else', async () => {
+    const view = await render(null, { live: { kind: 'change', id: asKnowledgeChangeId('c-9') }, refusal: null, launching: false })
+
+    expect(discussKey(view, 'c-1').text()).toBe('Discuss')
+  })
+
+  it('keeps the key off and says why when no session can start', async () => {
+    const view = await render(null, { live: null, refusal: 'Set this project\'s folder in Settings to open a session from it', launching: false })
+
+    expect(discussKey(view, 'c-1').attributes('disabled')).toBeDefined()
+    expect(discussKey(view, 'c-1').element.parentElement?.getAttribute('title')).toContain('Set this project')
   })
 })

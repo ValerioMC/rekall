@@ -10,15 +10,24 @@ import { useChangeDecisions } from '@/features/knowledge/composables/useChangeDe
 import { useKnowledgeChangeList } from '@/features/knowledge/composables/useKnowledgeChangeList'
 import { useRunDecisions } from '@/features/knowledge/composables/useRunDecisions'
 import { knowledgePath } from '@/features/knowledge/lib/knowledge-address'
+import { changeTargetOf, isDiscussable, type DiscussionAccess } from '@/features/knowledge/lib/page-discussion'
+import { sameDiscussion } from '@/features/claude/lib/page-discussion'
 import { countByStatus } from '@/features/knowledge/lib/restructure-runs'
 import { useKnowledgeRunsStore } from '@/features/knowledge/store/runs.store'
 import type { CurrentKnowledge } from '@/features/knowledge/lib/change-detail'
+import type { PageDiscussionTarget } from '@/features/claude/model/terminal'
+import type { PendingChange } from '@/features/knowledge/model/change'
 import type { KnowledgeChangeId, ProjectId } from '@/model/branded'
 
 /** A project's waiting changes, one of them open to be read and decided, over the ones already settled. */
-const props = defineProps<{ projectId: ProjectId; openId: KnowledgeChangeId | null; current: CurrentKnowledge }>()
+const props = defineProps<{
+  projectId: ProjectId
+  openId: KnowledgeChangeId | null
+  current: CurrentKnowledge
+  discussion: DiscussionAccess
+}>()
 
-const emit = defineEmits<{ applied: [] }>()
+const emit = defineEmits<{ applied: []; discuss: [target: PageDiscussionTarget]; showDiscussion: [] }>()
 
 const router = useRouter()
 const { changes, loadFailed, load } = useKnowledgeChangeList(() => props.projectId)
@@ -36,6 +45,17 @@ const alone = computed(() => pending.value.filter((change) => !change.runId))
 const waitingRuns = computed(() => runsStore.runsFor(props.projectId).filter((run) => countByStatus(run.changes, 'WAITING') > 0))
 const settled = computed(() => changes.value?.settled ?? [])
 const opened = computed(() => alone.value.find((change) => change.id === props.openId) ?? alone.value[0] ?? null)
+
+function discussionOf(change: PendingChange): { live: boolean; refusal: string | null; launching: boolean } | null {
+  if (opened.value?.id !== change.id || !isDiscussable(change) || change.stale) return null
+  const live = sameDiscussion(props.discussion.live, changeTargetOf(change))
+  return { live, refusal: props.discussion.refusal, launching: props.discussion.launching }
+}
+
+function discuss(change: PendingChange): void {
+  if (discussionOf(change)?.live) emit('showDiscussion')
+  else emit('discuss', changeTargetOf(change))
+}
 
 function show(changeId: KnowledgeChangeId): void {
   void router.replace(knowledgePath(props.projectId, { view: 'changes', changeId }))
@@ -132,10 +152,12 @@ watch(
         :open="opened?.id === change.id"
         :current="current"
         :busy="deciding"
+        :discussion="discussionOf(change)"
         @open="show(change.id)"
         @show="show"
         @accept="accept(change)"
         @reject="reject(change)"
+        @discuss="discuss(change)"
       />
       <Transition name="route-pane" @leave="(_element, done) => done()">
         <p
