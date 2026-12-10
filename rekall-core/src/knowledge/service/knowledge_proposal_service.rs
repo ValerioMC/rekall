@@ -1,6 +1,6 @@
 use rekall_kernel::{jstr, Id, RekallError, Result};
 use rekall_store::repository as repo;
-use rekall_store::{knowledge_change, project, task, KnowledgeChangeState, SourceTasks};
+use rekall_store::{knowledge_change, project, task, KnowledgeChangeState, KnowledgeSnapshot, KnowledgeSubject, PageSnapshot, SourceTasks};
 use sea_orm::{ActiveModelTrait, ConnectionTrait, IntoActiveModel};
 
 use crate::knowledge::model::write_target::WriteTarget;
@@ -61,13 +61,24 @@ impl KnowledgeProposalService {
         Ok(recorded)
     }
 
+    pub(super) async fn revise_page_in(&self, tx: &mut Tx, waiting: knowledge_change::Model, after: PageSnapshot, reason: String) -> Result<Id> {
+        let revised = knowledge_change::Model {
+            after_snapshot: Some(KnowledgeSnapshot::Page(after)),
+            reason,
+            ..waiting.clone()
+        };
+        repo::update_if_changed(tx.db(), &waiting, revised, self.ctx.now()).await?;
+        tx.publish(KnowledgeStreamEvent { project_id: waiting.project_id });
+        Ok(waiting.id)
+    }
+
     async fn record(&self, tx: &Tx, target: &WriteTarget, change: &ProposedChange, replace: bool, run_id: Option<Id>) -> Result<RecordedChange> {
         let reason = proposal_rules::reason(change.reason.as_deref())?;
         let mut sources = tasks_of(tx.db(), &target.project, &change.sources).await?;
         sources.extend(target.task.clone());
         let codes = sources.into_iter().map(|task| task.code);
         let drafted = proposal_rules::drafted(tx.db(), &target.project, &change.edit).await?;
-        match waiting_on(tx.db(), target.project.id, &drafted).await? {
+        match waiting_on(tx.db(), target.project.id, drafted.subject, &drafted.target_key).await? {
             Some(waiting) if !replace => Err(already_waiting(&waiting)),
             Some(waiting) => {
                 let replaced = self.replace(tx, waiting, drafted, reason, codes, run_id).await?;
@@ -160,11 +171,13 @@ async fn tasks_of(db: &impl ConnectionTrait, project: &project::Model, codes: &[
     Ok(tasks)
 }
 
-async fn waiting_on(db: &impl ConnectionTrait, project_id: Id, drafted: &DraftedChange) -> Result<Option<knowledge_change::Model>> {
+pub(super) async fn waiting_on(
+    db: &impl ConnectionTrait, project_id: Id, subject: KnowledgeSubject, target_key: &str,
+) -> Result<Option<knowledge_change::Model>> {
     let waiting = repo::knowledge_change::list_pending_of_project(db, project_id).await?;
     Ok(waiting
         .into_iter()
-        .find(|change| change.subject == drafted.subject && jstr::equals_ignore_case(&change.target_key, &drafted.target_key)))
+        .find(|change| change.subject == subject && jstr::equals_ignore_case(&change.target_key, target_key)))
 }
 
 fn already_waiting(waiting: &knowledge_change::Model) -> RekallError {

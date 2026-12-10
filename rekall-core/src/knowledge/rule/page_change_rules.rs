@@ -15,9 +15,13 @@ pub async fn current(db: &impl ConnectionTrait, project_id: Id, title: &str) -> 
     let Some(page) = rules::clashing(db, project_id, title, None).await? else {
         return Ok(None);
     };
-    let area = repo::section_context::require(db, page.context_id).await?.title;
-    let snapshot = PageSnapshot { title: page.title.clone(), area, body: page.body_markdown.clone() };
+    let snapshot = snapshot(db, &page).await?;
     Ok(Some((page, snapshot)))
+}
+
+pub(in crate::knowledge) async fn snapshot(db: &impl ConnectionTrait, page: &project_section::Model) -> Result<PageSnapshot> {
+    let area = repo::section_context::require(db, page.context_id).await?.title;
+    Ok(PageSnapshot { title: page.title.clone(), area, body: page.body_markdown.clone() })
 }
 
 pub(in crate::knowledge) async fn drafted(db: &impl ConnectionTrait, project_id: Id, edit: &PageEdit) -> Result<DraftedChange> {

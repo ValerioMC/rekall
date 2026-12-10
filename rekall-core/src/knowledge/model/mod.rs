@@ -4,6 +4,7 @@ pub(super) mod coordinate_edit;
 pub(super) mod drafted_change;
 pub(super) mod knowledge_proposal;
 pub(super) mod knowledge_proposed;
+pub(super) mod page_discussion_target;
 pub(super) mod page_edit;
 pub(super) mod project_coverage;
 pub(super) mod proposed_change;

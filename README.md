@@ -173,6 +173,8 @@ An anchor brings back the record, everything it references resolved in full with
 | `rekall_read_sections` | read | List a project's sections by context and title, or read one whole with `title` |
 | `rekall_read_knowledge` | read | Read a task's record, finished steps in full, or a project's tasks still to read, beside what the knowledge base says and the changes waiting |
 | `rekall_propose_knowledge` | write | Propose changes to a project's pages, Where to find it entries, components and blueprint; nothing changes until a person accepts them |
+| `rekall_read_page_discussion` | read | Read one saved page or standalone waiting page proposal with its revision token |
+| `rekall_propose_page_discussion` | write | Submit agreed page text for Knowledge review and return the waiting change ID |
 | `rekall_component` | write | Record a folder of a project as a component: a name, a folder, a summary every context carries and a structured markdown description; the component with that name or folder is rewritten; on a project that reviews what sessions write, it waits for you |
 | `rekall_read_components` | read | List a project's components with their summaries, or read one whole with `name` |
 | `rekall_search` | read | Find a phrase in descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries, optionally in one project; returns excerpts with the anchor to load with `rekall_context`, or the page to read with `rekall_read_sections` |
