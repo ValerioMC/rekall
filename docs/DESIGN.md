@@ -380,6 +380,8 @@ A capability that touches the machine:
 | Tests | `cargo test`; end-to-end suites on a real port and a file database | |
 | Desktop | Tauri v2 | The same server in-process, a WebView window, three native bridges |
 
+On macOS, `make install` builds the Tauri app bundle and copies it directly into `/Applications`, reusing Cargo's build cache. `make dmg` packages the app into a versioned disk image for distribution or for `make app` to run from.
+
 ---
 
 ## 4. Model

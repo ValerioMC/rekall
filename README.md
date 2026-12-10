@@ -69,7 +69,7 @@ A disk image for Apple Silicon is published with every `v*` tag pushed on a comm
 xattr -dr com.apple.quarantine /Applications/Rekall.app
 ```
 
-The app is a Tauri v2 window over the same server `rekall-server` runs, on the same port, config and MCP endpoint. It checks for a newer release when it starts and installs it in place. `make dmg`, `make app` and `make install` build it locally. The release process, update flow, splash, quit guard and icons are in [docs/guide/desktop.md](docs/guide/desktop.md).
+The app is a Tauri v2 window over the same server `rekall-server` runs, on the same port, config and MCP endpoint. It checks for a newer release when it starts and installs it in place. `make install` builds the app bundle and copies it directly into `/Applications`. `make dmg` packages a disk image, and `make app` runs from that image. The release process, update flow, splash, quit guard and icons are in [docs/guide/desktop.md](docs/guide/desktop.md).
 
 ### Windows installer
 

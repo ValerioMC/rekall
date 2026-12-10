@@ -17,7 +17,7 @@ DEMO_COMPANIES          ?= 3
 DEMO_TASKS_PER_COMPANY  ?= 20
 
 .DEFAULT_GOAL := help
-.PHONY: help ui ui-dev run run-demo build start desktop dmg app install icons test test-backend test-ui lint \
+.PHONY: help ui ui-dev run run-demo build start desktop tauri-cli dmg app install icons test test-backend test-ui lint \
 	mcp-add mcp-check reset-data load-data load-sql
 
 help: ## Show this help
@@ -50,10 +50,10 @@ start: ## Start the already-built server, no rebuild. Fails if `make build` hasn
 desktop: ui ## Build the desktop app binary (Tauri; needs the platform WebView SDK)
 	$(CARGO) build --release -p rekall-desktop
 
-# macOS: Rekall.app and the disk image to hand to another machine, both under
-# target/release/bundle. Needs the Tauri CLI: cargo install tauri-cli --version "^2" --locked
-dmg: ui ## macOS: bundle the desktop app as Rekall.app and a disk image under target/release/bundle
+tauri-cli:
 	@$(CARGO) tauri --version >/dev/null 2>&1 || { echo "The Tauri CLI is missing: cargo install tauri-cli --version '^2' --locked"; exit 1; }
+
+dmg: ui tauri-cli ## macOS: bundle the desktop app as Rekall.app and a disk image under target/release/bundle
 	cd $(DESKTOP) && $(CARGO) tauri build --bundles app,dmg
 
 # Nothing is copied into /Applications: the disk image is mounted and Rekall runs from it, so
@@ -61,9 +61,9 @@ dmg: ui ## macOS: bundle the desktop app as Rekall.app and a disk image under ta
 app: dmg ## macOS: build the disk image, mount it and run Rekall from it, without installing it
 	./scripts/macos-app.sh
 
-# Replaces whatever is at /Applications/Rekall.app, unlike `app`, which leaves it alone.
-install: dmg ## macOS: build the disk image, mount it and install Rekall.app into /Applications
-	./scripts/macos-install.sh
+install: ui tauri-cli ## macOS: build and install Rekall.app into /Applications
+	cd $(DESKTOP) && $(CARGO) tauri build --bundles app
+	./scripts/macos-install.sh target/release/bundle/macos/Rekall.app
 
 icons: ## macOS: re-render the favicon, PWA, touch and desktop icons from scripts/icon-master.png (needs Google Chrome)
 	./scripts/render-icons.sh
