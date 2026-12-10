@@ -361,6 +361,18 @@ describe('the Knowledge tab', () => {
     expect(tab.find('[data-testid="rail-new-form"]').exists()).toBe(true)
   })
 
+  it('keeps collapsed areas intact when toggling the rail switch to Components and back', async () => {
+    const tab = await render()
+
+    await tab.get('[data-testid="rail-context-toggle-a-1"]').trigger('click')
+    expect(tab.get('[data-testid="rail-context-toggle-a-1"]').attributes('aria-expanded')).toBe('false')
+
+    await tab.get('[data-testid="rail-switch-components"]').trigger('click')
+    await tab.get('[data-testid="rail-switch-pages"]').trigger('click')
+
+    expect(tab.get('[data-testid="rail-context-toggle-a-1"]').attributes('aria-expanded')).toBe('false')
+  })
+
   it('moves and deletes a component from its menu, asking first', async () => {
     vi.mocked(componentsApi.reorderProjectComponents).mockResolvedValue([component('ui', 0), component('api', 1)])
     vi.mocked(componentsApi.deleteProjectComponent).mockResolvedValue()
