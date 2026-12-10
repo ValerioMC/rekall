@@ -31,13 +31,13 @@ Two claims together, and the second is what makes the first trustworthy:
 ## Capabilities and Constraints
 
 - Companies, projects, tasks and epics; notes shared across tasks; titled project pages; step checklists optionally routed into flows; reviews and checks; revisions of a task description; time and token usage; deviations; diagrams (Mermaid); dependency inventory and vulnerability exposure; connections (GitLab, GitHub, Kubernetes, Jira, Grafana); run queue; worktrees.
-- Claude reads everything and writes a few narrow things (see `docs/design/write-safety.md`); the last tick, `done`, is a person's.
+- Claude reads everything and writes a few narrow things; the last tick, `done`, is a person's.
 - Source-available, not open source (see License in README).
 - Terminology stays as the product uses it: company, project, task, epic, step, flow, wrapup, note, anchor, label, check, revision, deviation.
 
 ## Evidence on Hand
 
-- Product and architecture docs: `README.md`, `docs/DESIGN.md`, `docs/guide/`, `docs/design/console-ui.md`.
+- Product and architecture docs: `README.md`, `docs/DESIGN.md`.
 - The real console (`rekall-ui`) and demo data (`scripts/seed-demo-data.py`).
 - No testimonials, customer names, benchmarks or pricing exist; none are to be invented.
 

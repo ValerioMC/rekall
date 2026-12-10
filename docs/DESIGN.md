@@ -35,7 +35,7 @@ loaded in one call, including its notes.
 | # | Decision | Rationale |
 |---|---|---|
 | D1 | Real tables with real foreign keys, each leading an index | A note can never point at a deleted task. SQLite indexes no foreign-key column on its own, so every one leads an index (the `schema_indexes` test of `rekall-store` fails otherwise) and deleting a parent does not scan its children. A visit, route, snapshot or check result that names a step and its task references the pair `(task_id, id)` of the step, so the two cannot disagree (migration `079-step-owned-task-keys`; `token_usage` keeps a single-column key because `SET NULL` on a pair would clear its task). On an app whose only job is to be a reliable memory, silent dangling references are the failure mode that matters. |
-| D2 | Claude reads everything and writes a few narrow things | `rekall-mcp` depends on `rekall-core` and never on `rekall-http` or `rekall-console`, so no controller and none of the console's catalog services are on its classpath, and every read runs in a read-only transaction. The exceptions are `rekall_wrapup`, which replaces one task's wrapup; `rekall_step`, which moves a step from `open` to `running` to `claimed`, follows a flow's route on a claim, and cannot reach `done`; `rekall_record_commit`, which logs a commit against a task; `rekall_propose_step`, which can only add one step, a draft when asked; `rekall_propose_flow`, which can only lay steps and the routes between them onto a task with no steps, as drafts when asked; `rekall_replan` and `rekall_delete_step`, which can only delete draft and open steps of a task, the first inside the transaction that lays their replacement; `rekall_edit_step`, which can only rewrite the title or detail of one draft or open step; `rekall_create_task`, which can only add a `TODO` task or epic whose steps, a checklist or a flow, start open; `rekall_join_epic`, which can only file one task under an epic of its project; `rekall_description`, which can only replace the description of one task, whole, opening no revision and keeping no copy of the old text; `rekall_note`, which can only add a new note to one task; `rekall_feedback`, which can only answer open entries (waiting or in a pass) of one task's thread by their seq; `rekall_project_section`, which can only add a section to a project or rewrite the body of one that already has that title, and `rekall_component`, which can only add or rewrite one component, both of them only as a waiting change on a project that reviews what sessions write; `rekall_diagram`, which writes a validated diagram or replaces one on the same project; `rekall_inventory`, which can only replace one project's dependency list; `rekall_assess_vulnerability`, which can only write a verdict on one exposure the project already has; and `rekall_propose_knowledge`, which can only record changes to a project's knowledge base that wait for a person and mark its tasks read. See [design/write-safety.md](design/write-safety.md). |
+| D2 | Claude reads everything and writes a few narrow things | `rekall-mcp` depends on `rekall-core` and never on `rekall-http` or `rekall-console`, so no controller and none of the console's catalog services are on its classpath, and every read runs in a read-only transaction. The exceptions are `rekall_wrapup`, which replaces one task's wrapup; `rekall_step`, which moves a step from `open` to `running` to `claimed`, follows a flow's route on a claim, and cannot reach `done`; `rekall_record_commit`, which logs a commit against a task; `rekall_propose_step`, which can only add one step, a draft when asked; `rekall_propose_flow`, which can only lay steps and the routes between them onto a task with no steps, as drafts when asked; `rekall_replan` and `rekall_delete_step`, which can only delete draft and open steps of a task, the first inside the transaction that lays their replacement; `rekall_edit_step`, which can only rewrite the title or detail of one draft or open step; `rekall_create_task`, which can only add a `TODO` task or epic whose steps, a checklist or a flow, start open; `rekall_join_epic`, which can only file one task under an epic of its project; `rekall_description`, which can only replace the description of one task, whole, opening no revision and keeping no copy of the old text; `rekall_note`, which can only add a new note to one task; `rekall_feedback`, which can only answer open entries (waiting or in a pass) of one task's thread by their seq; `rekall_project_section`, which can only add a section to a project or rewrite the body of one that already has that title, and `rekall_component`, which can only add or rewrite one component, both of them only as a waiting change on a project that reviews what sessions write; `rekall_diagram`, which writes a validated diagram or replaces one on the same project; `rekall_inventory`, which can only replace one project's dependency list; `rekall_assess_vulnerability`, which can only write a verdict on one exposure the project already has; and `rekall_propose_knowledge`, which can only record changes to a project's knowledge base that wait for a person and mark its tasks read. |
 | D3 | Markdown content lives in the database | One backup target, reachable through MCP, searchable. |
 | D4 | One entry point, and it is a slash command | A session begins with `/rk task:VG-12`, not with a question. Reaching a record through a natural-language query costs several turns and a few thousand tokens before any work starts, and it is the part that fails when the model guesses the wrong entity. An explicit anchor removes both. |
 | D5 | The model is fixed at compile time | There is no runtime meta-model and no DDL engine. Company, project, task and document are fixed SeaORM entities; adding a new kind of record is a model and a migration, not a screen. The status, state and kind columns of `project`, `task`, `task_step`, `run_queue`, `run_queue_item`, `external_connection` and `task_feedback` carry a `CHECK` of the stored names of their enum (migration `078-enum-and-scope-checks`): a new variant of one of those enums needs a migration that rebuilds its table. |
@@ -556,11 +556,6 @@ and steps panes so the setting is reachable from whichever surface the work is d
 nothing about them reaches the MCP write path: the toggle is a hint to the reader, not a trigger.
 
 
-### 4.2 to 4.5 Steps, flows, deployment graphs and epics
-
-The step line, the flow with its routes and visits, the deployment graphs and the epics are
-designed in [design/workflow.md](design/workflow.md), under the same numbers.
-
 ### 4.6 Exports
 
 A project's blueprint, ticked pages and ticked components become one PDF or Word file (`rekall-export`): the
@@ -600,9 +595,8 @@ dropped one, in its owner's folder, `<company>/<project>/` followed by the task'
 falls back to the start of the record's id, a file's to `image`. A file already there is written again, so its
 modification time says when it was last asked for. How a picture is aligned is no part of its name: the
 markdown ends the address with `#center` or `#right`, nothing for left, and the console's style sheets draw it.
-A session reads the files themselves: a text it is handed that shows a picture names the folder
-([design/mcp.md](design/mcp.md)), and the session Rekall opens may read it
-([design/terminals.md](design/terminals.md)).
+A session reads the files themselves: a text it is handed that shows a picture names the folder,
+and the session Rekall opens may read it.
 
 An address means nothing outside this machine, so a task's pictures go to its task manager with the text that shows
 them: the issue a push writes and the body of the task's pull or merge request. `TrackerPictureService` uploads each
@@ -698,7 +692,7 @@ the keychain account, a cluster's server or its CA. The helpers work in local Cl
 terminals opened by Rekall. The context and the provider's Rekall command both direct the session to
 use the helpers. A step laid from a deployment graph names the connection it works through on a
 `Connection:` line by the labels of the
-project's bindings of it (`a` or `b` when it binds it twice; see 4.4 in [design/workflow.md](design/workflow.md)), and says to report one the
+project's bindings of it (`a` or `b` when it binds it twice), and says to report one the
 project no longer binds.
 
 A project's sections arrive as a `<sections>` block after its blueprint: their titles only, in the
@@ -716,19 +710,3 @@ lists its tasks as anchors; naming the task as a second anchor is how you narrow
 A note arrives with the task it belongs to, in full or, when the person marked it so, as a title,
 a line and an anchor the session loads on request. Knowledge several tasks need belongs in the
 project's sections or components, which are shared by construction, not in a note.
-
----
-
-## 6. Design notes by topic
-
-Each file keeps the decisions of one area and the reasons for them, as the code stands.
-
-| Topic | Holds |
-|---|---|
-| [design/workflow.md](design/workflow.md) | 4.2 to 4.5: the step line and its live loop, flows, deployment graphs, epics |
-| [design/mcp.md](design/mcp.md) | The MCP tools one by one, `[[...]]` references in a description, the two protocol eras |
-| [design/write-safety.md](design/write-safety.md) | What `rekall-mcp` can write and cannot, connections, credentials, repository discovery, Jira import |
-| [design/vulnerabilities.md](design/vulnerabilities.md) | The inventory, the advisory feed, the scan, verdicts and fix tasks |
-| [design/terminals.md](design/terminals.md) | Open in terminal, the in-app PTY terminal, credential sessions |
-| [design/claude-and-tokens.md](design/claude-and-tokens.md) | The Claude folder editor and the memory review; reading token usage from transcripts |
-| [design/console-ui.md](design/console-ui.md) | The console structure, working-set tabs and their Plan and session shortcuts, Review, the report, design tokens and the header |
