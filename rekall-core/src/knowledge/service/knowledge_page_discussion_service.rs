@@ -39,6 +39,10 @@ impl KnowledgePageDiscussionService {
         })
     }
 
+    pub async fn read_on_project(&self, project_id: Id, target: PageDiscussionTarget) -> Result<PageDiscussionView> {
+        in_read!(&self.ctx, |tx| self.read_in(&tx, project_id, target).await)
+    }
+
     pub async fn read_in(&self, tx: &Tx, project_id: Id, target: PageDiscussionTarget) -> Result<PageDiscussionView> {
         let ResolvedDiscussion { page, revision, .. } = resolve(tx, project_id, target).await?;
         Ok(PageDiscussionView {

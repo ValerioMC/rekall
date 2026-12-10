@@ -10,6 +10,8 @@ use std::sync::Arc;
 use rekall_kernel::RekallError;
 use rekall_store::TaskStepState;
 use rekall_core::claude::TerminalMode;
+use rekall_core::knowledge::PageDiscussionTarget;
+use rekall_kernel::Id;
 use rekall_diagram::DiagramKind;
 use rekall_core::claude::TerminalTarget;
 use rekall_core::telemetry::TelemetryChange;
@@ -534,4 +536,63 @@ async fn codex_runs_the_rekall_skill_and_keeps_its_choices_on_renewal() {
     assert_eq!(next.effort, first.effort);
     assert_eq!(next.skip_permissions, first.skip_permissions);
     terminals.close(next.id, "done").await;
+}
+
+fn discussing(project_id: Id, target: PageDiscussionTarget) -> TerminalOpening {
+    TerminalOpening { mode: TerminalMode::DiscussPage { target }, ..opening_on(TerminalTarget::Project(project_id)) }
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_terminal_types_the_page_line_and_carries_the_target_without_marking_work() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let terminals = world.terminals(8);
+    let target = PageDiscussionTarget::Page { id: Id::random() };
+
+    let view = terminals.open(discussing(project.id, target)).await.unwrap();
+
+    assert_eq!((view.task_id, view.anchors.as_str(), view.discussion), (None, "project:alpha", Some(target)));
+    let recorder = Arc::new(Recorder::default());
+    terminals.attach(view.id, recorder.clone()).unwrap();
+    let PageDiscussionTarget::Page { id } = target else { unreachable!() };
+    eventually("the page discussion line", || async { recorder.text().contains(&format!("ARGS:/rk project:alpha discuss page:{id}")) }).await;
+    terminals.close(view.id, "done").await;
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_terminal_reopened_on_the_same_change_keeps_its_session_and_prompt() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let terminals = world.terminals(8);
+    let target = PageDiscussionTarget::Change { id: Id::random() };
+    let view = terminals.open(discussing(project.id, target)).await.unwrap();
+    let recorder = Arc::new(Recorder::default());
+    terminals.attach(view.id, recorder.clone()).unwrap();
+    eventually("the first line", || async { recorder.text().contains("ARGS:/rk project:alpha discuss change:") }).await;
+
+    let reused = terminals.open(discussing(project.id, target)).await.unwrap();
+
+    assert_eq!((reused.id, reused.discussion), (view.id, Some(target)));
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!recorder.text().contains("GOT:/rk project:alpha discuss"), "the opening line is not typed a second time");
+    terminals.close(view.id, "done").await;
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_terminal_refuses_another_subject_or_mode_in_either_direction() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let terminals = world.terminals(8);
+    let page = PageDiscussionTarget::Page { id: Id::random() };
+    let discussion = terminals.open(discussing(project.id, page)).await.unwrap();
+
+    let other_page = terminals.open(discussing(project.id, PageDiscussionTarget::Page { id: Id::random() })).await.unwrap_err();
+    let other_mode = terminals.open(TerminalOpening { mode: TerminalMode::Inventory, ..opening_on(TerminalTarget::Project(project.id)) }).await.unwrap_err();
+    assert!(matches!(other_page, RekallError::Conflict(_)) && matches!(other_mode, RekallError::Conflict(_)));
+    terminals.close(discussion.id, "done").await;
+
+    let inventory = terminals.open(TerminalOpening { mode: TerminalMode::Inventory, ..opening_on(TerminalTarget::Project(project.id)) }).await.unwrap();
+    let discussing_over_it = terminals.open(discussing(project.id, page)).await.unwrap_err();
+    assert!(matches!(discussing_over_it, RekallError::Conflict(_)));
+    terminals.close(inventory.id, "done").await;
 }

@@ -219,6 +219,9 @@ impl TerminalHost for ChatSessionManager {
 
         if let Some(existing) = self.live_session_on(target) {
             opening.kind_for_live_session(&existing.view())?;
+            if opening.continues_live_discussion(&existing.view())? {
+                return Ok(existing.view());
+            }
             existing.say(&first_line)?;
             if mode.follows_steps() {
                 existing.given_work.store(true, Ordering::SeqCst);

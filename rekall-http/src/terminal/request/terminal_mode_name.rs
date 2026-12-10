@@ -31,4 +31,6 @@ pub enum TerminalModeName {
     RewriteFix,
     #[serde(rename = "REWRITE_RESTRUCTURE")]
     RewriteRestructure,
+    #[serde(rename = "DISCUSS_PAGE")]
+    DiscussPage,
 }

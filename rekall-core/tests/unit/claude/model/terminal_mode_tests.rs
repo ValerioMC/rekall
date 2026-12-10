@@ -1,4 +1,5 @@
 use rekall_diagram::DiagramKind;
+use rekall_kernel::Id;
 
 use super::*;
 
@@ -196,4 +197,19 @@ fn a_harvest_terminal_works_on_the_project_and_follows_no_step() {
     assert_eq!(mode.first_line("project:vega"), "/rk project:vega harvest");
     assert!(mode.works_on_a_project() && !mode.follows_steps());
     assert_eq!(mode.to_string(), "HARVEST");
+}
+
+#[test]
+fn knowledge_page_discussion_names_the_page_or_the_change_and_works_on_the_project_without_marking_work() {
+    let id = Id::random();
+    let page = TerminalMode::DiscussPage { target: PageDiscussionTarget::Page { id } };
+    let change = TerminalMode::DiscussPage { target: PageDiscussionTarget::Change { id } };
+
+    assert_eq!(page.first_line("project:vega"), format!("/rk project:vega discuss page:{id}"));
+    assert_eq!(change.first_line("project:vega"), format!("/rk project:vega discuss change:{id}"));
+    assert!(page.works_on_a_project() && !page.follows_steps() && !page.marks_running_in_terminal());
+    assert_eq!(page.to_string(), "DISCUSS_PAGE");
+    assert_eq!(TerminalMode::Discuss.first_line("task:VG-12"), "/rk task:VG-12 discuss");
+    assert_eq!(change.page_discussion(), Some(PageDiscussionTarget::Change { id }));
+    assert_eq!(TerminalMode::Discuss.page_discussion(), None);
 }

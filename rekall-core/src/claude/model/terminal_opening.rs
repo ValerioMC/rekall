@@ -46,6 +46,23 @@ impl TerminalOpening {
     }
 }
 
+impl TerminalOpening {
+    /// Whether `existing` is already the page discussion this opening asks for, so its first line is not typed again.
+    /// A page discussion never shares a session with another subject or mode: that is a conflict.
+    pub fn continues_live_discussion(&self, existing: &TerminalView) -> Result<bool> {
+        let (asked, running) = (self.mode.page_discussion(), existing.discussion);
+        if asked.is_none() && running.is_none() {
+            return Ok(false);
+        }
+        if asked == running {
+            return Ok(true);
+        }
+        Err(RekallError::conflict(
+            "A page discussion and another session cannot share this project's session. Close the open one to continue with the other.",
+        ))
+    }
+}
+
 fn kind_label(kind: SessionKind) -> &'static str {
     match kind {
         SessionKind::Chat => "Chat",

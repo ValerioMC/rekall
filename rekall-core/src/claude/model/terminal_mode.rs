@@ -2,6 +2,7 @@ use rekall_diagram::DiagramKind;
 use rekall_kernel::Id;
 
 use crate::claude::model::rewrite_style::RewriteStyle;
+use crate::knowledge::PageDiscussionTarget;
 
 /// Longest request a generate line carries; the rest is cut so the line stays one prompt.
 pub const REQUEST_MAX_CHARACTERS: usize = 2000;
@@ -25,7 +26,8 @@ pub const REQUEST_MAX_CHARACTERS: usize = 2000;
 /// `Merge` has it bring the project's branch into the task's branch and resolve the conflicts;
 /// `MergePullRequest` does the same for a task whose pull request conflicts with `base`, then
 /// pushes the branch;
-/// `Rewrite` has it replace the task's description, correcting its wording or restructuring it.
+/// `Rewrite` has it replace the task's description, correcting its wording or restructuring it;
+/// `DiscussPage` has it talk one knowledge page, or one waiting page proposal, over with the person on a project alone.
 /// Only `Work` works the task's steps.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum TerminalMode {
@@ -52,6 +54,7 @@ pub enum TerminalMode {
     Merge,
     MergePullRequest { base: String },
     Rewrite { style: RewriteStyle },
+    DiscussPage { target: PageDiscussionTarget },
 }
 
 impl TerminalMode {
@@ -84,6 +87,7 @@ impl TerminalMode {
             TerminalMode::Merge => format!("/rk {anchors} merge"),
             TerminalMode::MergePullRequest { base } => format!("/rk {anchors} merge pull-request base:{}", base.split_whitespace().collect::<String>()),
             TerminalMode::Rewrite { style } => format!("/rk {anchors} rewrite {}", style.term()),
+            TerminalMode::DiscussPage { target } => format!("/rk {anchors} discuss {}", discussion_term(*target)),
         }
     }
 
@@ -92,7 +96,7 @@ impl TerminalMode {
     pub fn works_on_a_project(&self) -> bool {
         matches!(
             self,
-            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::ReconcileDiagram { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Blueprint | TerminalMode::Harvest | TerminalMode::ScanComponents
+            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::ReconcileDiagram { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Blueprint | TerminalMode::Harvest | TerminalMode::ScanComponents | TerminalMode::DiscussPage { .. }
         )
     }
 
@@ -101,7 +105,22 @@ impl TerminalMode {
     }
 
     pub fn marks_running_in_terminal(&self) -> bool {
-        !matches!(self, TerminalMode::Discuss | TerminalMode::Refine | TerminalMode::Enrich { .. })
+        !matches!(self, TerminalMode::Discuss | TerminalMode::DiscussPage { .. } | TerminalMode::Refine | TerminalMode::Enrich { .. })
+    }
+
+    pub fn page_discussion(&self) -> Option<PageDiscussionTarget> {
+        match self {
+            TerminalMode::DiscussPage { target } => Some(*target),
+            _ => None,
+        }
+    }
+}
+
+/// `page:<uuid>` or `change:<uuid>`, the way `discussing.md` names the subject.
+fn discussion_term(target: PageDiscussionTarget) -> String {
+    match target {
+        PageDiscussionTarget::Page { id } => format!("page:{id}"),
+        PageDiscussionTarget::Change { id } => format!("change:{id}"),
     }
 }
 
@@ -146,6 +165,7 @@ impl std::fmt::Display for TerminalMode {
             TerminalMode::Merge | TerminalMode::MergePullRequest { .. } => "MERGE",
             TerminalMode::Rewrite { style: RewriteStyle::Fix } => "REWRITE_FIX",
             TerminalMode::Rewrite { style: RewriteStyle::Restructure } => "REWRITE_RESTRUCTURE",
+            TerminalMode::DiscussPage { .. } => "DISCUSS_PAGE",
         })
     }
 }

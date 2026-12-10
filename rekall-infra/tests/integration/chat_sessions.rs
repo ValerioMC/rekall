@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use rekall_core::chat::{ChatBody, ChatEvent, ChatPipe, FileChangeKind, RecordingChatListener, TurnOutcome};
 use rekall_core::claude::{SessionKind, SessionProvider, TerminalHost, TerminalMode, TerminalOpening, TerminalTarget};
+use rekall_core::knowledge::PageDiscussionTarget;
 use rekall_infra::chat::ChatSessionManager;
 use rekall_infra::session::SessionLauncher;
 use rekall_infra::cli::{ClaudeCli, EnvironmentSource};
@@ -646,4 +647,50 @@ async fn a_turn_that_ends_leaves_no_request_waiting() {
 
     assert!(matches!(late, RekallError::NotFound(_)), "{late:?}");
     assert_eq!(follower.resolutions(), vec![(request_id, false)]);
+}
+
+fn discussing_page(project_id: Id, target: PageDiscussionTarget) -> TerminalOpening {
+    TerminalOpening {
+        target: TerminalTarget::Project(project_id),
+        provider: Default::default(),
+        skip_permissions: false,
+        model: None,
+        effort: None,
+        mode: TerminalMode::DiscussPage { target },
+        kind: SessionKind::Chat,
+    }
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_chat_carries_its_target_and_is_reopened_not_restarted() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let chats = chats(&world, 8, 120, &[]);
+    let target = PageDiscussionTarget::Change { id: Id::random() };
+
+    let view = chats.manager.open(discussing_page(project.id, target)).await.unwrap();
+    let reopened = chats.manager.open(discussing_page(project.id, target)).await.unwrap();
+
+    assert_eq!((view.task_id, view.discussion), (None, Some(target)));
+    assert_eq!(reopened.id, view.id);
+    chats.manager.close(view.id, "done").await.unwrap();
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_chat_refuses_another_subject_or_mode_in_either_direction() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let chats = chats(&world, 8, 120, &[]);
+    let page = PageDiscussionTarget::Page { id: Id::random() };
+    let discussion = chats.manager.open(discussing_page(project.id, page)).await.unwrap();
+
+    let other_page = chats.manager.open(discussing_page(project.id, PageDiscussionTarget::Page { id: Id::random() })).await.unwrap_err();
+    let other_mode = chats.manager.open(TerminalOpening { mode: TerminalMode::Inventory, ..discussing_page(project.id, page) }).await.unwrap_err();
+    assert!(matches!(other_page, RekallError::Conflict(_)) && matches!(other_mode, RekallError::Conflict(_)));
+    chats.manager.close(discussion.id, "done").await.unwrap();
+
+    let inventory = chats.manager.open(TerminalOpening { mode: TerminalMode::Inventory, ..discussing_page(project.id, page) }).await.unwrap();
+    let over_it = chats.manager.open(discussing_page(project.id, page)).await.unwrap_err();
+    assert!(matches!(over_it, RekallError::Conflict(_)));
+    chats.manager.close(inventory.id, "done").await.unwrap();
 }

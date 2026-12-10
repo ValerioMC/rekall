@@ -129,6 +129,7 @@ An anchor is `entity:value`, where the entity is `company`, `project` or `task` 
 | `/rk … wrapup` | Write the task's wrapup instead of loading it |
 | `/rk … note "what to keep"` | Write a note on the task, then stop |
 | `/rk task:VG-12 enrich` / `step:3 enrich` | Propose what the task, or one step, adds to the project's knowledge base; nothing changes until you accept |
+| `/rk project:vega discuss page:<id>` | Talk one saved knowledge page over with you (`change:<id>` for a waiting proposal); the agreed wording is submitted as a change for you to accept |
 | `/rk project:vega harvest` | Build the knowledge base from the executed tasks not read yet, a few at a time, for you to review |
 | `/rk … section "Deployment" "how we ship"` | Write a titled section on the task's project, or rewrite the one with that title |
 | `/rk project:<label> consolidate` | Read the pages, blueprint and components, check them against the code and propose merges, moves and removals for you to review |

@@ -88,7 +88,7 @@ impl PtyTerminalManager {
     /// Starts a PTY on this target, its `/rk` line typed first, or types the line into the
     /// terminal already live there. A missing folder or CLI conflicts.
     pub async fn open(self: &Arc<Self>, opening: TerminalOpening) -> Result<TerminalView> {
-        let TerminalOpening { target, provider, skip_permissions, model, effort, mode, .. } = opening;
+        let TerminalOpening { target, provider, skip_permissions, ref model, ref effort, ref mode, .. } = opening;
         let launch = self.launch_service.resolve(target).await?;
 
         let _gate = self.spawn_gate.lock().await;
@@ -100,6 +100,9 @@ impl PtyTerminalManager {
                     existing.provider.label(),
                     provider.label(),
                 )));
+            }
+            if opening.continues_live_discussion(&existing.view())? {
+                return Ok(existing.view());
             }
             self.write(existing.id, format!("{prompt}\r").as_bytes())?;
             if mode.follows_steps() {
@@ -116,7 +119,7 @@ impl PtyTerminalManager {
         };
         let binary = self.launcher.require_terminal_cli(provider).await?;
         let id = Id::random();
-        let environment = self.launcher.environment(id, &launch, &mode, &mut options).await?;
+        let environment = self.launcher.environment(id, &launch, mode, &mut options).await?;
         let command = terminal_command(&binary, &options, &prompt, environment, directory);
 
         let terminal = match self.register(id, launch.clone(), mode.clone(), options, command).await {

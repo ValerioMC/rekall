@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
-use rekall_core::claude::{TerminalHost, TerminalOpening, TerminalTarget, TerminalView};
+use rekall_core::claude::{TerminalHost, TerminalMode, TerminalOpening, TerminalTarget, TerminalView};
+use rekall_core::knowledge::KnowledgePageDiscussionService;
 use rekall_core::worktree::TaskWorktreeService;
 use rekall_kernel::{Id, RekallError, Result};
 
@@ -12,11 +13,12 @@ const CLOSED_FROM_THE_CONSOLE: &str = "Closed from the console.";
 pub struct TerminalService {
     host: Arc<dyn TerminalHost>,
     worktrees: TaskWorktreeService,
+    discussions: KnowledgePageDiscussionService,
 }
 
 impl TerminalService {
-    pub fn new(host: Arc<dyn TerminalHost>, worktrees: TaskWorktreeService) -> Self {
-        Self { host, worktrees }
+    pub fn new(host: Arc<dyn TerminalHost>, worktrees: TaskWorktreeService, discussions: KnowledgePageDiscussionService) -> Self {
+        Self { host, worktrees, discussions }
     }
 
     pub fn list(&self) -> Vec<TerminalView> {
@@ -35,8 +37,18 @@ impl TerminalService {
                 "A terminal on a project only generates a diagram, records the inventory or assesses an advisory. Open one on a task to work or plan.",
             ));
         }
+        self.require_discussed_page(&command).await?;
         self.give_work_its_branch(&command).await?;
         self.host.open(opening_of(command)).await
+    }
+
+    /// A page discussion opens on a project only, and only on a page or proposal that can be discussed: the refusals of the discussion read come through before anything is spawned.
+    async fn require_discussed_page(&self, command: &OpenTerminalCommand) -> Result<()> {
+        let TerminalMode::DiscussPage { target } = command.mode else { return Ok(()) };
+        let TerminalTarget::Project(project_id) = command.target else {
+            return Err(RekallError::illegal("A page discussion opens on a project, not on a task."));
+        };
+        self.discussions.read_on_project(project_id, target).await.map(|_| ())
     }
 
     /// Work on a task of a project that keeps tasks on branches starts in the task's own worktree,

@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
+use rekall_core::knowledge::KnowledgePageDiscussionService;
 use rekall_core::review::TaskReviewService;
 use rekall_core::claude::{SessionKind, SessionProvider, TerminalEnded, TerminalHost, TerminalOpening, TerminalView};
 use rekall_core::worktree::{ScriptedWorktreeHost, TaskWorktreeService, WorktreeLayout};
@@ -74,6 +75,7 @@ fn view_on(target: &TerminalTarget) -> TerminalView {
         task_code: None,
         task_title: None,
         mode: TerminalMode::Work,
+        discussion: None,
         provider: Default::default(),
         skip_permissions: false,
         model: None,
@@ -119,7 +121,7 @@ async fn world(refuse_with: Option<&'static str>) -> World {
     let services = Services::new(ctx.clone(), Arc::new(rekall_core::check::ScriptedCheckRunner::new()));
     let tasks = TaskService::new(ctx.clone(), services.review.clone(), services.time_entries.clone());
     let host = Arc::new(FakeHost { refuse_with, openings: Mutex::new(Vec::new()) });
-    let service = QuickTaskService::new(ctx.clone(), tasks.clone(), TerminalService::new(host.clone(), TaskWorktreeService::new(ctx.clone(), Arc::new(ScriptedWorktreeHost::new()), WorktreeLayout::new(std::env::temp_dir().join("rekall-quick-worktrees")))));
+    let service = QuickTaskService::new(ctx.clone(), tasks.clone(), TerminalService::new(host.clone(), TaskWorktreeService::new(ctx.clone(), Arc::new(ScriptedWorktreeHost::new()), WorktreeLayout::new(std::env::temp_dir().join("rekall-quick-worktrees"))), KnowledgePageDiscussionService::new(ctx.clone())));
     World { service, tasks, review: services.review.clone(), host, project_id: project.id }
 }
 

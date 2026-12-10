@@ -1,3 +1,4 @@
+use rekall_core::knowledge::PageDiscussionTarget;
 use rekall_kernel::Id;
 
 use super::*;
@@ -161,4 +162,26 @@ fn an_enrich_request_covers_the_task_or_the_step_it_numbers_from_one() {
 #[test]
 fn a_harvest_request_scans_the_projects_tasks_whatever_else_it_carries() {
     assert_eq!(parsed(r#"{"mode":"HARVEST","step":3}"#).mode().unwrap(), TerminalMode::Harvest);
+}
+
+#[test]
+fn knowledge_page_discussion_takes_one_typed_page_or_change() {
+    let id = Id::random();
+    let page = parsed(&format!(r#"{{"mode":"DISCUSS_PAGE","discussion":{{"kind":"page","id":"{id}"}}}}"#));
+    let change = parsed(&format!(r#"{{"mode":"DISCUSS_PAGE","discussion":{{"kind":"change","id":"{id}"}}}}"#));
+
+    assert_eq!(page.mode().unwrap(), TerminalMode::DiscussPage { target: PageDiscussionTarget::Page { id } });
+    assert_eq!(change.mode().unwrap(), TerminalMode::DiscussPage { target: PageDiscussionTarget::Change { id } });
+}
+
+#[test]
+fn knowledge_page_discussion_refuses_a_missing_or_malformed_target() {
+    assert!(matches!(parsed(r#"{"mode":"DISCUSS_PAGE"}"#).mode(), Err(RekallError::IllegalArgument(_))));
+    assert!(serde_json::from_str::<OpenTerminalRequest>(r#"{"mode":"DISCUSS_PAGE","discussion":{"kind":"page","id":"nope"}}"#).is_err());
+    assert!(serde_json::from_str::<OpenTerminalRequest>(r#"{"mode":"DISCUSS_PAGE","discussion":{"kind":"task","id":"x"}}"#).is_err());
+}
+
+#[test]
+fn knowledge_page_discussion_leaves_the_task_discuss_mode_as_it_was() {
+    assert_eq!(parsed(r#"{"mode":"DISCUSS"}"#).mode().unwrap(), TerminalMode::Discuss);
 }

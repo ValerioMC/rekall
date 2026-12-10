@@ -46,6 +46,7 @@ impl InMemoryTerminalHost {
             task_code: None,
             task_title: None,
             mode: TerminalMode::Work,
+            discussion: None,
             provider: Default::default(),
             skip_permissions: false,
             model: None,
@@ -98,6 +99,7 @@ impl TerminalHost for InMemoryTerminalHost {
         let view = TerminalView {
             provider: opening.provider,
             mode: opening.mode.clone(),
+            discussion: opening.mode.page_discussion(),
             skip_permissions: opening.skip_permissions,
             model: opening.model.clone(),
             effort: opening.effort.clone(),

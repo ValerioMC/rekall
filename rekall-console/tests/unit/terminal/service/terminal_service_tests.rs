@@ -2,10 +2,11 @@ use std::sync::Mutex;
 
 use async_trait::async_trait;
 use rekall_core::claude::{SessionKind, SessionProvider, TerminalEnded, TerminalMode};
+use rekall_core::knowledge::{KnowledgeProposal, KnowledgeProposalService, PageDiscussionTarget, PageEdit, ProposedChange, ProposedEdit};
 use rekall_core::worktree::{ScriptedWorktreeHost, WorktreeLayout};
-use rekall_core::{Ctx, EventBus};
+use rekall_core::{Ctx, EventBus, ProjectRef};
 use rekall_kernel::Instant;
-use rekall_store::{company, external_connection, project, project_connection, task, ConnectionKind, ProjectStatus};
+use rekall_store::{company, external_connection, project, project_connection, project_section, section_context, task, ConnectionKind, KnowledgeAction, ProjectStatus};
 use sea_orm::{ActiveModelTrait, IntoActiveModel};
 use tokio::sync::broadcast;
 
@@ -75,6 +76,7 @@ fn view_on(target: &TerminalTarget) -> TerminalView {
         task_code: None,
         task_title: None,
         mode: TerminalMode::Work,
+        discussion: None,
         provider: Default::default(),
         skip_permissions: false,
         model: None,
@@ -93,6 +95,7 @@ fn command(target: TerminalTarget, mode: TerminalMode) -> OpenTerminalCommand {
 }
 
 struct Seed {
+    ctx: Ctx,
     db: sea_orm::DatabaseConnection,
     project_id: Id,
     worktree_host: Arc<ScriptedWorktreeHost>,
@@ -111,6 +114,26 @@ impl Seed {
         task.quick = true;
         task.clone().into_active_model().insert(&self.db).await.unwrap();
         task.id
+    }
+
+    async fn saved_page(&self) -> Id {
+        let now = Instant::now();
+        let area = section_context::Model { id: Id::random(), project_id: self.project_id, title: "Operations".into(), position: 0, created_at: now, updated_at: now };
+        area.clone().into_active_model().insert(&self.db).await.unwrap();
+        let page = project_section::Model { id: Id::random(), project_id: self.project_id, context_id: area.id, title: "Deploy".into(), body_markdown: "Deploy. Check rollback.".into(), position: 0, created_at: now, updated_at: now };
+        page.clone().into_active_model().insert(&self.db).await.unwrap();
+        page.id
+    }
+
+    async fn waiting_rewrite_of_saved_page(&self) -> Id {
+        let change = ProposedChange {
+            edit: ProposedEdit::Page(PageEdit { action: KnowledgeAction::Rewrite, title: Some("Deploy".into()), new_title: None, area: None, body: Some("Check rollback. Deploy.".into()) }),
+            reason: Some("Rollback first.".into()),
+            sources: vec![],
+        };
+        let proposal = KnowledgeProposal { changes: vec![change], replace: false, restructure: false, covered: vec![] };
+        let proposed = KnowledgeProposalService::new(self.ctx.clone()).propose(Some(&ProjectRef::bare("vega")), None, proposal).await.unwrap();
+        proposed.recorded[0].change.id
     }
 
     async fn keep_tasks_on_branches(&self) {
@@ -145,9 +168,11 @@ async fn service() -> (TerminalService, Arc<FakeHost>, Seed) {
     project.clone().into_active_model().insert(&database.conn).await.unwrap();
     let root = tempfile::tempdir().unwrap();
     let worktree_host = Arc::new(ScriptedWorktreeHost::new());
-    let worktrees = TaskWorktreeService::new(Ctx::new(database.conn.clone(), EventBus::new()), worktree_host.clone(), WorktreeLayout::new(root.path().join("worktrees")));
+    let ctx = Ctx::new(database.conn.clone(), EventBus::new());
+    let ctx_for_seed = ctx.clone();
+    let worktrees = TaskWorktreeService::new(ctx.clone(), worktree_host.clone(), WorktreeLayout::new(root.path().join("worktrees")));
     let host = Arc::new(FakeHost::default());
-    (TerminalService::new(host.clone(), worktrees), host, Seed { db: database.conn.clone(), project_id: project.id, worktree_host, _root: root })
+    (TerminalService::new(host.clone(), worktrees, KnowledgePageDiscussionService::new(ctx)), host, Seed { ctx: ctx_for_seed, db: database.conn.clone(), project_id: project.id, worktree_host, _root: root })
 }
 
 #[tokio::test]
@@ -241,5 +266,42 @@ async fn a_session_is_not_opened_when_its_branch_cannot_be_made() {
     let refused = service.open(command(TerminalTarget::Task(seed.task("report").await), TerminalMode::Work)).await;
 
     assert!(refused.is_err());
+    assert!(host.openings.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_opens_on_the_project_with_the_typed_target() {
+    let (service, host, seed) = service().await;
+    let target = PageDiscussionTarget::Page { id: seed.saved_page().await };
+
+    service.open(command(TerminalTarget::Project(seed.project_id), TerminalMode::DiscussPage { target })).await.unwrap();
+
+    assert_eq!(host.openings.lock().unwrap()[0].mode, TerminalMode::DiscussPage { target });
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_carries_the_reads_refusals_through_before_spawning() {
+    let (service, host, seed) = service().await;
+    let missing = PageDiscussionTarget::Page { id: Id::random() };
+    let page = seed.saved_page().await;
+    seed.waiting_rewrite_of_saved_page().await;
+
+    let not_found = service.open(command(TerminalTarget::Project(seed.project_id), TerminalMode::DiscussPage { target: missing })).await;
+    let competing = service.open(command(TerminalTarget::Project(seed.project_id), TerminalMode::DiscussPage { target: PageDiscussionTarget::Page { id: page } })).await;
+
+    assert!(matches!(not_found, Err(RekallError::NotFound(_))));
+    assert!(matches!(competing, Err(RekallError::Conflict(_))));
+    assert!(host.openings.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn knowledge_page_discussion_is_refused_on_a_task() {
+    let (service, host, seed) = service().await;
+    let task_id = seed.task("report").await;
+    let target = PageDiscussionTarget::Page { id: seed.saved_page().await };
+
+    let refused = service.open(command(TerminalTarget::Task(task_id), TerminalMode::DiscussPage { target })).await;
+
+    assert!(matches!(refused, Err(RekallError::IllegalArgument(_))));
     assert!(host.openings.lock().unwrap().is_empty());
 }
