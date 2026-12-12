@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-motion="full" data-scale="100">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task thread and composer · Rekall preview</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="preview.css">
+  <script src="preview.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="glyph-chat" viewBox="0 0 16 16"><path d="M2.5 3.5h11v7.5h-5l-3 2.5V11h-3z"/></symbol>
+    <symbol id="glyph-project" viewBox="0 0 16 16"><path d="m8 1.8 5.2 3v6.4l-5.2 3-5.2-3V4.8zM2.8 4.8 8 8l5.2-3.2M8 8v6.2"/></symbol>
+    <symbol id="glyph-menu" viewBox="0 0 16 16"><path d="M2.5 4h11m-11 4h11m-11 4h11"/></symbol>
+    <symbol id="glyph-chevron" viewBox="0 0 16 16"><path d="m4.5 6 3.5 3.5L11.5 6"/></symbol>
+    <symbol id="glyph-start" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.25"/><path d="m7 5.8 3.2 2.2L7 10.2z"/></symbol>
+    <symbol id="glyph-claim" viewBox="0 0 16 16"><path d="M13.1 7a5.2 5.2 0 1 1-3-3.7M5.5 7.8l1.8 1.8 5.1-5.1"/></symbol>
+    <symbol id="glyph-write" viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4zm5 0v3h3M6 8h4m-4 3h4"/></symbol>
+    <symbol id="glyph-person" viewBox="0 0 16 16"><circle cx="8" cy="5.3" r="2.3"/><path d="M3.3 13c.3-2.6 1.9-4 4.7-4s4.4 1.4 4.7 4"/></symbol>
+    <symbol id="glyph-actions" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10m-10 4h6"/></symbol>
+    <symbol id="glyph-check" viewBox="0 0 16 16"><path d="m3.3 8.3 2.8 2.8 6.6-6.6"/></symbol>
+    <symbol id="glyph-close" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7m0-7-7 7"/></symbol>
+    <symbol id="glyph-send" viewBox="0 0 16 16"><path d="m2 3 12 5-12 5 2-5zm2 5h10"/></symbol>
+    <symbol id="glyph-stop" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1"/></symbol>
+    <symbol id="glyph-arrow" viewBox="0 0 16 16"><path d="M3 8h10m-4-4 4 4-4 4"/></symbol>
+    <symbol id="glyph-codex" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol>
+  </svg>
+
+  <header class="preview-tools">
+    <div class="preview-title"><strong>Task thread &amp; composer</strong><span>RV-282 preview</span></div>
+    <div class="preview-options" aria-label="Preview settings">
+      <label>Scenario
+        <select id="scenario">
+          <option value="live">Live · working</option>
+          <option value="multiline">Live · multiline draft</option>
+          <option value="idle">Live · idle</option>
+          <option value="history">Historical · another task working</option>
+        </select>
+      </label>
+      <label>Dock
+        <select id="dock-setting">
+          <option value="auto">Scenario default</option>
+          <option value="one">Progress only</option>
+          <option value="two">Progress + session</option>
+          <option value="three">Progress + two sessions</option>
+          <option value="none">Hidden</option>
+        </select>
+      </label>
+      <label>Text
+        <select id="scale">
+          <option value="100">100%</option>
+          <option value="125">125%</option>
+        </select>
+      </label>
+    </div>
+    <div class="preview-review" aria-label="Preview review controls">
+      <label class="motion-option"><input id="reduced" type="checkbox"> Reduced motion</label>
+      <button class="key small" type="button" id="open-notes">Layout notes</button>
+    </div>
+  </header>
+
+  <div class="console">
+    <div class="console-bar">
+      <span class="console-menu"><svg class="icon" aria-hidden="true"><use href="#glyph-menu"/></svg> Projects</span>
+      <div class="locator"><span>/rk</span><code id="locator-anchor">task:RV-282</code><kbd>⌘ K</kbd></div>
+      <span class="provider-key"><svg class="icon provider" aria-hidden="true"><use href="#glyph-codex"/></svg> Codex</span>
+    </div>
+    <div class="working-set">
+      <span class="scope"><svg class="icon" aria-hidden="true"><use href="#glyph-project"/></svg> Rekall vR</span>
+      <span class="task-tab" id="task-tab" aria-current="page"></span>
+    </div>
+    <header class="task-header">
+      <div>
+        <h1 id="task-title"></h1>
+        <div class="task-meta"><code id="task-anchor"></code><span id="task-meta"></span></div>
+      </div>
+    </header>
+
+    <main class="thread-pane" aria-labelledby="task-title">
+      <div class="thread-main">
+        <details class="plan-strip" id="plan-strip">
+          <summary id="plan-summary" aria-label="Plan"></summary>
+          <div class="strip-content" id="strip-plan"></div>
+        </details>
+        <div class="thread-scroll" id="thread-scroll" role="log" aria-label="Task thread" aria-live="off" tabindex="0">
+          <ol class="timeline lane" id="timeline"></ol>
+        </div>
+        <footer class="thread-footer" id="thread-footer" aria-label="Task footer"></footer>
+      </div>
+      <aside class="plan-rail" id="rail-plan" aria-label="Plan"></aside>
+    </main>
+
+    <aside class="dock" id="dock" aria-label="Global progress and sessions">
+      <section class="dock-panel" id="dock-panel" hidden aria-labelledby="panel-title"></section>
+      <div class="dock-items" id="dock-items"></div>
+    </aside>
+  </div>
+
+  <dialog id="notes" aria-labelledby="notes-title">
+    <header><h2 id="notes-title">Layout notes</h2><form method="dialog"><button class="key small">Close</button></form></header>
+    <div class="notes-content">
+      <h3>Timeline and Plan</h3>
+      <p>The timeline and footer share a centered lane up to 62rem wide. Milestones, messages and expanded actions use the same content edge and right-hand timestamp column. Prose caps at 68ch. The Plan rail becomes the existing strip when the thread pane is narrower than 60rem at the current text scale.</p>
+      <h3>Expanded commands</h3>
+      <p>Trim the provider description and use “Shell command” for an empty or missing value. Keep the outcome visible beside the label. Raw commands and output remain governed by the existing chat policy.</p>
+      <h3>Composer and dock</h3>
+      <p>The field, Stop and Send start at 2rem. The field grows up to eight lines and scrolls after that. The actions stay on its bottom edge and wrap together when space runs out. The global dock occupies its own auto-height row beneath the entire footer on the thread. Dock items wrap within that row, which disappears when empty. Panels open above it.</p>
+      <h3>Review states</h3>
+      <ul class="review-states">
+        <li><a href="?scenario=live">Live, expanded actions and one dock item</a></li>
+        <li><a href="?scenario=multiline&amp;dock=three">Working, multiline draft and three dock items</a></li>
+        <li><a href="?scenario=idle">Idle, one-line draft</a></li>
+        <li><a href="?scenario=history">Historical, progress chip and another task's Working capsule</a></li>
+        <li><a href="?scenario=history&amp;scale=125&amp;motion=reduced">Historical, 125% text and Reduced motion</a></li>
+      </ul>
+      <p>Resize the browser to 800px to see the Plan strip at 125%. Tab to “Continue in a new session” to inspect its focus ring. Pointer and keyboard activation simulate opening Codex with fixture data.</p>
+    </div>
+  </dialog>
+
+  <dialog id="full-chat" aria-labelledby="full-chat-title">
+    <header><h2 id="full-chat-title">Codex · session 2</h2><form method="dialog"><button class="key small" autofocus>Back to thread</button></form></header>
+    <div class="notes-content">
+      <p>Run the step tests first. Then check the historical thread while another task is active.</p>
+      <p><strong>Run the step tests</strong> · Succeeded</p>
+      <p>I have a baseline for the thread and the composer. I’m checking the footer at both window widths now.</p>
+    </div>
+  </dialog>
+</body>
+</html>
