@@ -9,7 +9,7 @@ import type { Terminal } from '@/features/claude/model/terminal'
 
 /**
  * What the person answers a chat with: the allow or deny of a tool call and the message field, with
- * stop. Under a container named `talk` it reads as a centred column and keeps clear of the dock.
+ * stop. Under a container named `talk` it reads as a centred column.
  */
 const props = defineProps<{ session: Terminal; status: ChatStatus }>()
 
@@ -32,7 +32,7 @@ onMounted(async () => {
 
 <template>
   <div class="shrink-0 border-t border-border">
-    <div class="mx-auto w-full max-w-[748px] px-4 pt-3 pb-2 @min-[560px]/talk:px-6 @max-[1100px]/talk:pb-3">
+    <div class="mx-auto w-full max-w-[748px] px-4 py-3 @min-[560px]/talk:px-6">
       <Transition name="disclosure" @before-leave="(element) => element.setAttribute('inert', '')">
         <ChatApprovalCard
           v-if="pending"
@@ -48,7 +48,7 @@ onMounted(async () => {
         />
       </Transition>
 
-      <p v-if="status === 'ended'" class="min-h-9 pb-2 text-small text-text-muted @max-[1100px]/talk:pl-36" role="status" data-testid="chat-ended-footer">
+      <p v-if="status === 'ended'" class="text-small text-text-muted" role="status" data-testid="chat-ended-footer">
         {{ followingNext ? 'Opening the next session…' : 'Session ended' }}
       </p>
       <ChatComposer

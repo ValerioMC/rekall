@@ -113,8 +113,8 @@ onUnmounted(() => {
             </Transition>
           </router-view>
         </div>
+        <ShellDock />
       </div>
-      <ShellDock />
       <Transition name="dialog">
         <CommandPalette v-if="palette.isOpen" />
       </Transition>

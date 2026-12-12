@@ -20,15 +20,7 @@ import TerminalFloat from './TerminalFloat.vue'
 import TerminalSessionsPanel from './TerminalSessionsPanel.vue'
 
 /**
- * Live work in the bottom left corner of every screen. The time segment and the /rk command update
- * sit in a capsule; beside it the status of the work that needs you most opens the peek of its
- * thread over the page, with a quieter chip for the next one that opens the list of every session.
- * A sheet belongs to whichever was pressed last; pressing it again, Escape, or a click anywhere
- * else closes it, and Escape or the close key hands focus back to the capsule. A keyboard action
- * opens and closes at once. Whatever has nothing to show leaves, and the corner with it. The status
- * of the task whose full thread is on screen steps aside. A terminal session picked from the list
- * opens in a floating panel above the bar instead of the full terminal pane; it stays until
- * minimized, the session is gone or a session takes the screen.
+ * The shell reserves space for the controls while their panels open above them over the page.
  */
 type DockPanel = 'running' | 'sessions' | 'peek'
 
@@ -137,10 +129,10 @@ onUnmounted(() => {
   <div
     v-if="visible"
     ref="root"
-    class="pointer-events-none @container fixed inset-x-0 bottom-2.5 z-(--z-sticky)"
+    class="pointer-events-none @container relative z-(--z-sticky) min-w-0 shrink-0"
     data-testid="shell-dock"
   >
-    <div class="pointer-events-auto ml-4 flex w-fit max-w-[calc(100%-2rem)] flex-col items-start gap-2">
+    <div class="absolute inset-x-4 bottom-full mb-2 flex flex-col items-start gap-2 *:pointer-events-auto">
       <Transition
         :name="open === 'peek' ? 'peek' : 'popover'"
         :css="!instant"
@@ -163,7 +155,49 @@ onUnmounted(() => {
       <Transition name="fade-quick" @before-leave="(element) => element.setAttribute('inert', '')">
         <TerminalFloat v-if="floating" :terminal="floating" />
       </Transition>
+    </div>
+    <div v-if="showsBar || showsSessions" class="pointer-events-auto flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-1.5" data-testid="shell-dock-controls">
+      <div
+        v-if="showsBar"
+        class="dock-bar glass flex h-10 max-w-full items-stretch overflow-hidden rounded-full border border-border-strong shadow-lift"
+        role="toolbar"
+        aria-label="Live work"
+        data-testid="shell-dock-bar"
+      >
+        <span
+          v-if="updatingCommands"
+          class="flex items-center pl-3 pr-3.5 text-small font-medium text-text"
+          role="status"
+          data-testid="command-update-dock"
+        >
+          <CommandUpdateMark />
+        </span>
 
+        <span v-if="updatingCommands && showsRunning" class="dock-divider" aria-hidden="true" />
+
+        <button
+          v-if="showsRunning"
+          class="dock-segment dock-segment-time"
+          :aria-expanded="open === 'running'"
+          aria-controls="dock-panel-running"
+          data-testid="running-dock-toggle"
+          @click="toggle('running', $event.detail === 0)"
+        >
+          <span class="time-dial shrink-0" aria-hidden="true" />
+          <span class="whitespace-nowrap">{{ runningEntries.length }} in progress</span>
+        </button>
+      </div>
+
+      <DockStatus
+        v-if="primary"
+        :key="primary.key"
+        ref="primaryStatus"
+        :status="primary"
+        :now="now"
+        :open="open === 'peek' || open === 'sessions'"
+        :controls="primary.taskId ? 'dock-panel-peek' : 'dock-panel-sessions'"
+        @press="pressStatus"
+      />
       <DockStatusMore
         v-if="next"
         :key="next.key"
@@ -173,50 +207,6 @@ onUnmounted(() => {
         controls="dock-panel-sessions"
         @press="toggle('sessions', $event)"
       />
-
-      <div class="flex max-w-full items-center gap-2">
-        <div
-          v-if="showsBar"
-          class="dock-bar glass flex h-10 items-stretch overflow-hidden rounded-full border border-border-strong shadow-lift"
-          role="toolbar"
-          aria-label="Live work"
-          data-testid="shell-dock-bar"
-        >
-          <span
-            v-if="updatingCommands"
-            class="flex items-center pl-3 pr-3.5 text-small font-medium text-text"
-            role="status"
-            data-testid="command-update-dock"
-          >
-            <CommandUpdateMark />
-          </span>
-
-          <span v-if="updatingCommands && showsRunning" class="dock-divider" aria-hidden="true" />
-
-          <button
-            v-if="showsRunning"
-            class="dock-segment dock-segment-time"
-            :aria-expanded="open === 'running'"
-            aria-controls="dock-panel-running"
-            data-testid="running-dock-toggle"
-            @click="toggle('running')"
-          >
-            <span class="time-dial shrink-0" aria-hidden="true" />
-            <span class="whitespace-nowrap">{{ runningEntries.length }} in progress</span>
-          </button>
-        </div>
-
-        <DockStatus
-          v-if="primary"
-          :key="primary.key"
-          ref="primaryStatus"
-          :status="primary"
-          :now="now"
-          :open="open === 'peek' || open === 'sessions'"
-          :controls="primary.taskId ? 'dock-panel-peek' : 'dock-panel-sessions'"
-          @press="pressStatus"
-        />
-      </div>
     </div>
   </div>
 </template>

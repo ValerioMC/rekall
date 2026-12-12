@@ -248,10 +248,15 @@ The session provider selector is a 36px square beside the status capsule: an ico
 ### Plan Tube and Step Seal
 The plan tube is a glossy gold fill in a sunk trough, green when complete, with a sheen while a session works. The step seal is a ring that stays open on a claimed step and closes on hover, ripples and pops once on acceptance, and shows a comet and ticks while running. Only a person marks a step done.
 
-### Dock
-One capsule at the bottom left (`1 in progress | 1 session`) that opens a panel above itself; one panel at a time. A terminal session picked from its sessions sheet opens in a floating terminal panel above the capsule instead of the full terminal pane; Escape and outside presses go to the terminal, not to the panel.
+### Task thread and composer
 
-A panel is 420px wide and its list at most 480px high, or two thirds of a short window. Both panels draw the same entry, parted by hairlines: a paired mark (the company logo at 36px with the project icon at 22px on its bottom-right corner), a `Company / Project` line, the title on up to two lines, then the anchor. A session entry follows with its provider, a `chat` or `approve` tag, `live` or `skip perms`, the keys to log the latest commit and to stop, and its connection chips; a running entry sets elapsed time and stop beside the anchor. A session entry also carries its provider's mark as a watermark: half again as tall as the entry, cut by its right edge, under the text, at 9% for Claude and 6% for Codex and brighter while the entry is hovered. Pressing anywhere else on an entry jumps to the work. The sessions segment of the capsule reads `approve` while a session waits.
+The timeline and composer share a centered lane up to 62rem wide. The timestamps share its right edge, and prose caps at 68ch. Below 60rem of pane width, the Plan rail becomes the Plan strip at the current text scale. Expanded commands pair the outcome with a trimmed description or “Shell command.” The message field, Stop and Send are 2rem high for a single line. The field grows up to eight lines, then scrolls. The actions stay on its bottom edge and wrap together when space runs out.
+
+### Dock
+
+Running work, command updates and session capsules share a wrapping row below the page and its entire footer. An empty row takes no space. One dock panel opens above the row at a time. A terminal selected from the sessions panel floats above the row. Escape and outside presses go to that terminal while it is open.
+
+A panel is 420px wide and its list at most 480px high, or two thirds of a short window. Both panels draw the same entry, parted by hairlines: a paired mark (the company logo at 36px with the project icon at 22px on its bottom-right corner), a `Company / Project` line, the title on up to two lines, then the anchor. A session entry follows with its provider, a `chat` or `approve` tag, `live` or `skip perms`, the keys to log the latest commit and to stop, and its connection chips; a running entry sets elapsed time and stop beside the anchor. A session entry also carries its provider's mark as a watermark: half again as tall as the entry, cut by its right edge, under the text, at 9% for Claude and 6% for Codex and brighter while the entry is hovered. Pressing anywhere else on an entry jumps to the work. A session capsule shows a waiting approval and opens a peek of the thread.
 
 While the server replaces a stale `/rk` command at startup, a status segment at the capsule's left end reads `rk commands updating` beside the running step seal. It is not a button and leaves when the update ends. The Claude Code section of Settings shows the same seal and words in place of its status badge and Repair, and the Settings key shows no warning triangle meanwhile.
 

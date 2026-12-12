@@ -82,13 +82,17 @@ field until it is answered), names the provider that would start when no session
 session's, else the one the plan gives the session holding the next open step, else the header's),
 and offers only "Open terminal" for a terminal session. Tool work is one line in plain words that
 opens to the calls and their diffs, and ends with a key that shows the session's whole chat inside the
-pane. The timeline uses a centered lane up to 62rem wide with a consistent timestamp edge. Prose
+pane. The timeline and composer share a centered lane up to 62rem wide with a consistent timestamp edge. Prose
 has a 68ch limit. The Plan rail folds to a strip below 60rem of pane width. Expanded
 commands show their trimmed description or “Shell command” alongside the outcome. A chat on a
-project alone keeps the plain conversation.
+project alone keeps the plain conversation. The message field, Stop and Send start at 2rem high.
+The field grows to eight lines, then scrolls. The actions stay on its bottom edge and move together
+onto the next line when space runs out.
 
-**The dock says what the work is doing and opens a peek of its thread.** On every screen the dock's
-corner holds one status per piece of live work, ranked by what needs the person: an approval waiting,
+**The dock says what the work is doing and opens a peek of its thread.** A row below the page gives the
+running count, command updates and session capsules their own space. The controls wrap inside the row
+and the row takes no space when empty. Panels open above it. The dock holds one status per piece of
+live work, ranked by what needs the person: an approval waiting,
 a claimed step to review, a session that ended, one silent for five minutes, one working, one idle. The
 first is a capsule (provider with a state dot, task code, step place, state word, a tube with one segment
 per step, the newest milestone) with at most one amber key, Approve or Review; a session has no question

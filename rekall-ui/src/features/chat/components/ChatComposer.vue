@@ -145,11 +145,11 @@ defineExpose({ focus, clear })
       </ul>
     </Transition>
 
-    <div class="flex items-end gap-2">
+    <div class="flex min-w-0 flex-wrap items-end gap-2">
       <textarea
         ref="field"
         v-model="text"
-        class="field min-w-0 flex-1 resize-none rounded-control px-3 py-2 font-sans text-body leading-normal @min-[560px]/talk:min-h-14"
+        class="message-field field block min-w-0 flex-[1_1_16rem] resize-none rounded-control px-2.5 font-sans text-body text-text"
         :rows="rows"
         :disabled="locked"
         :aria-label="`Message to ${SESSION_PROVIDER_LABEL[provider]}`"
@@ -163,33 +163,32 @@ defineExpose({ focus, clear })
         @input="onInput"
         @keydown="onKeydown"
       />
-      <AppButton
-        v-if="state === 'working'"
-        variant="danger"
-        class="@min-[560px]/talk:h-9 @min-[560px]/talk:px-4"
-        :disabled="stopping"
-        data-testid="chat-stop"
-        @click="emit('stop')"
-      >
-        {{ stopping ? 'Stopping…' : 'Stop' }}
-      </AppButton>
-      <AppButton
-        variant="primary"
-        class="@min-[560px]/talk:h-9 @min-[560px]/talk:px-4"
-        :disabled="!canSend"
-        :loading="sending"
-        data-testid="chat-send"
-        @click="submit"
-      >
-        Send
-      </AppButton>
+      <div class="ml-auto flex shrink-0 gap-2">
+        <AppButton
+          v-if="state === 'working'"
+          variant="danger"
+          :disabled="stopping"
+          data-testid="chat-stop"
+          @click="emit('stop')"
+        >
+          {{ stopping ? 'Stopping…' : 'Stop' }}
+        </AppButton>
+        <AppButton
+          variant="primary"
+          :disabled="!canSend"
+          :loading="sending"
+          data-testid="chat-send"
+          @click="submit"
+        >
+          Send
+        </AppButton>
+      </div>
     </div>
 
     <p v-if="error" class="mt-1.5 text-caption text-danger" role="alert" data-testid="chat-send-error">{{ error }}</p>
-    <!-- The dock keeps the bottom left corner: where the column reaches it, the hint moves right. -->
     <p
       :id="`${listId}-hint`"
-      class="mt-1.5 text-caption text-text-muted @max-[1100px]/talk:mt-1 @max-[1100px]/talk:flex @max-[1100px]/talk:min-h-10 @max-[1100px]/talk:items-center @max-[1100px]/talk:justify-end @max-[1100px]/talk:pl-[140px] @max-[1100px]/talk:text-right"
+      class="mt-1.5 text-caption text-text-muted"
       aria-live="polite"
       data-testid="chat-hint"
     >
@@ -197,3 +196,13 @@ defineExpose({ focus, clear })
     </p>
   </div>
 </template>
+
+<style scoped>
+.message-field {
+  min-block-size: 2rem;
+  max-block-size: calc(2rem + 7lh);
+  padding-block: calc(0.375rem - 1px);
+  line-height: 1.25rem;
+  field-sizing: content;
+}
+</style>

@@ -37,6 +37,7 @@ const props = defineProps<{
 }>()
 
 const scroller = ref<HTMLElement | null>(null)
+const scrollbarGutter = ref(0)
 const known = new Set(props.entries.map((entry) => entry.key))
 const arriving = ref<ReadonlySet<string>>(new Set())
 
@@ -63,11 +64,19 @@ function scrollToLatest(): void {
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
 }
 
+function measureScrollbarGutter(): void {
+  const log = scroller.value
+  if (!log?.offsetWidth) return
+  scrollbarGutter.value = (log.offsetWidth - log.clientWidth) / 2
+}
+
 onMounted(async () => {
   await nextTick()
+  measureScrollbarGutter()
   scrollToLatest()
   if (typeof ResizeObserver === 'undefined' || !list.value) return
   resizes = new ResizeObserver(() => {
+    measureScrollbarGutter()
     if (stuck.value) scrollToLatest()
   })
   resizes.observe(list.value)
@@ -136,7 +145,10 @@ function walk(event: KeyboardEvent): void {
 
 <template>
   <div class="@container/thread flex min-h-0 min-w-0 flex-1" data-testid="task-thread">
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col [--thread-lane:62rem] [--thread-padding:1rem] @min-[60rem]/thread:[--thread-padding:1.5rem]">
+    <div
+      class="flex min-h-0 min-w-0 flex-1 flex-col [--thread-lane:62rem] [--thread-padding:1rem] @min-[60rem]/thread:[--thread-padding:1.5rem]"
+      :style="{ '--thread-gutter': `${scrollbarGutter}px` }"
+    >
       <div class="@min-[60rem]/thread:hidden">
         <ThreadPlanRail variant="strip" :task-id="taskId" :groups="groups" :position="position" :waiting="waiting" />
       </div>

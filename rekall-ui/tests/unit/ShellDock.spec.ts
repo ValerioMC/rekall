@@ -177,7 +177,7 @@ async function mountDock(open: Terminal[], entries: TimeEntry[] = []) {
   console.tasks = [task]
   console.timeEntries = entries
   terminals.terminals = open
-  const wrapper = mount(ShellDock, { attachTo: document.body, global: { stubs: { TerminalScreen: true } } })
+  const wrapper = mount(ShellDock, { attachTo: document.body, global: { stubs: { RouterLink: true, TerminalScreen: true } } })
   await flushPromises()
   return { wrapper, console, terminals }
 }
@@ -277,9 +277,13 @@ describe('ShellDock', () => {
       expect(wrapper.find('[data-testid="shell-dock"]').exists()).toBe(false)
     })
 
-    it('is a fixed capsule in the corner of the window', async () => {
-      const { wrapper } = await mountDock([terminal()])
-      expect(wrapper.get('[data-testid="shell-dock"]').classes()).toContain('fixed')
+    it('holds progress and session controls in one row below the panels', async () => {
+      const { wrapper } = await mountDock([terminal()], [running()])
+      const controls = wrapper.get('[data-testid="shell-dock-controls"]')
+      expect(controls.find('[data-testid="terminal-dock-toggle"]').exists()).toBe(true)
+      await controls.get('[data-testid="running-dock-toggle"]').trigger('click')
+      expect(wrapper.find('#dock-panel-running').exists()).toBe(true)
+      expect(controls.find('#dock-panel-running').exists()).toBe(false)
     })
 
     it('shows the task a session works on, its code and what it is doing', async () => {
