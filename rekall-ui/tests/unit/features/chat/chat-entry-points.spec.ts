@@ -133,13 +133,13 @@ describe('the entry points', () => {
     terminals.upsert(chatSession())
     terminalApi.openTerminal.mockResolvedValue(chatSession())
 
-    const opened = await terminals.planForTask(TASK, { provider: 'CLAUDE', skipPermissions: false }, 'PLAN_FLOW')
+    const opened = await terminals.planForTask(TASK, { provider: 'CLAUDE', skipPermissions: false }, 'PLAN')
 
     expect(opened.kind).toBe('CHAT')
     expect(terminals.terminals.map((session) => session.id)).toEqual([CHAT_ID])
     expect(terminals.activeTerminalId).toBeNull()
     expect(terminalApi.openTerminal).toHaveBeenCalledWith(
-      { taskId: TASK }, expect.objectContaining({ mode: 'PLAN_FLOW', provider: 'CLAUDE' })
+      { taskId: TASK }, expect.objectContaining({ mode: 'PLAN', provider: 'CLAUDE' })
     )
     expect(chatApi.sendMessage).not.toHaveBeenCalled()
     expect(terminalApi.sendTerminalInput).not.toHaveBeenCalled()

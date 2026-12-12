@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { apiClient } from '@/api/client'
 import { openTerminal } from '@/features/claude/api/terminal.api'
+import { TerminalSchema } from '@/features/claude/api/schemas/terminal.schema'
 import { asKnowledgeChangeId, asProjectSectionId, type DiagramId, type ProjectId, type TaskId } from '@/model/branded'
 
 vi.mock('@/api/client', () => ({ apiClient: vi.fn(async () => ({})), request: (operation: () => Promise<unknown>) => operation() }))
@@ -47,5 +48,32 @@ describe('opening a terminal', () => {
 
     const options = vi.mocked(apiClient).mock.lastCall?.[1] as { body: Record<string, unknown> }
     expect(options.body).not.toHaveProperty('discussion')
+  })
+})
+
+describe('reading a terminal mode', () => {
+  const stored = {
+    id: '6f0c2a54-6d2e-4a7e-9a39-4b0f1f3d7c10',
+    projectId: '0d1c2b3a-4f5e-4a6b-8c7d-9e0f1a2b3c4d',
+    taskId: null,
+    anchors: 'task:RK-12',
+    workingDir: '/code/vega',
+    projectLabel: 'vega',
+    taskCode: 'RK-12',
+    taskTitle: 'Plan',
+    skipPermissions: false,
+    model: null,
+    effort: null,
+    live: true,
+    startedAt: '2026-01-01T00:00:00Z',
+    lastActivityAt: '2026-01-01T00:00:00Z'
+  }
+
+  it('loads a session saved in the retired plan-flow mode as a plan', () => {
+    expect(TerminalSchema.parse({ ...stored, mode: 'PLAN_FLOW' }).mode).toBe('PLAN')
+  })
+
+  it('keeps rejecting a mode it never knew', () => {
+    expect(TerminalSchema.safeParse({ ...stored, mode: 'PLAN_ALL' }).success).toBe(false)
   })
 })

@@ -728,6 +728,22 @@ describe('TaskPlanTab', () => {
     expect(tab.find('[data-testid="decision-panel"]').exists()).toBe(false)
     expect(tab.find('[data-testid="plan-bar"]').exists()).toBe(false)
   })
+
+  it('offers one plan command on a task with no steps and copies it', async () => {
+    const writeText = vi.fn(async () => undefined)
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    seed([])
+    const tab = render()
+
+    const commands = tab.findAll('[data-testid^="copy-plan"]')
+    await tab.get('[data-testid="copy-plan-command"]').trigger('click')
+
+    expect(commands).toHaveLength(1)
+    expect(tab.text()).not.toContain('Plan a flow')
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/ plan$/))
+    vi.unstubAllGlobals()
+  })
+
   describe('sessions', () => {
     function opening(step: TaskStep): TaskStep {
       return { ...step, startsSession: true }

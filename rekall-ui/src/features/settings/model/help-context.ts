@@ -147,8 +147,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     summary: 'Plan the checklist, then move each step as it is worked. Only you tick a step done.',
     commandsHeading: 'Commands',
     commands: [
-      { line: '/rk task:{task} plan', does: 'Turns the task into a checklist, open and ready to work. Each step explains itself to you, pitched to your developer profile, and instructs the session apart.', calls: ['rekall_propose_step'] },
-      { line: '/rk task:{task} plan flow', does: 'The same, as a flow: steps joined by routes, for work whose outcome decides what is next.', calls: ['rekall_propose_flow'] },
+      { line: '/rk task:{task} plan', does: 'Turns the task into steps, open and ready to work. A fixed sequence becomes a checklist; routes between steps are added only where a result decides what is next. Each step explains itself to you, pitched to your developer profile, and instructs the session apart.', calls: ['rekall_propose_step', 'rekall_propose_flow'] },
       { line: '/rk task:{task} replan "also cover the csv export"', does: 'Redesigns the draft and open steps. The quoted text is what the plan missed.', calls: ['rekall_replan'] },
       { line: '/rk task:{task} discuss', does: 'A talk you lead about the work still to do. What you agree is written to the task; nothing is executed.', calls: ['rekall_read_steps', 'rekall_edit_step', 'rekall_description'] },
       { line: '/rk task:{task} step:3 start', does: 'Marks step 3 running.', calls: ['rekall_step'] },

@@ -423,7 +423,7 @@ describe('the Run here button', () => {
     const rows = [...document.body.querySelector('[data-testid="run-menu"]')!.children].map((row) =>
       row.getAttribute('role') === 'separator' ? '---' : row.textContent?.trim()
     )
-    expect(rows).toEqual(['With Claude Code', 'Run in queue', '---', 'Discuss', 'Plan here', 'Plan a flow'])
+    expect(rows).toEqual(['With Claude Code', 'Run in queue', '---', 'Discuss', 'Plan here'])
     wrapper.unmount()
   })
 
@@ -432,7 +432,7 @@ describe('the Run here button', () => {
 
     await wrapper.get('[data-testid="run-menu-arrow"]').trigger('click')
 
-    const icons = ['run-in-queue', 'discuss', 'plan-here', 'plan-flow'].map((action) =>
+    const icons = ['run-in-queue', 'discuss', 'plan-here'].map((action) =>
       menuButton(action).querySelector('svg[aria-hidden="true"] path')?.getAttribute('d')
     )
     expect(icons.every(Boolean)).toBe(true)
@@ -457,7 +457,7 @@ describe('the Run here button', () => {
     menuButton('run-in-queue').focus()
     expect(press('ArrowDown')).toBe('Discuss')
     expect(press('ArrowUp')).toBe('Run in queue')
-    expect(press('ArrowUp')).toBe('Plan a flow')
+    expect(press('ArrowUp')).toBe('Plan here')
     wrapper.unmount()
   })
 
@@ -669,7 +669,7 @@ describe('planning from the Run here arrow', () => {
       return labels
     }
 
-    expect(await offered([])).toEqual(['Run in queue', 'Discuss', 'Plan here', 'Plan a flow'])
+    expect(await offered([])).toEqual(['Run in queue', 'Discuss', 'Plan here'])
     expect(await offered([stepOf('a', 'DONE'), stepOf('b', 'RUNNING')])).toEqual(['Run in queue', 'Discuss', 'Plan here'])
     expect(await offered([stepOf('a', 'DONE'), stepOf('b', 'OPEN')])).toEqual(['Run in queue', 'Discuss', 'Plan here', 'Replan'])
     expect(await offered([stepOf('a', 'DRAFT')])).toEqual(['Run in queue', 'Discuss', 'Plan here', 'Replan'])
@@ -697,18 +697,18 @@ describe('planning from the Run here arrow', () => {
     expect(sendTerminalInput).not.toHaveBeenCalled()
   })
 
-  it('opens a session in flow mode when Plan a flow is chosen', async () => {
-    openTerminal.mockResolvedValue({ ...terminal(), id: 'term-2' as TerminalId })
+  it('offers no separate way to plan a flow', async () => {
+    const wrapper = mountPlanning()
 
-    await choose(mountPlanning(), 'plan-flow')
+    await wrapper.get('[data-testid="run-menu-arrow"]').trigger('click')
 
-    expect(openTerminal).toHaveBeenCalledWith({ taskId: TASK }, expect.objectContaining({ mode: 'PLAN_FLOW' }))
+    expect(document.body.querySelector('[data-testid="plan-flow"]')).toBeNull()
+    expect(menuLabels()).not.toContain('Plan a flow')
   })
 
   it.each([
     ['discuss', 'DISCUSS'],
-    ['plan-here', 'PLAN'],
-    ['plan-flow', 'PLAN_FLOW']
+    ['plan-here', 'PLAN']
   ] as const)('dispatches %s once with the global provider', async (testid, mode) => {
     setPreferredProvider('CODEX')
     openTerminal.mockResolvedValue({ ...terminal(), provider: 'CODEX' })

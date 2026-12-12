@@ -3,6 +3,12 @@ import { SESSION_PROVIDERS } from '@/features/claude/model/session-provider'
 import { ConnectionKindSchema } from '@/features/connection/api/schemas/connection.schema'
 import { asConnectionId, asKnowledgeChangeId, asProjectId, asProjectSectionId, asTaskId, asTerminalId } from '@/model/branded'
 
+const LEGACY_PLAN_FLOW = 'PLAN_FLOW'
+
+function planFlowAsPlan(mode: unknown): unknown {
+  return mode === LEGACY_PLAN_FLOW ? 'PLAN' : mode
+}
+
 export const TerminalSchema = z.object({
   id: z.string().uuid().transform(asTerminalId),
   projectId: z.string().uuid().transform(asProjectId),
@@ -12,7 +18,7 @@ export const TerminalSchema = z.object({
   projectLabel: z.string(),
   taskCode: z.string().nullable(),
   taskTitle: z.string().nullable(),
-  mode: z.enum(['WORK', 'PLAN', 'PLAN_FLOW', 'REPLAN', 'REVISE', 'REFINE', 'DISCUSS', 'REWRITE_FIX', 'REWRITE_RESTRUCTURE', 'GENERATE', 'EXPLAIN', 'RECONCILE_DIAGRAM', 'INVENTORY', 'ASSESS', 'ASSESS_ALL', 'AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'MERGE', 'ENRICH', 'HARVEST', 'DISCUSS_PAGE']),
+  mode: z.preprocess(planFlowAsPlan, z.enum(['WORK', 'PLAN', 'REPLAN', 'REVISE', 'REFINE', 'DISCUSS', 'REWRITE_FIX', 'REWRITE_RESTRUCTURE', 'GENERATE', 'EXPLAIN', 'RECONCILE_DIAGRAM', 'INVENTORY', 'ASSESS', 'ASSESS_ALL', 'AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'MERGE', 'ENRICH', 'HARVEST', 'DISCUSS_PAGE'])),
   discussion: z
     .discriminatedUnion('kind', [
       z.object({ kind: z.literal('page'), id: z.string().uuid().transform(asProjectSectionId) }),

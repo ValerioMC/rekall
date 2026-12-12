@@ -328,7 +328,9 @@ global choice for a new session. `usePlanTask` uses that resolution for Discuss,
 Refine. The session store handles launch conflicts and view fallback.
 
 Planning sessions open with `/rk <anchors> plan`, report `PLAN` and never follow steps.
-HTTP accepts `PLAN_FLOW` as an alias for `PLAN`. The shared planning instructions ignore a bare
+HTTP accepts `PLAN_FLOW` as an alias for `PLAN`, and the console reads a stored `PLAN_FLOW`
+session as `PLAN`. The run menu, the empty Plan tab and Help offer one Plan action and one copyable
+`plan` command; none asks for a shape. The shared planning instructions ignore a bare
 `flow` immediately after `plan` in older commands. The session chooses the execution path.
 For a fixed sequence, including a routine final check, it calls `rekall_propose_step` once per step.
 Only a result that changes the next action calls for `rekall_propose_flow`, with named outcomes,

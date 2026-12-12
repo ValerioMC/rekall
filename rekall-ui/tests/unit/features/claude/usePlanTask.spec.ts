@@ -43,7 +43,7 @@ describe('planning a task', () => {
     push.mockReset()
   })
 
-  it.each(['PLAN', 'PLAN_FLOW', 'DISCUSS', 'REFINE'] as const)('shows the chat a %s opens full-size', async (mode) => {
+  it.each(['PLAN', 'DISCUSS', 'REFINE'] as const)('shows the chat a %s opens full-size', async (mode) => {
     openTerminal.mockResolvedValue(chatSession({ mode }))
 
     planning().start(mode)
@@ -66,10 +66,10 @@ describe('planning a task', () => {
     expect(shown()).toEqual([TASK, 'chat', CHAT_ID])
   })
 
-  it.each(['PLAN', 'PLAN_FLOW'] as const)('says the steps of a %s land on the plan', async (mode) => {
-    openTerminal.mockResolvedValue(chatSession({ mode }))
+  it('says the steps of a plan land on the plan', async () => {
+    openTerminal.mockResolvedValue(chatSession({ mode: 'PLAN' }))
 
-    planning().start(mode)
+    planning().start('PLAN')
     await flushPromises()
 
     expect(useToastStore().toasts.map((toast) => toast.message)).toContain('Planning. The steps land here.')

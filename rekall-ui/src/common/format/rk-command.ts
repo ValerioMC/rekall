@@ -3,21 +3,12 @@ export function rkCommand(anchor: string): string {
 }
 
 /**
- * The planning line: a session that reads the task and proposes its checklist, which lands on the
- * Steps pane open and ready to work.
+ * The planning line: a session that reads the task and proposes its steps, as a checklist or with
+ * routes where a result decides what is next, which land on the Plan open and ready to work.
  */
 export function rkPlanCommand(anchor: string): string {
   const base = rkCommand(anchor)
   return base ? `${base} plan` : ''
-}
-
-/**
- * The flow planning line: the session proposes the steps and the routes between them, open and
- * ready to work, which only a task with no steps, drafts included, accepts.
- */
-export function rkPlanFlowCommand(anchor: string): string {
-  const base = rkPlanCommand(anchor)
-  return base ? `${base} flow` : ''
 }
 
 /** The refining line: the session goes through the task with the person and records each decision, building nothing. */

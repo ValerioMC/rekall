@@ -92,7 +92,7 @@ describe('the terminal store', () => {
     expect(store.activeTerminalId).toBe('term-1')
   })
 
-  it.each(['PLAN', 'PLAN_FLOW', 'REPLAN', 'REVISE', 'REFINE', 'DISCUSS', 'REWRITE_RESTRUCTURE', 'REWRITE_FIX'] as const)(
+  it.each(['PLAN', 'REPLAN', 'REVISE', 'REFINE', 'DISCUSS', 'REWRITE_RESTRUCTURE', 'REWRITE_FIX'] as const)(
     'routes %s through the open endpoint even with a matching live session',
     async (mode) => {
       const store = useTerminalStore()

@@ -31,7 +31,6 @@ const ENTRIES: Record<RunMenuAction, { label: string; testid: string; icon: stri
   RUN_IN_QUEUE: { label: 'Run in queue', testid: 'run-in-queue', icon: 'M2 4h12M2 8h5m-5 4h5m3-5 4 3-4 3Z' },
   DISCUSS: { label: 'Discuss', testid: 'discuss', icon: 'M4.5 3h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H8l-3.5 2.5V11a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z' },
   PLAN: { label: 'Plan here', testid: 'plan-here', icon: 'm2 4.5 1.5 1.5L6 3.5m2.5 1.5H14M2 10l1.5 1.5L6 9m2.5 1.5H14' },
-  PLAN_FLOW: { label: 'Plan a flow', testid: 'plan-flow', icon: 'M2 6.5h3v3H2zM11 2.5h3v3h-3zM11 10.5h3v3h-3zM5 8h3m0 0V4h3M8 8v4h3' },
   REPLAN: { label: 'Replan', testid: 'replan', icon: 'M13 8a5 5 0 1 1-1.6-3.7m1.6-1.5v2.7h-2.7' }
 }
 

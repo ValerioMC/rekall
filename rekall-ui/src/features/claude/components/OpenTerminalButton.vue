@@ -110,7 +110,6 @@ const runActions: readonly RunMenuAction[] = ['RUN_IN_QUEUE']
 const prepareActions = computed<readonly RunMenuAction[]>(() => [
   'DISCUSS',
   'PLAN',
-  ...(taskSteps.value.length === 0 ? (['PLAN_FLOW'] as const) : []),
   ...(replaceableSteps.value > 0 ? (['REPLAN'] as const) : [])
 ])
 
