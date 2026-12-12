@@ -27,6 +27,7 @@ coverage/
 *.tsbuildinfo
 .eslintcache
 .vite/
+/.impeccable/mocks/
 
 # IntelliJ.
 .idea/
