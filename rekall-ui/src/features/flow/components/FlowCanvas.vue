@@ -31,6 +31,7 @@ import FlowZoomControls from './FlowZoomControls.vue'
  * running toward the step it stands on. Steps drag to where the person
  * wants them; the handle under a step draws a route to another step or to End. A press on the empty
  * canvas pans the graph. It opens fitted to the canvas, and zooming holds until Fit is pressed.
+ * A plan with no routes is drawn as one forward path from Start through each step to End.
  * A route that sent the work back to a step it had entered is drawn as a return: warn, heavier for
  * each lap, with the steps it runs between held in a plate that counts the returns. A departure
  * lit from the plan bar keeps its steps and routes at full strength and quiets the rest.
@@ -51,7 +52,7 @@ const emit = defineEmits<{
   tidy: []
 }>()
 
-const base = computed(() => layoutFlow(props.flow.steps, sessionRibbonHeights(props.flow), true))
+const base = computed(() => layoutFlow(props.flow.steps, sessionRibbonHeights(props.flow), true, 'drawn'))
 const savedPlaces = computed(() => {
   const places = new Map<TaskStepId, Point>()
   for (const step of props.flow.steps) {
@@ -217,7 +218,7 @@ function selectStep(id: TaskStepId): void {
 }
 
 function revealCurrent(): void {
-  const box = props.flow.currentId ? layout.value.nodes.get(props.flow.currentId) : undefined
+  const box = props.flow.activeId ? layout.value.nodes.get(props.flow.activeId) : undefined
   if (box) reveal(box)
 }
 
@@ -231,7 +232,7 @@ function revealFocusedStep(event: FocusEvent): void {
   reveal(box)
 }
 
-watch(() => props.flow.currentId, revealCurrent, { flush: 'post' })
+watch(() => props.flow.activeId, revealCurrent, { flush: 'post' })
 onMounted(revealCurrent)
 </script>
 
@@ -389,7 +390,8 @@ onMounted(revealCurrent)
           :key="step.id"
           :step="step"
           :box="layout.nodes.get(step.id)!"
-          :current="step.id === flow.currentId"
+          :current="step.id === flow.activeId"
+          :sequential="!flow.isFlow"
           :selected="step.id === selectedId"
           :aimed="drag.connecting.value?.over === step.id"
           :dragging="drag.live.value.has(step.id)"

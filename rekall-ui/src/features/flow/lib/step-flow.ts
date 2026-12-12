@@ -19,6 +19,11 @@ export interface StepFlow {
   readonly isFlow: boolean
   readonly steps: readonly TaskStep[]
   readonly currentId: TaskStepId | null
+  /**
+   * The step the work stands on: the current one on a routed flow; on a checklist, the running step,
+   * or the first open one when none runs. Read from the steps' states alone.
+   */
+  readonly activeId: TaskStepId | null
   /** Where the flow begins: the first step on the checklist, the one Start leads to. */
   readonly entryId: TaskStepId | null
   /** The work has left its last step and nothing is current: it reached the end. */
@@ -50,11 +55,13 @@ export function readFlow(all: readonly TaskStep[]): StepFlow {
   const trail = movesOf(steps)
   const current = trail.find((move) => move.open)?.step ?? null
   const laps = lapsOf(steps, trail)
+  const isFlow = steps.some((step) => step.links.length > 0)
   return {
     ...sessionFacts(steps),
-    isFlow: steps.some((step) => step.links.length > 0),
+    isFlow,
     steps,
     currentId: current?.id ?? null,
+    activeId: isFlow ? (current?.id ?? null) : (sequenceActiveStep(steps)?.id ?? null),
     entryId: steps[0]?.id ?? null,
     finished: trail.length > 0 && current === null,
     endedFromId: current === null ? (trail[trail.length - 1]?.step.id ?? null) : null,
@@ -64,6 +71,10 @@ export function readFlow(all: readonly TaskStep[]): StepFlow {
     returns: [...laps.values()].reduce((sum, count) => sum + count, 0),
     lastRouteId: lastRoute(trail)
   }
+}
+
+function sequenceActiveStep(steps: readonly TaskStep[]): TaskStep | undefined {
+  return steps.find((step) => step.state === 'RUNNING') ?? steps.find((step) => step.state === 'OPEN')
 }
 
 /** Where each route of `step` leads: the step, or null for the end of the flow or a step that is gone. */

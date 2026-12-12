@@ -56,10 +56,10 @@ const selected = computed(() => flow.value.steps.find((step) => step.id === sele
 
 // Follows the work: a new task, or a move, picks the step it stands on unless one is picked.
 watch(
-  () => [props.task.id, flow.value.currentId] as const,
+  () => [props.task.id, flow.value.activeId] as const,
   ([taskId], previous) => {
     const taskChanged = previous?.[0] !== taskId
-    if (taskChanged || selected.value === null) selectedId.value = flow.value.currentId ?? flow.value.entryId
+    if (taskChanged || selected.value === null) selectedId.value = flow.value.activeId ?? flow.value.entryId
   },
   { immediate: true }
 )
@@ -111,14 +111,6 @@ async function reset(): Promise<void> {
 
 <template>
   <div class="@container flex min-h-0 min-w-0 flex-1 flex-col" data-testid="step-flow-view">
-    <p
-      v-if="!flow.isFlow"
-      class="shrink-0 border-b border-border bg-anchor-soft px-5 py-2 text-caption text-anchor-strong"
-      data-testid="flow-hint"
-    >
-      These steps are still a list. Pick a step and add a route to say where each outcome sends the work.
-    </p>
-
     <div class="flex min-h-0 flex-1 flex-col @3xl:flex-row">
       <div class="relative flex min-h-0 min-w-0 flex-1">
         <FlowCanvas
@@ -132,6 +124,7 @@ async function reset(): Promise<void> {
           @tidy="tidy"
         />
         <FlowMoves
+          v-if="flow.isFlow"
           class="absolute left-3 top-3 z-20"
           :trail="flow.trail"
           :selected-id="selectedId"

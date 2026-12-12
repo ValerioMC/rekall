@@ -4,7 +4,7 @@ import StepSeal from '@/features/steps/components/StepSeal.vue'
 import ConnectionKindIcon from '@/features/connection/components/ConnectionKindIcon.vue'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
 import type { Box } from '@/features/diagram/lib/viewport'
-import type { TaskStep } from '@/features/steps/model/task-step'
+import type { TaskStep, TaskStepState } from '@/features/steps/model/task-step'
 import type { StepSessionMark } from '@/features/flow/lib/session-marks'
 import { passesOf, passesSummary, type PassKind } from '@/features/adherence/lib/adherence-figures'
 
@@ -13,6 +13,7 @@ import { passesOf, passesSummary, type PassKind } from '@/features/adherence/lib
  * it. The step the work stands on is lit. Dragged by its body to move it; its handle starts a route.
  * With more than one session, a ribbon marks the step that opens one and a chip and stripe the rest.
  * A step sent back shows a notch for each pass, and one the plan departed from carries a diamond.
+ * In a plan with no routes it carries its state instead of visit counts, and no route handle.
  */
 const props = defineProps<{
   step: TaskStep
@@ -29,6 +30,8 @@ const props = defineProps<{
   dim?: boolean
   /** The task records a deviation from the plan on this step. */
   deviated?: boolean
+  /** The plan has no routes: the node speaks of its state, not of visits, and draws no route handle. */
+  sequential?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -78,12 +81,34 @@ const notchTone: Record<PassKind, string> = {
   'in-hand': 'flow-notch-in-hand'
 }
 
+const SEQUENCE_STATE_WORDS: Record<TaskStepState, string> = {
+  DRAFT: 'draft',
+  OPEN: 'open',
+  RUNNING: 'running now',
+  CLAIMED: 'claimed, waiting for review',
+  DONE: 'done'
+}
+
+const sequenceStateWords = computed(() =>
+  props.current && props.step.state === 'OPEN' ? 'next to work' : SEQUENCE_STATE_WORDS[props.step.state]
+)
+const currentTag = computed(() => {
+  if (!props.sequential) return 'here'
+  return props.step.state === 'RUNNING' ? 'running' : 'next'
+})
+const settledTag = computed(() => {
+  if (!props.sequential) return null
+  return props.step.state === 'CLAIMED' ? 'claimed' : props.step.state === 'DONE' ? 'done' : null
+})
+
 const label = computed(() => {
-  const parts = [`Step ${props.step.position + 1}, ${props.step.title}`, props.step.state.toLowerCase()]
+  const stateWords = props.sequential ? sequenceStateWords.value : props.step.state.toLowerCase()
+  const parts = [`Step ${props.step.position + 1}, ${props.step.title}`, stateWords]
   if (props.session) parts.push(props.session.description)
-  if (props.current) parts.push('the work stands here')
+  if (props.current && !props.sequential) parts.push('the work stands here')
   if (props.step.passes.length) parts.push(passesSummary(props.step))
   if (props.deviated) parts.push('the plan departed from here')
+  if (props.sequential) return parts.join(', ')
   parts.push(visits.value === 1 ? 'entered once' : `entered ${visits.value} times`)
   if (props.step.maxVisits !== null) parts.push(`at most ${props.step.maxVisits}`)
   return parts.join(', ')
@@ -158,7 +183,7 @@ const label = computed(() => {
         >
           S{{ session.number }}
         </span>
-        <span v-if="current" class="flow-tag text-accent" data-testid="flow-node-current">here</span>
+        <span v-if="current" class="flow-tag text-accent" data-testid="flow-node-current">{{ currentTag }}</span>
         <span
           v-if="notches.length"
           class="flex items-center gap-0.5"
@@ -195,6 +220,14 @@ const label = computed(() => {
           <span class="truncate">{{ connection.label }}</span>
         </span>
         <span
+          v-if="settledTag"
+          class="ml-auto font-mono text-text-subtle"
+          data-testid="flow-node-settled"
+        >
+          {{ settledTag }}
+        </span>
+        <span
+          v-else-if="!sequential"
           class="ml-auto font-mono tabular-nums"
           :class="spent ? 'text-danger' : visits > 1 ? 'text-accent' : 'text-text-subtle'"
           data-testid="flow-node-visits"
@@ -207,6 +240,7 @@ const label = computed(() => {
     </button>
 
     <span
+      v-if="!sequential"
       class="flow-handle absolute -bottom-2.5 left-1/2 grid size-5 -translate-x-1/2 touch-none cursor-crosshair place-items-center rounded-full border"
       :class="selected && 'flow-handle-shown'"
       title="Drag to another step, or to End, to add a route"

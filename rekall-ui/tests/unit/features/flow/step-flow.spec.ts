@@ -163,3 +163,23 @@ describe('where a route leads, in words', () => {
     expect(routeDestination(route('test', 'deploy', 'deployed'), steps)).toBe('a step that is gone')
   })
 })
+
+describe('the step a plan with no routes stands on', () => {
+  it('is the running step, then the first open one, from the states alone', () => {
+    expect(readFlow([flowStep('a', 0, 'DONE'), flowStep('b', 1, 'RUNNING'), flowStep('c', 2)]).activeId).toBe('b')
+    expect(readFlow([flowStep('a', 0, 'DONE'), flowStep('b', 1, 'CLAIMED'), flowStep('c', 2), flowStep('d', 3)]).activeId).toBe('c')
+    expect(readFlow([flowStep('a', 0, 'DONE'), flowStep('b', 1, 'CLAIMED')]).activeId).toBeNull()
+  })
+
+  it('leaves a draft out of the sequence', () => {
+    const flow = readFlow([flowStep('a', 0, 'DONE'), flowStep('draft', 1, 'DRAFT'), flowStep('c', 2)])
+
+    expect(flow.steps.map((step) => step.id)).toEqual(['a', 'c'])
+    expect(flow.activeId).toBe('c')
+  })
+
+  it('is the current step on a routed flow, not a state guess', () => {
+    expect(readFlow(releaseFlow()).activeId).toBe('deploy')
+    expect(readFlow(finishedFlow()).activeId).toBeNull()
+  })
+})

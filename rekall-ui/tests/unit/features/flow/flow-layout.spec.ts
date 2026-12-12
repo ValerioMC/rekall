@@ -83,6 +83,62 @@ describe('Start and End', () => {
   })
 })
 
+describe('a plan with no routes drawn as a forward path', () => {
+  const sequence = (count: number) => Array.from({ length: count }, (_, index) => flowStep(`s${index}`, index))
+
+  it('draws Start, one path per neighbouring pair and one into End, none of them a stored link', () => {
+    const layout = layoutFlow(sequence(3), new Map(), false, 'drawn')
+
+    expect(layout.routes.map((placed) => placed.key)).toEqual(['entry', 'next:s0', 'next:s1', 'exit:s2'])
+    expect(layout.routes.map((placed) => [placed.from, placed.to])).toEqual([
+      ['flow:start', 's0'],
+      ['s0', 's1'],
+      ['s1', 's2'],
+      ['s2', 'flow:end']
+    ])
+    expect(layout.routes.every((placed) => placed.linkId === null)).toBe(true)
+    expect(layout.routes.every((placed) => placed.points.length >= 2)).toBe(true)
+  })
+
+  it.each([
+    [1, ['entry', 'exit:s0']],
+    [17, ['entry', ...Array.from({ length: 16 }, (_, index) => `next:s${index}`), 'exit:s16']]
+  ])('draws the path of a plan of %i steps', (count, keys) => {
+    const layout = layoutFlow(sequence(count), new Map(), true, 'drawn')
+
+    expect(layout.routes.map((placed) => placed.key)).toEqual(keys)
+    expect(layout.nodes.size).toBe(count)
+  })
+
+  it('draws nothing for a plan with no steps', () => {
+    expect(layoutFlow(sequence(0), new Map(), false, 'drawn').routes).toEqual([])
+  })
+
+  it('keeps the paths where the checklist puts the steps and follows a reorder', () => {
+    const reordered = [flowStep('b', 0), flowStep('a', 1), flowStep('c', 2)]
+    const layout = layoutFlow(reordered, new Map(), false, 'drawn')
+
+    expect(layout.routes.map((placed) => placed.key)).toEqual(['entry', 'next:b', 'next:a', 'exit:c'])
+    expect(layout.nodes.get('b' as never)!.y).toBeLessThan(layout.nodes.get('a' as never)!.y)
+  })
+
+  it('leaves the invisible order alone unless the canvas asks to draw it', () => {
+    expect(layoutFlow(sequence(3)).routes.map((placed) => placed.key)).toEqual(['entry'])
+    expect(layoutFlow(sequence(3), new Map(), false, 'hidden')).toEqual(layoutFlow(sequence(3)))
+  })
+
+  it('draws exactly the routed geometry once any step carries a route, whatever is asked', () => {
+    const routed = () => [
+      flowStep('test', 0, 'OPEN', [route('test', null, 'passed'), route('test', 'fix', 'app-error')]),
+      flowStep('fix', 1, 'OPEN', [route('fix', 'test', 'fixed')]),
+      flowStep('lone', 2)
+    ]
+
+    expect(layoutFlow(routed(), new Map(), true, 'drawn')).toEqual(layoutFlow(routed(), new Map(), true))
+    expect(layoutFlow(routed(), new Map(), true, 'drawn').routes.some((placed) => placed.kind === 'sequence')).toBe(false)
+  })
+})
+
 describe('a long flow wrapped into columns', () => {
   const longFlow = () =>
     Array.from({ length: 9 }, (_, index) =>

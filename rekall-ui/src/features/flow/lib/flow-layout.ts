@@ -25,7 +25,11 @@ const CORNER = 64
 const START = 'flow:start'
 const END = 'flow:end'
 
-export type PlacedRouteKind = 'entry' | 'route' | 'exit'
+/** `sequence` is a path between two steps of a plan with no routes, drawn only when the canvas asks for it. */
+export type PlacedRouteKind = 'entry' | 'route' | 'exit' | 'sequence'
+
+/** Whether the checklist order between steps with no routes stays invisible or is drawn as paths. */
+export type ChainDrawing = 'hidden' | 'drawn'
 
 /** A route as the layout needs it: a task's step link, or a deployment graph's route. */
 export interface FlowShapeLink<StepId extends string, LinkId extends string> {
@@ -66,11 +70,14 @@ export interface FlowLayout<StepId extends string = TaskStepId, LinkId extends s
  * End collects the routes that finish the flow and, on a flow, the steps that have none. A step in
  * `extraHeight` is taller by that much, so routes still attach to the edges of its box. With
  * `wrap`, a long flow reads down one column and on into the next instead of down one tall strip.
+ * With `chain` drawn, steps that have no routes are joined in checklist order by a path each and
+ * one into End; steps with any route keep only their own routes.
  */
 export function layoutFlow<StepId extends string, LinkId extends string>(
   steps: readonly FlowShapeStep<StepId, LinkId>[],
   extraHeight: ReadonlyMap<StepId, number> = new Map(),
-  wrap = false
+  wrap = false,
+  chain: ChainDrawing = 'hidden'
 ): FlowLayout<StepId, LinkId> {
   const heightOf = (id: StepId): number => NODE_HEIGHT + (extraHeight.get(id) ?? 0)
   type Endpoint = StepId | typeof START | typeof END
@@ -105,7 +112,11 @@ export function layoutFlow<StepId extends string, LinkId extends string>(
 
   const entry = steps[0]
   if (entry) connect(START, entry.id, 'entry', 'entry', null)
-  chainInChecklistOrder(graph, steps)
+  if (chain === 'drawn' && !isFlow) {
+    for (const path of sequencePaths(steps)) connect(path.from, path.to, path.key, path.kind, null)
+  } else {
+    chainInChecklistOrder(graph, steps)
+  }
   for (const step of steps) {
     for (const link of step.links) {
       const to = link.toStepId ?? END
@@ -135,6 +146,22 @@ export function layoutFlow<StepId extends string, LinkId extends string>(
     height: size.height ?? 0
   }
   return wrap ? wrapIntoColumns(laid) : laid
+}
+
+interface SequencePath<StepId extends string> {
+  readonly from: StepId
+  readonly to: StepId | typeof END
+  readonly key: string
+  readonly kind: 'sequence' | 'exit'
+}
+
+function sequencePaths<StepId extends string>(steps: readonly { readonly id: StepId }[]): SequencePath<StepId>[] {
+  const between = steps.slice(1).map((step, index): SequencePath<StepId> => {
+    const from = steps[index]!.id
+    return { from, to: step.id, key: `next:${from}`, kind: 'sequence' }
+  })
+  const last = steps[steps.length - 1]
+  return last ? [...between, { from: last.id, to: END, key: `exit:${last.id}`, kind: 'exit' }] : between
 }
 
 function goesBack<StepId extends string, LinkId extends string>(

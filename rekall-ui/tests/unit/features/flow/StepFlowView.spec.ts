@@ -3,6 +3,7 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import TaskPlanTab from '@/features/task/components/TaskPlanTab.vue'
+import StepFlowView from '@/features/flow/components/StepFlowView.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import { finishedFlow, flowStep, releaseFlow, releaseTask, TASK, visit } from './flow.fixtures'
@@ -279,5 +280,105 @@ describe('the flow view', () => {
     await pane.get('[data-testid="flow-tidy"]').trigger('click')
 
     expect(store.tidyFlow).toHaveBeenCalledWith(TASK)
+  })
+})
+
+describe('a plan with no routes on the flow canvas', () => {
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  function sequence(): TaskStep[] {
+    return [flowStep('prepare', 0, 'DONE'), flowStep('import', 1, 'RUNNING'), flowStep('check', 2, 'OPEN')]
+  }
+
+  function mountView(steps: TaskStep[]) {
+    return mount(StepFlowView, { attachTo: document.body, props: { task: releaseTask(), steps }, global: { plugins: [pinia] } })
+  }
+
+  const routePaths = (view: ReturnType<typeof mountView>) => view.findAll('path.flow-route').map((path) => path.attributes('id'))
+
+  it('draws three steps as four arrows, with no label, handle, counter or hint', () => {
+    const store = seed(sequence())
+    const view = mountView(sequence())
+
+    expect(routePaths(view)).toEqual(['flow-route-entry', 'flow-route-next:prepare', 'flow-route-next:import', 'flow-route-exit:check'])
+    expect(view.findAll('[data-testid="flow-outcome"]')).toHaveLength(0)
+    expect(view.findAll('[data-testid="flow-handle"]')).toHaveLength(0)
+    expect(view.find('[data-testid="flow-moves"]').exists()).toBe(false)
+    expect(view.find('[data-testid="flow-reset"]').exists()).toBe(false)
+    expect(view.find('[data-testid="flow-hint"]').exists()).toBe(false)
+    expect(view.get('[data-testid="flow-canvas"]').text()).not.toContain('not reached')
+    expect(store.addRoute).not.toHaveBeenCalled()
+    expect(store.resetFlow).not.toHaveBeenCalled()
+    expect(store.placeStep).not.toHaveBeenCalled()
+  })
+
+  it('says in each label whether a step is done, running, next, claimed or open', async () => {
+    const view = mountView([...sequence(), flowStep('report', 3, 'CLAIMED'), flowStep('archive', 4)])
+    const label = (id: string) => view.get(`[data-step-id="${id}"]`).attributes('aria-label')
+
+    expect(label('prepare')).toBe('Step 1, Prepare, done')
+    expect(label('import')).toBe('Step 2, Import, running now')
+    expect(label('check')).toBe('Step 3, Check, open')
+    expect(label('report')).toBe('Step 4, Report, claimed, waiting for review')
+
+    await view.setProps({ steps: [flowStep('prepare', 0, 'DONE'), flowStep('import', 1, 'CLAIMED'), flowStep('check', 2)] })
+
+    expect(label('check')).toBe('Step 3, Check, next to work')
+    expect(view.get('[data-step-id="check"] [data-testid="flow-node-current"]').text()).toBe('next')
+    expect(view.get('[data-step-id="import"] [data-testid="flow-node-settled"]').text()).toBe('claimed')
+  })
+
+  it('follows a reorder and a new step without writing anything', async () => {
+    const store = seed(sequence())
+    const view = mountView(sequence())
+
+    await view.setProps({
+      steps: [flowStep('import', 0, 'RUNNING'), flowStep('prepare', 1, 'DONE'), flowStep('check', 2), flowStep('report', 3)]
+    })
+
+    expect(routePaths(view)).toEqual([
+      'flow-route-entry',
+      'flow-route-next:import',
+      'flow-route-next:prepare',
+      'flow-route-next:check',
+      'flow-route-exit:report'
+    ])
+    expect(store.addRoute).not.toHaveBeenCalled()
+    expect(store.placeStep).not.toHaveBeenCalled()
+  })
+
+  it('does not draw a draft into the path', () => {
+    const view = mountView([...sequence(), flowStep('later', 3, 'DRAFT')])
+
+    expect(routePaths(view)).toEqual(['flow-route-entry', 'flow-route-next:prepare', 'flow-route-next:import', 'flow-route-exit:check'])
+    expect(view.findAll('[data-testid="flow-node"]')).toHaveLength(3)
+  })
+
+  it('picks the step the work stands on and keeps the picked step through a live update', async () => {
+    const view = mountView(sequence())
+    expect(view.get('[data-testid="flow-inspector"]').text()).toContain('Import')
+
+    await view.get('[data-step-id="prepare"]').trigger('click')
+    await view.setProps({ steps: [flowStep('prepare', 0, 'DONE'), flowStep('import', 1, 'CLAIMED'), flowStep('check', 2, 'RUNNING')] })
+
+    expect(view.get('[data-testid="flow-inspector"]').text()).toContain('Prepare')
+  })
+
+  it('still draws only the real paths and the terminal connections of a routed plan', () => {
+    seed(releaseFlow())
+    const view = mountView(releaseFlow())
+
+    expect(routePaths(view).filter((id) => id?.includes('flow-route-next:'))).toEqual([])
+    expect(routePaths(view)).toContain('flow-route-test-passed')
+    expect(routePaths(view)).toContain('flow-route-exit:ship')
+    expect(view.findAll('[data-testid="flow-handle"]')).toHaveLength(5)
+    expect(view.find('[data-testid="flow-moves"]').exists()).toBe(true)
   })
 })
