@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en" data-motion="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live status</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --canvas: #0d1017; --surface: #151922; --raised: #1d2330; --hover: #262d3c;
+    --border: #2a3243; --border-strong: #3b4558; --border-field: #5e6a82;
+    --text: #f2f5f9; --muted: #a3acba; --subtle: #8c96a6;
+    --accent: #eaa43c; --accent-strong: #ffd88e; --accent-ink: #2b1804; --accent-soft: #eaa43c24; --accent-line: #eaa43c55;
+    --anchor: #55c9ea; --anchor-soft: #55c9ea1c; --anchor-line: #55c9ea45;
+    --session: #8a90ff; --safe: #3ddc97; --safe-soft: #3ddc971a; --warn: #f3c04a; --danger: #fb7185; --filed: #8fa89d;
+    --brand-claude: #d97757;
+    --font-sans: 'Fira Sans', ui-sans-serif, -apple-system, sans-serif;
+    --font-mono: 'Fira Code', ui-monospace, Menlo, monospace;
+    --t-micro: 11px; --t-caption: 11.5px; --t-small: 12.5px; --t-body: 13.5px; --t-title: 15px; --t-heading: 19px; --t-display: 26px;
+    --r-key: 3px; --r-control: 5px; --r-card: 8px;
+    --lift: 0 1px 2px rgb(0 0 0 / .55), 0 10px 22px -8px rgb(0 0 0 / .65);
+    --motion-press: 90ms; --motion-quick: 140ms; --motion-move: 220ms; --motion-slow: 320ms; --motion-loop: 1.7s;
+    --ease-enter: cubic-bezier(.22, 1, .36, 1); --ease-exit: cubic-bezier(.4, 0, 1, 1); --ease-move: cubic-bezier(.65, 0, .35, 1);
+  }
+  :root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after { transition-duration: 0s !important; animation: none !important; }
+
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--canvas); color: var(--text); font: 400 var(--t-body)/1.4 var(--font-sans); -webkit-font-smoothing: antialiased; caret-color: var(--accent); }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--accent-soft); color: var(--accent-strong); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; border: 2px solid var(--canvas); }
+  code, .mono { font-family: var(--font-mono); }
+  a { color: inherit; }
+  .ico { width: 16px; height: 16px; flex: none; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .mark { flex: none; display: block; fill: currentColor; }
+  .mark.CLAUDE { color: var(--brand-claude); } .mark.CODEX { color: var(--text); }
+
+  .sheet { max-width: 1328px; margin: 0 auto; padding: 32px 24px 72px; display: flex; flex-direction: column; gap: 52px; }
+  .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .sheet h1 { font-size: var(--t-display); font-weight: 500; letter-spacing: -.01em; }
+  .sheet h2 { font-size: var(--t-heading); font-weight: 500; margin-bottom: 6px; }
+  .lede, .note { color: var(--muted); max-width: 74ch; }
+  .lede { margin-top: 10px; }
+  .note { margin-bottom: 14px; }
+  .scope { margin-top: 18px; display: grid; gap: 6px; max-width: 80ch; }
+  .scope p { color: var(--muted); }
+  .scope b, .reco b { color: var(--text); font-weight: 500; }
+  .reco { margin-top: 16px; padding: 12px 14px; max-width: 80ch; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--surface); color: var(--muted); }
+  .tools { display: flex; align-items: center; gap: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--r-control); overflow: hidden; }
+  .seg button { height: 28px; padding: 0 12px; font-size: var(--t-small); color: var(--muted); transition: background-color var(--motion-quick), color var(--motion-quick); }
+  .seg button + button { border-left: 1px solid var(--border-strong); }
+  .seg button[aria-pressed='true'] { background: var(--raised); color: var(--text); }
+  .btn { height: 32px; padding: 0 14px; border-radius: var(--r-control); border: 1px solid var(--border-strong); background: var(--raised); color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--t-body); font-weight: 500; white-space: nowrap; transition: background-color var(--motion-quick), border-color var(--motion-quick); }
+  .btn:hover { background: var(--hover); }
+  .btn:active { transform: translateY(1px); }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: var(--t-small); }
+  .btn.primary { background: var(--accent); border-color: #c27a22; color: var(--accent-ink); font-weight: 600; }
+  .btn.primary:hover { background: #f5b550; }
+  .btn.quiet { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.quiet:hover { background: var(--raised); color: var(--text); }
+  .iconkey { width: 28px; height: 28px; display: grid; place-items: center; flex: none; border-radius: var(--r-control); color: var(--muted); transition: background-color var(--motion-quick), color var(--motion-quick); }
+  .iconkey:hover { background: var(--hover); color: var(--text); }
+  kbd { font: 400 var(--t-micro)/16px var(--font-mono); color: var(--subtle); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: var(--r-key); padding: 0 5px; background: var(--surface); }
+  .frame { border: 1px solid var(--border-strong); border-radius: var(--r-card); overflow: hidden; background: var(--canvas); }
+  .frame.narrow { width: 800px; max-width: 100%; }
+  figcaption { padding: 9px 14px 11px; font-size: var(--t-small); color: var(--muted); border-top: 1px solid var(--border); background: var(--surface); }
+  figcaption b { font-weight: 600; color: var(--text); }
+  figcaption output { font: 400 var(--t-caption) var(--font-mono); color: var(--text); }
+  .stack { display: grid; gap: 20px; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 20px; align-items: start; }
+  .tbl { border: 1px solid var(--border); border-radius: var(--r-card); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  th { font-size: var(--t-caption); font-weight: 500; color: var(--subtle); border-bottom-color: var(--border-strong); }
+  td b { font-weight: 500; }
+  td p { color: var(--muted); }
+  .tbl tr:last-child td { border-bottom: 0; }
+  ul.plain { list-style: none; padding: 0; display: grid; gap: 6px; max-width: 80ch; }
+  ul.plain li { color: var(--muted); }
+  ul.plain li b { color: var(--text); font-weight: 500; }
+  .keys-table { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; max-width: 80ch; color: var(--muted); align-items: baseline; }
+  .keys-table dt { display: flex; gap: 4px; flex-wrap: wrap; }
+
+  /* ——— the console ——— */
+  .console { position: relative; display: flex; flex-direction: column; min-width: 0; height: 640px; container: console / inline-size; background: var(--canvas); overflow: hidden; }
+  .console.short { height: 520px; }
+  .top { height: 48px; flex: none; display: grid; grid-template-columns: 1fr minmax(0, 420px) 1fr; align-items: center; gap: 16px; padding: 0 12px; border-bottom: 1px solid var(--border); }
+  .brand { font-weight: 500; padding-left: 4px; }
+  .locbar { height: 32px; border: 1px solid var(--border-field); border-radius: var(--r-control); background: var(--surface); display: flex; align-items: center; gap: 8px; padding: 0 10px; font: 400 var(--t-small) var(--font-mono); color: var(--muted); }
+  .locbar kbd { margin-left: auto; }
+  .status-cap { justify-self: end; height: 34px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); display: flex; align-items: center; font-size: var(--t-small); overflow: hidden; white-space: nowrap; }
+  .status-cap > span { padding: 0 10px; height: 100%; display: flex; align-items: center; gap: 7px; color: var(--muted); white-space: nowrap; }
+  .status-cap > span + span { border-left: 1px solid var(--border); }
+  .status-cap .review { color: var(--accent-strong); }
+  .status-cap .review b { color: var(--accent); font-weight: 600; }
+  @container console (max-width: 56rem) {
+    .top { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+    .locbar kbd, .status-cap .wide { display: none; }
+  }
+  .projects { flex: none; height: 40px; display: flex; align-items: center; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .company { padding: 0 8px 0 0; font-size: var(--t-caption); color: var(--subtle); }
+  .project { height: 32px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px 0 7px; border-radius: var(--r-control); background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border-strong); font-weight: 500; }
+  .project i { width: 20px; height: 20px; border-radius: var(--r-control); background: #46c9b0; color: var(--canvas); display: grid; place-items: center; font: 600 var(--t-micro) var(--font-sans); font-style: normal; }
+  .project small { font-size: var(--t-caption); color: var(--subtle); font-weight: 400; }
+  .tasks { flex: none; height: 38px; display: flex; align-items: stretch; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--border); overflow: hidden; }
+  .all { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 10px; font-weight: 500; color: var(--muted); }
+  .sep { flex: none; width: 1px; margin: 10px 6px; background: var(--border); }
+  .tab-box { position: relative; display: flex; flex: none; max-width: 290px; color: var(--muted); font-weight: 500; }
+  .tab-box.current { color: var(--text); }
+  .tab-box.current::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+  .tab-btn { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px 0 10px; white-space: nowrap; }
+  .tab-btn .name { overflow: hidden; text-overflow: ellipsis; }
+  .tab-btn .code { flex: none; font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+  .bars { display: flex; align-items: flex-end; gap: 2px; width: 10px; height: 12px; flex: none; }
+  .bars b { width: 2px; border-radius: 1px; background: var(--session); height: 6px; transform-origin: bottom; animation: bar 1.1s ease-in-out infinite; }
+  .bars b:nth-child(2) { height: 12px; animation-delay: .18s; } .bars b:nth-child(3) { height: 8px; animation-delay: .36s; }
+  @keyframes bar { 50% { transform: scaleY(.45); } }
+  .tdot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+  .page { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; container: page / inline-size; }
+
+  /* ——— a task page, the Plan tab ——— */
+  .ph { flex: none; padding: 12px 24px 0; }
+  .crumbs { display: flex; align-items: center; gap: 8px; font-size: var(--t-caption); color: var(--subtle); }
+  .anchor { display: inline-flex; align-items: center; gap: 6px; font: 400 var(--t-caption) var(--font-mono); color: var(--anchor); background: var(--anchor-soft); border: 1px solid var(--anchor-line); border-radius: var(--r-key); padding: 1px 7px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: var(--t-caption); font-weight: 500; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .pill.prog { color: var(--accent-strong); border-color: var(--accent-line); background: var(--accent-soft); }
+  .ptitle { margin-top: 4px; font-size: var(--t-heading); font-weight: 600; letter-spacing: -.015em; line-height: 1.35; }
+  .subnav { display: flex; gap: 22px; margin-top: 10px; border-bottom: 1px solid var(--border); }
+  .subnav span { position: relative; padding: 6px 0 9px; color: var(--muted); }
+  .subnav span small { color: var(--subtle); font-size: var(--t-caption); margin-left: 4px; }
+  .subnav .on { color: var(--text); }
+  .subnav .on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+  .plan-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  .plan-bar { display: flex; align-items: center; gap: 16px; padding: 10px 24px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: var(--t-small); }
+  .tube { display: flex; gap: 2px; height: 8px; }
+  .tube i { flex: 1; border-radius: 2px; background: var(--border); }
+  .tube i.d { background: var(--safe); } .tube i.r { background: var(--session); }
+  .plan-grid { display: grid; grid-template-columns: minmax(280px, 400px) minmax(0, 1fr); }
+  .plan-steps { padding: 14px 20px 120px 24px; border-right: 1px solid var(--border); }
+  .plan-steps h4 { font-size: var(--t-small); font-weight: 600; padding-bottom: 8px; }
+  .step { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; margin-bottom: 2px; border-radius: var(--r-control); }
+  .step .n { width: 12px; font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+  .step .t { min-width: 0; }
+  .step .t small { display: block; font-size: var(--t-caption); color: var(--muted); }
+  .step.sel { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong); }
+  .plan-detail { padding: 18px 28px 120px; }
+  .plan-detail h3 { font-size: var(--t-title); font-weight: 600; max-width: 62ch; }
+  .plan-detail h5 { margin: 16px 0 4px; font-size: var(--t-small); font-weight: 600; color: var(--muted); }
+  .plan-detail p { max-width: 66ch; color: var(--text); line-height: 1.55; }
+  @container page (max-width: 52rem) {
+    .plan-grid { grid-template-columns: minmax(0, 1fr); }
+    .plan-detail { display: none; }
+    .plan-steps { border-right: 0; }
+  }
+
+  /* ——— a diagram page: the canvas takes everything ——— */
+  .dh { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 24px; border-bottom: 1px solid var(--border); }
+  .dh b { font-weight: 600; }
+  .dh span { color: var(--muted); font-size: var(--t-small); }
+  .canvas { position: relative; flex: 1; min-height: 0; background: radial-gradient(circle, #2a3243 1px, transparent 1px) 0 0 / 22px 22px; }
+  .canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .zoom { position: absolute; right: 16px; bottom: 12px; display: flex; border: 1px solid var(--border-strong); border-radius: var(--r-control); background: var(--surface); overflow: hidden; }
+  .zoom span { width: 30px; height: 28px; display: grid; place-items: center; color: var(--muted); font-size: var(--t-small); }
+  .zoom span + span { border-left: 1px solid var(--border); }
+
+  /* ——— placement (a): the dock grown into a status ——— */
+  .dock { position: absolute; left: 16px; bottom: 12px; z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-height: calc(100% - 24px); max-width: calc(100% - 32px); }
+  .dock-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
+  .chip { display: flex; align-items: center; height: 56px; max-width: 100%; border: 1px solid var(--border-strong); border-radius: 28px; background: var(--surface); box-shadow: var(--lift); overflow: hidden; animation: arrive var(--motion-move) var(--ease-enter) both; }
+  .chip .main { display: flex; align-items: center; gap: 10px; align-self: stretch; min-width: 0; padding: 0 14px 0 12px; transition: background-color var(--motion-quick); }
+  .chip .main:hover, .chip .main[aria-expanded='true'] { background: var(--raised); }
+  .chip .act { flex: none; margin: 0 10px 0 2px; }
+  .mk { position: relative; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border-strong); display: grid; place-items: center; }
+  .sd { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--surface); background: var(--session); }
+  .sd.working { animation: breathe var(--motion-loop) ease-in-out infinite; }
+  .sd.waiting { background: var(--accent); }
+  .sd.review { background: var(--session); box-shadow: inset 0 0 0 2px var(--surface); }
+  .sd.stuck { background: var(--warn); }
+  .sd.idle { background: var(--subtle); }
+  .sd.ended { background: var(--danger); }
+  @keyframes breathe { 50% { opacity: .35; } }
+  .txt { display: grid; gap: 1px; min-width: 0; line-height: 1.3; }
+  .txt .tl { display: flex; align-items: center; gap: 8px; font-size: var(--t-small); white-space: nowrap; }
+  .txt .tl .code { font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+  .txt .tl .where { color: var(--muted); }
+  .txt .tl .st { font-weight: 600; }
+  .st.working { color: var(--session); } .st.waiting { color: var(--accent-strong); } .st.review { color: var(--session); }
+  .st.stuck { color: var(--warn); } .st.idle { color: var(--muted); } .st.ended { color: var(--danger); }
+  .txt .last { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-caption); color: var(--muted); }
+  .tube.mini { width: 36px; height: 4px; flex: none; }
+  .chip .up { width: 14px; height: 14px; color: var(--subtle); margin-left: 2px; flex: none; transition: transform var(--motion-quick) var(--ease-move); }
+  .chip .main[aria-expanded='true'] .up { transform: rotate(180deg); }
+  .chip.second { height: 32px; border-radius: 16px; box-shadow: none; background: var(--canvas); }
+  .chip.second .main { padding: 0 12px 0 10px; gap: 8px; font-size: var(--t-small); color: var(--muted); white-space: nowrap; }
+  .chip.second .code { font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+  @container console (max-width: 56rem) {
+    .chip { height: 48px; }
+    .txt .last { display: none; }
+    .tube.mini { display: none; }
+    .peek { width: min(420px, calc(100cqw - 32px)); }
+  }
+
+  /* ——— placement (b): a thin line under the working-set bar ——— */
+  .lbar-wrap { position: relative; flex: none; z-index: 5; }
+  .lbar { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--border); background: var(--surface); font-size: var(--t-small); }
+  .lbar .mk { width: 22px; height: 22px; }
+  .lbar .sd { width: 9px; height: 9px; right: -3px; bottom: -3px; }
+  .lbar .code { font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+  .lbar .where { color: var(--muted); white-space: nowrap; }
+  .lbar .st { font-weight: 600; white-space: nowrap; }
+  .lbar .last { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .lbar .main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; align-self: stretch; }
+  .lbar .main:hover .last { color: var(--text); }
+  .lbar-wrap .peek { position: absolute; right: 12px; top: calc(100% + 6px); }
+  @container console (max-width: 56rem) { .lbar .last, .lbar .tube.mini { display: none; } }
+
+  /* ——— the peek ——— */
+  .peek { width: 420px; max-width: 100%; max-height: 420px; display: flex; flex-direction: column; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--surface); box-shadow: 0 40px 80px -24px rgb(0 0 0 / .9); overflow: hidden; }
+  .peek[hidden] { display: none; }
+  .peek.arrive { animation: arrive var(--motion-move) var(--ease-enter) both; transform-origin: bottom left; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+  .peek-head { flex: none; display: flex; align-items: flex-start; gap: 10px; padding: 12px 8px 10px 14px; border-bottom: 1px solid var(--border); }
+  .peek-head .who { flex: 1; min-width: 0; }
+  .peek-head .ttl { font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .peek-head .meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: var(--t-caption); color: var(--muted); white-space: nowrap; }
+  .peek-head .meta .tube { width: 36px; height: 4px; flex: none; }
+  .peek-head .keys .btn { text-decoration: none; }
+  .peek-head .keys { display: flex; align-items: center; gap: 2px; }
+  .peek-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 4px; }
+  .more { display: flex; align-items: center; gap: 6px; min-height: 28px; margin: 6px 0 2px; padding: 0 6px; margin-left: -6px; border-radius: var(--r-control); font-size: var(--t-small); color: var(--muted); transition: background-color var(--motion-quick), color var(--motion-quick); }
+  .more:hover { background: var(--raised); color: var(--text); }
+  .ev { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: 10px; padding: 7px 0; }
+  .ev::before { content: ''; position: absolute; left: 13px; top: 0; bottom: 0; width: 1px; background: var(--border); }
+  .g { position: relative; z-index: 1; width: 28px; height: 22px; display: grid; place-items: center; background: var(--surface); color: var(--muted); }
+  .g.session { color: var(--session); } .g.safe { color: var(--safe); } .g.amber { color: var(--accent); }
+  .main2 { min-width: 0; }
+  .line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; min-height: 22px; line-height: 22px; font-size: var(--t-small); }
+  .line b { font-weight: 500; font-size: var(--t-body); }
+  .line b.amber { color: var(--accent-strong); }
+  .when { font: 400 var(--t-caption)/22px var(--font-mono); color: var(--subtle); font-variant-numeric: tabular-nums; }
+  .sub { margin-top: 1px; font-size: var(--t-small); color: var(--muted); }
+  .who2 { font-size: var(--t-caption); color: var(--subtle); line-height: 22px; }
+  .say { color: var(--text); line-height: 1.5; }
+  .ask { margin-top: 6px; padding: 12px 14px; border: 1px solid var(--accent-line); border-radius: var(--r-card); background: var(--accent-soft); }
+  .ask p { line-height: 1.5; }
+  .ask .keys { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .approval { margin: 8px 0; padding: 12px 14px; border: 1px solid var(--accent-line); border-radius: var(--r-card); background: var(--accent-soft); display: grid; gap: 10px; }
+  .approval .t { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--accent-strong); }
+  .approval pre { margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--canvas); font: 400 var(--t-small)/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-all; }
+  .approval .keys { display: flex; flex-wrap: wrap; gap: 8px; }
+  .peek-foot { flex: none; padding: 10px 14px 12px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
+  .field { border: 1px solid var(--border-field); border-radius: var(--r-control); background: var(--canvas); transition: border-color var(--motion-quick), box-shadow var(--motion-quick); }
+  .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .field textarea { display: block; width: 100%; min-height: 40px; padding: 8px 12px 0; resize: none; background: transparent; border: 0; outline: 0; color: var(--text); font: inherit; line-height: 1.5; }
+  .field textarea::placeholder { color: var(--subtle); }
+  .field-bar { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; }
+  .to { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-caption); color: var(--muted); white-space: nowrap; }
+  .field-bar .hint { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: var(--t-caption); color: var(--subtle); }
+
+  /* ——— states gallery ——— */
+  .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+  .cell h3 { font-size: var(--t-small); font-weight: 600; margin-bottom: 2px; }
+  .cell > p { font-size: var(--t-small); color: var(--muted); margin-bottom: 8px; min-height: 36px; }
+  .corner { position: relative; min-height: 150px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--canvas) repeating-linear-gradient(135deg, transparent 0 11px, #151922 11px 12px); display: flex; flex-direction: column; justify-content: flex-end; }
+  .corner .gone { color: var(--subtle); font-size: var(--t-small); padding: 0 2px 4px; }
+  .corner .chip { animation: none; }
+  .corner .chip .txt .last { max-width: 240px; }
+
+  .anatomy { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+  .anatomy .corner { min-height: 130px; }
+  .anatomy dl { display: grid; gap: 8px 14px; grid-template-columns: auto 1fr; color: var(--muted); font-size: var(--t-small); }
+  .anatomy dt { color: var(--text); font-weight: 500; white-space: nowrap; }
+  @media (max-width: 900px) { .anatomy { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="m-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
+    <symbol id="m-codex" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol>
+    <symbol id="i-start" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-claim" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" stroke-dasharray="2.6 2.2"/><path d="m5.6 8.2 1.7 1.7 3.2-3.5"/></symbol>
+    <symbol id="i-accept" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="currentColor" stroke="none"/><path d="m5.6 8.2 1.7 1.7 3.2-3.5" stroke="#0d1017" stroke-width="1.7"/></symbol>
+    <symbol id="i-ask" viewBox="0 0 16 16"><path d="M2.8 3h10.4v7.2H8.6L6 12.8v-2.6H2.8Z"/><path d="M6.5 6a1.5 1.5 0 1 1 2.2 1.3c-.5.3-.7.6-.7 1M8 9.6v.1"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.9 13 3.7v4c0 3-2.1 5.1-5 6.1-2.9-1-5-3.1-5-6.1v-4Z"/><path d="m5.9 8 1.5 1.5 2.7-2.9"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol>
+    <symbol id="i-up" viewBox="0 0 16 16"><path d="m4 10 4-4 4 4"/></symbol>
+    <symbol id="i-send" viewBox="0 0 16 16"><path d="M8 13V3.4M4.2 7.2 8 3.4l3.8 3.8"/></symbol>
+    <symbol id="i-open" viewBox="0 0 16 16"><path d="M9.5 3H13v3.5M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+    <symbol id="i-term" viewBox="0 0 16 16"><rect x="2.2" y="3" width="11.6" height="10" rx="1.5"/><path d="m5 6.6 2 1.6-2 1.6M8.6 10h2.6"/></symbol>
+  </defs>
+</svg>
+
+<main class="sheet">
+  <header>
+    <div class="sheet-head">
+      <h1>Live status</h1>
+      <div class="tools">
+        <span class="note" style="margin:0">Motion</span>
+        <div class="seg" role="group" aria-label="Motion">
+          <button type="button" data-motion-set="full" aria-pressed="true">Full</button>
+          <button type="button" data-motion-set="reduced" aria-pressed="false">Reduced</button>
+        </div>
+      </div>
+    </div>
+    <p class="lede">What follows you from page to page while a task runs: where the plan stands, what the session is doing, and the one thing waiting for you, with a peek that answers it without leaving the page. It opens the <a href="../task-thread/index.html">task thread</a> and uses its marks, milestones and composer.</p>
+    <div class="scope">
+      <p><b>What this changes.</b> The <b>dock capsule</b> (its Sessions segment grows into the status, and its Sessions sheet becomes the peek plus an all-sessions list), the <b>working-set bar</b> (tab marks and chat key stay; the line placement would add a row under it) and the task page, which gets nothing permanent.</p>
+      <p><b>How far.</b> The Sessions segment and sheet are redesigned. The time-tracking segment (“N in progress” and its Running sheet), the floating terminal panel and the tab marks are kept; the last section says how each is touched.</p>
+      <p><b>Decisions carried over.</b> The thread is live only, the chat pane is reached from a folded line, tool work is one line that opens. The peek shows milestones, never tool calls.</p>
+    </div>
+    <p class="reco"><b>Recommendation: the grown dock capsule (placement a).</b> It takes no height from any page, so a wide diagram keeps its whole canvas; it extends the corner people already look at; and the working-set bar is not shown on an open diagram, so a line under it would have nothing to sit under on exactly the pages where width matters. The line (b) is clear and sits with the task tabs, but it costs 36px on every page, repeats the tab marks, and its peek would cover the top of the page where the work starts.</p>
+  </header>
+
+  <section aria-labelledby="h-a">
+    <h2 id="h-a">Placement a: the dock capsule, grown into a status</h2>
+    <p class="note">Bottom-left, over the page content. Press the capsule to open the peek; the amber key does the one thing waiting. Both frames are live: press the capsule, or <kbd>Esc</kbd> to close.</p>
+    <div class="stack">
+      <figure class="frame" id="fa-plan"></figure>
+      <figure class="frame" id="fa-diagram"></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-b">
+    <h2 id="h-b">Placement b: a thin line under the working-set bar</h2>
+    <p class="note">A 38px row under the task tabs, across the full width. Over a diagram there is no working-set bar, so it would have to sit alone under the header.</p>
+    <div class="stack">
+      <figure class="frame" id="fb-plan"></figure>
+      <figure class="frame" id="fb-diagram"></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-says">
+    <h2 id="h-says">What the status says</h2>
+    <div class="anatomy">
+      <div class="corner" id="anatomy"></div>
+      <dl>
+        <dt>Provider mark</dt><dd>Who is working, with the state as a dot on it.</dd>
+        <dt>Task and place</dt><dd>The anchor code, “Step 5 of 6” and a six-segment tube: accepted, running, open.</dd>
+        <dt>State</dt><dd>Working, waiting for you, stuck, idle, ended. One word, coloured only by the record: amber is what you do next, rose is a session that failed.</dd>
+        <dt>Last line</dt><dd>The latest milestone from the thread (a question, a claim, a step started), never a tool call.</dd>
+        <dt>The one action</dt><dd>Approve, Answer or Review. At most one, and the only amber key on the screen.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-states">
+    <h2 id="h-states">States</h2>
+    <p class="note">Each cell is the bottom-left corner of a page. The waiting task takes the corner; a second running task sits above it, quieter and without an action.</p>
+    <div class="cells" id="states"></div>
+  </section>
+
+  <section aria-labelledby="h-peek">
+    <h2 id="h-peek">The peek, and the way to the full thread</h2>
+    <p class="note">A short view of the thread with its composer, over the page. The page behind keeps its scroll: the Plan below is scrolled to step 5, and the reading under the caption proves nothing moved when the peek opened or closed. Focus goes back to the capsule on close. The header key and “21 earlier entries” both lead to the full thread.</p>
+    <figure class="frame" id="f-peek"></figure>
+  </section>
+
+  <section aria-labelledby="h-leaves">
+    <h2 id="h-leaves">What the capsule, sheets, terminal panel and tab marks keep, change or lose</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th style="width:24%">Today</th><th style="width:12%">Becomes</th><th>One line</th></tr></thead>
+        <tbody>
+          <tr><td><b>Running sheet</b> (“N in progress”, time tracking)</td><td>Kept</td><td><p>It tracks time, not sessions, so it stays as it is at the capsule's left end with its own sheet and its stop key.</p></td></tr>
+          <tr><td><b>Sessions sheet</b> (“N sessions” / “approve”)</td><td>Changed</td><td><p>The segment becomes the status and the sheet becomes the peek. The list of every live session stays one press away from the quieter second chip (“+1”, or “All sessions”), each entry gaining the same state and last line, and keeping its stop and log-commit keys.</p></td></tr>
+          <tr><td><b>Floating terminal panel</b></td><td>Kept</td><td><p>A terminal session cannot be written to from the thread, so its peek shows milestones and an “Open terminal” key that floats the terminal exactly as the sheet does today.</p></td></tr>
+          <tr><td><b>Working-set activity mark</b> (bars, amber dot)</td><td>Kept</td><td><p>The tab mark says which task, the capsule says what it needs. The chat key on the tab opens the thread, as in the thread mockup. The amber dot and the capsule's amber key can show together; that is the one tension with the One Amber rule, listed below.</p></td></tr>
+          <tr><td><b>“approve” label</b> on the sessions segment</td><td>Lost</td><td><p>Replaced by the state word and the Approve key, which now name the task and the command.</p></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-narrow">
+    <h2 id="h-narrow">At about 800px</h2>
+    <p class="note">The status folds at 56rem, the header's own fold, so no new row in the narrow-window table. The last line and the tube leave; the mark, the step, the state and the waiting key stay. The peek keeps its width up to the window minus 2rem.</p>
+    <div class="stack">
+      <figure class="frame narrow" id="fn-a"></figure>
+      <figure class="frame narrow" id="fn-b"></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-motion">
+    <h2 id="h-motion">Motion and keyboard</h2>
+    <ul class="plain">
+      <li><b>What moves.</b> The capsule arrives with opacity and 6px of transform, 220ms, the enter curve; the peek the same, from the capsule's corner. The chevron turns in 140ms. A state change swaps the dot colour; a breathing dot is the only loop.</li>
+      <li><b>Reduced motion.</b> Every state lands at once in its new look, and the breathing dot rests as a solid dot. Try the switch above. No component carries its own motion-reduce query; the page reads the one <span class="mono" style="font-size:var(--t-caption)">data-motion</span> switch and the console's tempos and curves.</li>
+      <li><b>Folds.</b> Header 56rem is reused; task page 60rem and Plan tab 52rem are untouched. No new fold.</li>
+    </ul>
+    <dl class="keys-table" style="margin-top:20px">
+      <dt><kbd>⌘</kbd><kbd>.</kbd></dt><dd>Moves focus to the waiting key of the capsule, or to the capsule if nothing waits. Nothing animates.</dd>
+      <dt><kbd>↵</kbd></dt><dd>On the capsule or its key: opens the peek with the right control focused (the field for Answer, Allow once for Approve, the step for Review). It opens at once when it comes from the keyboard.</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Closes the peek and returns focus to the capsule; the page's scroll is untouched.</dd>
+      <dt><kbd>⇧</kbd><kbd>↵</kbd></dt><dd>In the peek: opens the full thread.</dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="h-choose">
+    <h2 id="h-choose">What you decide</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th style="width:24%">Question</th><th>Options</th><th style="width:30%">My lean</th></tr></thead>
+        <tbody>
+          <tr><td><b>Where the status lives</b></td><td><p>The grown dock capsule, or a thin line under the working-set bar.</p></td><td><p>The capsule: no height taken, present on diagrams, and it is where sessions already live.</p></td></tr>
+          <tr><td><b>Approve in one press</b></td><td><p>The Approve key could allow the command at once, or open the peek with the command in view first.</p></td><td><p>Always through the peek. A command should be read before it is allowed.</p></td></tr>
+          <tr><td><b>The tab's amber dot</b></td><td><p>Keep it beside the capsule's amber key, or let the capsule alone carry amber and give the waiting tab a quiet ring.</p></td><td><p>Keep the dot: it says which task, and only one of the two is ever an action.</p></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:14px">Nothing is built. After you approve both mockups, the implementation is cut with <span class="mono" style="font-size:var(--t-caption)">/rk task:RV-280 replan</span>.</p>
+  </section>
+</main>
+
+<script>
+const NAME = { CLAUDE: 'Claude Code', CODEX: 'Codex' };
+const mark = (p, s = 16) => '<svg class="mark ' + p + '" width="' + s + '" height="' + s + '" role="img" aria-label="' + NAME[p] + '"><use href="#m-' + p.toLowerCase() + '"/></svg>';
+const ico = (id, cls = '') => '<svg class="ico ' + cls + '" aria-hidden="true"><use href="#i-' + id + '"/></svg>';
+let uid = 0;
+
+/* ——— the six steps, as the status counts them ——— */
+const TUBE = '<span class="tube mini" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="r"></i><i></i></span>';
+const TUBE_REVIEW = '<span class="tube mini" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="r"></i><i></i></span>';
+
+/* state of the status: what it says, and the one action */
+const STATES = {
+  working:  { word: 'Working', dot: 'working', last: 'Step 5 started: cover send-back with an integration test', act: null },
+  answer:   { word: 'Waiting for you', dot: 'waiting', last: 'Codex asked: in-memory store, or a server on a free port?', act: ['Answer', true] },
+  approve:  { word: 'Waiting for you', dot: 'waiting', last: 'Codex wants to run cargo test -p rekall-console send_back', act: ['Approve', true] },
+  review:   { word: 'Step 4 claimed', dot: 'review', last: 'feat: take the send-back note in the dialog', act: ['Review', true], where: 'Waiting for your review' },
+  stuck:    { word: 'Stuck', dot: 'stuck', last: 'No output for 9 minutes since step 5 started', act: ['Open thread', false] },
+  idle:     { word: 'Idle', dot: 'idle', last: 'Step 4 accepted. Nothing queued for the session', act: ['Message', false] },
+  ended:    { word: 'Session ended', dot: 'ended', last: 'Step 5 was not claimed. The process stopped', act: ['Continue', false] },
+};
+function chip(key, opts = {}) {
+  const s = STATES[key], p = opts.provider || 'CODEX', id = 'pk' + (++uid);
+  const stepNo = opts.step || '5';
+  const where = s.where || ('Step ' + stepNo + ' of 6');
+  const stText = opts.word || s.word;
+  const last = opts.last || s.last;
+  return '<div class="chip" role="group" aria-label="Live status">'
+    + '<button type="button" class="main" data-peek="' + (opts.peek || '') + '" aria-expanded="false" aria-label="Open the peek of task RV-231">'
+    + '<span class="mk">' + mark(p, 18) + '<span class="sd ' + s.dot + '"></span></span>'
+    + '<span class="txt"><span class="tl"><span class="code">RV-231</span><span class="where">' + (s.where ? '' : where) + '</span><span class="st ' + s.dot + '">' + stText + '</span>' + (key === 'review' ? '' : TUBE) + '</span>'
+    + '<span class="last">' + last + '</span></span>' + ico('up', 'up') + '</button>'
+    + (s.act ? '<button type="button" class="btn sm act' + (s.act[1] ? ' primary' : '') + '" data-act="' + s.act[0] + '" data-peek="' + (opts.peek || '') + '">' + s.act[0] + '</button>' : '')
+    + '</div>';
+}
+function second(code, text) {
+  return '<div class="chip second"><button type="button" class="main"><span class="mk" style="width:18px;height:18px">' + mark('CLAUDE', 12) + '<span class="sd working" style="width:8px;height:8px;right:-3px;bottom:-3px"></span></span><span class="code">' + code + '</span><span>' + text + '</span></button></div>';
+}
+
+/* ——— the thread entries the peek shows (same vocabulary as the thread mockup) ——— */
+function row(glyph, tone, main, when, extra) { return '<div class="ev ' + (extra || '') + '"><span class="g ' + tone + '">' + glyph + '</span><div class="main2">' + main + '</div><span class="when">' + when + '</span></div>'; }
+const E = {
+  accepted: (n, w) => row(ico('accept'), 'safe', '<div class="line"><b>You accepted step ' + n + '</b></div>', w),
+  start: (n, t, w) => row(ico('start'), 'session', '<div class="line"><b>Step ' + n + ' started</b></div><div class="sub">' + t + '</div>', w),
+  claimed: (n, subject, w) => row(ico('claim'), 'session', '<div class="line"><b>Step ' + n + ' claimed</b></div><div class="sub"><code style="font-size:var(--t-caption);color:var(--text)">' + subject + '</code></div>', w),
+  msg: (p, t, w) => row(mark(p), '', '<div class="who2">' + NAME[p] + '</div><div class="say">' + t + '</div>', w),
+  asking: (q, keys, w) => row(ico('ask'), 'amber', '<div class="line"><b class="amber">Codex is asking you</b></div><div class="ask"><p>' + q + '</p><div class="keys">' + keys.map((k) => '<button type="button" class="btn sm">' + k + '</button>').join('') + '</div></div>', w),
+};
+function peek(kind, hidden, extraClass) {
+  const approval = kind === 'approve';
+  const body = '<button type="button" class="more" data-full>' + ico('chev', 'ico') + '21 earlier entries</button>'
+    + E.accepted(4, '12:31') + E.start(5, 'Cover send-back with an integration test', '12:32')
+    + E.msg('CODEX', 'Send-back goes through the console service, so the test belongs in the console suite. I’m writing the pass-two case first.', '12:40')
+    + (approval
+      ? '<div class="approval" role="group" aria-label="Approval asked"><div class="t">' + ico('shield') + '<span>Codex wants to run a command</span></div><pre>cargo test -p rekall-console send_back -- --nocapture</pre><div class="keys"><button type="button" class="btn sm primary" data-focus>Allow once</button><button type="button" class="btn sm">Allow for this session</button><button type="button" class="btn sm quiet">Deny</button></div></div>'
+      : E.asking('Should the test run against the in-memory store, or start the server on a free port? The server is closer to what you do by hand, and about four seconds slower.', ['In-memory store', 'Server on a free port'], '12:47'));
+  return '<div class="peek' + (extraClass ? ' ' + extraClass : '') + '" role="dialog" aria-label="Task RV-231, live" ' + (hidden ? 'hidden' : '') + '>'
+    + '<div class="peek-head"><span class="mk" style="width:28px;height:28px;margin-top:1px">' + mark('CODEX', 16) + '<span class="sd waiting"></span></span><div class="who"><div class="ttl">Keep the reviewer’s note when a step is sent back</div><div class="meta"><span class="anchor">task:RV-231</span><span>Step 5 of 6</span>' + TUBE + '<span>Session 2</span></div></div>'
+    + '<div class="keys"><a class="btn quiet sm" href="../task-thread/index.html" title="Open the full thread (⇧↵)">' + ico('open') + 'Full thread</a><button type="button" class="iconkey" data-close aria-label="Close">' + ico('x') + '</button></div></div>'
+    + '<div class="peek-body">' + body + '</div>'
+    + '<div class="peek-foot"><div class="field"><textarea rows="2" placeholder="Answer Codex, or tell it something" aria-label="Message to the live session" data-focus-field></textarea><div class="field-bar"><span class="to">To ' + mark('CODEX', 14) + ' Codex, session 2</span><span class="hint"><kbd>↵</kbd> send</span><button type="button" class="btn sm">' + ico('send') + 'Send</button></div></div></div></div>';
+}
+
+/* ——— console chrome ——— */
+function chrome(withTabs, lineBar) {
+  return '<div class="top"><span class="brand">Rekall</span><div class="locbar"><span>/rk search</span><kbd>⌘K</kbd></div><div class="status-cap"><span>1 in progress</span><span class="wide">Queue 0</span><span class="review"><b>2</b>&nbsp;to review</span></div></div>'
+    + (withTabs
+      ? '<div class="projects"><span class="company">VFORGE</span><span class="project"><i>R</i>Rekall vR <small>12 tasks</small></span></div>'
+        + '<div class="tasks"><span class="all">All tasks</span><span class="sep"></span>'
+        + '<div class="tab-box current"><span class="tab-btn"><span class="bars" aria-hidden="true"><b></b><b></b><b></b></span><span class="code">RV-231</span><span class="name">Keep the reviewer’s note when a step is sent back</span></span></div>'
+        + '<div class="tab-box"><span class="tab-btn"><span class="tdot" aria-hidden="true"></span><span class="code">RV-224</span><span class="name">Offer one Plan action in the run menu</span></span></div></div>'
+      : '')
+    + (lineBar || '');
+}
+function lineBar(kind, withPeek) {
+  const s = STATES[kind];
+  return '<div class="lbar-wrap"><div class="lbar"><button type="button" class="main" data-peek="line" aria-expanded="false" aria-label="Open the peek of task RV-231"><span class="mk">' + mark('CODEX', 13) + '<span class="sd ' + s.dot + '"></span></span><span class="code">RV-231</span><span class="where">Step 5 of 6</span>' + TUBE + '<span class="st ' + s.dot + '">' + s.word + '</span><span class="last">' + s.last + '</span></button>'
+    + '<button type="button" class="btn sm primary act" data-peek="line">' + s.act[0] + '</button></div>' + peek(kind, !withPeek, withPeek ? '' : 'arrive') + '</div>';
+}
+
+/* ——— page contents ——— */
+function planPage(scrollHint) {
+  const steps = [
+    [1, 'Store the send-back note on its step', 'Accepted', 'd'], [2, 'Hand the note to the next pass in the context', 'Accepted', 'd'], [3, 'Show the note in the step panel', 'Accepted', 'd'],
+    [4, 'Add a note field to the send-back dialog', 'Accepted', 'd'], [5, 'Cover send-back with an integration test', 'Running', 'r'], [6, 'Describe send-back in docs/DESIGN.md', 'Open', ''],
+  ];
+  const list = steps.map((s) => '<div class="step' + (s[0] === 5 ? ' sel' : '') + '"><span class="n">' + s[0] + '</span><span class="t">' + s[1] + '<small>' + s[2] + '</small></span></div>').join('');
+  return '<div class="ph"><div class="crumbs"><span>Rekall vR</span><span>/</span><span>Tasks</span><span>/</span><span class="anchor">task:RV-231</span><span class="pill prog">In progress</span></div><h3 class="ptitle">Keep the reviewer’s note when a step is sent back</h3>'
+    + '<div class="subnav"><span>Description</span><span class="on">Plan<small>6</small></span><span>Notes<small>3</small></span><span>Changes</span><span>Time</span><span>Deviations<small>1</small></span></div></div>'
+    + '<div class="plan-scroll" id="' + scrollHint + '"><div class="plan-bar"><span class="tube" style="width:220px" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="r"></i><i></i></span><span>4 of 6 accepted</span></div>'
+    + '<div class="plan-grid"><div class="plan-steps"><h4>Steps</h4>' + list + '</div><div class="plan-detail"><h3>Cover send-back with an integration test</h3>'
+    + '<h5>What the step asks</h5><p>Send a step back through the console service and check the whole loop: the note is stored on the step, the next pass receives it, and the pass after that does not.</p>'
+    + '<h5>What to build</h5><p>One test in the console suite that sends step 2 back with a note, reads the context of the next pass, claims again and reads the context once more. The store is the in-memory one the other console tests use.</p>'
+    + '<h5>Done when</h5><p>The test fails against the old behaviour, where every later pass received the note, and passes now.</p>'
+    + '<h5>Out of scope</h5><p>The send-back dialog and the step panel are finished; do not change them here.</p></div></div></div>';
+}
+function diagramSvg() {
+  const names = ['Console', 'Send-back service', 'Step repository', 'Event bus', 'Next pass context'];
+  const xs = [150, 420, 690, 960, 1186];
+  const arrows = [[0, 1, 120, 'send_back(step, note)'], [1, 2, 170, 'write note in the same transaction'], [2, 1, 220, 'step, note stored'], [1, 3, 270, 'publish StepSentBack after commit'], [3, 4, 320, 'clear stale notes for the pass'], [1, 0, 370, 'view with the new state']];
+  let s = '<svg viewBox="0 0 1280 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Sequence diagram of sending a step back"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="#a3acba" stroke-width="1.4"/></marker></defs>';
+  names.forEach((n, i) => {
+    s += '<line x1="' + xs[i] + '" y1="64" x2="' + xs[i] + '" y2="480" stroke="#3b4558" stroke-dasharray="4 6"/><rect x="' + (xs[i] - 78) + '" y="24" width="156" height="40" rx="5" fill="#1d2330" stroke="#3b4558"/><text x="' + xs[i] + '" y="49" text-anchor="middle" fill="#f2f5f9" font-family="Fira Sans, sans-serif" font-size="13.5" font-weight="500">' + n + '</text>';
+  });
+  arrows.forEach((a) => {
+    const x1 = xs[a[0]], x2 = xs[a[1]], y = a[2] + 40, dir = x2 > x1 ? 1 : -1;
+    s += '<line x1="' + (x1 + 4 * dir) + '" y1="' + y + '" x2="' + (x2 - 6 * dir) + '" y2="' + y + '" stroke="#a3acba" stroke-width="1.4" marker-end="url(#ah)"/><text x="' + ((x1 + x2) / 2) + '" y="' + (y - 8) + '" text-anchor="middle" fill="#a3acba" font-family="Fira Sans, sans-serif" font-size="12.5">' + a[3] + '</text>';
+  });
+  return s + '</svg>';
+}
+function diagramPage() {
+  return '<div class="dh"><b>Send-back: who writes the note</b><span>Sequence · 5 participants · 6 messages</span></div><div class="canvas">' + diagramSvg() + '<div class="zoom" aria-hidden="true"><span>−</span><span>100%</span><span>+</span></div></div>';
+}
+
+/* ——— frames ——— */
+function frameA(page, withPeek, caption, id) {
+  const peekKind = withPeek ? 'answer' : 'answer';
+  const dock = '<div class="dock"><div class="dock-stack" data-dock>' + peek(peekKind, true, 'arrive') + chip('answer', { peek: id }) + '</div></div>';
+  const tabs = page === 'plan';
+  return '<div class="console" data-frame="' + id + '">' + chrome(tabs) + '<div class="page">' + (tabs ? planPage('ps-' + id) : diagramPage()) + dock + '</div></div><figcaption>' + caption + '</figcaption>';
+}
+function frameB(page, caption, id) {
+  const tabs = page === 'plan';
+  return '<div class="console" data-frame="' + id + '">' + chrome(tabs) + lineBar('answer', false) + '<div class="page">' + (tabs ? planPage('ps-' + id) : diagramPage()) + '</div></div><figcaption>' + caption + '</figcaption>';
+}
+
+function renderAll() {
+  const put = (id, html) => { document.getElementById(id).innerHTML = html; };
+  put('fa-plan', frameA('plan', false, '<b>Over the Plan tab.</b> The capsule covers the foot of the step list, as the dock does today; the plan keeps its full width.', 'fa-plan'));
+  put('fa-diagram', frameA('diagram', false, '<b>Over a wide diagram.</b> The canvas keeps every pixel; the capsule floats over its corner and the peek only covers it while open. Pan and zoom are untouched.', 'fa-diagram'));
+  put('fb-plan', frameB('plan', '<b>Under the working-set bar.</b> It sits with the tabs, but takes 38px from the page and says again what the tab’s mark says.', 'fb-plan'));
+  put('fb-diagram', frameB('diagram', '<b>Over a wide diagram.</b> There is no working-set bar on an open diagram, so the line stands alone under the header, a new row on the page that most needs height.', 'fb-diagram'));
+  put('anatomy', '<div class="dock-stack">' + chip('answer', { peek: 'x' }) + '</div>');
+
+  const cell = (title, text, inner) => '<div class="cell"><h3>' + title + '</h3><p>' + text + '</p><div class="corner">' + inner + '</div></div>';
+  const solo = (k, o) => '<div class="dock-stack">' + chip(k, o) + '</div>';
+  put('states',
+    cell('Nothing running', 'The capsule leaves, and takes its sheet with it.', '<div class="gone">Nothing here. The time segment alone remains if time is tracked.</div>')
+    + cell('One task running', 'Working: no action. The mark breathes.', solo('working'))
+    + cell('Two tasks running', 'The waiting one takes the corner; the other sits above it, quieter, no action.', '<div class="dock-stack">' + second('RV-224', 'Step 2 of 4 · working') + chip('answer') + '</div>')
+    + cell('Waiting for an approval', 'Approve opens the peek with the command in view.', solo('approve'))
+    + cell('A claimed step to review', 'No session needed. Review goes to the step in the Plan.', solo('review', { step: '4' }))
+    + cell('Stuck', 'No output for a while: yellow dot, a quiet key. The state is a record, not an alarm.', solo('stuck'))
+    + cell('Idle', 'The session is alive and has nothing queued.', solo('idle', { provider: 'CLAUDE' }))
+    + cell('Failed or ended', 'Rose marks a session that failed. Continue opens the thread on its composer.', solo('ended'))
+    + cell('Renewed on another provider', 'Session 1 on Claude Code ended; session 2 opened on Codex at step 4. The last line says so.', solo('working', { step: '4', last: 'Session 2 opened on Codex, step 4: add a note field to the dialog' })));
+
+  put('f-peek', '<div class="console" data-frame="f-peek">' + chrome(true) + '<div class="page">' + planPage('ps-peek')
+    + '<div class="dock"><div class="dock-stack" data-dock>' + peek('answer', false, '') + chip('answer', { peek: 'f-peek' }) + '</div></div></div></div>'
+    + '<figcaption><b>The peek open over the Plan.</b> Page scroll: <output id="scroll-readout">–</output>. Open and close it; the number does not move.</figcaption>');
+  document.getElementById('f-peek').querySelector('.chip .main').setAttribute('aria-expanded', 'true');
+
+  put('fn-a', '<div class="console short" data-frame="fn-a">' + chrome(true) + '<div class="page">' + planPage('ps-fna')
+    + '<div class="dock"><div class="dock-stack" data-dock>' + peek('answer', true, 'arrive') + chip('answer', { peek: 'fn-a' }) + '</div></div></div></div><figcaption><b>Placement a at 800px.</b> The waiting key stays; the last line and the tube move into the peek.</figcaption>');
+  put('fn-b', '<div class="console short" data-frame="fn-b">' + chrome(true) + lineBar('answer', false) + '<div class="page">' + planPage('ps-fnb') + '</div></div><figcaption><b>Placement b at 800px.</b> The same fold: the line keeps mark, step, state and the key.</figcaption>');
+
+  const readout = document.getElementById('scroll-readout');
+  const scroller = document.getElementById('ps-peek');
+  scroller.scrollTop = 160;
+  const show = () => { readout.textContent = Math.round(scroller.scrollTop) + 'px'; };
+  show(); scroller.addEventListener('scroll', show);
+  window.__showScroll = show;
+}
+renderAll();
+
+/* ——— behaviour: press, keyboard, close ——— */
+function frameOf(el) { return el.closest('[data-frame]'); }
+function peekOf(el) { return frameOf(el).querySelector('.peek'); }
+function setOpen(frame, open, fromKeyboard) {
+  const pk = frame.querySelector('.peek');
+  const triggers = frame.querySelectorAll('.chip .main, .lbar .main');
+  pk.classList.toggle('arrive', open && !fromKeyboard);
+  pk.hidden = !open;
+  triggers.forEach((t) => t.setAttribute('aria-expanded', String(open)));
+  if (open) {
+    const target = pk.querySelector('[data-focus-field]');
+    if (fromKeyboard && target) target.focus();
+  }
+  if (window.__showScroll) window.__showScroll();
+}
+document.addEventListener('click', (event) => {
+  const fold = event.target.closest('[data-motion-set]');
+  if (fold) {
+    document.documentElement.dataset.motion = fold.dataset.motionSet;
+    document.querySelectorAll('[data-motion-set]').forEach((b) => b.setAttribute('aria-pressed', String(b === fold)));
+    return;
+  }
+  const opener = event.target.closest('.chip .main, .lbar .main, [data-act]');
+  if (opener && frameOf(opener) && frameOf(opener).querySelector('.peek')) {
+    const frame = frameOf(opener);
+    const pk = frame.querySelector('.peek');
+    setOpen(frame, pk.hidden, event.detail === 0);
+    return;
+  }
+  const closer = event.target.closest('[data-close]');
+  if (closer) {
+    const frame = frameOf(closer);
+    setOpen(frame, false, false);
+    const trigger = frame.querySelector('.chip .main, .lbar .main');
+    if (trigger) trigger.focus();
+  }
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const open = document.querySelector('.peek:not([hidden])');
+  if (!open) return;
+  const frame = frameOf(open);
+  setOpen(frame, false, true);
+  const trigger = frame.querySelector('.chip .main, .lbar .main');
+  if (trigger) trigger.focus();
+});
+</script>
+</body>
+</html>
