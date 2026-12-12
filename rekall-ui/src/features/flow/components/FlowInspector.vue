@@ -44,7 +44,7 @@ const drawnHere = ref<{ to: RouteTarget; nonce: number } | null>(null)
 const destinations = ref<InstanceType<typeof FlowDestinations> | null>(null)
 const editor = ref<InstanceType<typeof FlowRouteEditor> | null>(null)
 
-const current = computed(() => props.step.id === props.flow.currentId)
+const current = computed(() => props.step.id === props.flow.activeId)
 const standing = computed(() => standingWords(props.step, current.value, props.flow.isFlow))
 const summary = computed(() => summaryOf(props.step.guideMarkdown) || summaryOf(props.step.bodyMarkdown))
 

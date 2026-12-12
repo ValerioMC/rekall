@@ -583,10 +583,18 @@ describe('a plan with no routes on the flow canvas', () => {
     expect(view.get('[data-testid="flow-plan-end"]').text()).toBe('End of plan')
   })
 
-  it('offers no route form, visit history or reset on a checklist, and says where the step stands', () => {
+  it('offers no route form, visit history or reset on a checklist, and says where the step stands', async () => {
     const view = mountView(sequence())
 
     expect(view.get('[data-testid="flow-step-standing"]').text()).toBe('Running now')
+
+    await view.setProps({ steps: [flowStep('prepare', 0, 'DONE'), flowStep('import', 1), flowStep('check', 2)] })
+    await view.get('[data-step-id="import"]').trigger('click')
+    expect(view.get('[data-testid="flow-step-standing"]').text()).toBe('Open · Next')
+    await view.get('[data-step-id="check"]').trigger('click')
+    expect(view.get('[data-testid="flow-step-standing"]').text()).toBe('Open')
+    await view.get('[data-step-id="prepare"]').trigger('click')
+    expect(view.get('[data-testid="flow-step-standing"]').text()).toBe('Done')
     expect(view.find('[data-testid="flow-edit-routes"]').exists()).toBe(false)
     expect(view.find('[data-testid="flow-visits"]').exists()).toBe(false)
     expect(view.get('[data-testid="flow-inspector"]').text()).not.toContain('has not reached')
