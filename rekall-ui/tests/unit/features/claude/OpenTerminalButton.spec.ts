@@ -71,6 +71,7 @@ function terminal(): Terminal {
     kind: 'TERMINAL',
     live: true,
     awaitingPermission: false,
+    chatState: null,
     startedAt: '2026-09-22T10:00:00Z',
     lastActivityAt: '2026-09-22T10:00:00Z',
     connections: []

@@ -43,6 +43,7 @@ function session(over: Partial<Terminal> = {}): Terminal {
     kind: 'CHAT',
     live: true,
     awaitingPermission: false,
+    chatState: null,
     startedAt: '',
     lastActivityAt: '',
     connections: [],

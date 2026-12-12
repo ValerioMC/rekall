@@ -9,6 +9,8 @@ function planFlowAsPlan(mode: unknown): unknown {
   return mode === LEGACY_PLAN_FLOW ? 'PLAN' : mode
 }
 
+export const ChatSessionStateSchema = z.enum(['working', 'waiting', 'idle', 'ended'])
+
 export const TerminalSchema = z.object({
   id: z.string().uuid().transform(asTerminalId),
   projectId: z.string().uuid().transform(asProjectId),
@@ -32,6 +34,7 @@ export const TerminalSchema = z.object({
   kind: z.enum(['TERMINAL', 'CHAT']).default('TERMINAL'),
   live: z.boolean(),
   awaitingPermission: z.boolean().default(false),
+  chatState: ChatSessionStateSchema.nullable().default(null),
   startedAt: z.string(),
   lastActivityAt: z.string(),
   connections: z

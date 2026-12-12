@@ -1,5 +1,6 @@
 import { storeToRefs } from 'pinia'
 import { useClaimNotifications } from '@/composables/useClaimNotifications'
+import { useChatSessionStream } from '@/features/chat/composables/useChatSessionStream'
 import { useContextFillStream } from '@/features/context-fill/composables/useContextFillStream'
 import { useDeviationsStore } from '@/features/deviations/store/deviations.store'
 import { useQueueSessionSync } from '@/features/queue/composables/useQueueSessionSync'
@@ -26,6 +27,7 @@ export function useConsoleLiveUpdates(): void {
     (taskId) => void store.loadFeedback(taskId).catch(() => undefined),
     (taskId) => void store.loadDecisions(taskId).catch(() => undefined)
   )
+  useChatSessionStream()
   useContextFillStream((event) => store.applyContextFillEvent(event))
   useQueueSessionSync()
   useClaimNotifications(reviewQueue, isLoading)

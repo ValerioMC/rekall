@@ -40,6 +40,9 @@ export type TerminalTarget = { readonly taskId: TaskId } | { readonly projectId:
 /** How a session runs `claude`: the interactive TUI in a PTY, or headless over stream-json with its own window. */
 export type SessionKind = 'TERMINAL' | 'CHAT'
 
+/** What a chat session is doing, as the server announces it; ended is final. */
+export type ChatSessionState = 'working' | 'waiting' | 'idle' | 'ended'
+
 /**
  * A live in-app session: a real PTY running the interactive `claude` TUI, or a chat session
  * running it headless. Not persisted. The task fields are null on one opened on a project alone.
@@ -64,6 +67,8 @@ export interface Terminal {
   readonly live: boolean
   /** A chat session stopped on a permission prompt nobody has answered; always false for a terminal. */
   readonly awaitingPermission: boolean
+  /** What a chat session is doing; null for a terminal and until the server first announces it. */
+  readonly chatState: ChatSessionState | null
   readonly startedAt: string
   readonly lastActivityAt: string
   /** What the terminal's project reaches outside Rekall; never a credential. */
