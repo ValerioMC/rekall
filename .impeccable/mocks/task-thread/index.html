@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en" data-motion="full">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task thread</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --canvas: #0d1017; --surface: #151922; --raised: #1d2330; --hover: #262d3c;
+    --border: #2a3243; --border-strong: #3b4558; --border-field: #5e6a82;
+    --text: #f2f5f9; --muted: #a3acba; --subtle: #8c96a6;
+    --accent: #eaa43c; --accent-strong: #ffd88e; --accent-ink: #2b1804; --accent-soft: #eaa43c24; --accent-line: #eaa43c55;
+    --anchor: #55c9ea; --anchor-soft: #55c9ea1c; --anchor-line: #55c9ea45;
+    --session: #8a90ff; --session-strong: #b4b9ff; --session-soft: #8a90ff1f;
+    --safe: #3ddc97; --safe-soft: #3ddc971a; --warn: #f3c04a; --danger: #fb7185; --filed: #8fa89d;
+    --brand-claude: #d97757;
+    --font-sans: 'Fira Sans', ui-sans-serif, -apple-system, sans-serif;
+    --font-mono: 'Fira Code', ui-monospace, Menlo, monospace;
+    --t-micro: 11px; --t-caption: 11.5px; --t-small: 12.5px; --t-body: 13.5px; --t-title: 15px; --t-heading: 19px; --t-display: 26px;
+    --r-key: 3px; --r-control: 5px; --r-card: 8px;
+    --lift: 0 1px 2px rgb(0 0 0 / .55), 0 10px 22px -8px rgb(0 0 0 / .65);
+    --modal: 0 40px 80px -24px rgb(0 0 0 / .9);
+    --motion-press: 90ms; --motion-quick: 140ms; --motion-move: 220ms; --motion-slow: 320ms; --motion-loop: 1.7s;
+    --ease-enter: cubic-bezier(.22, 1, .36, 1); --ease-exit: cubic-bezier(.4, 0, 1, 1); --ease-move: cubic-bezier(.65, 0, .35, 1);
+  }
+  :root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after { transition-duration: 0s !important; animation: none !important; }
+
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--canvas); color: var(--text); font: 400 var(--t-body)/1.4 var(--font-sans); -webkit-font-smoothing: antialiased; caret-color: var(--accent); }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--accent-soft); color: var(--accent-strong); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; border: 2px solid var(--canvas); }
+  code, .mono { font-family: var(--font-mono); }
+  .ico { width: 16px; height: 16px; flex: none; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .mark { flex: none; display: block; fill: currentColor; }
+  .mark.CLAUDE { color: var(--brand-claude); } .mark.CODEX { color: var(--text); }
+
+  /* ——— the sheet around the drawings ——— */
+  .sheet { max-width: 1328px; margin: 0 auto; padding: 32px 24px 72px; display: flex; flex-direction: column; gap: 48px; }
+  .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .sheet h1 { font-size: var(--t-display); font-weight: 500; letter-spacing: -.01em; }
+  .sheet h2 { font-size: var(--t-heading); font-weight: 500; margin-bottom: 6px; }
+  .lede, .note { color: var(--muted); max-width: 72ch; }
+  .lede { margin-top: 10px; }
+  .note { margin-bottom: 14px; }
+  .scope { margin-top: 18px; display: grid; gap: 6px; max-width: 78ch; }
+  .scope p { color: var(--muted); }
+  .scope b { color: var(--text); font-weight: 500; }
+  .tools { display: flex; align-items: center; gap: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--r-control); overflow: hidden; }
+  .seg button { height: 28px; padding: 0 12px; font-size: var(--t-small); color: var(--muted); transition: background-color var(--motion-quick), color var(--motion-quick); }
+  .seg button + button { border-left: 1px solid var(--border-strong); }
+  .seg button[aria-pressed='true'] { background: var(--raised); color: var(--text); }
+  .btn { height: 32px; padding: 0 14px; border-radius: var(--r-control); border: 1px solid var(--border-strong); background: var(--raised); color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--t-body); font-weight: 500; white-space: nowrap; transition: background-color var(--motion-quick), border-color var(--motion-quick); }
+  .btn:hover { background: var(--hover); }
+  .btn:active { transform: translateY(1px); }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: var(--t-small); }
+  .btn.primary { background: var(--accent); border-color: #c27a22; color: var(--accent-ink); font-weight: 600; }
+  .btn.primary:hover { background: #f5b550; }
+  .btn.quiet { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.quiet:hover { background: var(--raised); color: var(--text); }
+  .btn:disabled { background: var(--surface); border-color: var(--border); color: var(--subtle); cursor: not-allowed; }
+  .btn:disabled:hover { background: var(--surface); }
+  .frame { border: 1px solid var(--border-strong); border-radius: var(--r-card); overflow: hidden; background: var(--canvas); }
+  .frame.narrow { width: 800px; max-width: 100%; }
+  figcaption { padding: 9px 14px 11px; font-size: var(--t-small); color: var(--muted); border-top: 1px solid var(--border); background: var(--surface); }
+  figcaption b { font-weight: 600; color: var(--text); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 20px; align-items: start; }
+  .trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; align-items: start; }
+  .frame > h3 { font-size: var(--t-title); font-weight: 600; padding: 12px 16px 0; }
+  .frame > .why { padding: 2px 16px 0; color: var(--muted); font-size: var(--t-small); }
+
+  /* ——— the console around the thread ——— */
+  .console { position: relative; display: flex; flex-direction: column; min-width: 0; container: console / inline-size; background: var(--canvas); }
+  .top { height: 48px; flex: none; display: grid; grid-template-columns: 1fr minmax(0, 420px) 1fr; align-items: center; gap: 16px; padding: 0 12px; border-bottom: 1px solid var(--border); }
+  .brand { font-weight: 500; padding-left: 4px; }
+  .status-cap, .status-cap > span { white-space: nowrap; }
+  @container console (max-width: 56rem) {
+    .top { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+    .locbar kbd { display: none; }
+    .status-cap .wide { display: none; }
+  }
+  .locbar { height: 32px; border: 1px solid var(--border-field); border-radius: var(--r-control); background: var(--surface); display: flex; align-items: center; gap: 8px; padding: 0 10px; font: 400 var(--t-small) var(--font-mono); color: var(--muted); }
+  .locbar kbd { margin-left: auto; }
+  kbd { font: 400 var(--t-micro)/16px var(--font-mono); color: var(--subtle); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: var(--r-key); padding: 0 5px; background: var(--surface); }
+  .status-cap { justify-self: end; height: 34px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); display: flex; align-items: center; font-size: var(--t-small); overflow: hidden; }
+  .status-cap > span { padding: 0 10px; height: 100%; display: flex; align-items: center; gap: 7px; color: var(--muted); }
+  .status-cap > span + span { border-left: 1px solid var(--border); }
+  .status-cap .review { color: var(--accent-strong); }
+  .status-cap .review b { color: var(--accent); font-weight: 600; }
+  .projects { flex: none; height: 40px; display: flex; align-items: center; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .company { padding: 0 8px 0 0; font-size: var(--t-caption); color: var(--subtle); }
+  .project { position: relative; height: 32px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px 0 7px; border-radius: var(--r-control); background: var(--canvas); box-shadow: inset 0 0 0 1px var(--border-strong); font-weight: 500; }
+  .project i { width: 20px; height: 20px; border-radius: var(--r-control); background: #46c9b0; color: var(--canvas); display: grid; place-items: center; font: 600 var(--t-micro) var(--font-sans); font-style: normal; }
+  .project small { font-size: var(--t-caption); color: var(--subtle); font-weight: 400; }
+  .tasks { flex: none; height: 38px; display: flex; align-items: stretch; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--border); overflow: hidden; }
+  .all { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 10px; font-weight: 500; color: var(--muted); }
+  .sep { flex: none; width: 1px; margin: 10px 6px; background: var(--border); }
+  .tab-box { position: relative; display: flex; flex: none; max-width: 290px; color: var(--muted); font-weight: 500; }
+  .tab-box.current { color: var(--text); }
+  .tab-box.current::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+  .tab-btn { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px 0 8px; white-space: nowrap; }
+  .tab-btn .name { overflow: hidden; text-overflow: ellipsis; }
+  .tab-btn .code { flex: none; font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+  .tab-key { align-self: center; flex: none; width: 22px; height: 22px; margin-left: 6px; display: grid; place-items: center; border-radius: var(--r-key); color: var(--accent); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong); }
+  .tab-key .ico { width: 14px; height: 14px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--session); flex: none; }
+  .dot.live { animation: breathe var(--motion-loop) ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .35; } }
+
+  /* ——— the thread view ——— */
+  .view { flex: 1; min-width: 0; display: flex; flex-direction: column; container: thread / inline-size; }
+  .head { flex: none; padding: 14px 24px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 16px; }
+  .head-main { flex: 1; min-width: 0; }
+  .crumbs { display: flex; align-items: center; gap: 8px; font-size: var(--t-caption); color: var(--subtle); }
+  .anchor { display: inline-flex; align-items: center; gap: 6px; font: 400 var(--t-caption) var(--font-mono); color: var(--anchor); background: var(--anchor-soft); border: 1px solid var(--anchor-line); border-radius: var(--r-key); padding: 1px 7px; }
+  .title { margin-top: 4px; font-size: var(--t-heading); font-weight: 600; letter-spacing: -.015em; line-height: 1.35; }
+  .head-actions { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: var(--t-caption); font-weight: 500; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .pill.prog { color: var(--accent-strong); border-color: var(--accent-line); background: var(--accent-soft); }
+
+  .body { flex: 1; min-width: 0; display: flex; }
+  .reading { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .strip { display: none; flex: none; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 24px; border-bottom: 1px solid var(--border); background: var(--surface); font-size: var(--t-small); color: var(--muted); }
+  .rail { flex: none; width: 272px; padding: 8px 20px 20px; border-left: 1px solid var(--border); }
+  .rail-sticky { position: sticky; top: 0; }
+  .rail h4 { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 0 8px; font-size: var(--t-small); font-weight: 600; }
+  .rail h4 small { font: 400 var(--t-caption) var(--font-sans); color: var(--subtle); }
+  .tube { display: flex; gap: 2px; height: 8px; margin-bottom: 4px; }
+  .tube i { flex: 1; border-radius: 2px; background: var(--border); }
+  .tube i.d { background: var(--safe); } .tube i.r { background: var(--session); }
+  .rs { padding: 12px 0 4px; border-top: 1px solid var(--border); margin-top: 10px; }
+  .rs-head { display: flex; align-items: center; gap: 8px; font-size: var(--t-small); font-weight: 500; }
+  .rs-head small { margin-left: auto; font: 400 var(--t-caption) var(--font-sans); color: var(--subtle); }
+  .rs-step { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 6px; margin-top: 2px; border-radius: var(--r-control); font-size: var(--t-small); color: var(--muted); transition: background-color var(--motion-quick), color var(--motion-quick); }
+  .rs-step:hover { background: var(--surface); color: var(--text); }
+  .rs-step .n { flex: none; width: 12px; font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); }
+  .rs-step span.t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rs-step .ico { width: 14px; height: 14px; margin-left: auto; }
+  .rs-step.here { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
+  .rs-step .ico.done { color: var(--safe); } .rs-step .ico.run { color: var(--session); } .rs-step .ico.open { color: var(--subtle); }
+
+  @container thread (max-width: 60rem) {
+    .rail { display: none; }
+    .strip { display: flex; }
+    .head { padding-inline: 16px; }
+    .thread { padding-inline: 16px; }
+    .composer { padding-inline: 16px; }
+  }
+
+  .thread { padding: 10px 24px 8px; }
+  .ev { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: 10px; max-width: 720px; padding: 8px 0; }
+  .ev::before { content: ''; position: absolute; left: 13px; top: 0; bottom: 0; width: 1px; background: var(--border); }
+  .ev.first::before { top: 14px; } .ev.last::before { bottom: calc(100% - 22px); }
+  .ev.wide { max-width: none; }
+  .g { position: relative; z-index: 1; width: 28px; height: 22px; display: grid; place-items: center; background: var(--canvas); color: var(--muted); }
+  .g.session { color: var(--session); } .g.safe { color: var(--safe); } .g.warn { color: var(--warn); } .g.amber { color: var(--accent); } .g.filed { color: var(--filed); }
+  .main { min-width: 0; }
+  .line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; min-height: 22px; line-height: 22px; }
+  .line b { font-weight: 500; }
+  .line .of { color: var(--muted); }
+  .line b.amber { color: var(--accent-strong); }
+  .when { font: 400 var(--t-caption)/22px var(--font-mono); color: var(--subtle); font-variant-numeric: tabular-nums; }
+  .sub { margin-top: 1px; font-size: var(--t-small); color: var(--muted); max-width: 66ch; }
+  .sub code { font-size: var(--t-caption); color: var(--text); }
+  .sub .hash { font: 400 var(--t-caption) var(--font-mono); color: var(--subtle); margin-left: 6px; }
+  .quote { margin-top: 2px; font-size: var(--t-small); color: var(--muted); max-width: 66ch; }
+  .quote q { color: var(--text); quotes: '“' '”'; }
+  .quote .by { color: var(--subtle); }
+  .kv { font: 400 var(--t-caption) var(--font-mono); color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-key); padding: 0 6px; line-height: 18px; }
+  .ev.msg .who { font-size: var(--t-caption); color: var(--subtle); line-height: 22px; }
+  .ev.msg .say { color: var(--text); line-height: 1.5; max-width: 66ch; }
+  .ev.you .say { display: inline-block; max-width: 62ch; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--raised); line-height: 1.5; }
+  .arrive { animation: arrive var(--motion-move) var(--ease-enter) both; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(4px); } }
+
+  .fold-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px 0 6px; margin-left: -6px; border-radius: var(--r-control); font-size: var(--t-small); color: var(--muted); transition: background-color var(--motion-quick), color var(--motion-quick); }
+  .fold-btn:hover { background: var(--surface); color: var(--text); }
+  .fold-btn b { font-weight: 500; color: var(--text); }
+  .fold-btn .chev { width: 14px; height: 14px; transition: transform var(--motion-quick) var(--ease-move); }
+  .fold-btn[aria-expanded='true'] .chev { transform: rotate(180deg); }
+  .fold-body { margin-top: 6px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); overflow: hidden; animation: arrive var(--motion-move) var(--ease-enter) both; }
+  .fold-body[hidden] { display: none; }
+  .act { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 32px; padding: 0 12px; border-bottom: 1px solid var(--border); font: 400 var(--t-caption) var(--font-mono); }
+  .act .k { color: var(--subtle); }
+  .act .p { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .act .r { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .act .r .add { color: var(--safe); } .act .r .del { color: var(--danger); }
+  .diff { padding: 8px 0; border-bottom: 1px solid var(--border); background: var(--canvas); font: 400 var(--t-caption)/1.6 var(--font-mono); overflow-x: auto; }
+  .diff div { padding: 0 12px; white-space: pre; color: var(--muted); }
+  .diff .a { background: var(--safe-soft); color: #b6f3d6; } .diff .d { background: #fb71851a; color: #fdb4be; }
+  .diff .h { color: var(--subtle); }
+  .fold-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 12px; font-size: var(--t-small); color: var(--muted); }
+
+  .divider { position: relative; max-width: 720px; margin: 14px 0 10px; padding-left: 38px; }
+  .divider::before { content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 1px; background: var(--border-strong); }
+  .divider .lab { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 12px 0 8px; border: 1px solid var(--border-strong); border-radius: 13px; background: var(--raised); font-size: var(--t-small); font-weight: 500; }
+  .divider .lab small { font-weight: 400; color: var(--muted); font-size: var(--t-small); }
+  .divider .sub { margin-top: 6px; }
+  .divider.wide { max-width: none; }
+
+  .ask { margin-top: 6px; padding: 12px 14px; border: 1px solid var(--accent-line); border-radius: var(--r-card); background: var(--accent-soft); max-width: 62ch; }
+  .ask p { color: var(--text); line-height: 1.5; }
+  .ask .keys { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .earlier { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 720px; min-height: 40px; margin: 6px 0; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); font-size: var(--t-small); color: var(--muted); transition: background-color var(--motion-quick); }
+  .earlier:hover { background: var(--raised); }
+  .earlier b { color: var(--text); font-weight: 500; }
+  .earlier .chev { margin-left: auto; width: 14px; height: 14px; }
+  .terminal-note { margin-top: 4px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: 66ch; color: var(--muted); font-size: var(--t-small); }
+  .gone { margin-top: 2px; color: var(--muted); font-size: var(--t-small); max-width: 62ch; }
+
+  /* ——— the composer ——— */
+  .composer { flex: none; padding: 10px 24px 16px; border-top: 1px solid var(--border); background: var(--canvas); }
+  .composer-in { max-width: 720px; display: grid; gap: 10px; }
+  .live-line { display: flex; align-items: center; gap: 8px; font-size: var(--t-small); color: var(--muted); min-height: 22px; }
+  .live-line b { color: var(--text); font-weight: 500; }
+  .live-line .amber { color: var(--text); font-weight: 500; }
+  .field { border: 1px solid var(--border-field); border-radius: var(--r-control); background: var(--canvas); transition: border-color var(--motion-quick), box-shadow var(--motion-quick); }
+  .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .field textarea { display: block; width: 100%; min-height: 56px; padding: 9px 12px 0; resize: none; background: transparent; border: 0; outline: 0; color: var(--text); font: inherit; line-height: 1.5; }
+  .field textarea::placeholder { color: var(--subtle); }
+  .field-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 6px 6px 10px; }
+  .to { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-caption); color: var(--muted); }
+  .field-bar .hint { margin-left: auto; font-size: var(--t-caption); color: var(--subtle); display: flex; align-items: center; gap: 6px; }
+  .field.off { border-color: var(--border); background: var(--surface); }
+  .approval { padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--r-card); background: var(--raised); box-shadow: var(--lift); display: grid; gap: 10px; }
+  .approval .t { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .approval pre { margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--canvas); font: 400 var(--t-small)/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-all; }
+  .approval .keys { display: flex; flex-wrap: wrap; gap: 8px; }
+  .why-line { font-size: var(--t-caption); color: var(--subtle); max-width: 64ch; }
+  .why-line b { color: var(--muted); font-weight: 500; }
+  .stateview { padding: 16px; display: grid; gap: 12px; }
+  .stateview .composer { padding: 0; border: 0; }
+
+  /* ——— decisions table ——— */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  th { font-size: var(--t-caption); font-weight: 500; color: var(--subtle); border-bottom-color: var(--border-strong); }
+  td b { font-weight: 500; }
+  td p { color: var(--muted); }
+  td .pick { color: var(--text); font-weight: 600; }
+  .tbl { border: 1px solid var(--border); border-radius: var(--r-card); overflow-x: auto; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  ul.plain { list-style: none; padding: 0; display: grid; gap: 6px; max-width: 78ch; }
+  ul.plain li { color: var(--muted); padding-left: 0; }
+  ul.plain li b { color: var(--text); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="m-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
+    <symbol id="m-codex" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol>
+    <symbol id="i-start" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-claim" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" stroke-dasharray="2.6 2.2"/><path d="m5.6 8.2 1.7 1.7 3.2-3.5"/></symbol>
+    <symbol id="i-accept" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="currentColor" stroke="none"/><path d="m5.6 8.2 1.7 1.7 3.2-3.5" stroke="#0d1017" stroke-width="1.7"/></symbol>
+    <symbol id="i-back" viewBox="0 0 16 16"><path d="M6.4 3.6 3.2 6.8l3.2 3.2"/><path d="M3.4 6.8h5.3a3.6 3.6 0 0 1 0 7.2H6.6"/></symbol>
+    <symbol id="i-decision" viewBox="0 0 16 16"><path d="M8 2.4 13.6 8 8 13.6 2.4 8Z"/></symbol>
+    <symbol id="i-fork" viewBox="0 0 16 16"><circle cx="4.5" cy="3.6" r="1.6"/><circle cx="4.5" cy="12.4" r="1.6"/><circle cx="11.5" cy="6.2" r="1.6"/><path d="M4.5 5.2v5.6M11.5 7.8c0 2.6-7 1.4-7 3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.9 13 3.7v4c0 3-2.1 5.1-5 6.1-2.9-1-5-3.1-5-6.1v-4Z"/><path d="m5.9 8 1.5 1.5 2.7-2.9"/></symbol>
+    <symbol id="i-ask" viewBox="0 0 16 16"><path d="M2.8 3h10.4v7.2H8.6L6 12.8v-2.6H2.8Z"/><path d="M6.5 6a1.5 1.5 0 1 1 2.2 1.3c-.5.3-.7.6-.7 1M8 9.6v.1"/></symbol>
+    <symbol id="i-wrap" viewBox="0 0 16 16"><path d="M4 2h5.4L12 4.6V14H4Z"/><path d="M9.2 2v3H12M6.2 8h3.6M6.2 10.6h3.6"/></symbol>
+    <symbol id="i-term" viewBox="0 0 16 16"><rect x="2.2" y="3" width="11.6" height="10" rx="1.5"/><path d="m5 6.6 2 1.6-2 1.6M8.6 10h2.6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 16 16"><circle cx="8" cy="5.8" r="2.4"/><path d="M3.4 13.2c.5-2.4 2.3-3.6 4.6-3.6s4.1 1.2 4.6 3.6"/></symbol>
+    <symbol id="i-actions" viewBox="0 0 16 16"><path d="M3.6 4.6h8.8M3.6 8h8.8M3.6 11.4h5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol>
+    <symbol id="i-send" viewBox="0 0 16 16"><path d="M8 13V3.4M4.2 7.2 8 3.4l3.8 3.8"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.4 8h9M9 4.4 12.6 8 9 11.6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 16 16"><path d="M2.6 3.2h10.8v7.4H8.8L6 13V10.6H2.6Z"/></symbol>
+    <symbol id="i-store" viewBox="0 0 16 16"><ellipse cx="8" cy="4.4" rx="4.8" ry="1.9"/><path d="M3.2 4.4v7.2c0 1 2.1 1.9 4.8 1.9s4.8-.9 4.8-1.9V4.4M3.2 8c0 1 2.1 1.9 4.8 1.9s4.8-.9 4.8-1.9"/></symbol>
+  </defs>
+</svg>
+
+<main class="sheet">
+  <header>
+    <div class="sheet-head">
+      <h1>Task thread</h1>
+      <div class="tools">
+        <span class="note" style="margin:0">Motion</span>
+        <div class="seg" role="group" aria-label="Motion">
+          <button type="button" data-motion-set="full" aria-pressed="true">Full</button>
+          <button type="button" data-motion-set="reduced" aria-pressed="false">Reduced</button>
+        </div>
+        <button type="button" class="btn sm" id="replay">Replay a new entry</button>
+      </div>
+    </div>
+    <p class="lede">One conversation per task, read across every session and provider. Rekall's milestones are the reading line; the model's own words sit between them; tool calls and diffs fold into one line.</p>
+    <div class="scope">
+      <p><b>What this changes.</b> The per-session chat pane is replaced by the thread, in the same full-size slot and opened from the same chat key on the task's tab in the working-set bar. No new tab under the task header, no permanent column.</p>
+      <p><b>How far.</b> The thread is redesigned from its structure up (a milestone line instead of a message stream, one composer for the task). The working-set bar and the dock capsule are only touched where they open the thread; the status that follows you across pages is step 2.</p>
+      <p><b>Plausible task.</b> <span class="mono" style="font-size:var(--t-small)">task:RV-231</span>, six steps, Claude Code on steps 1 to 3 and Codex on steps 4 to 6.</p>
+    </div>
+  </header>
+
+  <section aria-labelledby="h-main">
+    <h2 id="h-main">The thread, with Codex live on step 5</h2>
+    <p class="note">Steps 1 to 4 are accepted. Step 5 is running and Codex is asking you a question, so the composer is live and one thing is amber. Step 2 was sent back once; its second pass has its tool calls opened. Wide content (the opened actions and their diff) takes the width of the reading area while the milestone lines stay on a narrow column.</p>
+    <figure class="frame" id="frame-main"></figure>
+  </section>
+
+  <section aria-labelledby="h-comp">
+    <h2 id="h-comp">One composer, three states</h2>
+    <p class="note">The composer writes to the live chat session of the task. The provider that would open when none is live follows the order that exists today: the live session, then the session holding the next open step, then the provider on the header.</p>
+    <div class="trio" id="composer-states"></div>
+  </section>
+
+  <section aria-labelledby="h-earlier">
+    <h2 id="h-earlier">Earlier sessions: stored or live only</h2>
+    <p class="note">Session 1 ended yesterday and the server has restarted since. Both versions keep the milestones, because Rekall records them whatever the session was. They differ in what happens to the words: stored keeps a digest of the session's messages, questions and approvals; live only drops them when the session ends or the server restarts.</p>
+    <div class="pair" id="earlier-pair"></div>
+  </section>
+
+  <section aria-labelledby="h-term">
+    <h2 id="h-term">A stretch worked in a terminal session</h2>
+    <p class="note">A terminal session gives Rekall no event stream, so its stretch is only Rekall's own milestones, with a line that says where the conversation was. The composer cannot write to a terminal; it offers to open it.</p>
+    <figure class="frame" id="frame-term" style="max-width:860px"></figure>
+  </section>
+
+  <section aria-labelledby="h-pane">
+    <h2 id="h-pane">What becomes of today's chat pane</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th style="width:26%">Option</th><th>What it means</th><th style="width:22%">Drawn in this mockup</th></tr></thead>
+        <tbody>
+          <tr><td><b>Replaced</b></td><td><p>The thread is the only chat. Per-session streams, thinking and every tool call exist only inside the folds. One surface to maintain, nothing else to reach.</p></td><td><p>—</p></td></tr>
+          <tr><td><b class="pick">Reachable from a folded line</b></td><td><p>The thread is the default. An opened fold ends with “Open this session's full chat”, which shows today's pane unchanged for that session as a detail view. The raw stream stays one step away for the day the summary is not enough.</p></td><td><p>The footer of the opened fold in the thread above. My lean.</p></td></tr>
+          <tr><td><b>Kept as a detail view</b></td><td><p>The pane stays as it is and keeps its own key; the thread is added beside it. Two chat surfaces, and the same question of which to open.</p></td><td><p>—</p></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-narrow">
+    <h2 id="h-narrow">At about 800px, and motion</h2>
+    <p class="note">The thread folds at 60rem, the task page's own width: the plan rail leaves and a strip under the header says where the plan stands and what waits. The earlier session folds into one line. The question stays in view and the composer keeps its place at the foot.</p>
+    <figure class="frame narrow" id="frame-narrow"></figure>
+    <ul class="plain" style="margin-top:20px">
+      <li><b>What moves.</b> A new entry arrives with opacity and 4px of transform, 220ms, the enter curve. A fold opens with the same arrival and its chevron turns in 140ms. Nothing animates height, and nothing animates on a keyboard action done at speed: J and K walk the entries and the rail's jumps land at once.</li>
+      <li><b>Alive.</b> The live dot breathes on the loop tempo and rests as a solid dot under Reduced motion. Every state keeps its new look under Reduced motion; try the switch above.</li>
+      <li><b>Rules kept.</b> The tempos and curves are the console's; no component carries a motion-reduce query, the page reads the one <span class="mono" style="font-size:var(--t-caption)">data-motion</span> switch. The fold at 60rem is the task page's existing threshold, so no new row in the narrow-window table.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-choose">
+    <h2 id="h-choose">What you decide</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th style="width:24%">Question</th><th>Options</th><th style="width:30%">My lean</th></tr></thead>
+        <tbody>
+          <tr><td><b>Store the thread, or live only?</b></td><td><p>Stored: a digest per chat session (messages, questions, approvals) survives restarts and old sessions read in full. Live only: nothing new is stored, the milestones already tell the story, and the words are gone after a restart.</p></td><td><p>Live only first. The description asks for meaningful information, and the milestones are that. Store a digest later if you miss the words.</p></td></tr>
+          <tr><td><b>The chat pane</b></td><td><p>Replaced, reachable from a folded line, or kept beside the thread.</p></td><td><p>Reachable from a folded line.</p></td></tr>
+          <tr><td><b>How tools fold</b></td><td><p>One “N actions” line that opens to the calls and diffs, or no tool detail in the thread at all and only the full chat for it.</p></td><td><p>One line that opens, with the actions summarised in plain words (“4 files edited, 2 test runs”).</p></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:14px">Nothing is built. This file is the mockup; the live status that follows you across pages is the next step and reuses this thread.</p>
+  </section>
+</main>
+
+<script>
+const NAME = { CLAUDE: 'Claude Code', CODEX: 'Codex' };
+const mark = (p, s = 16) => '<svg class="mark ' + p + '" width="' + s + '" height="' + s + '" role="img" aria-label="' + NAME[p] + '"><use href="#m-' + p.toLowerCase() + '"/></svg>';
+const ico = (id, cls = '') => '<svg class="ico ' + cls + '" aria-hidden="true"><use href="#i-' + id + '"/></svg>';
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+function row(glyph, tone, main, when, extra = '') {
+  return '<div class="ev ' + extra + '"><span class="g ' + tone + '">' + glyph + '</span><div class="main">' + main + '</div><span class="when">' + when + '</span></div>';
+}
+const E = {
+  start: (n, title, when, note = '') => row(ico('start'), 'session', '<div class="line"><b>Step ' + n + ' started</b>' + (note ? '<span class="of">' + note + '</span>' : '') + '</div><div class="sub">' + title + '</div>', when),
+  claimed: (n, subject, hash, when) => row(ico('claim'), 'session', '<div class="line"><b>Step ' + n + ' claimed</b></div><div class="sub"><code>' + subject + '</code><span class="hash">' + hash + '</span></div>', when),
+  accepted: (n, when) => row(ico('accept'), 'safe', '<div class="line"><b>You accepted step ' + n + '</b></div>', when),
+  back: (n, reason, when) => row(ico('back'), 'warn', '<div class="line"><b>You sent step ' + n + ' back</b></div><div class="quote"><q>' + reason + '</q></div>', when),
+  decision: (key, answer, when) => row(ico('decision'), '', '<div class="line"><b>Decision</b><span class="kv">' + key + '</span></div><div class="sub">' + answer + '</div>', when),
+  deviation: (n, text, when) => row(ico('fork'), '', '<div class="line"><b>Deviation</b><span class="of">step ' + n + '</span></div><div class="sub">' + text + '</div>', when),
+  approval: (p, cmd, askedAt, when) => row(ico('shield'), 'safe', '<div class="line"><b>You allowed</b><code class="kv">' + cmd + '</code></div><div class="sub">' + NAME[p] + ' asked at ' + askedAt + ', allowed once</div>', when),
+  asked: (p, q, a, when) => row(ico('ask'), 'session', '<div class="line"><b>' + NAME[p] + ' asked you</b></div><div class="quote"><q>' + q + '</q> <span class="by">You answered: ' + a + '</span></div>', when),
+  waiting: (p, q, keys, when) => row(ico('ask'), 'amber', '<div class="line"><b class="amber">' + NAME[p] + ' is asking you</b></div><div class="ask"><p>' + q + '</p><div class="keys">' + keys.map((k) => '<button type="button" class="btn sm">' + k + '</button>').join('') + '</div></div>', when, 'arrive'),
+  wrapup: (text, when) => row(ico('wrap'), 'filed', '<div class="line"><b>Wrapup written</b></div><div class="sub">' + text + '</div>', when),
+  msg: (p, text, when) => row(mark(p), '', '<div class="who">' + NAME[p] + '</div><div class="say">' + text + '</div>', when, 'msg'),
+  you: (text, when) => row(ico('user'), '', '<div class="who" style="font-size:var(--t-caption);color:var(--subtle);line-height:22px">You</div><div class="say">' + text + '</div>', when, 'msg you'),
+  terminal: (when, p = 'CLAUDE') => row(ico('term'), '', '<div class="line"><b>Worked in a terminal session</b><span class="of">' + NAME[p] + '</span></div><div class="terminal-note"><span>Rekall keeps this stretch’s milestones, not the conversation. The composer below opens the terminal.</span></div>', when),
+  gone: (when) => row(ico('chat'), '', '<div class="line"><b>Conversation not kept</b></div><div class="gone">This session ended before the server restarted. Its messages, questions and approvals are gone; the milestones above are Rekall’s own records.</div>', when),
+  kept: (when, id) => row(ico('store'), '', '<button type="button" class="fold-btn" aria-expanded="false" data-fold="' + id + '">' + ico('chev', 'chev') + '<b>Conversation kept</b><span>14 messages, 2 questions, 1 approval</span></button><div class="fold-body" id="' + id + '" hidden>' + digest() + '</div>', when, 'wide'),
+};
+function digest() {
+  return '<div class="act"><span class="k">Claude</span><span class="p">The note belongs to the step, not to the review, so I’m adding a nullable column on the step row.</span><span class="r">10:03</span></div>'
+    + '<div class="act"><span class="k">Asked</span><span class="p">Should the note also show on the Review page? You: step panel only.</span><span class="r">11:20</span></div>'
+    + '<div class="act"><span class="k">Allowed</span><span class="p">cargo test -p rekall-store step</span><span class="r">10:11</span></div>'
+    + '<div class="fold-foot"><span>11 more messages</span><button type="button" class="btn quiet sm">Read the digest ' + ico('arrow') + '</button></div>';
+}
+function fold(id, count, summary, open) {
+  const body = '<div class="fold-body" id="' + id + '"' + (open ? '' : ' hidden') + '>'
+      + '<div class="act"><span class="k">Read</span><span class="p">rekall-core/src/step/context.rs</span><span class="r">212 lines</span></div>'
+      + '<div class="act"><span class="k">Read</span><span class="p">rekall-store/src/step/entity.rs</span><span class="r">96 lines</span></div>'
+      + '<div class="act"><span class="k">Edit</span><span class="p">rekall-core/src/step/context.rs</span><span class="r"><span class="add">+9</span> <span class="del">−6</span></span></div>'
+      + '<div class="diff" role="group" aria-label="Diff of context.rs">'
+      + '<div class="h">@@ fn step_context</div>'
+      + '<div class="d">-    let notes = step.send_back_notes(tx).await?;</div>'
+      + '<div class="a">+    let note = step.pass_note(tx, step.pass).await?;</div>'
+      + '<div class="a">+    let note = note.filter(|n| n.written_for == step.pass);</div>'
+      + '<div>     Ok(StepContext { detail, note })</div></div>'
+      + '<div class="act"><span class="k">Edit</span><span class="p">rekall-core/tests/unit/step/context.rs</span><span class="r"><span class="add">+24</span></span></div>'
+      + '<div class="act"><span class="k">Run</span><span class="p">cargo test -p rekall-core step_context</span><span class="r">6 passed</span></div>'
+      + '<div class="act"><span class="k">Run</span><span class="p">cargo clippy -p rekall-core</span><span class="r">clean</span></div>'
+      + '<div class="fold-foot"><span>' + count + ' actions in this stretch</span><button type="button" class="btn quiet sm">Open this session’s full chat ' + ico('arrow') + '</button></div></div>';
+  return row(ico('actions'), '', '<button type="button" class="fold-btn" aria-expanded="' + (open ? 'true' : 'false') + '" data-fold="' + id + '">' + ico('chev', 'chev') + '<b>' + count + ' actions</b><span>' + summary + '</span></button>' + body, '', open ? 'wide' : '');
+}
+function divider(p, n, text, sub, wide) {
+  return '<div class="divider' + (wide ? ' wide' : '') + '"><span class="lab">' + mark(p) + 'Session ' + n + '<small>' + text + '</small></span><div class="sub">' + sub + '</div></div>';
+}
+
+/* ——— the six steps and their two sessions ——— */
+const STEPS = [
+  [1, 'Store the send-back note on its step', 'done'], [2, 'Hand the note to the next pass in the context', 'done'], [3, 'Show the note in the step panel', 'done'],
+  [4, 'Add a note field to the send-back dialog', 'done'], [5, 'Cover send-back with an integration test', 'run'], [6, 'Describe send-back in docs/DESIGN.md', 'open'],
+];
+function stepIcon(state) { return ico(state === 'done' ? 'accept' : state === 'run' ? 'start' : 'start', state); }
+function rail() {
+  const group = (p, n, label, state, ids) => '<div class="rs"><div class="rs-head">' + mark(p) + 'Session ' + n + '<small>' + label + '</small></div>'
+    + ids.map((i) => { const s = STEPS[i - 1]; return '<button type="button" class="rs-step' + (s[2] === 'run' ? ' here' : '') + '"><span class="n">' + s[0] + '</span><span class="t">' + s[1] + '</span>' + stepIcon(s[2]) + '</button>'; }).join('') + '</div>';
+  return '<aside class="rail" aria-label="Plan"><div class="rail-sticky"><h4>Plan <small>4 of 6 accepted</small></h4><div class="tube" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="r"></i><i></i></div>'
+    + group('CLAUDE', 1, 'ended 11:40', 'done', [1, 2, 3]) + group('CODEX', 2, 'live', 'run', [4, 5, 6]) + '</div></aside>';
+}
+function strip() {
+  return '<div class="strip">' + mark('CODEX') + '<span><b style="color:var(--text);font-weight:500">Step 5 of 6</b> in session 2</span><span class="tube" style="width:120px;margin:0" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="r"></i><i></i></span><span style="color:var(--text);font-weight:500">Codex is waiting for you</span></div>';
+}
+
+/* ——— chrome ——— */
+function chrome(task) {
+  return '<div class="top"><span class="brand">Rekall</span><div class="locbar"><span>/rk search</span><kbd>⌘K</kbd></div><div class="status-cap"><span>1 session</span><span class="wide">Queue 0</span><span class="review"><b>2</b>&nbsp;to review</span></div></div>'
+    + '<div class="projects"><span class="company">VFORGE</span><span class="project"><i>R</i>Rekall vR <small>12 tasks</small></span></div>'
+    + '<div class="tasks"><span class="all">All tasks</span><span class="sep"></span>'
+    + '<div class="tab-box current"><span class="tab-btn"><span class="dot live" aria-hidden="true"></span><span class="code">RV-231</span><span class="name">Keep the reviewer’s note when a step is sent back</span></span><span class="tab-key" title="Thread, open">' + ico('chat') + '</span></div>'
+    + '<div class="tab-box"><span class="tab-btn"><span class="code">RV-224</span><span class="name">Offer one Plan action in the run menu</span></span></div></div>';
+}
+function head(sub) {
+  return '<div class="head"><div class="head-main"><div class="crumbs"><span>Rekall vR</span><span>/</span><span>Tasks</span><span>/</span><span class="anchor">task:RV-231</span><span class="pill prog">In progress</span></div><h3 class="title">Keep the reviewer’s note when a step is sent back</h3></div><div class="head-actions"><button type="button" class="btn sm quiet">Back to the plan</button></div></div>';
+}
+function composerLive() {
+  return '<div class="composer"><div class="composer-in"><div class="live-line"><span class="dot live" aria-hidden="true"></span><b>Codex</b><span>step 5 of 6</span><span class="amber">· waiting for you</span></div>'
+    + '<div class="field"><textarea rows="2" placeholder="Answer Codex, or tell it something. Step 5 is running." aria-label="Message to the live session"></textarea><div class="field-bar"><span class="to">To ' + mark('CODEX', 14) + ' Codex, session 2</span><span class="hint"><kbd>↵</kbd> send</span><button type="button" class="btn sm" aria-label="Send">' + ico('send') + 'Send</button></div></div></div></div>';
+}
+
+/* ——— the main thread ——— */
+function threadMain() {
+  const s1 = divider('CLAUDE', 1, 'Claude Code · chat · opens step 1', 'Started 10:02 from the task’s context.')
+    + E.start(1, 'Store the send-back note on its step', '10:02')
+    + E.msg('CLAUDE', 'The note belongs to the step, not to the review, so I’m adding a nullable column on the step row and carrying it through the step view. Sending back writes it in the same transaction as the state change.', '10:03')
+    + fold('f1', 12, '4 files edited, 1 migration, 2 test runs', false)
+    + E.approval('CLAUDE', 'cargo test -p rekall-store step', '10:11', '10:11')
+    + E.claimed(1, 'feat: keep the send-back note on its step', 'a3f9c21', '10:21')
+    + E.accepted(1, '10:26')
+    + E.start(2, 'Hand the note to the next pass in the context', '10:27')
+    + E.decision('note-format', 'Plain text, capped at 2,000 characters.', '10:30')
+    + E.claimed(2, 'feat: return the send-back note in the step context', '5b81d07', '10:44')
+    + E.back(2, 'The note must reach only the pass it was written for, not every later one.', '10:52')
+    + E.start(2, 'Hand the note to the next pass in the context', '10:53', 'second pass')
+    + fold('f2', 7, '2 files edited, 1 test run', true)
+    + E.deviation(2, 'Read the note through the existing step view instead of adding a new loader.', '11:06')
+    + E.claimed(2, 'fix: hand the note over on the next pass only', '90de4a2', '11:12')
+    + E.accepted(2, '11:15')
+    + E.start(3, 'Show the note in the step panel', '11:16')
+    + E.asked('CLAUDE', 'Should the note also show on the Review page?', 'step panel only.', '11:20')
+    + E.msg('CLAUDE', 'The note sits under the step’s detail and above the evidence, and only while the step is open or sent back.', '11:31')
+    + fold('f3', 9, '3 files edited, 1 test run', false)
+    + E.wrapup('Send-back notes are stored on the step and returned on the next pass only; the step panel shows them.', '11:38')
+    + E.claimed(3, 'feat: show the send-back note in the step panel', 'c7e2b19', '11:40')
+    + E.accepted(3, '11:48');
+  const s2 = divider('CODEX', 2, 'Codex · chat · opens step 4', 'Session 1 ended at 11:40. This one starts from its wrapup, on the provider the plan names for step 4.')
+    + E.start(4, 'Add a note field to the send-back dialog', '11:49')
+    + E.msg('CODEX', 'The dialog already validates the reason, so I’ll reuse that field for the note and cap it at 2,000 characters like the store does.', '11:51')
+    + fold('f4', 9, '3 files edited, 2 test runs', false)
+    + E.claimed(4, 'feat: take the send-back note in the dialog', 'e19a4c8', '12:20')
+    + E.accepted(4, '12:31')
+    + E.start(5, 'Cover send-back with an integration test', '12:32')
+    + E.msg('CODEX', 'Send-back goes through the console service, so the test belongs in the console suite. I’m writing the pass-two case first.', '12:40')
+    + E.waiting('CODEX', 'Should the test run against the in-memory store, or start the server on a free port? The server is closer to what you do by hand, and about four seconds slower.', ['In-memory store', 'Server on a free port'], '12:47');
+  return '<div class="thread" id="thread-main">' + s1 + s2 + '</div>';
+}
+function mainFrame() {
+  return '<div class="console">' + chrome() + '<div class="view">' + head() + '<div class="body"><div class="reading">' + strip() + threadMain() + composerLive() + '</div>' + rail() + '</div></div></div>'
+    + '<figcaption><b>Thread, wide.</b> The milestone line is the narrow column; the opened actions take the width. Provider marks sit on messages and dividers; the rail on the right is the plan, grouped by session.</figcaption>';
+}
+
+/* ——— composer states ——— */
+function stateFrame(title, why, inner) {
+  return '<figure class="frame"><h3>' + title + '</h3><p class="why">' + why + '</p><div class="stateview">' + inner + '</div></figure>';
+}
+function states() {
+  const a = '<div class="composer"><div class="composer-in"><div class="live-line"><span class="dot live" aria-hidden="true"></span><b>Codex</b><span>step 5 of 6 · working</span></div><div class="field"><textarea rows="2" aria-label="Message">Use the in-memory store, and keep the test under a second.</textarea><div class="field-bar"><span class="to">To ' + mark('CODEX', 14) + ' Codex, session 2</span><span class="hint"><kbd>↵</kbd> send</span><button type="button" class="btn sm">' + ico('send') + 'Send</button></div></div></div></div>';
+  const b = '<div class="composer"><div class="composer-in"><div class="approval" role="group" aria-label="Approval asked"><div class="t">' + ico('shield') + '<span>Codex wants to run a command</span></div><pre>cargo test -p rekall-console send_back -- --nocapture</pre><div class="keys"><button type="button" class="btn primary">Allow once</button><button type="button" class="btn">Allow for this session</button><button type="button" class="btn quiet">Deny</button></div></div>'
+    + '<div class="field"><textarea rows="2" placeholder="Or say what to do instead" aria-label="Message"></textarea><div class="field-bar"><span class="to">To ' + mark('CODEX', 14) + ' Codex, session 2</span><span class="hint"><kbd>↵</kbd> send</span><button type="button" class="btn sm">' + ico('send') + 'Send</button></div></div></div></div>';
+  const c = '<div class="composer"><div class="composer-in"><div class="live-line"><span class="dot" style="background:var(--border-strong)" aria-hidden="true"></span><span>No session is live on this task. Step 5 is claimed, step 6 is next.</span></div>'
+    + '<div class="field"><textarea rows="2" placeholder="Start the next session with a message (optional)" aria-label="First message of the next session"></textarea><div class="field-bar"><span class="to">' + mark('CODEX', 14) + ' Codex, opens step 6</span><span class="hint"></span><button type="button" class="btn primary">Continue in a new Codex session</button></div></div>'
+    + '<p class="why-line"><b>Why Codex.</b> No session is live, so Rekall takes the session holding the next open step, and step 6 is planned on Codex. With no such step it would use the provider on the header.</p></div></div>';
+  return stateFrame('A chat session is live', 'The field writes to it. The provider is named on the field so the right session is never in doubt.', a)
+    + stateFrame('The session waits on an approval', 'The approval is a card above the composer and holds the one amber key. Typing instead of answering says what to do differently.', b)
+    + stateFrame('No session is live', 'The field becomes the first message of a new session, and its key names the provider that would open and why.', c);
+}
+
+/* ——— earlier sessions ——— */
+function earlierFrame(stored) {
+  const common = E.start(1, 'Store the send-back note on its step', 'Dec 11 · 10:02')
+    + (stored ? E.kept('Dec 11', 'kd') : '')
+    + E.claimed(1, 'feat: keep the send-back note on its step', 'a3f9c21', '10:21')
+    + E.accepted(1, '10:26')
+    + E.decision('note-format', 'Plain text, capped at 2,000 characters.', '10:30')
+    + E.deviation(2, 'Read the note through the existing step view instead of adding a new loader.', '11:06')
+    + E.wrapup('Send-back notes are stored on the step and returned on the next pass only.', '11:38')
+    + (stored ? '' : E.gone(''));
+  const sess = divider('CLAUDE', 1, 'Claude Code · chat · ended yesterday', stored ? 'Digest kept: it reads in full, as when it was live.' : 'Milestones only: Rekall’s own records.');
+  const cost = stored
+    ? '<b>Stored.</b> Survives a restart and long sessions; every old session can be read back. Needs a digest written when a chat session ends and a place to keep it.'
+    : '<b>Live only.</b> Nothing new to store or migrate; the thread is small. Messages, questions and approvals of an ended session are gone after a restart.';
+  return '<figure class="frame"><h3>' + (stored ? 'Stored milestones and digest' : 'Live only') + '</h3><div class="thread" style="padding-top:8px">' + sess + common + '</div><figcaption>' + cost + '</figcaption></figure>';
+}
+
+/* ——— terminal stretch ——— */
+function termFrame() {
+  const t = '<div class="thread">' + divider('CLAUDE', 1, 'Claude Code · terminal · opens step 1', 'Started 10:02 in a terminal Rekall opened.')
+    + E.start(1, 'Store the send-back note on its step', '10:02')
+    + E.terminal('10:02')
+    + E.claimed(1, 'feat: keep the send-back note on its step', 'a3f9c21', '10:21')
+    + E.accepted(1, '10:26')
+    + E.start(2, 'Hand the note to the next pass in the context', '10:27')
+    + E.decision('note-format', 'Plain text, capped at 2,000 characters.', '10:30')
+    + E.claimed(2, 'feat: return the send-back note in the step context', '5b81d07', '10:44') + '</div>';
+  const c = '<div class="composer"><div class="composer-in"><div class="live-line"><span class="dot live" aria-hidden="true"></span><b>Claude Code</b><span>terminal session · step 2 of 6</span></div><div class="field off"><textarea rows="2" disabled placeholder="This session runs in a terminal. Type there." aria-label="Message (unavailable)"></textarea><div class="field-bar"><span class="to">' + mark('CLAUDE', 14) + ' Claude Code, session 1</span><span class="hint"></span><button type="button" class="btn primary">' + ico('term') + 'Open terminal</button></div></div></div></div>';
+  return '<div class="console"><div class="view">' + t + c + '</div></div><figcaption><b>Terminal, composer off.</b> The only action is the one that gets you to where the conversation is.</figcaption>';
+}
+
+/* ——— narrow ——— */
+function narrowFrame() {
+  const t = '<div class="thread">'
+    + '<button type="button" class="earlier" aria-expanded="false">' + mark('CLAUDE') + '<span><b>Session 1</b> · Claude Code · steps 1 to 3 · 21 milestones</span>' + ico('chev', 'chev') + '</button>'
+    + divider('CODEX', 2, 'Codex · chat · opens step 4', 'Session 1 ended at 11:40.')
+    + E.accepted(3, '11:48')
+    + E.start(4, 'Add a note field to the send-back dialog', '11:49')
+    + fold('f4n', 9, '3 files edited, 2 test runs', false)
+    + E.claimed(4, 'feat: take the send-back note in the dialog', 'e19a4c8', '12:20')
+    + E.accepted(4, '12:31')
+    + E.start(5, 'Cover send-back with an integration test', '12:32')
+    + E.waiting('CODEX', 'Should the test run against the in-memory store, or start the server on a free port?', ['In-memory store', 'Server on a free port'], '12:47')
+    + '</div>';
+  return '<div class="console">' + chrome() + '<div class="view">' + head() + '<div class="body"><div class="reading">' + strip() + t + composerLive() + '</div>' + rail() + '</div></div></div>'
+    + '<figcaption><b>800px wide.</b> The rail has left; the strip carries step 5 of 6 and what waits. The question and the composer stay in reach.</figcaption>';
+}
+
+document.getElementById('frame-main').innerHTML = mainFrame();
+document.getElementById('composer-states').innerHTML = states();
+document.getElementById('earlier-pair').innerHTML = earlierFrame(true) + earlierFrame(false);
+document.getElementById('frame-term').innerHTML = termFrame();
+document.getElementById('frame-narrow').innerHTML = narrowFrame();
+
+document.addEventListener('click', (event) => {
+  const toggle = event.target.closest('[data-fold]');
+  if (toggle) {
+    const body = document.getElementById(toggle.dataset.fold);
+    const open = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!open));
+    if (body) body.hidden = open;
+    toggle.closest('.ev').classList.toggle('wide', !open);
+  }
+  const motion = event.target.closest('[data-motion-set]');
+  if (motion) {
+    document.documentElement.dataset.motion = motion.dataset.motionSet;
+    document.querySelectorAll('[data-motion-set]').forEach((b) => b.setAttribute('aria-pressed', String(b === motion)));
+  }
+});
+document.getElementById('replay').addEventListener('click', () => {
+  const holder = document.getElementById('thread-main');
+  holder.insertAdjacentHTML('beforeend', E.msg('CODEX', 'In-memory store it is. Writing the pass-two case now.', '12:49').replace('class="ev ', 'class="ev arrive '));
+  holder.lastElementChild.scrollIntoView({ block: 'nearest', behavior: document.documentElement.dataset.motion === 'reduced' ? 'auto' : 'smooth' });
+});
+</script>
+</body>
+</html>
