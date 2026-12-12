@@ -11,7 +11,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use tokio::sync::Mutex;
 use tokio::time::timeout;
-use tracing::{debug, warn};
+use tracing::{debug, info, warn};
 
 use super::rekall_skill::AntigravityRekallSkill;
 use super::AntigravityCli;
@@ -72,6 +72,21 @@ impl AntigravityIntegration {
         }
     }
 
+    pub async fn refresh_skill_if_outdated(&self) -> Result<()> {
+        if self.cli.locate().await.is_none() {
+            return Ok(());
+        }
+        let _gate = self.install.lock().await;
+        let config_home = self.cli.config_home().await;
+        let skill = AntigravityRekallSkill::under(&config_home);
+        if !mcp_registered(&config_home, &self.endpoint) || skill.installed() {
+            return Ok(());
+        }
+        skill.install()?;
+        info!("Refreshed the Antigravity Rekall skill");
+        Ok(())
+    }
+
     async fn read_usage(&self) -> AntigravityUsage {
         let Some(binary) = self.cli.locate().await else {
             return AntigravityUsage::CliMissing;
@@ -107,8 +122,7 @@ impl AntigravityIntegration {
 
     async fn setup_for(&self) -> Result<AntigravitySetup> {
         let config_home = self.cli.config_home().await;
-        let registered = mcp_registered(&config_home.join("mcp_config.json"), &self.endpoint);
-        if registered && AntigravityRekallSkill::under(&config_home).installed() {
+        if mcp_registered(&config_home, &self.endpoint) && AntigravityRekallSkill::under(&config_home).installed() {
             return Ok(AntigravitySetup::Connected);
         }
         Ok(AntigravitySetup::NotConnected)
@@ -213,8 +227,8 @@ pub(crate) fn parse_usage(stdout: &[u8]) -> Option<Vec<AntigravityUsageBucket>> 
     Some(buckets)
 }
 
-fn mcp_registered(path: &Path, endpoint: &str) -> bool {
-    let Ok(text) = fs::read_to_string(path) else {
+fn mcp_registered(config_home: &Path, endpoint: &str) -> bool {
+    let Ok(text) = fs::read_to_string(config_home.join("mcp_config.json")) else {
         return false;
     };
     let Ok(root) = serde_json::from_str::<Value>(&text) else {

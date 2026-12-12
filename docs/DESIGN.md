@@ -319,6 +319,12 @@ goes in the first, one that needs the machine in the second. The run queue's row
 `RunQueueService` in `rekall-core/src/queue/`, and how skills are grouped is `SkillGroupService` in
 `rekall-core/src/skill/`.
 
+At startup, `Instance::ready` schedules workflow file refreshes in the background. For Codex and
+Antigravity, the integrations reuse their setup checks for the CLI and the enabled MCP registration
+at the running server's URL. Each integration compares its skill and references with the bundled
+files, restores them when they are stale or missing, and shares a lock with manual setup. Settings
+handles first-time connections and edits to MCP registrations.
+
 The models Claude Code offers come from the installed CLI. `ClaudeModelReader` is the port,
 `ClaudeModelService` in `rekall-console` serves it as `GET /api/claude/models`, apart from the MCP
 registration status, and `CliClaudeModelReader` in `rekall-infra` implements it with the executable

@@ -59,6 +59,8 @@ pub struct Instance {
     runner: RunQueueRunner,
     backups: DatabaseBackupService,
     login_shell: Arc<LoginShellEnvironment>,
+    codex: Arc<CodexIntegration>,
+    antigravity: Arc<AntigravityIntegration>,
     sweep_minutes: u64,
     idle_sweep: Mutex<Option<tokio::task::JoinHandle<()>>>,
     transcripts: Arc<TranscriptScanner>,
@@ -140,8 +142,8 @@ impl Instance {
             chat_pipe: chats.clone(),
             queue_runner: Arc::new(queue.runner.clone()),
             usage: usage.clone(),
-            codex,
-            antigravity,
+            codex: codex.clone(),
+            antigravity: antigravity.clone(),
             claude_folder: Arc::new(ClaudeResourceService::new(claude_config.claude_home.clone())),
             claude_setup: Arc::new(ClaudeCodeInstaller::new(config.user_home.clone(), config.mcp_endpoint(served_port))),
             claude_models: Arc::new(CliClaudeModelReader::new(cli)),
@@ -176,6 +178,8 @@ impl Instance {
             runner: queue.runner,
             backups,
             login_shell,
+            codex,
+            antigravity,
             sweep_minutes: claude_config.sweep_minutes,
             idle_sweep: Mutex::new(None),
             transcripts,
@@ -200,11 +204,27 @@ impl Instance {
         *self.transcript_scan.lock().expect("never poisoned") = Some(self.transcripts.start(self.transcript_scan_every));
         self.start_vulnerability_scans();
         self.start_claude_command_update();
+        self.start_provider_skill_updates();
     }
 
     fn start_claude_command_update(&self) {
         let update = self.api.claude_command_update.clone();
         tokio::spawn(async move { update.run_if_outdated().await });
+    }
+
+    fn start_provider_skill_updates(&self) {
+        let codex = self.codex.clone();
+        tokio::spawn(async move {
+            if let Err(failure) = codex.refresh_skill_if_outdated().await {
+                warn!(%failure, "Could not refresh the Codex Rekall skill");
+            }
+        });
+        let antigravity = self.antigravity.clone();
+        tokio::spawn(async move {
+            if let Err(failure) = antigravity.refresh_skill_if_outdated().await {
+                warn!(%failure, "Could not refresh the Antigravity Rekall skill");
+            }
+        });
     }
 
     fn start_vulnerability_scans(&self) {
@@ -266,3 +286,7 @@ fn guard_program() -> PathBuf {
         PathBuf::from("rekall-server")
     })
 }
+
+#[cfg(all(test, unix))]
+#[path = "../../tests/unit/server/instance_tests.rs"]
+mod tests;

@@ -10,7 +10,7 @@ use serde::Deserialize;
 use serde_json::json;
 use tokio::sync::Mutex;
 use tokio::time::timeout;
-use tracing::warn;
+use tracing::{info, warn};
 
 use super::app_server::{AppServer, CLI_TIMEOUT};
 use super::rekall_skill::RekallSkill;
@@ -63,6 +63,20 @@ impl CodexIntegration {
         Self { cli, endpoint, usage: Arc::new(Mutex::new(None)), install: Arc::new(Mutex::new(())) }
     }
 
+    pub async fn refresh_skill_if_outdated(&self) -> Result<()> {
+        let Some(binary) = self.cli.locate().await else {
+            return Ok(());
+        };
+        let _gate = self.install.lock().await;
+        let skill = self.skill().await;
+        if skill.installed() || !self.registered_at_endpoint(&binary).await? {
+            return Ok(());
+        }
+        skill.install()?;
+        info!("Refreshed the Codex Rekall skill");
+        Ok(())
+    }
+
     async fn read_usage(&self) -> CodexUsage {
         let Some(binary) = self.cli.locate().await else {
             return CodexUsage::CliMissing;
@@ -84,16 +98,19 @@ impl CodexIntegration {
     }
 
     async fn setup_for(&self, binary: &Path) -> Result<CodexSetup> {
-        let output = self.run(binary, &["mcp", "list", "--json"]).await?;
-        let registrations: Vec<Registration> = serde_json::from_slice(&output.stdout)
-            .map_err(|failure| RekallError::conflict(format!("Could not read Codex MCP registrations: {failure}")))?;
-        let registered = registrations.iter().any(|item| {
-            item.name == SERVER_NAME && item.enabled && item.transport.url.as_deref() == Some(self.endpoint.as_str())
-        });
-        if registered && self.skill().await.installed() {
+        if self.registered_at_endpoint(binary).await? && self.skill().await.installed() {
             return Ok(CodexSetup::Connected);
         }
         Ok(CodexSetup::NotConnected)
+    }
+
+    async fn registered_at_endpoint(&self, binary: &Path) -> Result<bool> {
+        let output = self.run(binary, &["mcp", "list", "--json"]).await?;
+        let registrations: Vec<Registration> = serde_json::from_slice(&output.stdout)
+            .map_err(|failure| RekallError::conflict(format!("Could not read Codex MCP registrations: {failure}")))?;
+        Ok(registrations.iter().any(|item| {
+            item.name == SERVER_NAME && item.enabled && item.transport.url.as_deref() == Some(self.endpoint.as_str())
+        }))
     }
 
     async fn run(&self, binary: &Path, args: &[&str]) -> Result<Output> {
