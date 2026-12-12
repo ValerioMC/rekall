@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import {
+  nextInSequence,
   readFlow,
+  routeOptions,
   routeDestination,
   routeSessionRelation,
   routesInto,
-  routeTargets
+  routeTargets,
+  visitHistory
 } from '@/features/flow/lib/step-flow'
+import { standingWords } from '@/features/flow/lib/step-standing'
 import { finishedFlow, flowStep, releaseFlow, route } from './flow.fixtures'
 
 function startingSession(step: TaskStep): TaskStep {
@@ -181,5 +185,46 @@ describe('the step a plan with no routes stands on', () => {
   it('is the current step on a routed flow, not a state guess', () => {
     expect(readFlow(releaseFlow()).activeId).toBe('deploy')
     expect(readFlow(finishedFlow()).activeId).toBeNull()
+  })
+})
+
+describe('reading the selected step', () => {
+  it('marks a route taken only when a visit left by its outcome', () => {
+    const steps = releaseFlow()
+    const test = steps.find((step) => step.id === 'test')!
+
+    expect(routeOptions(test, steps).map(({ link, taken }) => [link.outcome, taken])).toEqual([
+      ['app-error', true],
+      ['passed', false]
+    ])
+  })
+
+  it('names the next step in checklist order, and none after the last', () => {
+    const steps = [flowStep('b', 1), flowStep('a', 0), flowStep('c', 2)]
+
+    expect(nextInSequence(steps[1]!, steps)?.id).toBe('b')
+    expect(nextInSequence(steps[2]!, steps)).toBeNull()
+  })
+
+  it('lists the visits newest first, each with the step the work came from', () => {
+    const steps = releaseFlow()
+    const flow = readFlow(steps)
+    const deploy = steps.find((step) => step.id === 'deploy')!
+
+    const history = visitHistory(deploy, flow)
+
+    expect(history.map((entry) => [entry.visit.ordinal, entry.cameFrom?.id, entry.open, entry.leftBy, entry.leftFor?.id])).toEqual([
+      [5, 'fix', true, null, undefined],
+      [2, 'build', false, 'deployed', 'test']
+    ])
+    expect(visitHistory(steps[0]!, flow)[0]!.cameFrom).toBeNull()
+  })
+
+  it('says where a step stands from its state on a checklist and from the work on a flow', () => {
+    expect(standingWords(flowStep('a', 0, 'OPEN'), true, false)).toBe('Open · Next')
+    expect(standingWords(flowStep('a', 0, 'OPEN'), false, false)).toBe('Open')
+    expect(standingWords(flowStep('a', 0, 'CLAIMED'), false, false)).toBe('Claimed · Awaiting review')
+    expect(standingWords(flowStep('a', 0, 'RUNNING'), true, true)).toBe('The work stands here')
+    expect(standingWords(flowStep('a', 0, 'DONE'), false, true)).toBe('Done')
   })
 })

@@ -1,4 +1,4 @@
-import type { StepLink, TaskStep } from '@/features/steps/model/task-step'
+import type { StepLink, StepVisit, TaskStep } from '@/features/steps/model/task-step'
 import { groupBySession } from '@/features/steps/lib/step-sessions'
 import type { StepLinkId, TaskStepId } from '@/model/branded'
 
@@ -86,6 +86,56 @@ export function routeTargets(
     link,
     target: steps.find((candidate) => candidate.id === link.toStepId) ?? null
   }))
+}
+
+/** One route out of a step and whether the work has actually left the step by it. */
+export interface RouteOption {
+  readonly link: StepLink
+  readonly target: TaskStep | null
+  readonly taken: boolean
+}
+
+/** The routes out of `step`; `taken` comes from its visits, never from the route being configured. */
+export function routeOptions(step: TaskStep, steps: readonly TaskStep[]): RouteOption[] {
+  return routeTargets(step, steps).map(({ link, target }) => ({
+    link,
+    target,
+    taken: step.visits.some((visit) => visit.outcome === link.outcome)
+  }))
+}
+
+/** The step after `step` in checklist order, or null when it is the last. */
+export function nextInSequence(step: TaskStep, steps: readonly TaskStep[]): TaskStep | null {
+  const ordered = [...steps].sort((a, b) => a.position - b.position)
+  return ordered[ordered.findIndex((candidate) => candidate.id === step.id) + 1] ?? null
+}
+
+/** One entry of the work into a step: where it came from and, once left, which route it left by. */
+export interface VisitEntry {
+  readonly visit: StepVisit
+  /** The step the work came from; null when the flow began here. */
+  readonly cameFrom: TaskStep | null
+  readonly open: boolean
+  readonly leftBy: string | null
+  /** Where the route it left by leads; null for End or a route since removed. */
+  readonly leftFor: TaskStep | null
+}
+
+/** The visits of `step`, newest first. */
+export function visitHistory(step: TaskStep, flow: StepFlow): VisitEntry[] {
+  return step.visits
+    .map((visit) => {
+      const place = flow.trail.findIndex((move) => move.ordinal === visit.ordinal)
+      const link = step.links.find((candidate) => candidate.outcome === visit.outcome)
+      return {
+        visit,
+        cameFrom: flow.trail[place - 1]?.step ?? null,
+        open: visit.leftAt === null,
+        leftBy: visit.outcome,
+        leftFor: flow.steps.find((candidate) => candidate.id === link?.toStepId) ?? null
+      }
+    })
+    .reverse()
 }
 
 /** Where a route leads, in words: the step's title, or the end of the flow. */

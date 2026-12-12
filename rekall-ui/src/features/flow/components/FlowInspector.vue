@@ -1,113 +1,157 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import CloseGlyph from '@/components/ui/CloseGlyph.vue'
 import StepSeal from '@/features/steps/components/StepSeal.vue'
-import { relativeTime } from '@/common/format/relative-time'
-import { routesInto } from '@/features/flow/lib/step-flow'
+import { summaryOf } from '@/features/project/lib/task-step-line'
+import { standingWords } from '@/features/flow/lib/step-standing'
+import type { StepFlow } from '@/features/flow/lib/step-flow'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { RouteTarget } from '@/features/flow/lib/route-target'
 import type { StepLinkId, TaskStepId } from '@/model/branded'
+import FlowDestinations from './FlowDestinations.vue'
 import FlowRouteEditor from './FlowRouteEditor.vue'
 import FlowVisitBudget from './FlowVisitBudget.vue'
+import FlowVisitHistory from './FlowVisitHistory.vue'
 
 /**
- * The step picked on the canvas: where it stands, every time the work entered it and how it
- * left, the routes that lead into it, the editor for the routes out of it and its visit budget.
+ * The step picked on the canvas, read before it is edited: what it is for, where it leads and what
+ * the work has done there. Editing the routes and the visit limit is an explicit second state,
+ * which a route drawn on the canvas also opens.
  */
 const props = defineProps<{
   step: TaskStep
-  steps: readonly TaskStep[]
-  current: boolean
+  flow: StepFlow
   busy: boolean
-  drawn?: { to: RouteTarget; nonce: number } | null
+  drawn?: { from: TaskStepId; to: RouteTarget; nonce: number } | null
+  /** False while selection moves by keyboard: the change lands without motion. */
+  animated: boolean
 }>()
 
 const emit = defineEmits<{
   select: [id: TaskStepId]
-  'open-detail': []
+  close: []
+  'open-detail': [id: TaskStepId]
   'add-route': [to: RouteTarget, outcome: string]
   'edit-route': [id: StepLinkId, patch: { toStepId?: TaskStepId; endsFlow?: boolean; outcome?: string }]
   'remove-route': [id: StepLinkId]
   'limit-visits': [maxVisits: number | null]
 }>()
 
-const incoming = computed(() => routesInto(props.step, props.steps))
-const visitsNewestFirst = computed(() => [...props.step.visits].reverse())
-const stateLabel = computed(() => (props.current ? 'the work stands here' : props.step.state.toLowerCase()))
+const editing = ref(false)
+const showsEditor = computed(() => editing.value && props.flow.isFlow)
+const drawnHere = ref<{ to: RouteTarget; nonce: number } | null>(null)
+const destinations = ref<InstanceType<typeof FlowDestinations> | null>(null)
+const editor = ref<InstanceType<typeof FlowRouteEditor> | null>(null)
+
+const current = computed(() => props.step.id === props.flow.currentId)
+const standing = computed(() => standingWords(props.step, current.value, props.flow.isFlow))
+const summary = computed(() => summaryOf(props.step.guideMarkdown) || summaryOf(props.step.bodyMarkdown))
+
+watch(
+  () => props.step.id,
+  () => {
+    editing.value = false
+    drawnHere.value = null
+  }
+)
+
+watch(
+  () => props.drawn?.nonce,
+  () => {
+    if (!props.drawn || props.drawn.from !== props.step.id || !props.flow.isFlow) return
+    drawnHere.value = props.drawn
+    editing.value = true
+  },
+  { immediate: true }
+)
+
+async function openEditor(): Promise<void> {
+  editing.value = true
+  await nextTick()
+  editor.value?.focus()
+}
+
+async function closeEditor(): Promise<void> {
+  editing.value = false
+  await nextTick()
+  destinations.value?.focusEdit()
+}
 </script>
 
 <template>
   <aside
-    class="flex min-h-0 flex-col gap-5 overflow-y-auto p-5"
+    class="flex min-h-0 flex-col overflow-y-auto"
     aria-label="Selected step"
     data-testid="flow-inspector"
+    :data-editing="showsEditor ? 'true' : undefined"
   >
-    <header class="flex items-start gap-3">
-      <span class="relative mt-1 block size-[22px] shrink-0" aria-hidden="true">
-        <StepSeal :state="step.state" :next="current && step.state === 'OPEN'" />
-      </span>
-      <div class="min-w-0 flex-1">
-        <p class="eyebrow">Step {{ step.position + 1 }}</p>
-        <h3 class="text-body font-semibold leading-snug text-text">{{ step.title }}</h3>
-        <p class="mt-0.5 text-caption" :class="current ? 'text-accent' : 'text-text-subtle'">
-          {{ stateLabel }}
-        </p>
-      </div>
-      <button
-        type="button"
-        class="key-quiet focus-ring shrink-0 cursor-pointer rounded-key px-2.5 py-1 text-caption"
-        data-testid="flow-open-detail"
-        @click="emit('open-detail')"
+    <Transition :name="animated ? 'disclosure' : ''" @leave="(_element, done) => done()">
+      <div
+        :key="`${step.id}:${showsEditor}`"
+        class="grid grid-cols-1 content-start"
+        :class="!showsEditor && '@min-[36rem]:grid-cols-2 @min-[52rem]:grid-cols-1'"
       >
-        Detail
-      </button>
-    </header>
+        <section class="grid content-start gap-2 p-4" aria-labelledby="flow-step-title">
+          <div class="flex items-center gap-2 text-caption">
+            <span class="relative block size-[18px] shrink-0" aria-hidden="true">
+              <StepSeal :state="step.state" :next="current && step.state === 'OPEN'" />
+            </span>
+            <strong class="font-semibold text-text">Step {{ step.position + 1 }}</strong>
+            <span class="text-text-subtle" aria-hidden="true">·</span>
+            <span :class="current ? 'text-accent' : 'text-text-muted'" data-testid="flow-step-standing">{{ standing }}</span>
+            <button
+              type="button"
+              class="focus-ring ml-auto grid size-7 cursor-pointer place-items-center rounded-control text-text-subtle transition-colors hover:text-text"
+              aria-label="Close the step panel"
+              data-testid="flow-inspector-close"
+              @click="emit('close')"
+            >
+              <CloseGlyph />
+            </button>
+          </div>
+          <h3 id="flow-step-title" class="text-title font-semibold leading-snug text-text">{{ step.title }}</h3>
+          <template v-if="!showsEditor">
+            <p v-if="summary" class="line-clamp-4 text-body leading-relaxed text-text-muted" data-testid="flow-step-summary">
+              {{ summary }}
+            </p>
+            <div>
+              <AppButton size="sm" data-testid="flow-open-detail" @click="emit('open-detail', step.id)">
+                Open full step
+              </AppButton>
+            </div>
+          </template>
+        </section>
 
-    <FlowRouteEditor
-      :step="step"
-      :steps="steps"
-      :busy="busy"
-      :drawn="drawn"
-      @add="(to, outcome) => emit('add-route', to, outcome)"
-      @edit="(id, patch) => emit('edit-route', id, patch)"
-      @remove="(id) => emit('remove-route', id)"
-    />
+        <div v-if="showsEditor" class="grid gap-5 border-t border-border p-4" data-testid="flow-editor">
+          <header class="flex items-center gap-2">
+            <h4 class="flex-1 text-body font-semibold text-text">Edit routes</h4>
+            <AppButton size="sm" data-testid="flow-summary-back" @click="closeEditor">← Summary</AppButton>
+          </header>
+          <FlowRouteEditor
+            ref="editor"
+            :step="step"
+            :steps="flow.steps"
+            :busy="busy"
+            :drawn="drawnHere"
+            @add="(to, outcome) => emit('add-route', to, outcome)"
+            @edit="(id, patch) => emit('edit-route', id, patch)"
+            @remove="(id) => emit('remove-route', id)"
+          />
+          <FlowVisitBudget :step="step" :busy="busy" @limit="(max) => emit('limit-visits', max)" />
+        </div>
 
-    <FlowVisitBudget :step="step" :busy="busy" @limit="(max) => emit('limit-visits', max)" />
-
-    <section aria-labelledby="flow-routes-in">
-      <h4 id="flow-routes-in" class="eyebrow mb-2">Reached from</h4>
-      <ul v-if="incoming.length" class="flex flex-wrap gap-1.5">
-        <li v-for="{ link, source } in incoming" :key="link.id">
-          <button
-            type="button"
-            class="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-key border border-border px-2 py-0.5 text-caption text-text-muted transition-colors hover:border-border-strong hover:text-text"
-            @click="emit('select', source.id)"
-          >
-            <span class="font-mono text-micro tabular-nums opacity-70">{{ source.position + 1 }}</span>
-            <span class="max-w-[16ch] truncate">{{ source.title }}</span>
-            <span class="font-mono text-micro text-accent">{{ link.outcome }}</span>
-          </button>
-        </li>
-      </ul>
-      <p v-else class="text-caption text-text-subtle">No route leads here.</p>
-    </section>
-
-    <section aria-labelledby="flow-visits">
-      <h4 id="flow-visits" class="eyebrow mb-2">
-        Visits <span class="font-mono tabular-nums text-text-subtle">{{ step.visits.length }}</span>
-      </h4>
-      <ol v-if="step.visits.length" class="space-y-1" data-testid="flow-visit-list">
-        <li v-for="visit in visitsNewestFirst" :key="visit.id" class="flex items-center gap-2 text-caption">
-          <span class="w-8 shrink-0 font-mono text-micro tabular-nums text-text-subtle"
-            >#{{ visit.ordinal }}</span
-          >
-          <span v-if="visit.leftAt === null" class="text-accent">here now</span>
-          <span v-else-if="visit.outcome" class="font-mono text-text-muted">left by {{ visit.outcome }}</span>
-          <span v-else class="text-text-subtle">left without an outcome</span>
-          <span class="ml-auto text-micro text-text-subtle">{{ relativeTime(visit.enteredAt) }}</span>
-        </li>
-      </ol>
-      <p v-else class="text-caption text-text-subtle">The work has not reached this step.</p>
-    </section>
+        <div v-else class="border-border @min-[36rem]:border-l @min-[52rem]:border-l-0 @min-[52rem]:border-t">
+          <FlowDestinations
+            ref="destinations"
+            :step="step"
+            :flow="flow"
+            @select="(id) => emit('select', id)"
+            @edit="openEditor"
+          />
+          <FlowVisitHistory v-if="flow.isFlow" :step="step" :flow="flow" />
+        </div>
+      </div>
+    </Transition>
   </aside>
 </template>

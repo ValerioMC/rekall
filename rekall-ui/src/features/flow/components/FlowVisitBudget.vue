@@ -40,7 +40,7 @@ function commit(): void {
 
 <template>
   <section aria-labelledby="flow-visit-budget" data-testid="flow-visit-budget">
-    <h4 id="flow-visit-budget" class="eyebrow mb-2">Visit budget</h4>
+    <h4 id="flow-visit-budget" class="eyebrow mb-2">Visit limit</h4>
     <div class="flex items-center gap-2">
       <input
         v-model="typed"
@@ -66,8 +66,7 @@ function commit(): void {
       <span v-else class="text-caption text-text-subtle">no limit</span>
     </div>
     <p class="mt-2 text-micro leading-relaxed text-text-subtle">
-      Once the flow has entered this step that many times, a move into it is refused and the session stops to
-      report. Raise it or reset the moves to go on.
+      1–99 visits. Leave blank for no limit. A move into a step whose limit is spent is refused.
     </p>
   </section>
 </template>

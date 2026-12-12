@@ -86,12 +86,19 @@ function limitVisits(maxVisits: number | null): void {
 }
 
 // A route drawn on the canvas fills the picked step's route form and waits for its outcome.
-const drawn = ref<{ to: RouteTarget; nonce: number } | null>(null)
+const drawn = ref<{ from: TaskStepId; to: RouteTarget; nonce: number } | null>(null)
 
 function drawRoute(from: TaskStepId, to: RouteTarget): void {
   selectedId.value = from
-  drawn.value = { to, nonce: (drawn.value?.nonce ?? 0) + 1 }
+  drawn.value = { from, to, nonce: (drawn.value?.nonce ?? 0) + 1 }
 }
+
+function select(id: TaskStepId | null): void {
+  selectedId.value = id
+  drawn.value = null
+}
+
+const byKeyboard = ref(false)
 
 async function placeStep(id: TaskStepId, at: Point): Promise<void> {
   await run(() => store.placeStep(props.task.id, id, at))
@@ -110,15 +117,20 @@ async function reset(): Promise<void> {
 </script>
 
 <template>
-  <div class="@container flex min-h-0 min-w-0 flex-1 flex-col" data-testid="step-flow-view">
-    <div class="flex min-h-0 flex-1 flex-col @3xl:flex-row">
+  <div
+    class="@container flex min-h-0 min-w-0 flex-1 flex-col"
+    data-testid="step-flow-view"
+    @keydown.capture="byKeyboard = true"
+    @pointerdown.capture="byKeyboard = false"
+  >
+    <div class="flex min-h-0 flex-1 flex-col @min-[52rem]:flex-row">
       <div class="relative flex min-h-0 min-w-0 flex-1">
         <FlowCanvas
           :flow="flow"
           :selected-id="selectedId"
           :lit="lit"
           :deviated="deviated"
-          @select="(id) => (selectedId = id)"
+          @select="select"
           @place="placeStep"
           @connect="drawRoute"
           @tidy="tidy"
@@ -128,21 +140,22 @@ async function reset(): Promise<void> {
           class="absolute left-3 top-3 z-20"
           :trail="flow.trail"
           :selected-id="selectedId"
-          @select="(id) => (selectedId = id)"
+          @select="select"
           @reset="confirmingReset = true"
         />
       </div>
       <Transition name="disclosure" @leave="(_element, done) => done()">
         <FlowInspector
           v-if="selected"
-          class="max-h-[48%] shrink-0 border-t border-border bg-surface @3xl:max-h-none @3xl:w-[340px] @3xl:border-t-0 @3xl:border-l"
+          class="max-h-[48%] shrink-0 border-t border-border bg-surface @min-[52rem]:max-h-none @min-[52rem]:w-[clamp(22rem,31cqw,26rem)] @min-[52rem]:border-t-0 @min-[52rem]:border-l"
           :step="selected"
-          :steps="flow.steps"
-          :current="selected.id === flow.currentId"
+          :flow="flow"
           :busy="isRunning"
           :drawn="drawn"
-          @select="(id) => (selectedId = id)"
-          @open-detail="emit('open-detail', selected.id)"
+          :animated="!byKeyboard"
+          @select="select"
+          @close="select(null)"
+          @open-detail="(id) => emit('open-detail', id)"
           @add-route="addRoute"
           @edit-route="editRoute"
           @remove-route="removeRoute"

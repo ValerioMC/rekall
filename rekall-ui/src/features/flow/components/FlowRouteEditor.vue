@@ -45,6 +45,11 @@ function retarget(link: StepLink, value: string): void {
 }
 
 const outcomeField = ref<HTMLInputElement | null>(null)
+const editor = ref<HTMLElement | null>(null)
+
+defineExpose({
+  focus: () => (editor.value?.querySelector<HTMLInputElement>('input:not(:disabled)') ?? outcomeField.value)?.focus()
+})
 
 const newOutcome = ref('')
 const newTarget = ref<string | null>(null)
@@ -67,7 +72,8 @@ watch(
     newTarget.value = props.drawn.to
     await nextTick()
     outcomeField.value?.focus()
-  }
+  },
+  { immediate: true }
 )
 
 function add(): void {
@@ -88,9 +94,7 @@ function renameOutcome(link: StepLink, event: Event): void {
 </script>
 
 <template>
-  <section aria-labelledby="flow-routes-out" data-testid="flow-route-editor">
-    <h4 id="flow-routes-out" class="eyebrow mb-2">When it ends</h4>
-
+  <section ref="editor" aria-label="Routes out of this step" data-testid="flow-route-editor">
     <ul v-if="step.links.length" class="mb-3 space-y-3">
       <li v-for="link in step.links" :key="link.id" class="grid gap-1" data-testid="flow-route-row">
         <div class="flex items-center gap-1.5">
@@ -129,7 +133,8 @@ function renameOutcome(link: StepLink, event: Event): void {
       No routes out. Reaching this step ends the flow at End.
     </p>
 
-    <form class="grid gap-1" data-testid="flow-route-add" @submit.prevent="add">
+    <form class="grid gap-1 border-t border-border pt-3" data-testid="flow-route-add" @submit.prevent="add">
+      <span class="eyebrow">New route</span>
       <input
         ref="outcomeField"
         v-model="newOutcome"
@@ -147,8 +152,7 @@ function renameOutcome(link: StepLink, event: Event): void {
       </div>
     </form>
     <p class="mt-2 text-micro leading-relaxed text-text-subtle">
-      A session claims this step with the outcome that happened and the work moves to its step, or finishes at
-      End. One route needs no outcome.
+      A session claims the step with the outcome that happened. One route needs no outcome.
     </p>
   </section>
 </template>

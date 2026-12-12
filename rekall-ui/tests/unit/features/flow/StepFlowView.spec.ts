@@ -6,7 +6,9 @@ import TaskPlanTab from '@/features/task/components/TaskPlanTab.vue'
 import StepFlowView from '@/features/flow/components/StepFlowView.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import type { TaskStep } from '@/features/steps/model/task-step'
-import { finishedFlow, flowStep, releaseFlow, releaseTask, TASK, visit } from './flow.fixtures'
+import FlowCanvas from '@/features/flow/components/FlowCanvas.vue'
+import type { TaskStepId } from '@/model/branded'
+import { finishedFlow, flowStep, releaseFlow, releaseTask, route, TASK, visit } from './flow.fixtures'
 
 /**
  * The plan tab showing a flow: it opens on the graph when the steps carry routes, lights the
@@ -28,6 +30,10 @@ function seed(steps: TaskStep[]) {
   store.placeStep = vi.fn().mockResolvedValue(undefined)
   store.tidyFlow = vi.fn().mockResolvedValue(undefined)
   return store
+}
+
+async function openEditor(pane: ReturnType<typeof render>): Promise<void> {
+  await pane.get('[data-testid="flow-edit-routes"]').trigger('click')
 }
 
 function render() {
@@ -186,6 +192,7 @@ describe('the flow view', () => {
     const store = seed(releaseFlow())
     const pane = render()
     await pane.get('[data-step-id="ship"]').trigger('click')
+    await openEditor(pane)
 
     const form = pane.get('[data-testid="flow-route-add"]')
     await form.get('input').setValue('rollback')
@@ -200,6 +207,7 @@ describe('the flow view', () => {
     const store = seed(releaseFlow())
     const pane = render()
     await pane.get('[data-step-id="test"]').trigger('click')
+    await openEditor(pane)
 
     await pane.get('[data-testid="flow-route-row"] button').trigger('click')
     await pane.get('[data-testid="flow-move-count"]').trigger('click')
@@ -243,6 +251,7 @@ describe('the flow view', () => {
     const store = seed(releaseFlow())
     const pane = render()
     await pane.get('[data-step-id="ship"]').trigger('click')
+    await openEditor(pane)
 
     const form = pane.get('[data-testid="flow-route-add"]')
     await form.get('input').setValue('shipped')
@@ -280,6 +289,213 @@ describe('the flow view', () => {
     await pane.get('[data-testid="flow-tidy"]').trigger('click')
 
     expect(store.tidyFlow).toHaveBeenCalledWith(TASK)
+  })
+})
+
+describe('the selected-step inspector', () => {
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const inspector = (pane: ReturnType<typeof render>) => pane.get('[data-testid="flow-inspector"]')
+
+  function screenshotPlan() {
+    return [
+      flowStep(
+        'prove',
+        0,
+        'DONE',
+        [route('prove', 'serve', 'usable'), route('prove', 'build', 'blocked')],
+        [visit('prove', 1, 'usable')]
+      ),
+      flowStep('build', 1, 'DONE'),
+      flowStep('serve', 2, 'DONE')
+    ].map((step) =>
+      step.id === 'prove' ? { ...step, guideMarkdown: '## Check\n\nThe connector returns **timestamped** events.', bodyMarkdown: 'Detail text' } : step
+    )
+  }
+
+  it('reads the step before any field: number, state, title, guide summary and no form', () => {
+    seed(screenshotPlan())
+    const pane = render()
+
+    expect(inspector(pane).text()).toContain('Step 1')
+    expect(inspector(pane).get('[data-testid="flow-step-standing"]').text()).toBe('Done')
+    expect(inspector(pane).get('[data-testid="flow-step-summary"]').text()).toBe('The connector returns timestamped events.')
+    expect(pane.find('[data-testid="flow-route-editor"]').exists()).toBe(false)
+    expect(pane.find('[data-testid="flow-visit-budget"]').exists()).toBe(false)
+  })
+
+  it('falls back to the detail when the step has no guide', async () => {
+    seed(screenshotPlan().map((step) => (step.id === 'build' ? { ...step, bodyMarkdown: 'Build the fallback adapter.' } : step)))
+    const pane = render()
+
+    await pane.get('[data-step-id="build"]').trigger('click')
+
+    expect(inspector(pane).get('[data-testid="flow-step-summary"]').text()).toBe('Build the fallback adapter.')
+  })
+
+  it('marks the outcome the work took and the one it did not, from the visits', () => {
+    seed(screenshotPlan())
+    const pane = render()
+    const rows = pane.findAll('[data-testid="flow-destination"]').filter((row) => row.attributes('aria-label')?.includes(','))
+
+    expect(rows[0]!.attributes('aria-label')).toBe('usable, Taken, step 3, Serve')
+    expect(rows[0]!.attributes('data-taken')).toBe('true')
+    expect(rows[1]!.attributes('aria-label')).toBe('blocked, Alternative, step 2, Build')
+  })
+
+  it('never calls a route taken, or an alternative, because it is configured', async () => {
+    seed(screenshotPlan().map((step) => (step.id === 'prove' ? { ...step, visits: [] } : step)))
+    const pane = render()
+
+    expect(pane.findAll('[data-testid="flow-destination"]').map((row) => row.attributes('aria-label'))).toEqual([
+      'usable, step 3, Serve',
+      'blocked, step 2, Build'
+    ])
+    expect(inspector(pane).text()).toContain('No visits')
+    expect(inspector(pane).text()).toContain('The work has not reached this step.')
+  })
+
+  it('lists the visits newest first with where the work came from and the route it left by', async () => {
+    seed(releaseFlow())
+    const pane = render()
+    await pane.get('[data-step-id="deploy"]').trigger('click')
+
+    const visits = pane.findAll('[data-testid="flow-visit-list"] li').map((row) => row.text())
+
+    expect(visits[0]).toMatch(/^#5Step 4→here now/)
+    expect(visits[1]).toMatch(/^#2Step 1→deployed→Step 3/)
+  })
+
+  it('goes to the step a destination names', async () => {
+    seed(screenshotPlan())
+    const pane = render()
+
+    await pane.findAll('[data-testid="flow-destination"]')[0]!.trigger('click')
+
+    expect(inspector(pane).get('#flow-step-title').text()).toBe('Serve')
+  })
+
+  it('opens the full step of the picked step, not of the one the work stands on', async () => {
+    seed(screenshotPlan())
+    const pane = render()
+    await pane.get('[data-step-id="build"]').trigger('click')
+    await pane.get('[data-testid="flow-open-detail"]').trigger('click')
+    await flushPromises()
+
+    expect(pane.find('li[data-step-id="build"]').exists()).toBe(true)
+  })
+
+  it('shows the route form only after Edit routes, and Summary returns to the reading', async () => {
+    seed(screenshotPlan())
+    const pane = render()
+
+    await openEditor(pane)
+
+    expect(pane.find('[data-testid="flow-route-editor"]').exists()).toBe(true)
+    expect(pane.find('[data-testid="flow-visit-budget"]').exists()).toBe(true)
+    expect(pane.find('[data-testid="flow-step-summary"]').exists()).toBe(false)
+
+    await pane.get('[data-testid="flow-summary-back"]').trigger('click')
+    await flushPromises()
+
+    expect(pane.find('[data-testid="flow-route-editor"]').exists()).toBe(false)
+    expect(pane.find('[data-testid="flow-step-summary"]').exists()).toBe(true)
+  })
+
+  it('gives a routed terminal step the same way to add its first route', async () => {
+    const store = seed(screenshotPlan())
+    const pane = render()
+    await pane.get('[data-step-id="serve"]').trigger('click')
+
+    expect(inspector(pane).text()).toContain('No routes out')
+
+    await openEditor(pane)
+    const form = pane.get('[data-testid="flow-route-add"]')
+    await form.get('input').setValue('again')
+    await form.get('select').setValue('build')
+    await form.trigger('submit')
+    await flushPromises()
+
+    expect(store.addRoute).toHaveBeenCalledWith(TASK, 'serve', 'build', 'again')
+  })
+
+  it('closes the form when another step is picked', async () => {
+    seed(screenshotPlan())
+    const pane = render()
+    await openEditor(pane)
+
+    await pane.get('[data-step-id="build"]').trigger('click')
+
+    expect(pane.find('[data-testid="flow-route-editor"]').exists()).toBe(false)
+    expect(inspector(pane).get('#flow-step-title').text()).toBe('Build')
+  })
+
+  it('opens the form for a drawn route, preselects its target and focuses the outcome without saving', async () => {
+    const store = seed(screenshotPlan())
+    const pane = render()
+    await pane.get('[data-step-id="build"]').trigger('click')
+
+    pane.getComponent(FlowCanvas).vm.$emit('connect', 'build' as TaskStepId, 'serve' as TaskStepId)
+    await flushPromises()
+
+    expect((pane.get('[data-testid="flow-route-add"] select').element as HTMLSelectElement).value).toBe('serve')
+    expect(document.activeElement).toBe(pane.get('[data-testid="flow-route-add"] input').element)
+    expect(store.addRoute).not.toHaveBeenCalled()
+  })
+
+  it('opens the form for a route drawn from a step that was not picked', async () => {
+    seed(screenshotPlan())
+    const pane = render()
+
+    pane.getComponent(FlowCanvas).vm.$emit('connect', 'serve' as TaskStepId, 'build' as TaskStepId)
+    await flushPromises()
+
+    expect(inspector(pane).get('#flow-step-title').text()).toBe('Serve')
+    expect((pane.get('[data-testid="flow-route-add"] select').element as HTMLSelectElement).value).toBe('build')
+  })
+
+  it('disables the fields while a write is running', async () => {
+    const store = seed(screenshotPlan())
+    store.addRoute = vi.fn().mockReturnValue(new Promise(() => undefined))
+    const pane = render()
+    await pane.get('[data-step-id="serve"]').trigger('click')
+    await openEditor(pane)
+    const form = pane.get('[data-testid="flow-route-add"]')
+    await form.get('input').setValue('again')
+    await form.get('select').setValue('build')
+
+    await form.trigger('submit')
+    await flushPromises()
+
+    expect(form.get('input').attributes('disabled')).toBeDefined()
+  })
+
+  it('closes the panel and keeps it closed on a plain stream update', async () => {
+    seed(screenshotPlan())
+    const pane = render()
+
+    await pane.get('[data-testid="flow-inspector-close"]').trigger('click')
+
+    expect(pane.find('[data-testid="flow-inspector"]').exists()).toBe(false)
+  })
+
+  it('moves the selection without a transition when it was changed by the keyboard', async () => {
+    seed(screenshotPlan())
+    const pane = render()
+    const transitionName = () => pane.get('[data-testid="flow-inspector"] transition-stub').attributes('name')
+
+    await pane.get('[data-step-id="build"]').trigger('pointerdown')
+    expect(transitionName()).toBe('disclosure')
+
+    await pane.get('[data-step-id="build"]').trigger('keydown', { key: 'Enter' })
+    expect(transitionName()).toBe('')
   })
 })
 
@@ -352,6 +568,26 @@ describe('a plan with no routes on the flow canvas', () => {
     ])
     expect(store.addRoute).not.toHaveBeenCalled()
     expect(store.placeStep).not.toHaveBeenCalled()
+  })
+
+  it('names the step after the selected one, and End after the last', async () => {
+    const view = mountView(sequence())
+
+    await view.get('[data-step-id="prepare"]').trigger('click')
+    expect(view.get('[data-testid="flow-destination"]').attributes('aria-label')).toBe('step 2, Import')
+
+    await view.get('[data-step-id="check"]').trigger('click')
+    expect(view.find('[data-testid="flow-destination"]').exists()).toBe(false)
+    expect(view.get('[data-testid="flow-plan-end"]').text()).toBe('End of plan')
+  })
+
+  it('offers no route form, visit history or reset on a checklist, and says where the step stands', () => {
+    const view = mountView(sequence())
+
+    expect(view.get('[data-testid="flow-step-standing"]').text()).toBe('Running now')
+    expect(view.find('[data-testid="flow-edit-routes"]').exists()).toBe(false)
+    expect(view.find('[data-testid="flow-visits"]').exists()).toBe(false)
+    expect(view.get('[data-testid="flow-inspector"]').text()).not.toContain('has not reached')
   })
 
   it('does not draw a draft into the path', () => {
