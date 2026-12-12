@@ -18,6 +18,7 @@ pub use port::claude_resources::ClaudeResources;
 pub use port::in_memory_terminal_host::InMemoryTerminalHost;
 pub use view::claude_model::ClaudeModel;
 pub use view::claude_usage_view::ClaudeUsageView;
+pub use model::chat_session_state::ChatSessionState;
 pub use model::covering_document::{CoveringDocument, CoveringKind};
 pub use model::installation::Installation;
 pub use model::launch_choices::{claude_effort_choice, claude_model_choice};

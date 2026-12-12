@@ -164,7 +164,7 @@ pub(super) fn open_sessions(
     let launcher = SessionLauncher::new(cli.clone(), broker.clone(), TelemetrySettingsService::new(ctx.clone(), secrets.clone()))
         .with_guard_port(served_port);
     let terminals = PtyTerminalManager::new(services.terminal_launch.clone(), launcher.clone(), work_marker.clone(), claude_config);
-    let chats = ChatSessionManager::new(services.terminal_launch.clone(), launcher, work_marker, claude_config);
+    let chats = ChatSessionManager::new(services.terminal_launch.clone(), launcher, work_marker, claude_config, ctx.events.clone());
     let pty_terminals = Arc::new(PtyTerminals::new(terminals.clone()));
     let hosts: Arc<dyn TerminalHost> = Arc::new(SessionHosts::start(pty_terminals.clone(), chats.clone(), claude_config.max_sessions)
         .with_work_provider(services.terminal_launch.clone()));

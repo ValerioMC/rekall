@@ -54,6 +54,7 @@ impl InMemoryTerminalHost {
             kind,
             live: true,
             awaiting_permission: false,
+            chat_state: None,
             started_at: now,
             last_activity_at: now,
             connections: Vec::new(),

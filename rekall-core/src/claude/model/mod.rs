@@ -1,4 +1,5 @@
 pub(super) mod antigravity_session_options;
+pub(super) mod chat_session_state;
 pub(super) mod covering_document;
 pub(super) mod codex_session_options;
 pub(super) mod installation;

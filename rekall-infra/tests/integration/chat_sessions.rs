@@ -12,6 +12,7 @@ use std::time::Duration;
 use rekall_core::chat::{ChatBody, ChatEvent, ChatPipe, FileChangeKind, RecordingChatListener, TurnOutcome};
 use rekall_core::claude::{SessionKind, SessionProvider, TerminalHost, TerminalMode, TerminalOpening, TerminalTarget};
 use rekall_core::knowledge::PageDiscussionTarget;
+use rekall_core::EventBus;
 use rekall_infra::chat::ChatSessionManager;
 use rekall_infra::session::SessionLauncher;
 use rekall_infra::cli::{ClaudeCli, EnvironmentSource};
@@ -62,6 +63,7 @@ fn chats(world: &World, max_sessions: usize, idle_minutes: u64, behaviour: &[(&s
         SessionLauncher::new(cli, world.broker("http://127.0.0.1:0"), world.telemetry()),
         world.work_marker(),
         &config,
+        EventBus::new(),
     );
     Chats { manager, received }
 }

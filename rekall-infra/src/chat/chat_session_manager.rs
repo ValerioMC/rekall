@@ -7,6 +7,7 @@ use std::time::Duration;
 use async_trait::async_trait;
 use chrono::TimeDelta;
 use rekall_core::chat::{ChatAttachment, ChatBody, ChatListener, ChatPipe};
+use rekall_core::EventBus;
 use rekall_core::claude::{session_command_prompt, SessionProvider, TerminalEnded, TerminalHost, TerminalLaunch, TerminalLaunchService, TerminalMode, TerminalOpening, TerminalTarget, TerminalView};
 use rekall_kernel::{Id, Instant, RekallError, Result};
 use tokio::process::Command;
@@ -31,6 +32,7 @@ pub struct ChatSessionManager {
     max_live: usize,
     idle_minutes: u64,
     backlog_bytes: usize,
+    events: EventBus,
     live: Mutex<HashMap<Id, Arc<ChatSession>>>,
     /// Serializes lookup and registration so simultaneous opens share the same session and cap.
     spawn_gate: tokio::sync::Mutex<()>,
@@ -40,12 +42,13 @@ pub struct ChatSessionManager {
 
 impl ChatSessionManager {
     /// The journal of each session keeps `config.scrollback_bytes` of serialised events, the way
-    /// a terminal keeps that many bytes of output.
+    /// a terminal keeps that many bytes of output. Each session announces its state changes on `events`.
     pub fn new(
         launch_service: TerminalLaunchService,
         launcher: SessionLauncher,
         marker: WorkMarker,
         config: &ClaudeConfig,
+        events: EventBus,
     ) -> Arc<Self> {
         Arc::new_cyclic(|me| Self {
             me: me.clone(),
@@ -56,6 +59,7 @@ impl ChatSessionManager {
             max_live: config.max_sessions,
             idle_minutes: config.idle_minutes,
             backlog_bytes: config.scrollback_bytes,
+            events,
             live: Mutex::new(HashMap::new()),
             spawn_gate: tokio::sync::Mutex::new(()),
             next_listener: AtomicU64::new(0),
@@ -145,7 +149,7 @@ impl ChatSessionManager {
         if mode.follows_steps() {
             self.marker.mark_review_running(launch.task_id).await;
         }
-        let session = Arc::new(ChatSession::new(id, launch, mode, options, process, self.backlog_bytes));
+        let session = Arc::new(ChatSession::new(id, launch, mode, options, process, self.backlog_bytes, self.events.clone()));
         session.publish(ChatBody::UserMessage { text: first_line.to_string() });
         self.live_map().insert(id, session.clone());
         tokio::spawn(follow_process(self.me.clone(), session.clone(), events));

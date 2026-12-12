@@ -1,7 +1,7 @@
 use rekall_kernel::{Id, Instant};
 use serde::Serialize;
 
-use crate::claude::{SessionKind, SessionProvider, TerminalConnectionView, TerminalMode, TerminalTarget};
+use crate::claude::{ChatSessionState, SessionKind, SessionProvider, TerminalConnectionView, TerminalMode, TerminalTarget};
 use crate::knowledge::PageDiscussionTarget;
 
 /// A live session as the console sees it. The task fields are empty on one opened on a project.
@@ -28,6 +28,8 @@ pub struct TerminalView {
     pub live: bool,
     /// A chat session stopped on a permission prompt nobody has answered; always false for a terminal.
     pub awaiting_permission: bool,
+    /// What a chat session is doing; absent for a terminal, which has no event stream.
+    pub chat_state: Option<ChatSessionState>,
     pub started_at: Instant,
     pub last_activity_at: Instant,
     /// What the terminal's project reaches outside Rekall.

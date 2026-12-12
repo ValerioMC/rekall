@@ -2,8 +2,9 @@ use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use rekall_core::chat::{ChatBody, ChatEvent, ChatListener};
-use rekall_core::claude::{SessionKind, SessionProvider, TerminalConnectionView, TerminalLaunch, TerminalMode, TerminalView};
+use rekall_core::chat::{next_state, ChatBody, ChatEvent, ChatListener, ChatSessionStreamEvent};
+use rekall_core::claude::{ChatSessionState, SessionKind, SessionProvider, TerminalConnectionView, TerminalLaunch, TerminalMode, TerminalView};
+use rekall_core::EventBus;
 use rekall_kernel::{Id, Instant, RekallError, Result};
 
 use super::chat_process::ChatProcess;
@@ -29,6 +30,8 @@ pub(super) struct ChatSession {
     /// Each approval is answered once and none outlives its turn.
     pending_permissions: Mutex<HashSet<String>>,
     journal: Mutex<EventJournal>,
+    state: Mutex<ChatSessionState>,
+    events: EventBus,
 }
 
 impl ChatSession {
@@ -39,6 +42,7 @@ impl ChatSession {
         options: SessionOptions,
         process: ChatProcess,
         backlog_bytes: usize,
+        events: EventBus,
     ) -> Self {
         let now = Instant::now();
         Self {
@@ -56,6 +60,8 @@ impl ChatSession {
             process,
             pending_permissions: Mutex::new(HashSet::new()),
             journal: Mutex::new(EventJournal::new(backlog_bytes)),
+            state: Mutex::new(ChatSessionState::Idle),
+            events,
         }
     }
 
@@ -86,6 +92,7 @@ impl ChatSession {
             kind: SessionKind::Chat,
             live: self.alive() && !self.closing.load(Ordering::SeqCst),
             awaiting_permission: self.awaiting_permission(),
+            chat_state: Some(*self.state.lock().expect("never poisoned")),
             started_at: self.started_at,
             last_activity_at: *self.last_activity_at.lock().expect("never poisoned"),
             connections: self.launch.connections.iter().map(TerminalConnectionView::of).collect(),
@@ -108,7 +115,25 @@ impl ChatSession {
             _ => {}
         }
         self.touch();
+        self.announce_state_after(&body);
         self.journal().publish(body)
+    }
+
+    fn announce_state_after(&self, body: &ChatBody) {
+        let awaiting_permission = self.awaiting_permission();
+        let mut state = self.state.lock().expect("never poisoned");
+        let next = next_state(*state, body, awaiting_permission);
+        if next == *state {
+            return;
+        }
+        *state = next;
+        self.events.publish(ChatSessionStreamEvent {
+            terminal_id: self.id,
+            task_id: self.launch.task_id,
+            project_id: self.launch.project_id,
+            state: next,
+            awaiting_permission,
+        });
     }
 
     /// Passes the person's answer to the prompt `request_id`. A prompt that is not waiting, because
@@ -172,3 +197,7 @@ impl ChatSession {
         self.journal.lock().expect("never poisoned")
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/chat/chat_session_tests.rs"]
+mod tests;
