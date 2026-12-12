@@ -18,7 +18,7 @@ import ThreadLiveDot from './ThreadLiveDot.vue'
  * Where the person writes to the task. A live chat takes the field, a live terminal can only be
  * opened, and with no session the key names the provider that would start and why.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   taskId: TaskId
   /** The live chat session of the task, or null. */
   session: Terminal | null
@@ -27,7 +27,11 @@ const props = defineProps<{
   terminal: Terminal | null
   position: PlanPosition
   onOpened: (session: Terminal) => void
-}>()
+  /** The peek's footer: no rule above, the width of its sheet and no live line, which its header already says. */
+  compact?: boolean
+  /** False when something else of the peek is the control to land on. */
+  takeFocus?: boolean
+}>(), { takeFocus: true })
 
 const openSession = useOpenSession()
 const planned = useNextSessionProvider(() => props.taskId)
@@ -46,9 +50,9 @@ const reason = computed(() => providerReason(provider.value, planned.value, prop
 </script>
 
 <template>
-  <div class="@container/talk shrink-0 border-t border-border bg-canvas" data-testid="thread-composer">
-    <div class="grid max-w-[720px] gap-2.5 px-4 pt-2.5 pb-3 @min-[60rem]/thread:px-6">
-      <p class="flex min-h-[22px] flex-wrap items-center gap-x-2 text-small text-text-muted" data-testid="thread-live-line">
+  <div class="@container/talk shrink-0 bg-canvas" :class="!compact && 'border-t border-border'" data-testid="thread-composer">
+    <div class="grid gap-2.5" :class="compact ? 'px-3.5 pt-2.5 pb-3' : 'max-w-[720px] px-4 pt-2.5 pb-3 @min-[60rem]/thread:px-6'">
+      <p v-if="!compact" class="flex min-h-[22px] flex-wrap items-center gap-x-2 text-small text-text-muted" data-testid="thread-live-line">
         <template v-if="attached">
           <ThreadLiveDot />
           <SessionProviderMark :provider="attached.provider" :size="14" />
@@ -61,7 +65,7 @@ const reason = computed(() => providerReason(provider.value, planned.value, prop
         </template>
       </p>
 
-      <ThreadChatReply v-if="session" :session="session" :status="status" />
+      <ThreadChatReply v-if="session" :session="session" :status="status" :compact="compact" :take-focus="takeFocus" />
 
       <div v-else-if="terminal" class="flex flex-wrap items-center gap-3 rounded-control border border-border bg-surface px-3 py-2">
         <p class="min-w-0 flex-1 text-small text-text-muted">This session runs in a terminal. Type there.</p>

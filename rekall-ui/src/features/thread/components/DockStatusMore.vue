@@ -8,7 +8,7 @@ import StatusDot from './StatusDot.vue'
 /** The next piece of live work, quieter and without a key; it opens the list of every session. */
 const props = defineProps<{ status: TaskStatus; others: number; open: boolean; controls: string }>()
 
-const emit = defineEmits<{ press: [] }>()
+const emit = defineEmits<{ press: [fromKeyboard: boolean] }>()
 
 const summary = computed(() =>
   [placeWord(props.status), stateWord(props.status).toLowerCase()].filter((part): part is string => part !== null).join(' · ')
@@ -23,7 +23,7 @@ const summary = computed(() =>
     :aria-controls="controls"
     :aria-label="`All sessions: ${status.code}, ${summary}${others > 0 ? ` and ${others} more` : ''}`"
     data-testid="dock-status-more"
-    @click="emit('press')"
+    @click="emit('press', $event.detail === 0)"
   >
     <span class="relative grid size-5 shrink-0 place-items-center">
       <SessionProviderMark :provider="status.session.provider" :size="12" />

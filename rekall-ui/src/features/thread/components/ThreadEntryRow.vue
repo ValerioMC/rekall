@@ -19,6 +19,8 @@ const props = defineProps<{
   last: boolean
   arriving: boolean
   canOpenFullChat?: boolean
+  /** The peek's row: closer together and the model's words held to a few lines. */
+  compact?: boolean
 }>()
 
 defineEmits<{ 'open-full-chat': [opener: HTMLElement] }>()
@@ -48,8 +50,8 @@ const glyph = computed(() => {
 
 <template>
   <li
-    class="relative grid grid-cols-[28px_minmax(0,1fr)_auto] gap-x-2.5 py-2 focus-visible:outline-none"
-    :class="[arriving && 'thread-arrive', foldOpen ? 'max-w-none' : 'max-w-[720px]']"
+    class="relative grid grid-cols-[28px_minmax(0,1fr)_auto] gap-x-2.5 focus-visible:outline-none"
+    :class="[compact ? 'py-1.5' : 'py-2', arriving && 'thread-arrive', foldOpen ? 'max-w-none' : 'max-w-[720px]']"
     tabindex="-1"
     data-thread-entry
     :data-entry-type="entry.type"
@@ -60,7 +62,7 @@ const glyph = computed(() => {
       :class="[first ? 'top-3.5' : 'top-0', last ? 'bottom-[calc(100%-22px)]' : 'bottom-0']"
       aria-hidden="true"
     />
-    <span class="relative z-1 grid h-[22px] w-7 place-items-center bg-canvas" :class="TONE[glyph.tone]">
+    <span class="relative z-1 grid h-[22px] w-7 place-items-center" :class="[compact ? 'bg-surface' : 'bg-canvas', TONE[glyph.tone]]">
       <SessionProviderMark v-if="words && words.speaker === 'model' && words.provider" :provider="words.provider" :size="16" />
       <ThreadGlyph v-else :name="glyph.name" />
     </span>
@@ -92,7 +94,7 @@ const glyph = computed(() => {
         >
           {{ words.text }}
         </p>
-        <ChatMessage v-else role="assistant" :text="words.text" :complete="words.complete" />
+        <ChatMessage v-else role="assistant" :text="words.text" :complete="words.complete" :class="compact && 'max-h-[7.5rem] overflow-hidden'" />
       </template>
 
       <template v-else-if="approval">

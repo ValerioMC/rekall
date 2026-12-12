@@ -11,7 +11,9 @@ import ThreadApproval from './ThreadApproval.vue'
  * What the person writes to the live chat of the task: the approval it waits on above the field,
  * which stays paused until that is answered. The field takes focus back after an answer.
  */
-const props = defineProps<{ session: Terminal; status: ChatStatus }>()
+const props = withDefaults(defineProps<{ session: Terminal; status: ChatStatus; compact?: boolean; takeFocus?: boolean }>(), {
+  takeFocus: true
+})
 
 const chat = useChatStore()
 const composer = ref<InstanceType<typeof ChatComposer> | null>(null)
@@ -26,7 +28,7 @@ async function sendAndClear(text: string): Promise<void> {
 
 onMounted(async () => {
   await nextTick()
-  if (!pending.value) composer.value?.focus()
+  if (props.takeFocus && !pending.value) composer.value?.focus()
 })
 
 </script>
@@ -42,6 +44,7 @@ onMounted(async () => {
         :busy="answering"
         :decision="answeredDecision"
         :error="answerError"
+        :compact="compact"
         @allow="answer(true)"
         @deny="answer(false)"
       />

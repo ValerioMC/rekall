@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import ShellDock from '@/components/shell/ShellDock.vue'
 import { useConsoleStore } from '@/stores/console.store'
@@ -182,6 +182,21 @@ async function mountDock(open: Terminal[], entries: TimeEntry[] = []) {
   return { wrapper, console, terminals }
 }
 
+async function openSessions(wrapper: VueWrapper): Promise<void> {
+  await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+  const allSessions = wrapper.find('[data-testid="thread-peek-all"]')
+  if (allSessions.exists()) await allSessions.trigger('click')
+}
+
+class QuietEventSource {
+  static readonly CONNECTING = 0
+  readyState = 0
+  onopen: (() => void) | null = null
+  onmessage: ((message: MessageEvent<string>) => void) | null = null
+  onerror: (() => void) | null = null
+  close(): void {}
+}
+
 describe('ShellDock', () => {
   beforeEach(() => {
     Object.values(terminalApi).forEach((fn) => fn.mockReset())
@@ -190,9 +205,11 @@ describe('ShellDock', () => {
     recordLatestCommit.mockReset()
     routeName.value = 'projects'
     push.mockReset()
+    vi.stubGlobal('EventSource', QuietEventSource)
   })
 
   afterEach(() => {
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
@@ -203,7 +220,7 @@ describe('ShellDock', () => {
       terminal(),
       terminal({ id: 'term-2' as TerminalId, provider: 'CODEX', kind: 'CHAT' })
     ])
-    await wrapper.get('[aria-controls="dock-panel-sessions"]').trigger('click')
+    await openSessions(wrapper)
 
     const labels = wrapper.findAll('[data-testid="terminal-dock-provider"]').map((row) => row.text())
     expect(labels).toEqual(['Claude Code', 'Codex'])
@@ -342,17 +359,61 @@ describe('ShellDock', () => {
       expect(terminals.floatingId).toBeNull()
     })
 
-    it('opens the panel of the segment pressed and closes it on a second press', async () => {
+    it('opens the peek of the status pressed and closes it on a second press', async () => {
       const { wrapper } = await mountDock([terminal()])
       const toggle = wrapper.get('[data-testid="terminal-dock-toggle"]')
 
       await toggle.trigger('click')
-      expect(wrapper.findAll('[data-testid="dock-panel"]')).toHaveLength(1)
+      expect(wrapper.findAll('[data-testid="thread-peek"]')).toHaveLength(1)
       expect(toggle.attributes('aria-expanded')).toBe('true')
 
       await toggle.trigger('click')
-      expect(wrapper.find('[data-testid="dock-panel"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="thread-peek"]').exists()).toBe(false)
       expect(toggle.attributes('aria-expanded')).toBe('false')
+    })
+
+    it('hands focus back to the capsule when Escape closes the peek, and opens and closes at once from the keyboard', async () => {
+      const { wrapper } = await mountDock([terminal()])
+      const toggle = wrapper.get('[data-testid="terminal-dock-toggle"]')
+
+      await toggle.trigger('click')
+      expect(wrapper.get('transition-stub').attributes('css')).toBe('false')
+      expect(wrapper.find('[data-testid="thread-peek"]').exists()).toBe(true)
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="thread-peek"]').exists()).toBe(false)
+      expect(document.activeElement).toBe(toggle.element)
+    })
+
+    it('animates the peek when it is opened with a pointer', async () => {
+      const { wrapper } = await mountDock([terminal()])
+
+      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click', { detail: 1 })
+
+      expect(wrapper.get('transition-stub').attributes('css')).toBe('true')
+      expect(wrapper.get('transition-stub').attributes('name')).toBe('peek')
+    })
+
+    it('opens the list of every session from the chip of the next task, and from the peek', async () => {
+      const { wrapper } = await mountDock([terminal()])
+
+      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await wrapper.get('[data-testid="thread-peek-all"]').trigger('click')
+
+      expect(wrapper.find('[data-testid="thread-peek"]').exists()).toBe(false)
+      expect(wrapper.find('#dock-panel-sessions').exists()).toBe(true)
+    })
+
+    it('puts the peek down when a terminal floats above the bar', async () => {
+      const { wrapper, terminals } = await mountDock([terminal()])
+      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+
+      terminals.float(terminals.terminals[0]!.id)
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="thread-peek"]').exists()).toBe(false)
     })
 
     it('switches to the other panel rather than stacking a second one', async () => {
@@ -361,7 +422,7 @@ describe('ShellDock', () => {
       await wrapper.get('[data-testid="running-dock-toggle"]').trigger('click')
       expect(wrapper.find('#dock-panel-running').exists()).toBe(true)
 
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       expect(wrapper.findAll('[data-testid="dock-panel"]')).toHaveLength(1)
       expect(wrapper.find('#dock-panel-running').exists()).toBe(false)
       expect(wrapper.find('#dock-panel-sessions').exists()).toBe(true)
@@ -370,14 +431,14 @@ describe('ShellDock', () => {
 
     it('closes the panel from its own close button', async () => {
       const { wrapper } = await mountDock([terminal()])
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       await wrapper.get('[data-testid="dock-panel-close"]').trigger('click')
       expect(wrapper.find('[data-testid="dock-panel"]').exists()).toBe(false)
     })
 
     it('closes the panel on Escape', async () => {
       const { wrapper } = await mountDock([terminal()])
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
       await flushPromises()
       expect(wrapper.find('[data-testid="dock-panel"]').exists()).toBe(false)
@@ -385,7 +446,7 @@ describe('ShellDock', () => {
 
     it('closes the panel on a press anywhere outside the dock', async () => {
       const { wrapper } = await mountDock([terminal()])
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
       await flushPromises()
       expect(wrapper.find('[data-testid="dock-panel"]').exists()).toBe(false)
@@ -393,7 +454,7 @@ describe('ShellDock', () => {
 
     it('keeps the panel open on a press inside it', async () => {
       const { wrapper } = await mountDock([terminal()])
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       wrapper
         .get('[data-testid="dock-panel"]')
         .element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
@@ -403,7 +464,7 @@ describe('ShellDock', () => {
 
     it('takes the sessions panel down when its last session ends', async () => {
       const { wrapper, terminals } = await mountDock([terminal()], [running()])
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
 
       terminals.terminals = [terminal({ live: false })]
       await flushPromises()
@@ -414,14 +475,15 @@ describe('ShellDock', () => {
   })
 
   describe.each([
-    { segment: 'terminal-dock-toggle', sessions: [terminal()], entries: [], panel: 'sessions' },
-    { segment: 'terminal-dock-toggle', sessions: [terminal({ taskId: null })], entries: [], panel: 'sessions off a task' },
-    { segment: 'running-dock-toggle', sessions: [], entries: [running()], panel: 'running' }
+    { segment: 'sessions', sessions: [terminal()], entries: [], panel: 'sessions' },
+    { segment: 'sessions', sessions: [terminal({ taskId: null })], entries: [], panel: 'sessions off a task' },
+    { segment: 'running', sessions: [], entries: [running()], panel: 'running' }
   ])('an entry of the $panel panel', ({ segment, sessions, entries }) => {
     it('names its company and project and shows the mark of each', async () => {
       const { wrapper } = await mountDock(sessions, entries)
 
-      await wrapper.get(`[data-testid="${segment}"]`).trigger('click')
+      if (segment === 'sessions') await openSessions(wrapper)
+      else await wrapper.get('[data-testid="running-dock-toggle"]').trigger('click')
 
       expect(wrapper.get('[data-testid="dock-entry-identity"]').text()).toMatch(/^Acme\s*\/\s*Vega Platform$/)
       expect(wrapper.get('[data-testid="company-mark-image"] img').attributes('src')).toContain('c-1')
@@ -436,7 +498,7 @@ describe('ShellDock', () => {
         terminal({ id: 'term-2' as TerminalId, provider: 'CODEX', kind: 'CHAT' })
       ])
 
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
 
       const watermarks = wrapper.findAll('[data-testid="session-watermark"]')
       expect(watermarks.map((mark) => mark.attributes('data-provider'))).toEqual(['CLAUDE', 'CODEX'])
@@ -454,7 +516,7 @@ describe('ShellDock', () => {
     it('opens a terminal session in a floating panel and closes the list', async () => {
       const { wrapper, console } = await mountDock([terminal()])
 
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       await wrapper.get('[data-testid="terminal-dock-jump"]').trigger('click')
       await flushPromises()
 
@@ -467,7 +529,7 @@ describe('ShellDock', () => {
     it('shows a chat session full-size, not in a floating panel', async () => {
       const { wrapper, console } = await mountDock([terminal({ kind: 'CHAT' })])
 
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       await wrapper.get('[data-testid="terminal-dock-jump"]').trigger('click')
       await flushPromises()
 
@@ -479,7 +541,7 @@ describe('ShellDock', () => {
     it('stops a terminal from its row', async () => {
       const { wrapper } = await mountDock([terminal()])
 
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       await wrapper.get('[data-testid="terminal-dock-stop"]').trigger('click')
       await flushPromises()
 
@@ -508,7 +570,7 @@ describe('ShellDock', () => {
         terminal({ id: 'term-2' as TerminalId, taskTitle: 'Retry policy' })
       ])
 
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       const stopButton = wrapper.findAll('[data-testid="terminal-dock-stop"]')[0]!
       await stopButton.trigger('click')
       await flushPromises()
@@ -529,7 +591,7 @@ describe('ShellDock', () => {
       recordLatestCommit.mockResolvedValue({ comment: 'Wire up the button' })
       const { wrapper } = await mountDock([terminal()])
 
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       await wrapper.get('[data-testid="terminal-dock-log-commit"]').trigger('click')
       await flushPromises()
 
@@ -541,7 +603,7 @@ describe('ShellDock', () => {
       recordLatestCommit.mockRejectedValue(new Error('there is no commit yet'))
       const { wrapper } = await mountDock([terminal()])
 
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
       await wrapper.get('[data-testid="terminal-dock-log-commit"]').trigger('click')
       await flushPromises()
 
@@ -554,7 +616,7 @@ describe('ShellDock', () => {
   describe('the floating terminal', () => {
     async function floatTerminal(open: Terminal[] = [terminal()]) {
       const mounted = await mountDock(open)
-      await mounted.wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(mounted.wrapper)
       await mounted.wrapper.get('[data-testid="terminal-dock-jump"]').trigger('click')
       await flushPromises()
       return mounted
@@ -614,7 +676,7 @@ describe('ShellDock', () => {
     it('is replaced by the list when the sessions segment is pressed', async () => {
       const { wrapper } = await floatTerminal()
 
-      await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+      await openSessions(wrapper)
 
       expect(wrapper.find('[data-testid="terminal-float"]').exists()).toBe(false)
       expect(wrapper.find('#dock-panel-sessions').exists()).toBe(true)

@@ -10,6 +10,9 @@ import { recordLatestCommit } from '@/features/commits/api/commitReference.api'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import SessionProviderWatermark from '@/features/claude/components/SessionProviderWatermark.vue'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
+import SessionStateLine from '@/features/thread/components/SessionStateLine.vue'
+import { useStatuses } from '@/features/thread/composables/useStatuses'
+import type { TaskStatus } from '@/features/thread/lib/status-of-task'
 import DockEntry from './DockEntry.vue'
 import DockPanel from './DockPanel.vue'
 import TerminalConnectionChips from '@/features/connection/components/TerminalConnectionChips.vue'
@@ -23,6 +26,7 @@ const toast = useToastStore()
 const { terminals: allTerminals } = storeToRefs(terminals)
 const { run } = useAsyncAction()
 const openSession = useOpenSession()
+const { statuses, now } = useStatuses(null)
 
 const live = computed(() => allTerminals.value.filter((terminal) => terminal.live))
 
@@ -34,6 +38,10 @@ const groups = computed(() =>
     { id: 'project', title: 'Not on a task', terminals: sorted.value.filter((terminal) => !terminal.taskId) }
   ].filter((group) => group.terminals.length)
 )
+
+function statusOf(terminal: Terminal): TaskStatus | null {
+  return statuses.value.find((status) => status.key === (terminal.taskId ?? terminal.id)) ?? null
+}
 
 function jumpTo(terminal: Terminal): void {
   if (terminal.kind === 'TERMINAL' && terminal.taskId) emit('float', terminal)
@@ -66,7 +74,7 @@ async function logCommit(terminal: Terminal): Promise<void> {
 <template>
   <DockPanel
     panel-id="dock-panel-sessions"
-    title="Sessions"
+    title="All sessions"
     :count="live.length"
     tint="session"
     @close="emit('close')"
@@ -96,21 +104,7 @@ async function logCommit(terminal: Terminal): Promise<void> {
             <SessionProviderMark :provider="terminal.provider" :size="12" />
             {{ SESSION_PROVIDER_LABEL[terminal.provider] }}
           </span>
-          <span
-            v-if="terminal.kind === 'CHAT'"
-            class="shrink-0 rounded-key px-1.5 py-px text-micro font-semibold"
-            :class="
-              terminal.awaitingPermission
-                ? 'bg-warn-soft text-warn'
-                : 'bg-surface-raised text-text-muted group-hover:bg-surface-hover'
-            "
-            data-testid="terminal-dock-kind"
-          >
-            {{ terminal.awaitingPermission ? 'approve' : 'chat' }}
-          </span>
-          <span class="whitespace-nowrap text-text-subtle">
-            {{ terminal.skipPermissions ? 'skip perms' : 'live' }}
-          </span>
+          <span v-if="terminal.skipPermissions" class="whitespace-nowrap text-text-subtle">skip perms</span>
           <span class="flex-1" />
           <button
             v-if="terminal.taskId"
@@ -145,6 +139,7 @@ async function logCommit(terminal: Terminal): Promise<void> {
             </svg>
           </button>
         </div>
+        <SessionStateLine v-if="statusOf(terminal)" class="mt-1" :status="statusOf(terminal)!" :now="now" />
         <TerminalConnectionChips
           v-if="terminal.connections.length"
           class="relative mt-1"

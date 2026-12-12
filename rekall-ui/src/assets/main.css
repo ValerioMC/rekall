@@ -1516,6 +1516,25 @@
     transform: scale(0.98);
   }
 
+  .peek-enter-active {
+    transition:
+      opacity var(--motion-move) var(--ease-enter),
+      transform var(--motion-move) var(--ease-enter);
+  }
+
+  .peek-leave-active {
+    transition: opacity var(--motion-quick) ease-in;
+  }
+
+  .peek-enter-from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  .peek-leave-to {
+    opacity: 0;
+  }
+
   .toast-enter-active {
     transition:
       opacity var(--motion-move) ease-out,

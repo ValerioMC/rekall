@@ -7,6 +7,7 @@ import { useTaskThread } from '../composables/useTaskThread'
 import { lastMilestone } from '../lib/last-milestone'
 import type { TaskStatus } from '../lib/status-of-task'
 import { actionWord, lastLine, placeWord, stateWord } from '../lib/status-words'
+import StatusWord from './StatusWord.vue'
 import StatusDot from './StatusDot.vue'
 import StatusTube from './StatusTube.vue'
 
@@ -17,7 +18,7 @@ import StatusTube from './StatusTube.vue'
  */
 const props = defineProps<{ status: TaskStatus; now: number; open: boolean; controls: string }>()
 
-const emit = defineEmits<{ press: [] }>()
+const emit = defineEmits<{ press: [fromKeyboard: boolean] }>()
 
 const thread = useTaskThread(() => props.status.taskId)
 const line = computed(() => lastLine(props.status, lastMilestone(thread.value), props.now))
@@ -33,7 +34,15 @@ function focusWhatWaits(): void {
   target?.focus()
 }
 
-defineExpose({ focusWhatWaits })
+function focusCapsule(): void {
+  main.value?.focus()
+}
+
+function press(event: MouseEvent): void {
+  emit('press', event.detail === 0)
+}
+
+defineExpose({ focusWhatWaits, focusCapsule })
 </script>
 
 <template>
@@ -52,7 +61,7 @@ defineExpose({ focusWhatWaits })
       :aria-controls="controls"
       :aria-label="openLabel"
       data-testid="terminal-dock-toggle"
-      @click="emit('press')"
+      @click="press"
     >
       <span class="relative grid size-8 shrink-0 place-items-center rounded-full bg-canvas shadow-[inset_0_0_0_1px_var(--color-border-strong)]">
         <SessionProviderMark :provider="status.session.provider" :size="18" />
@@ -63,7 +72,7 @@ defineExpose({ focusWhatWaits })
         <span class="flex items-center gap-2 text-small whitespace-nowrap">
           <span class="font-mono text-caption text-text-subtle" data-testid="dock-status-code">{{ status.code }}</span>
           <span v-if="place" class="text-text-muted" data-testid="dock-status-place">{{ place }}</span>
-          <span class="status-state font-semibold" :data-state="status.state" data-testid="dock-status-state">{{ stateWord(status) }}</span>
+          <StatusWord :status="status" data-testid="dock-status-state" />
           <StatusTube v-if="status.stepStates.length" :steps="status.stepStates" class="@max-[56rem]:hidden" />
         </span>
         <span class="max-w-[300px] truncate text-caption text-text-muted @max-[56rem]:hidden" data-testid="dock-status-last">{{ line }}</span>
@@ -79,7 +88,7 @@ defineExpose({ focusWhatWaits })
       size="sm"
       class="mr-2.5 ml-0.5 shrink-0"
       data-testid="dock-status-key"
-      @click="emit('press')"
+      @click="press"
     >
       {{ actionWord(status.action) }}
     </AppButton>
@@ -87,27 +96,6 @@ defineExpose({ focusWhatWaits })
 </template>
 
 <style scoped>
-.status-state[data-state='working'],
-.status-state[data-state='review'] {
-  color: var(--color-session);
-}
-
-.status-state[data-state='waiting'] {
-  color: var(--color-accent-strong);
-}
-
-.status-state[data-state='stuck'] {
-  color: var(--color-warn);
-}
-
-.status-state[data-state='idle'] {
-  color: var(--color-text-muted);
-}
-
-.status-state[data-state='ended'] {
-  color: var(--color-danger);
-}
-
 .status-main[aria-expanded='true'] .status-chevron {
   transform: rotate(180deg);
 }

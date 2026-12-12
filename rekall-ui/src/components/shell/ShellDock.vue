@@ -1,33 +1,36 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useConsoleStore } from '@/stores/console.store'
 import { useChatPaneShown } from '@/features/chat/composables/useChatPaneShown'
+import { useChatStore } from '@/features/chat/store/chat.store'
 import { useTerminalPaneShown } from '@/features/claude/composables/useTerminalPaneShown'
 import { useClaudeCommandUpdateStore } from '@/features/claude/store/claudeCommandUpdate.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import CommandUpdateMark from '@/features/claude/components/CommandUpdateMark.vue'
 import type { Terminal } from '@/features/claude/model/terminal'
 import { useModalGate } from '@/composables/useModalGate'
-import { useNow } from '@/composables/useNow'
 import DockStatus from '@/features/thread/components/DockStatus.vue'
 import DockStatusMore from '@/features/thread/components/DockStatusMore.vue'
-import { statusesOf } from '@/features/thread/lib/status-of-task'
-import type { TaskId } from '@/model/branded'
+import ThreadPeek from '@/features/thread/components/ThreadPeek.vue'
+import { useOpenFullThread } from '@/features/thread/composables/useOpenFullThread'
+import { useStatuses } from '@/features/thread/composables/useStatuses'
 import RunningTasksPanel from './RunningTasksPanel.vue'
 import TerminalFloat from './TerminalFloat.vue'
 import TerminalSessionsPanel from './TerminalSessionsPanel.vue'
 
 /**
  * Live work in the bottom left corner of every screen. The time segment and the /rk command update
- * sit in a capsule; beside it the status of the work that needs you most grows out of the sessions,
- * with a quieter chip for the next one. A sheet belongs to whichever was pressed last; pressing it
- * again, Escape, or a click anywhere else closes it. Whatever has nothing to show leaves, and
- * the corner with it. The status of the task whose full thread is on screen steps aside. A terminal
- * session picked from the sessions sheet opens in a floating panel above the bar instead of the
- * full terminal pane; it stays until minimized, the session is gone or a session takes the screen.
+ * sit in a capsule; beside it the status of the work that needs you most opens the peek of its
+ * thread over the page, with a quieter chip for the next one that opens the list of every session.
+ * A sheet belongs to whichever was pressed last; pressing it again, Escape, or a click anywhere
+ * else closes it, and Escape or the close key hands focus back to the capsule. A keyboard action
+ * opens and closes at once. Whatever has nothing to show leaves, and the corner with it. The status
+ * of the task whose full thread is on screen steps aside. A terminal session picked from the list
+ * opens in a floating panel above the bar instead of the full terminal pane; it stays until
+ * minimized, the session is gone or a session takes the screen.
  */
-type DockPanel = 'running' | 'sessions'
+type DockPanel = 'running' | 'sessions' | 'peek'
 
 const store = useConsoleStore()
 const terminals = useTerminalStore()
@@ -35,29 +38,21 @@ const { runningEntries } = storeToRefs(store)
 const { terminals: allTerminals, floatingId } = storeToRefs(terminals)
 const { updating: updatingCommands } = storeToRefs(useClaudeCommandUpdateStore())
 const { isModalOpen } = useModalGate()
-const now = useNow(15_000)
+const chat = useChatStore()
+const openFullThread = useOpenFullThread()
 const root = ref<HTMLElement | null>(null)
-const primaryStatus = ref<{ focusWhatWaits: () => void } | null>(null)
+const primaryStatus = ref<{ focusWhatWaits: () => void; focusCapsule: () => void } | null>(null)
 
 const open = ref<DockPanel | null>(null)
+const instant = ref(false)
 const floating = computed(() => allTerminals.value.find((terminal) => terminal.id === floatingId.value) ?? null)
 
 const terminalShown = useTerminalPaneShown()
 const chatShown = useChatPaneShown()
 const onSessionPane = computed(() => terminalShown.value || chatShown.value)
 
-const claimedTaskIds = computed(() => new Set<TaskId>(store.reviewQueue.map((item) => item.taskId)))
 const shownKey = computed<string | null>(() => (onSessionPane.value ? (store.selectedTaskId ?? store.projectChatId) : null))
-const statuses = computed(() =>
-  statusesOf({
-    sessions: allTerminals.value,
-    tasks: store.tasks,
-    steps: store.steps,
-    claimedTaskIds: claimedTaskIds.value,
-    shownKey: shownKey.value,
-    now: now.value
-  })
-)
+const { statuses, now } = useStatuses(shownKey)
 const primary = computed(() => statuses.value[0] ?? null)
 const next = computed(() => statuses.value[1] ?? null)
 const others = computed(() => Math.max(0, statuses.value.length - 2))
@@ -67,9 +62,27 @@ const showsSessions = computed(() => primary.value !== null)
 const showsBar = computed(() => updatingCommands.value || showsRunning.value)
 const visible = computed(() => showsBar.value || showsSessions.value || floating.value !== null)
 
-function toggle(panel: DockPanel): void {
+function toggle(panel: DockPanel, fromKeyboard = false): void {
   terminals.unfloat()
+  instant.value = fromKeyboard
   open.value = open.value === panel ? null : panel
+}
+
+function pressStatus(fromKeyboard: boolean): void {
+  toggle(primary.value?.taskId ? 'peek' : 'sessions', fromKeyboard)
+}
+
+function openFullThreadOfPrimary(): void {
+  const taskId = primary.value?.taskId
+  if (!taskId) return
+  openFullThread(taskId, chat.chatForTask(taskId))
+  close()
+}
+
+async function closeAndReturnFocus(): Promise<void> {
+  close()
+  await nextTick()
+  primaryStatus.value?.focusCapsule()
 }
 
 function float(terminal: Terminal): void {
@@ -84,9 +97,13 @@ watch([onSessionPane, floatingId], ([onPane, floatedId]) => {
   if (onPane && floatedId) terminals.unfloat()
 })
 
+watch(floatingId, (floatedId) => {
+  if (floatedId && open.value === 'peek') close()
+})
+
 watch([showsRunning, showsSessions], ([running, sessions]) => {
   if (open.value === 'running' && !running) close()
-  if (open.value === 'sessions' && !sessions) close()
+  if ((open.value === 'sessions' || open.value === 'peek') && !sessions) close()
 })
 
 function onPointerDown(event: PointerEvent): void {
@@ -95,7 +112,10 @@ function onPointerDown(event: PointerEvent): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && open.value) close()
+  if (event.key === 'Escape' && open.value) {
+    instant.value = true
+    void closeAndReturnFocus()
+  }
   if (event.key === '.' && event.metaKey && isModalOpen.value === 0 && primaryStatus.value) {
     event.preventDefault()
     primaryStatus.value.focusWhatWaits()
@@ -121,9 +141,23 @@ onUnmounted(() => {
     data-testid="shell-dock"
   >
     <div class="pointer-events-auto ml-4 flex w-fit max-w-[calc(100%-2rem)] flex-col items-start gap-2">
-      <Transition name="popover" mode="out-in" @before-leave="(element) => element.setAttribute('inert', '')">
+      <Transition
+        :name="open === 'peek' ? 'peek' : 'popover'"
+        :css="!instant"
+        mode="out-in"
+        @before-leave="(element) => element.setAttribute('inert', '')"
+      >
         <RunningTasksPanel v-if="open === 'running'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" />
         <TerminalSessionsPanel v-else-if="open === 'sessions'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" @float="float" />
+        <ThreadPeek
+          v-else-if="open === 'peek' && primary"
+          :key="primary.key"
+          :status="primary"
+          class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left"
+          @close="closeAndReturnFocus"
+          @open-thread="openFullThreadOfPrimary"
+          @open-sessions="toggle('sessions')"
+        />
       </Transition>
 
       <Transition name="fade-quick" @before-leave="(element) => element.setAttribute('inert', '')">
@@ -137,7 +171,7 @@ onUnmounted(() => {
         :others="others"
         :open="open === 'sessions'"
         controls="dock-panel-sessions"
-        @press="toggle('sessions')"
+        @press="toggle('sessions', $event)"
       />
 
       <div class="flex max-w-full items-center gap-2">
@@ -178,9 +212,9 @@ onUnmounted(() => {
           ref="primaryStatus"
           :status="primary"
           :now="now"
-          :open="open === 'sessions'"
-          controls="dock-panel-sessions"
-          @press="toggle('sessions')"
+          :open="open === 'peek' || open === 'sessions'"
+          :controls="primary.taskId ? 'dock-panel-peek' : 'dock-panel-sessions'"
+          @press="pressStatus"
         />
       </div>
     </div>

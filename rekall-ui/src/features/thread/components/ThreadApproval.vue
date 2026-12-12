@@ -18,16 +18,20 @@ const props = withDefaults(
     busy: boolean
     decision?: 'allow' | 'deny' | null
     error: string | null
+    /** The peek's card: the command shows four lines, not twelve. */
+    compact?: boolean
   }>(),
-  { decision: null }
+  { decision: null, compact: false }
 )
 
 const emit = defineEmits<{ allow: []; deny: [] }>()
 
 const INPUT_LINE_LIMIT = 12
+const COMPACT_INPUT_LINE_LIMIT = 4
 
 const card = ref<HTMLElement | null>(null)
 const sentence = computed(() => describePermission(props.request.input, props.provider))
+const lineLimit = computed(() => (props.compact ? COMPACT_INPUT_LINE_LIMIT : INPUT_LINE_LIMIT))
 
 function onKeydown(event: KeyboardEvent): void {
   if (props.busy || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
@@ -55,8 +59,8 @@ onMounted(() => card.value?.focus())
       <span class="text-session"><ThreadGlyph name="shield" /></span>
       {{ sentence }}
     </p>
-    <div class="flex max-h-[min(34vh,18rem)] min-w-0 flex-col gap-2 overflow-auto overscroll-contain" tabindex="0" aria-label="Request details">
-      <ToolInputView :input="request.input" :line-limit="INPUT_LINE_LIMIT" />
+    <div class="flex min-w-0 flex-col gap-2 overflow-auto overscroll-contain" :class="compact ? 'max-h-[min(24vh,10rem)]' : 'max-h-[min(34vh,18rem)]'" tabindex="0" aria-label="Request details">
+      <ToolInputView :input="request.input" :line-limit="lineLimit" />
     </div>
     <p v-if="error" class="text-caption text-danger" role="alert" data-testid="thread-approval-error">{{ error }}</p>
     <div class="flex flex-wrap gap-2">

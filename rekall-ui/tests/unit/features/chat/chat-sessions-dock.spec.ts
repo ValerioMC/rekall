@@ -33,17 +33,17 @@ describe('chat sessions in the sessions dock', () => {
     terminalApi.closeTerminal.mockReset().mockResolvedValue(undefined)
   })
 
-  it('lists a chat beside a terminal with a badge, and marks the one waiting for approval', () => {
+  it('lists a chat beside a terminal and says what each is doing, the one waiting for approval apart', () => {
     const terminals = useTerminalStore()
-    terminals.upsert(chatSession())
-    terminals.upsert(chatSession({ id: 'chat-2' as never, awaitingPermission: true }))
-    terminals.upsert(chatSession({ id: 'term-1' as never, kind: 'TERMINAL' }))
+    terminals.upsert(chatSession({ taskId: null, chatState: 'working' }))
+    terminals.upsert(chatSession({ id: 'chat-2' as never, taskId: null, awaitingPermission: true }))
+    terminals.upsert(chatSession({ id: 'term-1' as never, taskId: null, kind: 'TERMINAL' }))
     const panel = mount(TerminalSessionsPanel, { global: { stubs: { TerminalConnectionChips: true } } })
 
-    const badges = panel.findAll('[data-testid=terminal-dock-kind]').map((badge) => badge.text())
+    const states = panel.findAll('[data-testid=terminal-dock-state]').map((word) => word.text())
 
     expect(panel.findAll('[data-testid=terminal-dock-row]')).toHaveLength(3)
-    expect(badges.sort()).toEqual(['approve', 'chat'])
+    expect(states.sort()).toEqual(['Waiting for you', 'Working', 'Working'])
   })
 
   it('groups the sessions working on a task apart from the ones that are not', () => {
