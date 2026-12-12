@@ -79,12 +79,12 @@ describe('chat sessions in the sessions dock', () => {
     expect(terminalApi.closeTerminal).toHaveBeenCalledWith(CHAT_ID)
   })
 
-  it('turns the sessions segment into "approve" while a chat waits, on the page of its own task', () => {
+  it('offers Approve on the status of a task whose chat waits, on the page of its own task', () => {
     useTerminalStore().upsert(chatSession({ awaitingPermission: true }))
     useConsoleStore().selectedTaskId = 't-1' as TaskId
     route.name = 'task'
     const dock = mount(ShellDock, { global: { stubs: { TerminalSessionsPanel: true, RunningTasksPanel: true } } })
 
-    expect(dock.get('[data-testid=terminal-dock-toggle]').text()).toBe('approve')
+    expect(dock.get('[data-testid=dock-status-key]').text()).toBe('Approve')
   })
 })

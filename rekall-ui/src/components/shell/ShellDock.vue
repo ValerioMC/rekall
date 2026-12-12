@@ -8,19 +8,24 @@ import { useClaudeCommandUpdateStore } from '@/features/claude/store/claudeComma
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import CommandUpdateMark from '@/features/claude/components/CommandUpdateMark.vue'
 import type { Terminal } from '@/features/claude/model/terminal'
+import { useModalGate } from '@/composables/useModalGate'
+import { useNow } from '@/composables/useNow'
+import DockStatus from '@/features/thread/components/DockStatus.vue'
+import DockStatusMore from '@/features/thread/components/DockStatusMore.vue'
+import { statusesOf } from '@/features/thread/lib/status-of-task'
+import type { TaskId } from '@/model/branded'
 import RunningTasksPanel from './RunningTasksPanel.vue'
 import TerminalFloat from './TerminalFloat.vue'
 import TerminalSessionsPanel from './TerminalSessionsPanel.vue'
 
 /**
- * Live work: one capsule in the bottom left corner of every screen, two segments, one panel open
- * at a time. The sheet belongs to whichever segment was pressed last: pressing the other
- * switches; pressing the same one again, Escape, or a click anywhere else closes it. A segment
- * that has nothing to show leaves, and takes its sheet with it; when neither has anything, so
- * does the capsule. While the server replaces a stale /rk command, a plain status segment at the
- * left end says so: it is not a button and opens no sheet. A terminal session picked from the sessions sheet opens in a floating panel
- * above the bar instead of the full terminal pane; it stays until minimized, the session is gone or
- * a session takes the screen full-size.
+ * Live work in the bottom left corner of every screen. The time segment and the /rk command update
+ * sit in a capsule; beside it the status of the work that needs you most grows out of the sessions,
+ * with a quieter chip for the next one. A sheet belongs to whichever was pressed last; pressing it
+ * again, Escape, or a click anywhere else closes it. Whatever has nothing to show leaves, and
+ * the corner with it. The status of the task whose full thread is on screen steps aside. A terminal
+ * session picked from the sessions sheet opens in a floating panel above the bar instead of the
+ * full terminal pane; it stays until minimized, the session is gone or a session takes the screen.
  */
 type DockPanel = 'running' | 'sessions'
 
@@ -29,31 +34,38 @@ const terminals = useTerminalStore()
 const { runningEntries } = storeToRefs(store)
 const { terminals: allTerminals, floatingId } = storeToRefs(terminals)
 const { updating: updatingCommands } = storeToRefs(useClaudeCommandUpdateStore())
+const { isModalOpen } = useModalGate()
+const now = useNow(15_000)
 const root = ref<HTMLElement | null>(null)
+const primaryStatus = ref<{ focusWhatWaits: () => void } | null>(null)
 
 const open = ref<DockPanel | null>(null)
 const floating = computed(() => allTerminals.value.find((terminal) => terminal.id === floatingId.value) ?? null)
-
-const liveSessions = computed(() => allTerminals.value.filter((terminal) => terminal.live))
 
 const terminalShown = useTerminalPaneShown()
 const chatShown = useChatPaneShown()
 const onSessionPane = computed(() => terminalShown.value || chatShown.value)
 
-const showsRunning = computed(() => runningEntries.value.length > 0)
-// The sessions segment steps aside while a full-size session is on screen: it lists the others.
-const showsSessions = computed(() => liveSessions.value.length > 0 && !onSessionPane.value)
-const visible = computed(
-  () => updatingCommands.value || showsRunning.value || showsSessions.value || floating.value !== null
+const claimedTaskIds = computed(() => new Set<TaskId>(store.reviewQueue.map((item) => item.taskId)))
+const shownKey = computed<string | null>(() => (onSessionPane.value ? (store.selectedTaskId ?? store.projectChatId) : null))
+const statuses = computed(() =>
+  statusesOf({
+    sessions: allTerminals.value,
+    tasks: store.tasks,
+    steps: store.steps,
+    claimedTaskIds: claimedTaskIds.value,
+    shownKey: shownKey.value,
+    now: now.value
+  })
 )
-const showsLiveWork = computed(() => showsRunning.value || showsSessions.value)
+const primary = computed(() => statuses.value[0] ?? null)
+const next = computed(() => statuses.value[1] ?? null)
+const others = computed(() => Math.max(0, statuses.value.length - 2))
 
-const awaitingApproval = computed(() => liveSessions.value.some((terminal) => terminal.awaitingPermission))
-const sessionsLabel = computed(() =>
-  awaitingApproval.value
-    ? 'approve'
-    : `${liveSessions.value.length} ${liveSessions.value.length === 1 ? 'session' : 'sessions'}`
-)
+const showsRunning = computed(() => runningEntries.value.length > 0)
+const showsSessions = computed(() => primary.value !== null)
+const showsBar = computed(() => updatingCommands.value || showsRunning.value)
+const visible = computed(() => showsBar.value || showsSessions.value || floating.value !== null)
 
 function toggle(panel: DockPanel): void {
   terminals.unfloat()
@@ -84,6 +96,10 @@ function onPointerDown(event: PointerEvent): void {
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape' && open.value) close()
+  if (event.key === '.' && event.metaKey && isModalOpen.value === 0 && primaryStatus.value) {
+    event.preventDefault()
+    primaryStatus.value.focusWhatWaits()
+  }
 }
 
 onMounted(() => {
@@ -101,69 +117,72 @@ onUnmounted(() => {
   <div
     v-if="visible"
     ref="root"
-    class="fixed bottom-2.5 left-4 z-(--z-sticky) flex flex-col items-start gap-2"
+    class="pointer-events-none @container fixed inset-x-0 bottom-2.5 z-(--z-sticky)"
     data-testid="shell-dock"
   >
-    <Transition name="popover" mode="out-in" @before-leave="(element) => element.setAttribute('inert', '')">
-      <RunningTasksPanel v-if="open === 'running'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" />
-      <TerminalSessionsPanel v-else-if="open === 'sessions'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" @float="float" />
-    </Transition>
+    <div class="pointer-events-auto ml-4 flex w-fit max-w-[calc(100%-2rem)] flex-col items-start gap-2">
+      <Transition name="popover" mode="out-in" @before-leave="(element) => element.setAttribute('inert', '')">
+        <RunningTasksPanel v-if="open === 'running'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" />
+        <TerminalSessionsPanel v-else-if="open === 'sessions'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" @float="float" />
+      </Transition>
 
-    <Transition name="fade-quick" @before-leave="(element) => element.setAttribute('inert', '')">
-      <TerminalFloat v-if="floating" :terminal="floating" />
-    </Transition>
+      <Transition name="fade-quick" @before-leave="(element) => element.setAttribute('inert', '')">
+        <TerminalFloat v-if="floating" :terminal="floating" />
+      </Transition>
 
-    <div
-      class="dock-bar glass flex h-10 items-stretch overflow-hidden rounded-full border border-border-strong shadow-lift"
-      role="toolbar"
-      aria-label="Live work"
-      data-testid="shell-dock-bar"
-    >
-      <span
-        v-if="updatingCommands"
-        class="flex items-center pl-3 pr-3.5 text-small font-medium text-text"
-        role="status"
-        data-testid="command-update-dock"
-      >
-        <CommandUpdateMark />
-      </span>
+      <DockStatusMore
+        v-if="next"
+        :key="next.key"
+        :status="next"
+        :others="others"
+        :open="open === 'sessions'"
+        controls="dock-panel-sessions"
+        @press="toggle('sessions')"
+      />
 
-      <span v-if="updatingCommands && showsLiveWork" class="dock-divider" aria-hidden="true" />
-
-      <button
-        v-if="showsRunning"
-        class="dock-segment dock-segment-time"
-        :aria-expanded="open === 'running'"
-        aria-controls="dock-panel-running"
-        data-testid="running-dock-toggle"
-        @click="toggle('running')"
-      >
-        <span class="time-dial shrink-0" aria-hidden="true" />
-        <span class="whitespace-nowrap">{{ runningEntries.length }} in progress</span>
-      </button>
-
-      <span v-if="showsRunning && showsSessions" class="dock-divider" aria-hidden="true" />
-
-      <button
-        v-if="showsSessions"
-        class="dock-segment dock-segment-session transition-colors duration-(--motion-quick)"
-        :class="awaitingApproval && 'bg-warn-soft text-warn'"
-        :aria-expanded="open === 'sessions'"
-        aria-controls="dock-panel-sessions"
-        data-testid="terminal-dock-toggle"
-        @click="toggle('sessions')"
-      >
-        <span
-          v-if="awaitingApproval"
-          class="relative grid size-2.5 shrink-0 place-items-center"
-          aria-hidden="true"
+      <div class="flex max-w-full items-center gap-2">
+        <div
+          v-if="showsBar"
+          class="dock-bar glass flex h-10 items-stretch overflow-hidden rounded-full border border-border-strong shadow-lift"
+          role="toolbar"
+          aria-label="Live work"
+          data-testid="shell-dock-bar"
         >
-          <span class="absolute inline-flex size-2.5 animate-ping rounded-full bg-warn/50" />
-          <span class="relative inline-flex size-2 rounded-full bg-warn" />
-        </span>
-        <span v-else class="session-caret shrink-0" aria-hidden="true" />
-        <span class="whitespace-nowrap">{{ sessionsLabel }}</span>
-      </button>
+          <span
+            v-if="updatingCommands"
+            class="flex items-center pl-3 pr-3.5 text-small font-medium text-text"
+            role="status"
+            data-testid="command-update-dock"
+          >
+            <CommandUpdateMark />
+          </span>
+
+          <span v-if="updatingCommands && showsRunning" class="dock-divider" aria-hidden="true" />
+
+          <button
+            v-if="showsRunning"
+            class="dock-segment dock-segment-time"
+            :aria-expanded="open === 'running'"
+            aria-controls="dock-panel-running"
+            data-testid="running-dock-toggle"
+            @click="toggle('running')"
+          >
+            <span class="time-dial shrink-0" aria-hidden="true" />
+            <span class="whitespace-nowrap">{{ runningEntries.length }} in progress</span>
+          </button>
+        </div>
+
+        <DockStatus
+          v-if="primary"
+          :key="primary.key"
+          ref="primaryStatus"
+          :status="primary"
+          :now="now"
+          :open="open === 'sessions'"
+          controls="dock-panel-sessions"
+          @press="toggle('sessions')"
+        />
+      </div>
     </div>
   </div>
 </template>

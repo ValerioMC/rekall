@@ -1220,6 +1220,29 @@
   }
 }
 
+/* The dock status arrives with opacity and 6px, at the move tempo; the other states land at once. */
+:root:not([data-motion='reduced']) .status-arrive {
+  animation: status-arrive var(--motion-move) var(--ease-enter) both;
+}
+
+@keyframes status-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The only loop of the dock status: a working session's dot, solid under Reduced motion. */
+@utility status-breathe {
+  animation: status-breathe var(--motion-loop) ease-in-out infinite;
+}
+
+@keyframes status-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
 /* Previous/next date or month stepping inside a report or calendar pane. */
 :root:not([data-motion='reduced']) .date-step-next-enter-active,
 :root:not([data-motion='reduced']) .date-step-prev-enter-active {
@@ -1896,6 +1919,7 @@
   :root[data-motion='reduced'] .session-caret,
   :root[data-motion='reduced'] .session-caret-busy,
   :root[data-motion='reduced'] .ledger-running,
+  :root[data-motion='reduced'] .status-breathe,
   :root[data-motion='reduced'] .step-node-running {
     animation: none !important;
   }

@@ -265,14 +265,42 @@ describe('ShellDock', () => {
       expect(wrapper.get('[data-testid="shell-dock"]').classes()).toContain('fixed')
     })
 
-    it('counts the live terminals on the sessions segment', async () => {
-      const { wrapper } = await mountDock([terminal(), terminal({ id: 'term-2' as TerminalId })])
-      expect(wrapper.get('[data-testid="terminal-dock-toggle"]').text()).toContain('2 sessions')
+    it('shows the task a session works on, its code and what it is doing', async () => {
+      const { wrapper } = await mountDock([terminal()])
+
+      expect(wrapper.get('[data-testid="dock-status-code"]').text()).toBe(task.code)
+      expect(wrapper.get('[data-testid="dock-status-state"]').text()).toBe('Working')
     })
 
-    it('reads a lone terminal in the singular', async () => {
-      const { wrapper } = await mountDock([terminal()])
-      expect(wrapper.get('[data-testid="terminal-dock-toggle"]').text()).toContain('1 session')
+    it('shows one status for the two sessions of one task', async () => {
+      const { wrapper } = await mountDock([terminal(), terminal({ id: 'term-2' as TerminalId })])
+
+      expect(wrapper.findAll('[data-testid="dock-status"]')).toHaveLength(1)
+      expect(wrapper.find('[data-testid="dock-status-more"]').exists()).toBe(false)
+    })
+
+    it('puts the next task in a quieter chip that counts the rest', async () => {
+      const { wrapper } = await mountDock([
+        terminal(),
+        terminal({ id: 'term-2' as TerminalId, taskId: 't-2' as TaskId, taskCode: 'VG-2' }),
+        terminal({ id: 'term-3' as TerminalId, taskId: 't-3' as TaskId, taskCode: 'VG-3' })
+      ])
+
+      expect(wrapper.findAll('[data-testid="dock-status"]')).toHaveLength(1)
+      expect(wrapper.get('[data-testid="dock-status-others"]').text()).toBe('+1')
+    })
+
+    it('moves focus to the key that waits with Cmd and a full stop, and to the capsule when nothing waits', async () => {
+      const { wrapper, terminals } = await mountDock([terminal({ kind: 'CHAT', awaitingPermission: true })])
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '.', metaKey: true }))
+      expect(document.activeElement?.getAttribute('data-testid')).toBe('dock-status-key')
+
+      terminals.terminals = [terminal({ kind: 'CHAT', awaitingPermission: false })]
+      await flushPromises()
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '.', metaKey: true }))
+      expect(document.activeElement?.getAttribute('data-testid')).toBe('terminal-dock-toggle')
+      wrapper.unmount()
     })
 
     it('counts the running timers on the running segment', async () => {
@@ -297,15 +325,19 @@ describe('ShellDock', () => {
   })
 
   describe('one panel at a time', () => {
-    it('hides the sessions segment while a chat is full-size, and minimizes a floating terminal', async () => {
+    it('steps the status of a task aside while its chat is full-size, keeps the others and minimizes a floating terminal', async () => {
       routeName.value = 'console'
-      const { wrapper, console, terminals } = await mountDock([terminal()], [running()])
+      const { wrapper, console, terminals } = await mountDock(
+        [terminal(), terminal({ id: 'term-2' as TerminalId, taskId: 't-2' as TaskId, taskCode: 'VG-2' })],
+        [running()]
+      )
       terminals.float('term-1' as TerminalId)
 
-      console.openProjectChat('chat-9' as TerminalId)
+      console.selectedTaskId = TASK
+      console.openChat()
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="terminal-dock-toggle"]').exists()).toBe(false)
+      expect(wrapper.get('[data-testid="dock-status-code"]').text()).toBe('VG-2')
       expect(wrapper.find('[data-testid="running-dock-toggle"]').exists()).toBe(true)
       expect(terminals.floatingId).toBeNull()
     })
@@ -454,17 +486,16 @@ describe('ShellDock', () => {
       expect(terminalApi.closeTerminal).toHaveBeenCalledWith('term-1')
     })
 
-    it('marks the dock segment when a live session waits for approval and returns to session count when cleared', async () => {
+    it('offers Approve while a live session waits for approval and drops it once cleared', async () => {
       const { wrapper, terminals } = await mountDock([terminal({ kind: 'CHAT', awaitingPermission: true })])
 
-      const toggle = wrapper.get('[data-testid="terminal-dock-toggle"]')
-      expect(toggle.text()).toContain('approve')
-      expect(toggle.classes()).toContain('text-warn')
+      expect(wrapper.get('[data-testid="dock-status-state"]').text()).toBe('Waiting for you')
+      expect(wrapper.get('[data-testid="dock-status-key"]').text()).toBe('Approve')
 
       terminals.terminals = [terminal({ kind: 'CHAT', awaitingPermission: false })]
       await flushPromises()
-      expect(toggle.text()).toContain('1 session')
-      expect(toggle.classes()).not.toContain('text-warn')
+      expect(wrapper.get('[data-testid="dock-status-state"]').text()).toBe('Working')
+      expect(wrapper.find('[data-testid="dock-status-key"]').exists()).toBe(false)
     })
 
     it('marks the stop button busy while closing and avoids duplicate stop requests', async () => {
