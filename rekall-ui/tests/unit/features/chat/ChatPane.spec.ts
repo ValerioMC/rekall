@@ -12,6 +12,8 @@ import type { Terminal } from '@/features/claude/model/terminal'
 import type { TaskId, TerminalId } from '@/model/branded'
 import { CHAT_ID, MarkdownStub, chatSession } from './support'
 import { taskFixture } from '../../support/taskFixture'
+import { step } from '../project/project-task-fixtures'
+import type { TaskStep } from '@/features/steps/model/task-step'
 import { installStorage } from '../../support/memoryStorage'
 
 const terminalApi = { fetchTerminals: vi.fn(), openTerminal: vi.fn(), closeTerminal: vi.fn() }
@@ -238,6 +240,51 @@ describe('the full-size chat', () => {
 
     expect(useConsoleStore().selectedTaskId).toBe(OTHER)
     expect(useTerminalStore().activeTerminalId).toBe(terminal.id)
+  })
+
+  describe('the task\'s thread', () => {
+    function startPlan(): void {
+      useConsoleStore().steps = [
+        { ...step('s1', TASK, 'RUNNING'), runningAt: '2026-12-12T09:00:00Z' } as TaskStep
+      ]
+    }
+
+    it('reads a task with a live chat as its thread, with the plan beside it and the chat\'s own footer', async () => {
+      startPlan()
+      sessions(chatSession())
+      showChatOf(TASK)
+
+      const view = await mountPane()
+
+      expect(view.find('[data-testid=task-thread]').exists()).toBe(true)
+      expect(view.get('[data-testid=thread-milestone]').text()).toContain('Step 1 started')
+      expect(view.find('[data-testid=thread-plan-rail]').exists()).toBe(true)
+      expect(view.find('[data-testid=chat-input]').exists()).toBe(true)
+    })
+
+    it('reads a task whose plan has started but has no live chat as its thread, with a line to start one', async () => {
+      startPlan()
+      sessions()
+      showChatOf(TASK)
+
+      const view = await mountPane()
+
+      expect(view.find('[data-testid=task-thread]').exists()).toBe(true)
+      expect(view.find('[data-testid=chat-empty]').exists()).toBe(false)
+      expect(view.get('[data-testid=chat-empty-compact]').text()).toContain('No chat session is live')
+      expect(view.find('[data-testid=chat-open]').exists()).toBe(true)
+    })
+
+    it('leaves a chat on no task as it was', async () => {
+      startPlan()
+      sessions(looseChat())
+      useConsoleStore().openProjectChat(LOOSE_CHAT)
+
+      const view = await mountPane()
+
+      expect(view.find('[data-testid=task-thread]').exists()).toBe(false)
+      expect(view.find('[data-testid=chat-input]').exists()).toBe(true)
+    })
   })
 
   it('shows a chat on no task under its project\'s name, which leads nowhere', async () => {

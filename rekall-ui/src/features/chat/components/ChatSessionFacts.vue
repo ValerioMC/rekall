@@ -15,12 +15,15 @@ defineProps<{
   session: Terminal
   context: TurnContext | null
   cost: number
+  /** Always the strip under the title, whatever the width: the thread keeps its column for the plan. */
+  strip?: boolean
 }>()
 </script>
 
 <template>
   <dl
-    class="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border bg-surface px-5 py-2 text-small text-text @min-[1060px]/chat:order-last @min-[1060px]/chat:block @min-[1060px]/chat:w-[272px] @min-[1060px]/chat:overflow-y-auto @min-[1060px]/chat:border-b-0 @min-[1060px]/chat:border-l @min-[1060px]/chat:bg-transparent @min-[1060px]/chat:py-3"
+    class="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border bg-surface px-5 py-2 text-small text-text"
+    :class="!strip && '@min-[1060px]/chat:order-last @min-[1060px]/chat:block @min-[1060px]/chat:w-[272px] @min-[1060px]/chat:overflow-y-auto @min-[1060px]/chat:border-b-0 @min-[1060px]/chat:border-l @min-[1060px]/chat:bg-transparent @min-[1060px]/chat:py-3'"
     data-testid="chat-facts"
   >
     <ChatFact v-if="session.model || session.effort" label="Model">
@@ -37,24 +40,26 @@ defineProps<{
     </ChatFact>
     <ChatFact v-if="context" label="Context" class="ml-auto">
       <span
-        class="font-mono text-micro text-text-subtle tabular-nums @min-[1060px]/chat:text-small @min-[1060px]/chat:text-text"
+        class="font-mono text-micro text-text-subtle tabular-nums"
+        :class="!strip && '@min-[1060px]/chat:text-small @min-[1060px]/chat:text-text'"
         :title="describeContext(context)"
         data-testid="chat-readout-context"
       >
-        <span class="@min-[1060px]/chat:hidden">context </span>{{ contextPercent(context) }}%
+        <span :class="!strip && '@min-[1060px]/chat:hidden'">context </span>{{ contextPercent(context) }}%
       </span>
-      <small class="hidden basis-full text-caption text-text-subtle @min-[1060px]/chat:block" data-testid="chat-context-tokens">
+      <small class="hidden basis-full text-caption text-text-subtle" :class="!strip && '@min-[1060px]/chat:block'" data-testid="chat-context-tokens">
         {{ contextTokens(context) }}
       </small>
     </ChatFact>
     <ChatFact v-if="cost > 0" label="Cost" :class="!context && 'ml-auto'">
       <span
-        class="font-mono text-micro text-text-subtle tabular-nums @min-[1060px]/chat:text-small @min-[1060px]/chat:text-text"
+        class="font-mono text-micro text-text-subtle tabular-nums"
+        :class="!strip && '@min-[1060px]/chat:text-small @min-[1060px]/chat:text-text'"
         data-testid="chat-readout-cost"
       >
         {{ formatCost(cost) }}
       </span>
-      <small class="hidden basis-full text-caption text-text-subtle @min-[1060px]/chat:block">this session so far</small>
+      <small class="hidden basis-full text-caption text-text-subtle" :class="!strip && '@min-[1060px]/chat:block'">this session so far</small>
     </ChatFact>
   </dl>
 </template>

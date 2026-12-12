@@ -24,7 +24,7 @@ export interface ThreadSources {
   readonly chatSessionId: TerminalId | null
 }
 
-const TERMINAL_LINE = 'The conversation was in the terminal. Only what Rekall recorded is kept here.'
+const TERMINAL_LINE = 'Rekall keeps this stretch’s milestones, not the conversation.'
 
 const KIND_RANK: Readonly<Record<ThreadEntry['type'], number>> = {
   divider: 0,
@@ -58,6 +58,7 @@ function dividerOf(window: SessionWindow): DividerEntry[] {
       at: window.openedAt,
       ordinal: window.ordinal,
       provider: window.provider,
+      kind: window.kind,
       stepNumber: window.openerStepNumber
     }
   ]

@@ -12,6 +12,7 @@ import { useWorkingSetStore } from '@/features/workingset/store/workingSet.store
 import { useChatPaneShown } from '@/features/chat/composables/useChatPaneShown'
 import { useChatStore } from '@/features/chat/store/chat.store'
 import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
+import { useOpenThread } from '@/features/thread/composables/useOpenThread'
 import { useTerminalPaneShown } from '@/features/claude/composables/useTerminalPaneShown'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import type { StepTally, TaskActivity } from '@/features/workingset/model/task-activity'
@@ -34,6 +35,7 @@ const { taskInView, projectIdInView, placeToVisit, visit } = useWorkingSetNaviga
 const terminalShown = useTerminalPaneShown()
 const chatShown = useChatPaneShown()
 const openInPane = useOpenSessionInPane()
+const openThread = useOpenThread()
 
 const reviewCounts = computed(() => reviewCountsByTask(reviewQueue.value))
 const groupInView = computed(() =>
@@ -47,7 +49,8 @@ const sessionKinds = computed(
     new Map<TaskId, SessionKind>(
       tasksInView.value.flatMap((task) => {
         const session = keyedSession(task.id)
-        return session ? [[task.id, session.kind]] : []
+        if (session) return [[task.id, session.kind]]
+        return hasThreadRecords(task.id) ? [[task.id, 'CHAT']] : []
       })
     )
 )
@@ -68,6 +71,11 @@ useWorkingSetKeys()
 
 function stepsOf(taskId: TaskId): TaskStep[] {
   return steps.value.filter((step) => step.taskId === taskId)
+}
+
+/** A task whose plan has started has a thread to read even with no session to open. */
+function hasThreadRecords(taskId: TaskId): boolean {
+  return stepsOf(taskId).some((step) => step.state !== 'DRAFT' && (step.runningAt !== null || step.claimedAt !== null))
 }
 
 function activityOf(taskId: TaskId): TaskActivity {
@@ -91,7 +99,10 @@ function chatOnScreen(taskId: TaskId): Terminal | null {
 
 function openSession(taskId: TaskId): void {
   const session = keyedSession(taskId)
-  if (!session) return
+  if (!session) {
+    if (!(taskInView.value?.id === taskId && shownKind.value === 'CHAT')) openThread(taskId)
+    return
+  }
   if (taskInView.value?.id === taskId && shownKind.value === session.kind) return
   openInPane(session)
 }

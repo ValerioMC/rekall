@@ -381,6 +381,25 @@ describe('the working-set bar', () => {
       expect(bar.find(CHAT_KEY).exists()).toBe(false)
     })
 
+    it('gives a task whose plan has started a key that opens its thread, though no session is live', async () => {
+      useConsoleStore().steps = [{ ...step('s1', T1, 'CLAIMED'), claimedAt: '2026-12-12T10:00:00Z' }]
+      const { bar, router } = await barAt('/task/t2/description')
+
+      await bar.get(CHAT_KEY).trigger('click')
+      await flushPromises()
+
+      expect(router.currentRoute.value.name).toBe('console')
+      expect(useConsoleStore().selectedTaskId).toBe(T1)
+      expect(useConsoleStore().paneFocus).toBe('chat')
+    })
+
+    it('gives no key to a task whose plan has not started and has no session', async () => {
+      useConsoleStore().steps = [step('s1', T1, 'OPEN')]
+      const { bar } = await barAt('/task/t2/description')
+
+      expect(bar.find(CHAT_KEY).exists()).toBe(false)
+    })
+
     it('leaves when a chat ends out of sight and the console hears it', async () => {
       liveChatOn(T1)
       const { bar } = await barAt('/task/t2/description')

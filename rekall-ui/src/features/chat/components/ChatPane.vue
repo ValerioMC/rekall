@@ -5,12 +5,16 @@ import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import ChatConversation from './ChatConversation.vue'
 import ChatPaneHeader from './ChatPaneHeader.vue'
+import ChatReconnectingNotice from './ChatReconnectingNotice.vue'
 import ChatRunHere from './ChatRunHere.vue'
 import ChatSessionFacts from './ChatSessionFacts.vue'
+import ChatSessionFooter from './ChatSessionFooter.vue'
 import ChatStatusBadge from './ChatStatusBadge.vue'
 import ChatStopButton from './ChatStopButton.vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import SessionSwitcher from '@/features/claude/components/SessionSwitcher.vue'
+import TaskThread from '@/features/thread/components/TaskThread.vue'
+import { useTaskThread } from '@/features/thread/composables/useTaskThread'
 import { sessionSubject } from '@/common/format/session-title'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useShownChat } from '@/features/chat/composables/useShownChat'
@@ -29,10 +33,15 @@ const chat = useChatStore()
 const terminals = useTerminalStore()
 const router = useRouter()
 const openInPane = useOpenSessionInPane()
-const { selectedTask, projectChatId } = storeToRefs(useConsoleStore())
+const { selectedTask, projectChatId, steps } = storeToRefs(useConsoleStore())
 const { activeTimeline } = storeToRefs(chat)
 const { session, others, status } = useShownChat()
 const { run } = useAsyncAction()
+
+const thread = useTaskThread(() => selectedTask.value?.id ?? null)
+const taskSteps = computed(() => steps.value.filter((step) => step.taskId === selectedTask.value?.id))
+const taskSessions = computed(() => terminals.terminals.filter((terminal) => terminal.taskId === selectedTask.value?.id))
+const readsAsThread = computed(() => selectedTask.value !== null && (session.value !== null || thread.value.length > 0))
 
 const listRead = ref(false)
 const stopping = ref(false)
@@ -98,7 +107,29 @@ watch([() => selectedTask.value?.id ?? null, projectChatId], readSessions, { imm
     </ChatPaneHeader>
 
     <Transition name="route-pane" @leave="(_element, done) => done()">
-      <div v-if="session" :key="session.id" class="flex min-h-0 flex-1 flex-col @min-[1060px]/chat:flex-row">
+      <div v-if="readsAsThread && selectedTask" :key="`thread-${selectedTask.id}`" class="flex min-h-0 flex-1 flex-col">
+        <ChatSessionFacts v-if="session" strip :session="session" :context="activeTimeline.context" :cost="activeTimeline.cost" />
+        <Transition name="fade-quick">
+          <ChatReconnectingNotice v-if="session && status === 'reconnecting'" />
+        </Transition>
+        <TaskThread
+          :task-id="selectedTask.id"
+          :entries="thread"
+          :steps="taskSteps"
+          :sessions="taskSessions"
+          :session="session"
+          :awaiting-approval="status === 'waiting'"
+        >
+          <template #footer>
+            <div class="@container/talk shrink-0">
+              <ChatSessionFooter v-if="session" :session="session" :status="status" />
+              <ChatRunHere v-else compact :on-opened="openInPane" />
+            </div>
+          </template>
+        </TaskThread>
+      </div>
+
+      <div v-else-if="session" :key="session.id" class="flex min-h-0 flex-1 flex-col @min-[1060px]/chat:flex-row">
         <ChatSessionFacts
           :session="session"
           :context="activeTimeline.context"

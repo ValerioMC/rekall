@@ -36,10 +36,10 @@ function unstampedEntries(timeline: Timeline, provider: SessionProvider): Unstam
       }
     } else if (item.kind === 'user' && item.text.trim()) {
       flush()
-      entries.push({ type: 'words', key: `chat-${item.key}`, speaker: 'person', provider: null, text: item.text })
+      entries.push({ type: 'words', key: `chat-${item.key}`, speaker: 'person', provider: null, text: item.text, complete: true })
     } else if (item.kind === 'assistant' && item.parentToolUseId === null && item.text.trim()) {
       flush()
-      entries.push({ type: 'words', key: `chat-${item.key}`, speaker: 'model', provider, text: item.text })
+      entries.push({ type: 'words', key: `chat-${item.key}`, speaker: 'model', provider, text: item.text, complete: item.complete })
     } else if (item.kind === 'turn-footer') {
       flush()
     }

@@ -26,7 +26,7 @@ export function milestonesOf(sources: MilestoneSources): MilestoneEntry[] {
 function stepMilestones(step: TaskStep, sources: MilestoneSources): MilestoneEntry[] {
   if (step.state === 'DRAFT') return []
   const stepNumber = stepNumberOf(step, sources.steps)
-  const base = { type: 'milestone', stepNumber, title: step.title } as const
+  const base = { type: 'milestone', stepNumber, pass: step.passes.length + 1, title: step.title } as const
   const milestones: MilestoneEntry[] = []
   if (step.runningAt) {
     milestones.push({ ...base, key: `step-started-${step.id}`, at: step.runningAt, kind: 'stepStarted', detail: null })
@@ -38,8 +38,8 @@ function stepMilestones(step: TaskStep, sources: MilestoneSources): MilestoneEnt
   if (step.state === 'DONE' && step.doneAt) {
     milestones.push({ ...base, key: `step-accepted-${step.id}`, at: step.doneAt, kind: 'stepAccepted', detail: null })
   }
-  step.passes.forEach((pass, place) => {
-    milestones.push({ ...base, key: `step-sent-back-${step.id}-${place}`, at: pass.sentBackAt, kind: 'stepSentBack', detail: null })
+  step.passes.forEach((earlier, place) => {
+    milestones.push({ ...base, key: `step-sent-back-${step.id}-${place}`, at: earlier.sentBackAt, kind: 'stepSentBack', detail: null, pass: place + 1 })
   })
   return milestones
 }
@@ -60,6 +60,7 @@ function decisionMilestone(decision: Decision): MilestoneEntry[] {
       at: decision.changedAt,
       kind: 'decision',
       stepNumber: decision.stepNumber,
+      pass: null,
       title: decision.question,
       detail: decision.answer
     }
@@ -73,6 +74,7 @@ function deviationMilestone(deviation: TaskDeviation): MilestoneEntry {
     at: deviation.createdAt,
     kind: 'deviation',
     stepNumber: deviation.stepNumber,
+    pass: null,
     title: deviation.stepTitle ?? `Step ${deviation.stepNumber}`,
     detail: null
   }
@@ -85,6 +87,7 @@ function wrapupMilestone(version: WrapupVersion): MilestoneEntry {
     at: version.writtenAt,
     kind: 'wrapup',
     stepNumber: null,
+    pass: null,
     title: version.preview,
     detail: null
   }

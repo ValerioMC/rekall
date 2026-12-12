@@ -1,5 +1,6 @@
 import type { ToolItem } from '@/features/chat/model/timeline'
 import type { SessionProvider } from '@/features/claude/model/session-provider'
+import type { SessionKind } from '@/features/claude/model/terminal'
 
 export type MilestoneKind =
   | 'stepStarted'
@@ -21,6 +22,8 @@ export interface MilestoneEntry extends EntryBase {
   readonly type: 'milestone'
   readonly kind: MilestoneKind
   readonly stepNumber: number | null
+  /** Which pass of the step this is, counted from 1; null on a milestone that belongs to no step pass. */
+  readonly pass: number | null
   readonly title: string
   /** The commit subject of a claim, the answer of a decision, the version number of a wrapup. */
   readonly detail: string | null
@@ -31,6 +34,8 @@ export interface WordsEntry extends EntryBase {
   readonly speaker: 'person' | 'model'
   readonly provider: SessionProvider | null
   readonly text: string
+  /** False while the model is still writing it. */
+  readonly complete: boolean
 }
 
 /** A command the session asked to run: still waiting, or refused. */
@@ -54,6 +59,8 @@ export interface DividerEntry extends EntryBase {
   readonly type: 'divider'
   readonly ordinal: number
   readonly provider: SessionProvider | null
+  /** Null when the console never saw the session. */
+  readonly kind: SessionKind | null
   readonly stepNumber: number | null
 }
 

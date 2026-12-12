@@ -1,0 +1,170 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useStickToBottom } from '@/features/chat/composables/useStickToBottom'
+import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
+import type { Terminal } from '@/features/claude/model/terminal'
+import type { TaskStep } from '@/features/steps/model/task-step'
+import type { TaskId } from '@/model/branded'
+import { planPosition, planRailGroups } from '../lib/plan-rail'
+import { sessionWindows } from '../lib/session-windows'
+import { threadSegments, type ThreadSegment } from '../lib/thread-segments'
+import type { MilestoneEntry, ThreadEntry } from '../model/thread-entry'
+import ThreadDivider from './ThreadDivider.vue'
+import ThreadEarlierSession from './ThreadEarlierSession.vue'
+import ThreadEntryRow from './ThreadEntryRow.vue'
+import ThreadPlanRail from './ThreadPlanRail.vue'
+import ThreadTerminalStretch from './ThreadTerminalStretch.vue'
+
+/**
+ * A task's one conversation as the chat pane's body: Rekall's milestones as the reading line, the
+ * words of the live chat between them, a divider where a session took over, and the plan beside it.
+ * J and K walk the lines. Under 60rem the rail leaves and a strip keeps the plan's place and what waits.
+ * The footer slot is what the person answers with.
+ */
+const props = defineProps<{
+  taskId: TaskId
+  entries: readonly ThreadEntry[]
+  steps: readonly TaskStep[]
+  sessions: readonly Terminal[]
+  /** The live chat session of the task, or null. */
+  session: Terminal | null
+  awaitingApproval: boolean
+}>()
+
+const scroller = ref<HTMLElement | null>(null)
+const known = new Set(props.entries.map((entry) => entry.key))
+const arriving = ref<ReadonlySet<string>>(new Set())
+
+const live = computed(() => props.session?.live === true)
+const segments = computed(() => threadSegments(props.entries, live.value))
+const windows = computed(() => sessionWindows(props.steps, props.sessions))
+const groups = computed(() => planRailGroups(props.steps, windows.value, live.value))
+const position = computed(() => planPosition(props.steps, groups.value))
+const waiting = computed(() => {
+  if (props.awaitingApproval && props.session) return `${SESSION_PROVIDER_LABEL[props.session.provider]} is waiting for you`
+  return position.value.claimed > 0 ? `${position.value.claimed} to review` : null
+})
+
+const { stuck, unseen, onScroll, jumpToLatest } = useStickToBottom(scroller, () => props.entries)
+
+const list = ref<HTMLElement | null>(null)
+let resizes: ResizeObserver | null = null
+
+function scrollToLatest(): void {
+  if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
+}
+
+onMounted(async () => {
+  await nextTick()
+  scrollToLatest()
+  if (typeof ResizeObserver === 'undefined' || !list.value) return
+  resizes = new ResizeObserver(() => {
+    if (stuck.value) scrollToLatest()
+  })
+  resizes.observe(list.value)
+})
+
+onBeforeUnmount(() => resizes?.disconnect())
+
+watch(
+  () => props.entries,
+  (current) => {
+    const fresh = current.filter((entry) => !known.has(entry.key))
+    fresh.forEach((entry) => known.add(entry.key))
+    if (fresh.length > 0) arriving.value = new Set([...arriving.value, ...fresh.map((entry) => entry.key)])
+  }
+)
+
+const lastKey = computed(() => {
+  const lastSegment = segments.value[segments.value.length - 1]
+  return lastSegment && !lastSegment.wordsGone ? (lastSegment.entries[lastSegment.entries.length - 1]?.key ?? null) : null
+})
+
+function providerOf(segment: ThreadSegment): Terminal['provider'] | null {
+  return segment.divider?.provider ?? windows.value.find((window) => window.ordinal === 1)?.provider ?? null
+}
+
+function milestonesOf(entry: ThreadEntry): readonly MilestoneEntry[] {
+  return entry.type === 'terminalStretch' ? entry.milestones : []
+}
+
+function walk(event: KeyboardEvent): void {
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+  const key = event.key.toLowerCase()
+  if (key !== 'j' && key !== 'k') return
+  const rows = Array.from(scroller.value?.querySelectorAll<HTMLElement>('[data-thread-entry]') ?? [])
+  if (rows.length === 0) return
+  event.preventDefault()
+  const current = rows.findIndex((row) => row === document.activeElement || row.contains(document.activeElement))
+  const next = key === 'j' ? Math.min(rows.length - 1, current + 1) : Math.max(0, current === -1 ? rows.length - 1 : current - 1)
+  const target = rows[next]
+  target?.focus({ preventScroll: true })
+  target?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
+}
+</script>
+
+<template>
+  <div class="@container/thread flex min-h-0 min-w-0 flex-1" data-testid="task-thread">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div class="@min-[60rem]/thread:hidden">
+        <ThreadPlanRail variant="strip" :task-id="taskId" :groups="groups" :position="position" :waiting="waiting" />
+      </div>
+
+      <div class="relative min-h-0 flex-1">
+        <div
+          ref="scroller"
+          class="focus-ring h-full overflow-y-auto px-4 py-3 @min-[60rem]/thread:px-6 [scrollbar-gutter:stable]"
+          role="log"
+          aria-label="Task thread"
+          aria-live="off"
+          tabindex="0"
+          data-testid="thread-log"
+          @scroll.passive="onScroll"
+          @keydown="walk"
+        >
+          <ol ref="list" class="flex flex-col">
+            <template v-for="segment in segments" :key="segment.key">
+              <ThreadDivider v-if="segment.divider" :divider="segment.divider" />
+              <template v-for="(entry, place) in segment.entries" :key="entry.key">
+                <template v-if="entry.type === 'terminalStretch'">
+                  <ThreadTerminalStretch :stretch="entry" :provider="providerOf(segment)" />
+                  <ThreadEntryRow
+                    v-for="milestone in milestonesOf(entry)"
+                    :key="milestone.key"
+                    :entry="milestone"
+                    :first="false"
+                    :last="false"
+                    :arriving="false"
+                  />
+                </template>
+                <ThreadEntryRow
+                  v-else-if="entry.type !== 'divider'"
+                  :entry="entry"
+                  :first="place === 0 && segment.divider === null"
+                  :last="entry.key === lastKey"
+                  :arriving="arriving.has(entry.key)"
+                />
+              </template>
+              <ThreadEarlierSession v-if="segment.wordsGone" />
+            </template>
+          </ol>
+        </div>
+        <button
+          v-if="!stuck"
+          type="button"
+          class="focus-ring key-gold absolute bottom-3 left-1/2 h-7 -translate-x-1/2 cursor-pointer rounded-key px-3 text-caption font-semibold"
+          data-testid="thread-jump-to-latest"
+          @click="jumpToLatest"
+        >
+          Jump to latest<template v-if="unseen > 0"> · {{ unseen }} new</template>
+        </button>
+      </div>
+
+      <slot name="footer" />
+    </div>
+
+    <div class="hidden @min-[60rem]/thread:block">
+      <ThreadPlanRail variant="rail" class="h-full" :task-id="taskId" :groups="groups" :position="position" :waiting="waiting" />
+    </div>
+  </div>
+</template>
