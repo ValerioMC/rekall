@@ -60,7 +60,7 @@ describe('the folded actions', () => {
         count: 4,
         items: [
           toolItem({ key: 'described', toolUseId: 'described', input: { tool: 'bash', command: 'raw command', description: '  Run the step tests  ' }, state: 'done' }),
-          toolItem({ key: 'absent', toolUseId: 'absent', input: { tool: 'bash', command: 'raw command' }, state: 'done' }),
+          toolItem({ key: 'absent', toolUseId: 'absent', input: { tool: 'bash', command: 'raw command', description: null }, state: 'done' }),
           toolItem({
             key: 'empty', toolUseId: 'empty', input: { tool: 'bash', command: 'raw command', description: '' }, state: 'failed',
             result: { isError: true, excerpt: 'raw output', truncated: false, summary: null }

@@ -52,10 +52,10 @@ const reason = computed(() => providerReason(provider.value, planned.value, prop
 <template>
   <div
     class="shrink-0 bg-canvas pt-2.5 pb-3"
-    :class="compact ? 'px-3.5' : 'border-t border-border px-[calc(var(--thread-padding,1rem)+var(--thread-gutter,0px))]'"
+    :class="compact ? 'px-3.5' : 'border-t border-border pr-[var(--thread-lane-right,1rem)] pl-[var(--thread-lane-left,1rem)]'"
     data-testid="thread-composer"
   >
-    <div class="mx-auto grid min-w-0 gap-2" :class="!compact && 'max-w-(--thread-lane) pl-[calc(28px+0.625rem)]'">
+    <div class="grid min-w-0 gap-2" :class="!compact && 'pl-[calc(28px+0.625rem)]'">
       <p v-if="!compact" class="flex min-h-[22px] flex-wrap items-center gap-x-2 text-small text-text-muted" data-testid="thread-live-line">
         <template v-if="attached">
           <ThreadLiveDot />

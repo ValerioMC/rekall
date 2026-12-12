@@ -37,7 +37,7 @@ const props = defineProps<{
 }>()
 
 const scroller = ref<HTMLElement | null>(null)
-const scrollbarGutter = ref(0)
+const laneInsets = ref({ left: 'var(--thread-padding)', right: 'var(--thread-padding)' })
 const known = new Set(props.entries.map((entry) => entry.key))
 const arriving = ref<ReadonlySet<string>>(new Set())
 
@@ -64,22 +64,24 @@ function scrollToLatest(): void {
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
 }
 
-function measureScrollbarGutter(): void {
-  const log = scroller.value
-  if (!log?.offsetWidth) return
-  scrollbarGutter.value = (log.offsetWidth - log.clientWidth) / 2
+function measureLaneInsets(): void {
+  const log = scroller.value?.getBoundingClientRect()
+  const lane = list.value?.getBoundingClientRect()
+  if (!log?.width || !lane?.width) return
+  laneInsets.value = { left: `${lane.left - log.left}px`, right: `${log.right - lane.right}px` }
 }
 
 onMounted(async () => {
   await nextTick()
-  measureScrollbarGutter()
+  measureLaneInsets()
   scrollToLatest()
-  if (typeof ResizeObserver === 'undefined' || !list.value) return
+  if (typeof ResizeObserver === 'undefined' || !list.value || !scroller.value) return
   resizes = new ResizeObserver(() => {
-    measureScrollbarGutter()
+    measureLaneInsets()
     if (stuck.value) scrollToLatest()
   })
   resizes.observe(list.value)
+  resizes.observe(scroller.value)
 })
 
 onBeforeUnmount(() => resizes?.disconnect())
@@ -147,7 +149,7 @@ function walk(event: KeyboardEvent): void {
   <div class="@container/thread flex min-h-0 min-w-0 flex-1" data-testid="task-thread">
     <div
       class="flex min-h-0 min-w-0 flex-1 flex-col [--thread-lane:62rem] [--thread-padding:1rem] @min-[60rem]/thread:[--thread-padding:1.5rem]"
-      :style="{ '--thread-gutter': `${scrollbarGutter}px` }"
+      :style="{ '--thread-lane-left': laneInsets.left, '--thread-lane-right': laneInsets.right }"
     >
       <div class="@min-[60rem]/thread:hidden">
         <ThreadPlanRail variant="strip" :task-id="taskId" :groups="groups" :position="position" :waiting="waiting" />
