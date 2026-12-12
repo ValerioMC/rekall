@@ -5,9 +5,8 @@ use serde::Deserialize;
 #[serde(rename_all = "UPPERCASE")]
 pub enum TerminalModeName {
     Work,
+    #[serde(alias = "PLAN_FLOW")]
     Plan,
-    #[serde(rename = "PLAN_FLOW")]
-    PlanFlow,
     Replan,
     Revise,
     Refine,

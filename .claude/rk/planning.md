@@ -1,12 +1,14 @@
 ## Planning
 
-`/rk task:RK-12 plan` means: turn the task into a checklist, ready to work.
+`/rk task:RK-12 plan` asks the planning session to choose a checklist or a routed flow and propose it.
 
 Every step and note this mode writes is read by a person without the code open: lay it out as
 `reader.md` says. Each step carries two texts: a `guide` that explains it to the developer, pitched
 to `<developer>`, and a `detail` that instructs the session that works it.
 
-1. Drop the `plan` term, and `flow` after it, and call `rekall_context` with the anchors that are left.
+1. Remove the bare `plan` term and, for older commands, a bare `flow` immediately after it.
+   Both spellings leave the choice to you. Leave words inside double quotes untouched.
+   Call `rekall_context` with only the remaining anchors.
 2. Read what it gives you: the description says what the work is for and what it has to satisfy,
    the wrapup what already exists, the done steps what is finished, `<developer>` who reads the
    guides. Then ground the plan before cutting it:
@@ -23,10 +25,16 @@ to `<developer>`, and a `detail` that instructs the session that works it.
    summary when the plan has no note.
 3. Draw the solution wherever a picture says more than words (see **Drawing the plan** below),
    before writing the steps, so each step is cut from a design and not from the description alone.
-4. Decide whether the work is a checklist or a flow. It is a flow when a step's outcome decides
-   what comes next: tests that can fail and send the work to a fix, a deploy that can break, a
-   review that can reject. Work that only goes from one step to the next is a checklist, however
-   long. The bare word `flow` after `plan` (`/rk ... plan flow`) asks for a flow outright.
+4. Choose a checklist for a fixed sequence of any length. Use a flow only when a result changes
+   the next action. A routine final check alone still belongs on a checklist.
+
+   - **Fixed import.** Prepare the data, import it, then check the totals. Propose three steps
+     in order with `rekall_propose_step`.
+   - **Import with repair and retry.** Propose one flow with `rekall_propose_flow`. Prepare the
+     data (1) and follow `ready` to import (2), then `imported` to check the totals (3). At 3,
+     `matched` goes to `end` and `mismatch` goes to repair the data (4). Route `repaired` back
+     to 2 with `max_visits` set to 3 on step 2 for the initial import and up to two retries.
+
 5. For a checklist, call `rekall_propose_step` once per step, in the order the work should be done.
    For a flow, call `rekall_propose_flow` once with every step in order, the first where it begins,
    and each step's routes: `{"outcome": "app-error", "to": 3}`, or `"to": "end"`. Do not pass
@@ -35,11 +43,10 @@ to `<developer>`, and a `detail` that instructs the session that works it.
    Work out the arcs one step at a time: what can end it (it worked, and each way it can fail) and
    where each of those goes (the next step, back to a fix step, or the end). Name outcomes for
    what happened (`passed`, `app-error`), give a step that simply leads on one route to the next,
-   leave the steps that finish the work without routes, and give every loop a way out. Give the
-   step a loop returns to a `max_visits` (3 is a sensible start), so the flow stops instead of
-   going round forever. Either way, a
-   title says what the step delivers, and every step gets both texts, laid out as **A step's two
-   texts** in `reader.md` says:
+   and leave steps that finish the work without routes. Every step must be reachable from the
+   first and have a path to the end. Bound each loop with `max_visits` on the step it returns to.
+   Either way, a title says what the step delivers. Give every step both texts as described in
+   **A step's two texts** in `reader.md`.
    - `guide`, for me: the scenario (who does what, where, with one concrete example, and what they
      see today and after the step), how and why the step is cut this way, and what to check before
      accepting it. A step that changes nothing a person sees names who does feel it.
@@ -60,7 +67,9 @@ flow is proposed onto a task with no steps, or whose steps are all claimed or do
 history and the flow begins at your first new step. A route's `to` counts the whole checklist as the
 console lists it, so after four finished steps the first new step is step 5; a route to a step that
 stays is refused. Design the routes yourself. If the tool refuses, quote the refusal and name the way
-out: a step still `running` is claimed first, a title already taken is renamed.
+out. A step still `running` must be claimed first. A distinct step needs an unused title. If open
+steps or drafts block a flow, leave them intact and explain that replacing them requires an explicit
+`replan` request. Never delete or replace work to get a proposal through.
 
 ### Splitting into sessions
 

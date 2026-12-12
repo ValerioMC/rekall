@@ -10,13 +10,25 @@ fn parsed(json: &str) -> OpenTerminalRequest {
 #[test]
 fn a_request_without_a_mode_opens_a_work_terminal() {
     assert_eq!(parsed("{}").mode().unwrap(), TerminalMode::Work);
-    assert_eq!(parsed(r#"{"mode":"PLAN"}"#).mode().unwrap(), TerminalMode::Plan);
-    assert_eq!(parsed(r#"{"mode":"PLAN_FLOW"}"#).mode().unwrap(), TerminalMode::PlanFlow);
-    assert_eq!(parsed(r#"{"mode":"REPLAN"}"#).mode().unwrap(), TerminalMode::Replan { message: None });
+}
+
+#[test]
+fn both_planning_names_open_the_same_plan_session() {
+    for json in [r#"{"mode":"PLAN"}"#, r#"{"mode":"PLAN_FLOW"}"#] {
+        let request = parsed(json);
+        assert_eq!(request.mode, Some(TerminalModeName::Plan));
+        assert_eq!(request.mode().unwrap(), TerminalMode::Plan);
+    }
+}
+
+#[test]
+fn an_unknown_planning_name_is_rejected() {
+    assert!(serde_json::from_str::<OpenTerminalRequest>(r#"{"mode":"PLAN_OTHER"}"#).is_err());
 }
 
 #[test]
 fn a_replan_carries_the_request_as_what_the_plan_missed_unless_it_is_blank() {
+    assert_eq!(parsed(r#"{"mode":"REPLAN"}"#).mode().unwrap(), TerminalMode::Replan { message: None });
     assert_eq!(
         parsed(r#"{"mode":"REPLAN","request":"cover the export"}"#).mode().unwrap(),
         TerminalMode::Replan { message: Some("cover the export".into()) }

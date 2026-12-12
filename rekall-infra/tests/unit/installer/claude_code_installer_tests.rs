@@ -302,6 +302,25 @@ fn installing_removes_the_old_registration_adds_it_at_user_scope_writes_the_comm
 }
 
 #[test]
+fn the_installed_plan_command_offers_both_proposals_under_one_mode() {
+    let h = Harness::new();
+    h.fake_cli();
+    h.installer(h.realistic()).install().unwrap();
+
+    let command = std::fs::read_to_string(h.home().join(".claude/commands/rk.md")).unwrap();
+    let hint = command.lines().find(|line| line.starts_with("argument-hint:")).unwrap();
+    assert!(hint.contains("[plan]"));
+    assert!(!hint.contains("[flow]"));
+    assert!(command.contains("| `plan` | `planning.md` |"));
+    let planning = std::fs::read_to_string(h.home().join(".claude/rk/planning.md")).unwrap();
+    assert!(planning.contains("Fixed import"));
+    assert!(planning.contains("rekall_propose_step"));
+    assert!(planning.contains("rekall_propose_flow"));
+    assert!(planning.contains("`mismatch`"));
+    assert!(planning.contains("`max_visits`"));
+}
+
+#[test]
 fn updating_the_commands_rewrites_only_the_command_files_and_runs_no_command() {
     let h = Harness::new();
     h.fake_cli();

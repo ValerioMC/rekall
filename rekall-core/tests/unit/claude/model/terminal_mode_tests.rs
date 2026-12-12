@@ -13,12 +13,9 @@ fn a_work_terminal_loads_the_task() {
 #[test]
 fn a_plan_terminal_asks_the_session_to_plan_the_task() {
     assert_eq!(TerminalMode::Plan.first_line(ANCHORS), "/rk task:REPORT-BUILDER plan");
-}
-
-#[test]
-fn a_plan_flow_terminal_asks_the_session_for_a_flow_and_follows_no_step() {
-    assert_eq!(TerminalMode::PlanFlow.first_line(ANCHORS), "/rk task:REPORT-BUILDER plan flow");
-    assert!(!TerminalMode::PlanFlow.follows_steps());
+    assert_eq!(TerminalMode::Plan.to_string(), "PLAN");
+    assert_eq!(serde_json::to_string(&TerminalMode::Plan).unwrap(), r#""PLAN""#);
+    assert!(!TerminalMode::Plan.follows_steps());
 }
 
 #[test]

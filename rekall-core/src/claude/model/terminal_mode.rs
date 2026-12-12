@@ -8,9 +8,8 @@ use crate::knowledge::PageDiscussionTarget;
 pub const REQUEST_MAX_CHARACTERS: usize = 2000;
 
 /// What a terminal is opened to do, which decides the `/rk` line typed into it first. `Work`
-/// loads the task and works it; `Plan` has the session lay the task's checklist, open and ready to work;
-/// `PlanFlow` has it lay a flow, steps and routes, open and ready to work; `Replan` has it redesign the
-/// task's draft and open steps, bending them to the `message` when one is given; `Revise` has it
+/// loads the task and works it. `Plan` lets the session choose a checklist or a routed flow.
+/// `Replan` redesigns draft and open steps around the optional `message`. `Revise` has it
 /// evaluate the pending entries of the task's thread; `Refine` has it go through the task with the person and only record what is settled;
 /// `Discuss` has it talk the task over as the person leads, writing only what they agree and executing nothing; `Generate` has it draw `request`
 /// as Mermaid sheets of the `kinds` asked for; `Explain` has it write a walkthrough of `request`;
@@ -34,7 +33,6 @@ pub enum TerminalMode {
     #[default]
     Work,
     Plan,
-    PlanFlow,
     Replan { message: Option<String> },
     Revise,
     Refine,
@@ -63,7 +61,6 @@ impl TerminalMode {
         match self {
             TerminalMode::Work => format!("/rk {anchors}"),
             TerminalMode::Plan => format!("/rk {anchors} plan"),
-            TerminalMode::PlanFlow => format!("/rk {anchors} plan flow"),
             TerminalMode::Replan { message: None } => format!("/rk {anchors} replan"),
             TerminalMode::Replan { message: Some(message) } => format!("/rk {anchors} replan \"{}\"", one_line(message)),
             TerminalMode::Revise => format!("/rk {anchors} revise"),
@@ -145,7 +142,6 @@ impl std::fmt::Display for TerminalMode {
         f.write_str(match self {
             TerminalMode::Work => "WORK",
             TerminalMode::Plan => "PLAN",
-            TerminalMode::PlanFlow => "PLAN_FLOW",
             TerminalMode::Replan { .. } => "REPLAN",
             TerminalMode::Revise => "REVISE",
             TerminalMode::Refine => "REFINE",

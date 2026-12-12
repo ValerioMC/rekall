@@ -13,5 +13,8 @@ fn installing_the_skill_packages_the_shared_workflow_without_claude_paths() {
     assert!(!body.contains(".claude/"));
     assert!(!body.contains("$ARGUMENTS"));
     assert!(!body.contains("Skill tool"));
+    assert!(body.contains("| `plan` | `planning.md` |"));
+    let planning = fs::read_to_string(home.path().join("skills/rekall/references/planning.md")).unwrap();
+    assert_eq!(planning, include_str!("../../../../.claude/rk/planning.md"));
     assert!(home.path().join("skills/rekall/references/replanning.md").is_file());
 }

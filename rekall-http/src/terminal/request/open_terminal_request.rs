@@ -10,7 +10,8 @@ use crate::terminal::TerminalModeName;
 
 /// What the console sends to open a terminal. `model` and `effort` are optional; a
 /// malformed or blank model, or an unknown effort, leaves the account default. A missing `mode` is
-/// [`TerminalMode::Work`], and a missing `kind` is a terminal session; `PLAN_FLOW` asks for a flow rather than a checklist, `REPLAN` for the task's draft and open steps to be redesigned, with the `request` as what the plan missed when there is one; `REVISE` for the pending entries of the task's thread to be evaluated; `REFINE` for the task to be gone through with the person and its decisions recorded; `DISCUSS` for the task to be talked over, nothing executed; `GENERATE` and
+/// [`TerminalMode::Work`], and a missing `kind` is a terminal session.
+/// `REPLAN` asks for the task's draft and open steps to be redesigned, with the `request` as what the plan missed when there is one; `REVISE` for the pending entries of the task's thread to be evaluated; `REFINE` for the task to be gone through with the person and its decisions recorded; `DISCUSS` for the task to be talked over, nothing executed; `GENERATE` and
 /// `EXPLAIN` need a `request`, and `kinds` names the diagram types a generation draws;
 /// `RECONCILE_DIAGRAM` needs the `diagramId` of the stored diagram to bring back in line with the code; `ASSESS`
 /// needs the GHSA id of the `advisory` to judge, and `ASSESS_ALL` judges every one not judged yet;
@@ -53,7 +54,6 @@ impl OpenTerminalRequest {
         match self.mode {
             None | Some(TerminalModeName::Work) => Ok(TerminalMode::Work),
             Some(TerminalModeName::Plan) => Ok(TerminalMode::Plan),
-            Some(TerminalModeName::PlanFlow) => Ok(TerminalMode::PlanFlow),
             Some(TerminalModeName::Replan) => Ok(TerminalMode::Replan { message: self.replan_message() }),
             Some(TerminalModeName::Revise) => Ok(TerminalMode::Revise),
             Some(TerminalModeName::Refine) => Ok(TerminalMode::Refine),
