@@ -82,7 +82,10 @@ field until it is answered), names the provider that would start when no session
 session's, else the one the plan gives the session holding the next open step, else the header's),
 and offers only "Open terminal" for a terminal session. Tool work is one line in plain words that
 opens to the calls and their diffs, and ends with a key that shows the session's whole chat inside the
-pane. A chat on a project alone keeps the plain conversation.
+pane. The timeline uses a centered lane up to 62rem wide with a consistent timestamp edge. Prose
+has a 68ch limit. The Plan rail folds to a strip below 60rem of pane width. Expanded
+commands show their trimmed description or “Shell command” alongside the outcome. A chat on a
+project alone keeps the plain conversation.
 
 **The dock says what the work is doing and opens a peek of its thread.** On every screen the dock's
 corner holds one status per piece of live work, ranked by what needs the person: an approval waiting,

@@ -21,7 +21,7 @@ const detail = computed(() =>
 </script>
 
 <template>
-  <li class="relative my-3.5 max-w-[720px] pl-[38px]" data-testid="thread-divider" data-thread-entry tabindex="-1">
+  <li class="relative my-3.5 pl-[38px]" data-testid="thread-divider" data-thread-entry tabindex="-1">
     <span class="absolute inset-x-0 top-[13px] h-px bg-border-strong" aria-hidden="true" />
     <span class="relative inline-flex h-[26px] items-center gap-2 rounded-full border border-border-strong bg-surface-raised pr-3 pl-2 text-small font-medium">
       <SessionProviderMark v-if="divider.provider" :provider="divider.provider" :size="16" />

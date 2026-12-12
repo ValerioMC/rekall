@@ -136,7 +136,7 @@ function walk(event: KeyboardEvent): void {
 
 <template>
   <div class="@container/thread flex min-h-0 min-w-0 flex-1" data-testid="task-thread">
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col [--thread-lane:62rem] [--thread-padding:1rem] @min-[60rem]/thread:[--thread-padding:1.5rem]">
       <div class="@min-[60rem]/thread:hidden">
         <ThreadPlanRail variant="strip" :task-id="taskId" :groups="groups" :position="position" :waiting="waiting" />
       </div>
@@ -146,7 +146,7 @@ function walk(event: KeyboardEvent): void {
       <div v-show="!fullChatOpen" class="relative min-h-0 flex-1">
         <div
           ref="scroller"
-          class="focus-ring h-full overflow-y-auto px-4 py-3 @min-[60rem]/thread:px-6 [scrollbar-gutter:stable]"
+          class="focus-ring h-full overflow-y-auto px-(--thread-padding) py-3 [scrollbar-gutter:stable_both-edges]"
           role="log"
           aria-label="Task thread"
           aria-live="off"
@@ -155,7 +155,7 @@ function walk(event: KeyboardEvent): void {
           @scroll.passive="onScroll"
           @keydown="walk"
         >
-          <ol ref="list" class="flex flex-col">
+          <ol ref="list" class="mx-auto flex max-w-(--thread-lane) flex-col">
             <template v-for="segment in segments" :key="segment.key">
               <ThreadDivider v-if="segment.divider" :divider="segment.divider" />
               <template v-for="(entry, place) in segment.entries" :key="entry.key">

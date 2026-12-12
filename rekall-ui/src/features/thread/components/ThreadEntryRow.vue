@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import ChatMessage from '@/features/chat/components/ChatMessage.vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
@@ -25,8 +25,6 @@ const props = defineProps<{
 
 defineEmits<{ 'open-full-chat': [opener: HTMLElement] }>()
 
-const foldOpen = ref(false)
-
 const TONE: Readonly<Record<string, string>> = {
   session: 'text-session',
   safe: 'text-safe',
@@ -51,7 +49,7 @@ const glyph = computed(() => {
 <template>
   <li
     class="relative grid grid-cols-[28px_minmax(0,1fr)_auto] gap-x-2.5 focus-visible:outline-none"
-    :class="[compact ? 'py-1.5' : 'py-2', arriving && 'thread-arrive', foldOpen ? 'max-w-none' : 'max-w-[720px]']"
+    :class="[compact ? 'py-1.5' : 'py-2', arriving && 'thread-arrive']"
     tabindex="-1"
     data-thread-entry
     :data-entry-type="entry.type"
@@ -67,21 +65,21 @@ const glyph = computed(() => {
       <ThreadGlyph v-else :name="glyph.name" />
     </span>
 
-    <div class="min-w-0">
+    <div class="min-w-0 wrap-anywhere">
       <template v-if="milestone">
         <p class="flex min-h-[22px] flex-wrap items-baseline gap-x-2 text-body leading-[22px]">
           <b class="font-medium">{{ milestoneHeadline(milestone) }}</b>
           <span v-if="passNote(milestone)" class="text-text-muted">{{ passNote(milestone) }}</span>
           <span v-else-if="milestone.kind === 'deviation' && milestone.stepNumber" class="text-text-muted">step {{ milestone.stepNumber }}</span>
         </p>
-        <p v-if="milestone.kind === 'decision'" class="max-w-[66ch] text-small text-text-muted">
+        <p v-if="milestone.kind === 'decision'" class="max-w-[68ch] text-small text-text-muted">
           <span>{{ milestone.title }}</span>
           <span v-if="milestone.detail" class="ml-2 text-text">{{ milestone.detail }}</span>
         </p>
-        <p v-else-if="milestone.kind === 'stepClaimed' && milestone.detail" class="max-w-[66ch] text-small text-text-muted">
+        <p v-else-if="milestone.kind === 'stepClaimed' && milestone.detail" class="max-w-[68ch] text-small text-text-muted">
           <code class="font-mono text-caption text-text">{{ milestone.detail }}</code>
         </p>
-        <p v-else class="max-w-[66ch] text-small text-text-muted">{{ milestone.title }}</p>
+        <p v-else class="max-w-[68ch] text-small text-text-muted">{{ milestone.title }}</p>
       </template>
 
       <template v-else-if="words">
@@ -90,7 +88,7 @@ const glyph = computed(() => {
         </p>
         <p
           v-if="words.speaker === 'person'"
-          class="inline-block max-w-[62ch] rounded-control border border-border bg-surface-raised px-3 py-2 text-body leading-normal whitespace-pre-wrap break-words text-text"
+          class="inline-block max-w-[min(100%,68ch)] rounded-control border border-border bg-surface-raised px-3 py-2 text-body leading-normal whitespace-pre-wrap text-text"
         >
           {{ words.text }}
         </p>
@@ -109,11 +107,10 @@ const glyph = computed(() => {
         v-else-if="actions"
         :entry="actions"
         :can-open-full-chat="canOpenFullChat === true"
-        @update:open="foldOpen = $event"
         @open-full-chat="$emit('open-full-chat', $event)"
       />
     </div>
 
-    <time class="font-mono text-caption leading-[22px] tabular-nums text-text-subtle" :datetime="entry.at">{{ when }}</time>
+    <time class="font-mono text-caption leading-[22px] whitespace-nowrap tabular-nums text-text-subtle" :datetime="entry.at">{{ when }}</time>
   </li>
 </template>

@@ -14,6 +14,7 @@ import type { TimelineItem } from '@/features/chat/model/timeline'
 export interface RowContext {
   readonly followingNext: boolean
   readonly innerCalls: number
+  readonly commandFallback?: string
 }
 
 interface Row<Item extends TimelineItem> {
@@ -57,7 +58,10 @@ export interface ResolvedRow {
 
 export function resolveRow(item: TimelineItem, context: RowContext): ResolvedRow {
   if (isCommand(item)) {
-    return { component: ChatCommandLine, props: { description: item.input.description, state: item.state } }
+    const description = context.commandFallback === undefined
+      ? item.input.description
+      : item.input.description?.trim() || context.commandFallback
+    return { component: ChatCommandLine, props: { description, state: item.state } }
   }
   const row = ROWS[item.kind] as Row<TimelineItem>
   return { component: row.component, props: row.props(item, context) }

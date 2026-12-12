@@ -11,7 +11,7 @@ import type { ActionsEntry } from '../model/thread-entry'
  */
 const props = defineProps<{ entry: ActionsEntry; canOpenFullChat: boolean }>()
 
-const emit = defineEmits<{ 'update:open': [open: boolean]; 'open-full-chat': [opener: HTMLElement] }>()
+const emit = defineEmits<{ 'open-full-chat': [opener: HTMLElement] }>()
 
 const open = ref(false)
 const arrives = ref(false)
@@ -27,7 +27,6 @@ function openFullChat(event: MouseEvent): void {
 function toggle(event: MouseEvent): void {
   open.value = !open.value
   arrives.value = event.detail > 0
-  emit('update:open', open.value)
 }
 </script>
 
@@ -35,7 +34,7 @@ function toggle(event: MouseEvent): void {
   <div data-testid="thread-actions">
     <button
       type="button"
-      class="focus-ring -ml-1.5 inline-flex min-h-7 cursor-pointer items-center gap-2 rounded-control pr-2.5 pl-1.5 text-small text-text-muted transition-colors duration-(--motion-quick) hover:bg-surface hover:text-text"
+      class="focus-ring -ml-1.5 inline-flex min-h-7 cursor-pointer flex-wrap items-center gap-x-2 rounded-control pr-2.5 pl-1.5 text-left text-small text-text-muted transition-colors duration-(--motion-quick) hover:bg-surface hover:text-text"
       :aria-expanded="open"
       :aria-controls="bodyId"
       data-testid="thread-actions-toggle"
@@ -56,9 +55,9 @@ function toggle(event: MouseEvent): void {
 
     <div v-if="open" :id="bodyId" class="mt-1.5 overflow-hidden rounded-card border border-border bg-surface" :class="arrives && 'thread-arrive'" data-testid="thread-actions-body">
       <ol class="flex flex-col gap-2 p-2" aria-label="Actions in this stretch">
-        <ChatTimelineRows :items="grouped.top" :inner="grouped.inner" :following-next="false" />
+        <ChatTimelineRows :items="grouped.top" :inner="grouped.inner" :following-next="false" command-fallback="Shell command" />
       </ol>
-      <div class="flex items-center justify-between gap-3 border-t border-border py-1.5 pr-2 pl-3 text-small text-text-muted">
+      <div class="flex flex-wrap items-center justify-between gap-x-3 border-t border-border py-1.5 pr-2 pl-3 text-small text-text-muted">
         <span>{{ entry.count }} {{ noun }} in this stretch</span>
         <AppButton v-if="canOpenFullChat" variant="quiet" size="sm" data-testid="thread-open-full-chat" @click="openFullChat">
           Open this session's full chat <span aria-hidden="true">&rarr;</span>

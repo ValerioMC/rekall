@@ -11,7 +11,7 @@ const name = computed(() => (props.provider ? SESSION_PROVIDER_LABEL[props.provi
 </script>
 
 <template>
-  <li class="relative grid max-w-[720px] grid-cols-[28px_minmax(0,1fr)] gap-x-2.5 py-2" data-testid="thread-terminal-stretch" data-thread-entry tabindex="-1">
+  <li class="relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-2.5 py-2" data-testid="thread-terminal-stretch" data-thread-entry tabindex="-1">
     <span class="absolute top-0 bottom-0 left-[13px] w-px bg-border" aria-hidden="true" />
     <span class="relative z-1 grid h-[22px] w-7 place-items-center bg-canvas text-text-muted"><ThreadGlyph name="term" /></span>
     <div class="min-w-0">

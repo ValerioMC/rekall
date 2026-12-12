@@ -12,6 +12,7 @@ const props = defineProps<{
   items: readonly TimelineItem[]
   inner: ReadonlyMap<string, readonly TimelineItem[]>
   followingNext: boolean
+  commandFallback?: string
 }>()
 
 function innerOf(item: TimelineItem): readonly TimelineItem[] {
@@ -21,7 +22,11 @@ function innerOf(item: TimelineItem): readonly TimelineItem[] {
 const rows = computed(() =>
   props.items.map((item) => {
     const inner = innerOf(item)
-    const row = resolveRow(item, { followingNext: props.followingNext, innerCalls: countCalls(inner) })
+    const row = resolveRow(item, {
+      followingNext: props.followingNext,
+      innerCalls: countCalls(inner),
+      commandFallback: props.commandFallback
+    })
     return { item, inner, row }
   })
 )
@@ -32,7 +37,7 @@ const rows = computed(() =>
     <component :is="row.component" v-bind="row.props">
       <template v-if="innerItems.length > 0" #inner>
         <ol class="flex flex-col gap-2" data-testid="agent-inner">
-          <ChatTimelineRows :items="innerItems" :inner="inner" :following-next="followingNext" />
+          <ChatTimelineRows :items="innerItems" :inner="inner" :following-next="followingNext" :command-fallback="commandFallback" />
         </ol>
       </template>
     </component>

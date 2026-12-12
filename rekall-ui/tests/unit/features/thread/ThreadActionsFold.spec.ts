@@ -19,7 +19,7 @@ const ENTRY: ActionsEntry = {
   ]
 }
 
-function mountFold(over: { canOpenFullChat?: boolean } = {}): VueWrapper {
+function mountFold(over: { canOpenFullChat?: boolean; entry?: ActionsEntry } = {}): VueWrapper {
   setActivePinia(createPinia())
   view = mount(ThreadActionsFold, { attachTo: document.body, props: { entry: ENTRY, canOpenFullChat: true, ...over } })
   return view
@@ -45,12 +45,39 @@ describe('the folded actions', () => {
     await byPointer.get('[data-testid=thread-actions-toggle]').trigger('click', { detail: 1 })
     expect(byPointer.get('[data-testid=thread-actions-body]').classes()).toContain('thread-arrive')
     expect(byPointer.get('[data-testid=thread-actions-body]').text()).toContain('context.rs')
-    expect(byPointer.emitted('update:open')?.[0]).toEqual([true])
+    expect(byPointer.get('[data-testid=thread-actions-toggle]').attributes('aria-expanded')).toBe('true')
     byPointer.unmount()
 
     const byKeyboard = mountFold()
     await byKeyboard.get('[data-testid=thread-actions-toggle]').trigger('click', { detail: 0 })
     expect(byKeyboard.get('[data-testid=thread-actions-body]').classes()).not.toContain('thread-arrive')
+  })
+
+  it('labels every command and keeps the outcome accessible without exposing the command or output', async () => {
+    const wrapper = mountFold({
+      entry: {
+        ...ENTRY,
+        count: 4,
+        items: [
+          toolItem({ key: 'described', toolUseId: 'described', input: { tool: 'bash', command: 'raw command', description: '  Run the step tests  ' }, state: 'done' }),
+          toolItem({ key: 'absent', toolUseId: 'absent', input: { tool: 'bash', command: 'raw command' }, state: 'done' }),
+          toolItem({
+            key: 'empty', toolUseId: 'empty', input: { tool: 'bash', command: 'raw command', description: '' }, state: 'failed',
+            result: { isError: true, excerpt: 'raw output', truncated: false, summary: null }
+          }),
+          toolItem({ key: 'blank', toolUseId: 'blank', input: { tool: 'bash', command: 'raw command', description: ' \t ' }, state: 'failed' })
+        ]
+      }
+    })
+    await wrapper.get('[data-testid=thread-actions-toggle]').trigger('click')
+
+    const rows = wrapper.findAll('[data-testid=chat-command-line]')
+    expect(rows.map((row) => row.element.lastElementChild?.textContent)).toEqual([
+      'Run the step tests', 'Shell command', 'Shell command', 'Shell command'
+    ])
+    expect(rows.map((row) => row.get('.sr-only').text())).toEqual(['Done', 'Done', 'Failed', 'Failed'])
+    expect(wrapper.get('[data-testid=thread-actions-body]').text()).not.toContain('raw command')
+    expect(wrapper.get('[data-testid=thread-actions-body]').text()).not.toContain('raw output')
   })
 
   it('ends with the key to the session\'s full chat only when there is a session to open', async () => {
