@@ -42,6 +42,8 @@ const props = defineProps<{
   neighbours?: { readonly previous: TaskStep | null; readonly next: TaskStep | null }
   /** A CSS `max-width` that holds the panel to a centred column; unset it fills the pane. */
   maxWidth?: string
+  /** What Esc and the back key return to: the plan's overview, or the canvas the step was opened from. */
+  returnTo?: 'overview' | 'canvas'
 }>()
 
 defineEmits<{
@@ -283,8 +285,15 @@ const FACT_BUTTON =
         >
           {{ reopenArmed ? 'Confirm reopen' : 'Reopen' }}
         </AppButton>
-        <AppButton v-if="focused !== undefined" variant="quiet" size="sm" title="Back to the overview (Esc)" data-testid="decision-overview" @click="$emit('overview')">
-          Overview
+        <AppButton
+          v-if="focused !== undefined"
+          variant="quiet"
+          size="sm"
+          :title="`Back to the ${returnTo ?? 'overview'} (Esc)`"
+          data-testid="decision-overview"
+          @click="$emit('overview')"
+        >
+          {{ returnTo === 'canvas' ? 'Back to canvas' : 'Overview' }}
           <kbd class="font-mono text-micro text-text-subtle">Esc</kbd>
         </AppButton>
       </span>

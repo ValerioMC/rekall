@@ -15,7 +15,7 @@ import type { TaskId } from '@/model/branded'
 /**
  * One row over the plan, whichever view is open: the tube and who has to act, the adherence
  * figures as a line that opens the full panel over the workspace, and the keys that narrow
- * the steps (hide the done ones, jump to the next claim, list or flow). On the flow, each
+ * the steps (hide the done ones, jump to the next claim, canvas or list). On the flow, each
  * departure in the line (a return, a send-back, a deviation, a spent budget) lights its steps on
  * the canvas while hovered or focused, and holds them lit once pressed.
  */
@@ -24,7 +24,6 @@ const props = defineProps<
     taskId: TaskId
     steps: readonly TaskStep[]
     draftCount: number
-    canShowFlow: boolean
     listKeys: boolean
     /** How many times the flow went back to a step it had entered. */
     returned?: number
@@ -38,8 +37,8 @@ const emphasis = defineModel<LoopEmphasis | null>('emphasis', { default: null })
 defineEmits<{ 'show-drafts': []; 'review-next': [] }>()
 
 const VIEWS: readonly SegmentOption<'list' | 'flow'>[] = [
-  { value: 'list', label: 'List' },
-  { value: 'flow', label: 'Flow' }
+  { value: 'flow', label: 'Canvas' },
+  { value: 'list', label: 'List' }
 ]
 
 const summary = computed(() => planSummary(props))
@@ -164,6 +163,6 @@ useDismissable(host, open)
       {{ hideDone ? 'Show done' : 'Hide done' }}
     </AppButton>
     <AppButton v-if="claimed > 0" variant="primary" size="sm" data-testid="plan-review-next" @click="$emit('review-next')">Review next</AppButton>
-    <SegmentedControl v-if="canShowFlow" v-model="view" :options="VIEWS" label="Show the steps as" size="sm" />
+    <SegmentedControl v-model="view" :options="VIEWS" label="Show the steps as" size="sm" />
   </div>
 </template>

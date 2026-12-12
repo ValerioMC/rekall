@@ -17,7 +17,6 @@ async function render(props: Record<string, unknown> = {}) {
       total: 3,
       runningNumber: null,
       draftCount: 0,
-      canShowFlow: true,
       listKeys: true,
       hideDone: false,
       view: 'list',
@@ -100,11 +99,12 @@ describe('the plan bar', () => {
     expect(flow.find('[data-testid="toggle-hide-done"]').exists()).toBe(false)
   })
 
-  it('offers Review next while a step waits, and the flow view only for a flow', async () => {
-    const waiting = await render({ claimed: 1, done: 2, canShowFlow: false })
+  it('offers Review next while a step waits, and the canvas and the list for any plan', async () => {
+    const waiting = await render({ claimed: 1, done: 2 })
 
     expect(waiting.find('[data-testid="plan-review-next"]').exists()).toBe(true)
-    expect(waiting.find('[data-testid="segment-flow"]').exists()).toBe(false)
+    expect(waiting.get('[data-testid="segment-flow"]').text()).toBe('Canvas')
+    expect(waiting.get('[data-testid="segment-list"]').text()).toBe('List')
     expect((await render()).find('[data-testid="plan-review-next"]').exists()).toBe(false)
   })
 })

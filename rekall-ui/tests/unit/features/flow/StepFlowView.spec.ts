@@ -84,12 +84,13 @@ describe('the flow view', () => {
     expect(pane.get('[data-testid="segment-flow"]').attributes('aria-pressed')).toBe('true')
   })
 
-  it('stays on the list for a checklist with no routes, and offers no flow', () => {
-    seed([flowStep('one', 0), flowStep('two', 1)])
+  it('opens a checklist with no routes on the canvas too, and writes no route', () => {
+    const store = seed([flowStep('one', 0), flowStep('two', 1)])
     const pane = render()
 
-    expect(pane.find('[data-testid="step-flow-view"]').exists()).toBe(false)
-    expect(pane.find('[data-testid="segment-flow"]').exists()).toBe(false)
+    expect(pane.find('[data-testid="step-flow-view"]').exists()).toBe(true)
+    expect(pane.get('[data-testid="segment-flow"]').attributes('aria-pressed')).toBe('true')
+    expect(store.addRoute).not.toHaveBeenCalled()
   })
 
   it('lights the step the work stands on and counts every visit', () => {
@@ -219,7 +220,7 @@ describe('the flow view', () => {
     expect(store.resetFlow).toHaveBeenCalledWith(TASK)
   })
 
-  it('opens the picked step on the list when its detail is asked for', async () => {
+  it('opens the full text of the picked step, not of the one the work stands on, and returns to the canvas with it selected', async () => {
     seed(releaseFlow())
     const pane = render()
     await pane.get('[data-step-id="test"]').trigger('click')
@@ -228,7 +229,12 @@ describe('the flow view', () => {
     await flushPromises()
 
     expect(pane.find('[data-testid="step-flow-view"]').exists()).toBe(false)
-    expect(pane.find('li[data-step-id="test"]').exists()).toBe(true)
+    expect(pane.get('[data-testid="decision-title"]').text()).toBe('Test')
+
+    await pane.get('[data-testid="decision-overview"]').trigger('click')
+    await flushPromises()
+
+    expect(pane.get('[data-testid="flow-inspector"] #flow-step-title').text()).toBe('Test')
   })
 
   it('always draws Start and End, lit only when the work has been through them', () => {
@@ -302,6 +308,12 @@ describe('the selected-step inspector', () => {
     document.body.innerHTML = ''
   })
 
+  async function settled() {
+    const pane = render()
+    await flushPromises()
+    return pane
+  }
+
   const inspector = (pane: ReturnType<typeof render>) => pane.get('[data-testid="flow-inspector"]')
 
   function screenshotPlan() {
@@ -320,9 +332,9 @@ describe('the selected-step inspector', () => {
     )
   }
 
-  it('reads the step before any field: number, state, title, guide summary and no form', () => {
+  it('reads the step before any field: number, state, title, guide summary and no form', async () => {
     seed(screenshotPlan())
-    const pane = render()
+    const pane = await settled()
 
     expect(inspector(pane).text()).toContain('Step 1')
     expect(inspector(pane).get('[data-testid="flow-step-standing"]').text()).toBe('Done')
@@ -333,16 +345,16 @@ describe('the selected-step inspector', () => {
 
   it('falls back to the detail when the step has no guide', async () => {
     seed(screenshotPlan().map((step) => (step.id === 'build' ? { ...step, bodyMarkdown: 'Build the fallback adapter.' } : step)))
-    const pane = render()
+    const pane = await settled()
 
     await pane.get('[data-step-id="build"]').trigger('click')
 
     expect(inspector(pane).get('[data-testid="flow-step-summary"]').text()).toBe('Build the fallback adapter.')
   })
 
-  it('marks the outcome the work took and the one it did not, from the visits', () => {
+  it('marks the outcome the work took and the one it did not, from the visits', async () => {
     seed(screenshotPlan())
-    const pane = render()
+    const pane = await settled()
     const rows = pane.findAll('[data-testid="flow-destination"]').filter((row) => row.attributes('aria-label')?.includes(','))
 
     expect(rows[0]!.attributes('aria-label')).toBe('usable, Taken, step 3, Serve')
@@ -352,7 +364,7 @@ describe('the selected-step inspector', () => {
 
   it('never calls a route taken, or an alternative, because it is configured', async () => {
     seed(screenshotPlan().map((step) => (step.id === 'prove' ? { ...step, visits: [] } : step)))
-    const pane = render()
+    const pane = await settled()
 
     expect(pane.findAll('[data-testid="flow-destination"]').map((row) => row.attributes('aria-label'))).toEqual([
       'usable, step 3, Serve',
@@ -364,7 +376,7 @@ describe('the selected-step inspector', () => {
 
   it('lists the visits newest first with where the work came from and the route it left by', async () => {
     seed(releaseFlow())
-    const pane = render()
+    const pane = await settled()
     await pane.get('[data-step-id="deploy"]').trigger('click')
 
     const visits = pane.findAll('[data-testid="flow-visit-list"] li').map((row) => row.text())
@@ -375,26 +387,16 @@ describe('the selected-step inspector', () => {
 
   it('goes to the step a destination names', async () => {
     seed(screenshotPlan())
-    const pane = render()
+    const pane = await settled()
 
     await pane.findAll('[data-testid="flow-destination"]')[0]!.trigger('click')
 
     expect(inspector(pane).get('#flow-step-title').text()).toBe('Serve')
   })
 
-  it('opens the full step of the picked step, not of the one the work stands on', async () => {
-    seed(screenshotPlan())
-    const pane = render()
-    await pane.get('[data-step-id="build"]').trigger('click')
-    await pane.get('[data-testid="flow-open-detail"]').trigger('click')
-    await flushPromises()
-
-    expect(pane.find('li[data-step-id="build"]').exists()).toBe(true)
-  })
-
   it('shows the route form only after Edit routes, and Summary returns to the reading', async () => {
     seed(screenshotPlan())
-    const pane = render()
+    const pane = await settled()
 
     await openEditor(pane)
 
@@ -411,7 +413,7 @@ describe('the selected-step inspector', () => {
 
   it('gives a routed terminal step the same way to add its first route', async () => {
     const store = seed(screenshotPlan())
-    const pane = render()
+    const pane = await settled()
     await pane.get('[data-step-id="serve"]').trigger('click')
 
     expect(inspector(pane).text()).toContain('No routes out')
@@ -428,7 +430,7 @@ describe('the selected-step inspector', () => {
 
   it('closes the form when another step is picked', async () => {
     seed(screenshotPlan())
-    const pane = render()
+    const pane = await settled()
     await openEditor(pane)
 
     await pane.get('[data-step-id="build"]').trigger('click')
@@ -439,7 +441,7 @@ describe('the selected-step inspector', () => {
 
   it('opens the form for a drawn route, preselects its target and focuses the outcome without saving', async () => {
     const store = seed(screenshotPlan())
-    const pane = render()
+    const pane = await settled()
     await pane.get('[data-step-id="build"]').trigger('click')
 
     pane.getComponent(FlowCanvas).vm.$emit('connect', 'build' as TaskStepId, 'serve' as TaskStepId)
@@ -452,7 +454,7 @@ describe('the selected-step inspector', () => {
 
   it('opens the form for a route drawn from a step that was not picked', async () => {
     seed(screenshotPlan())
-    const pane = render()
+    const pane = await settled()
 
     pane.getComponent(FlowCanvas).vm.$emit('connect', 'serve' as TaskStepId, 'build' as TaskStepId)
     await flushPromises()
@@ -464,7 +466,7 @@ describe('the selected-step inspector', () => {
   it('disables the fields while a write is running', async () => {
     const store = seed(screenshotPlan())
     store.addRoute = vi.fn().mockReturnValue(new Promise(() => undefined))
-    const pane = render()
+    const pane = await settled()
     await pane.get('[data-step-id="serve"]').trigger('click')
     await openEditor(pane)
     const form = pane.get('[data-testid="flow-route-add"]')
@@ -479,7 +481,7 @@ describe('the selected-step inspector', () => {
 
   it('closes the panel and keeps it closed on a plain stream update', async () => {
     seed(screenshotPlan())
-    const pane = render()
+    const pane = await settled()
 
     await pane.get('[data-testid="flow-inspector-close"]').trigger('click')
 
@@ -488,7 +490,7 @@ describe('the selected-step inspector', () => {
 
   it('moves the selection without a transition when it was changed by the keyboard', async () => {
     seed(screenshotPlan())
-    const pane = render()
+    const pane = await settled()
     const transitionName = () => pane.get('[data-testid="flow-inspector"] transition-stub').attributes('name')
 
     await pane.get('[data-step-id="build"]').trigger('pointerdown')

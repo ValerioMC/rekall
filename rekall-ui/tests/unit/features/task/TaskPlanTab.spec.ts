@@ -5,6 +5,7 @@ import { defineComponent, h, type PropType } from 'vue'
 import type { Ref } from 'vue'
 import type * as VueRouter from 'vue-router'
 import TaskActions from '@/features/task/components/TaskActions.vue'
+import StepFlowView from '@/features/flow/components/StepFlowView.vue'
 import TaskPlanTab from '@/features/task/components/TaskPlanTab.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
@@ -126,7 +127,15 @@ function seed(steps: TaskStep[], task: Task = makeTask()) {
   return store
 }
 
-function render() {
+/** The tab opens on the canvas for any plan with steps; list tests enter List the way a person does. */
+async function render(opening: 'list' | 'canvas' = 'list') {
+  const tab = mountTab()
+  const list = tab.find('[data-testid="segment-list"]')
+  if (opening === 'list' && list.exists()) await list.trigger('click')
+  return tab
+}
+
+function mountTab() {
   return mount(TaskPlanTab, {
     props: { task: useConsoleStore().tasks[0]! },
     attachTo: document.body,
@@ -189,9 +198,9 @@ describe('TaskPlanTab', () => {
     document.body.innerHTML = ''
   })
 
-  it('lists the checklist as numbered rows and keeps the drafts under their own heading', () => {
+  it('lists the checklist as numbered rows and keeps the drafts under their own heading', async () => {
     seed([makeStep('s1', 0, 'DONE'), makeStep('s2', 1, 'OPEN'), makeStep('s3', 2, 'DRAFT')])
-    const tab = render()
+    const tab = await render()
 
     const rows = tab.findAll('[data-testid="plan-step"]')
     expect(rows.map((row) => row.get('[data-testid="plan-step-number"]').text())).toEqual(['1', '2'])
@@ -200,7 +209,7 @@ describe('TaskPlanTab', () => {
 
   it('starts on the overview, which leads with the claim waiting, and opens it on Review next', async () => {
     const store = seed([makeStep('s1', 0, 'DONE'), makeStep('s2', 1, 'CLAIMED'), makeStep('s3', 2, 'OPEN')])
-    const tab = render()
+    const tab = await render()
 
     expect(tab.find('[data-testid="decision-panel"]').exists()).toBe(false)
     expect(tab.get('[data-testid="overview-title"]').text()).toBe('1 step waits for you')
@@ -220,7 +229,7 @@ describe('TaskPlanTab', () => {
 
   it('sends a claim back from the decision panel', async () => {
     const store = seed([makeStep('s1', 0, 'CLAIMED')])
-    const tab = render()
+    const tab = await render()
     await tab.get('[data-testid="plan-review-next"]').trigger('click')
 
     await tab.get('[data-testid="step-send-back"]').trigger('click')
@@ -232,7 +241,7 @@ describe('TaskPlanTab', () => {
   it('keeps the selected claim open when acceptance fails', async () => {
     const store = seed([makeStep('s1', 0, 'CLAIMED'), makeStep('s2', 1, 'OPEN')])
     store.acceptStep = vi.fn().mockRejectedValue(new Error('Could not accept step'))
-    const tab = render()
+    const tab = await render()
     await tab.get('[data-testid="plan-review-next"]').trigger('click')
 
     await tab.get('[data-testid="step-accept"]').trigger('click')
@@ -245,7 +254,7 @@ describe('TaskPlanTab', () => {
 
   it('keeps a different step selected when the prior acceptance finishes', async () => {
     const store = seed([makeStep('s1', 0, 'CLAIMED'), makeStep('s2', 1, 'OPEN'), makeStep('s3', 2, 'OPEN')])
-    const tab = render()
+    const tab = await render()
     store.acceptStep = vi.fn(async () => {
       await tab.findAll('[data-testid="plan-step-title"]')[2]!.trigger('click')
     })
@@ -260,7 +269,7 @@ describe('TaskPlanTab', () => {
 
   it('shows the pressed step in the panel', async () => {
     seed([makeStep('s1', 0, 'CLAIMED'), makeStep('s2', 1, 'OPEN'), makeStep('s3', 2, 'CLAIMED')])
-    const tab = render()
+    const tab = await render()
 
     await tab.findAll('[data-testid="plan-step-title"]')[1]!.trigger('click')
 
@@ -268,13 +277,13 @@ describe('TaskPlanTab', () => {
     expect(tab.get('[data-testid="decision-panel"]').attributes('data-step-state')).toBe('OPEN')
   })
 
-  it('opens the exact requested step in the list even when the plan has a flow', () => {
+  it('opens the exact requested step in the list even when the plan has a flow', async () => {
     const first = makeStep('s1', 0, 'OPEN')
     const second = makeStep('s2', 1, 'DONE')
     const link = { id: 'l1' as StepLinkId, fromStepId: first.id, toStepId: second.id, outcome: 'done', position: 0 }
     const store = seed([{ ...first, links: [link] }, second])
     store.stepToOpen = second.id
-    const tab = render()
+    const tab = await render()
 
     expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s2')
     expect(store.stepToOpen).toBeNull()
@@ -282,7 +291,7 @@ describe('TaskPlanTab', () => {
 
   it('accepts a claim from the seal on its row', async () => {
     const store = seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'CLAIMED')])
-    const tab = render()
+    const tab = await render()
 
     await tab.findAll('[data-testid="plan-step-seal"]')[1]!.trigger('click')
     await flushPromises()
@@ -292,7 +301,7 @@ describe('TaskPlanTab', () => {
 
   it('ticks an open step from the panel: marking it done is a person’s move', async () => {
     const store = seed([makeStep('s1', 0, 'OPEN')])
-    const tab = render()
+    const tab = await render()
     await tab.get('[data-testid="plan-step-title"]').trigger('click')
 
     await tab.get('[data-testid="decision-mark-done"]').trigger('click')
@@ -303,7 +312,7 @@ describe('TaskPlanTab', () => {
 
   it('moves the panel to the first claim on Review next', async () => {
     seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'CLAIMED')])
-    const tab = render()
+    const tab = await render()
     await tab.findAll('[data-testid="plan-step-title"]')[0]!.trigger('click')
     expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s1')
 
@@ -314,7 +323,7 @@ describe('TaskPlanTab', () => {
 
   it('hides the done steps and shows them again', async () => {
     seed([makeStep('s1', 0, 'DONE'), makeStep('s2', 1, 'OPEN')])
-    const tab = render()
+    const tab = await render()
 
     await tab.get('[data-testid="toggle-hide-done"]').trigger('click')
     expect(tab.findAll('[data-testid="plan-step"]')).toHaveLength(1)
@@ -325,7 +334,7 @@ describe('TaskPlanTab', () => {
 
   it('offers to accept everything once the claimed steps are all that is left', async () => {
     const store = seed([makeStep('s1', 0, 'DONE'), makeStep('s2', 1, 'CLAIMED')])
-    const tab = render()
+    const tab = await render()
 
     await tab.get('[data-testid="steps-accept-task"]').trigger('click')
     await flushPromises()
@@ -335,7 +344,7 @@ describe('TaskPlanTab', () => {
 
   it('reviews a task handed in whole, which has no steps to claim', async () => {
     const store = seed([], makeTask({ reviewActive: true, reviewState: 'CLAIMED', claimedAt: '2026-10-01T09:00:00Z' }))
-    const tab = render()
+    const tab = await render()
 
     expect(tab.get('[data-testid="plan-handed-in"]').text()).toContain('handed in whole')
     await tab.get('[data-testid="handed-in-accept"]').trigger('click')
@@ -347,7 +356,7 @@ describe('TaskPlanTab', () => {
   it('adds a draft step from the line under the list', async () => {
     const store = seed([makeStep('s1', 0, 'OPEN')])
     store.addStep = vi.fn().mockResolvedValue(makeStep('s9', 1, 'DRAFT'))
-    const tab = render()
+    const tab = await render()
 
     await tab.get('[data-testid="new-step"]').setValue('Write the migration')
     await tab.get('form').trigger('submit')
@@ -363,7 +372,7 @@ describe('TaskPlanTab', () => {
 
     it('opens a draft in the pane beside the list and keeps its row a line', async () => {
       seed([makeStep('s1', 0, 'OPEN'), draft('s2', 1)])
-      const tab = render()
+      const tab = await render()
 
       await tab.get('[data-testid="draft-title"]').trigger('click')
 
@@ -374,7 +383,7 @@ describe('TaskPlanTab', () => {
 
     it('waits for a detail before a draft can be promoted, in the row and in the pane', async () => {
       const store = seed([makeStep('s1', 0, 'OPEN'), draft('s2', 1), draft('s3', 2, { bodyMarkdown: 'Write the migration.' })])
-      const tab = render()
+      const tab = await render()
       const [empty, written] = tab.findAll('[data-testid="draft-row"]')
 
       expect(empty!.get('[data-testid="draft-promote"]').attributes('disabled')).toBeDefined()
@@ -392,7 +401,7 @@ describe('TaskPlanTab', () => {
 
     it('chooses the session of a draft in the pane', async () => {
       const store = seed([makeStep('s1', 0, 'OPEN'), draft('s2', 1, { bodyMarkdown: 'Detail' })])
-      const tab = render()
+      const tab = await render()
       await tab.get('[data-testid="draft-title"]').trigger('click')
 
       await tab.get('[data-testid="step-session"] [data-testid="segment-new"]').trigger('click')
@@ -407,7 +416,7 @@ describe('TaskPlanTab', () => {
         { id: 'l2', fromStepId: 's2', toStepId: null, outcome: 'fail', position: 1 }
       ] as unknown as TaskStep['links']
       seed([makeStep('s1', 0, 'OPEN'), draft('s2', 1, { links })])
-      const tab = render()
+      const tab = await render()
 
       expect(tab.get('[data-testid="draft-routes"]').text()).toBe('2 routes')
       await tab.get('[data-testid="draft-title"]').trigger('click')
@@ -425,7 +434,7 @@ describe('TaskPlanTab', () => {
         store.steps = [...store.steps, created]
         return created
       })
-      const tab = render()
+      const tab = await render()
 
       await tab.get('[data-testid="new-step"]').setValue('Write the migration')
       await tab.get('form').trigger('submit')
@@ -436,7 +445,7 @@ describe('TaskPlanTab', () => {
 
     it('opens the first draft of a task that has nothing but drafts', async () => {
       seed([draft('s1', 0), draft('s2', 1)])
-      const tab = render()
+      const tab = await render()
       await flushPromises()
 
       expect(tab.get('[data-testid="draft-title-field"]').element).toHaveProperty('value', 'Step s1')
@@ -446,7 +455,7 @@ describe('TaskPlanTab', () => {
 
   it('hides the step list while a step is in focus and brings it back', async () => {
     seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'CLAIMED')])
-    const tab = render()
+    const tab = await render()
     await tab.get('[data-testid="plan-review-next"]').trigger('click')
     const list = tab.get('section[aria-label="Steps"]')
     expect(list.classes()).not.toContain('hidden')
@@ -463,7 +472,7 @@ describe('TaskPlanTab', () => {
     const { narrowForTest } = (await import('@/composables/useNarrowerThan')) as unknown as { narrowForTest: Ref<boolean> }
     narrowForTest.value = true
     seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'CLAIMED')])
-    const tab = render()
+    const tab = await render()
     const list = tab.get('section[aria-label="Steps"]')
     expect(tab.find('[data-testid="plan-decision"]').exists()).toBe(false)
     expect(list.classes()).not.toContain('hidden')
@@ -480,7 +489,7 @@ describe('TaskPlanTab', () => {
 
   it('steps through the list with J and K and the arrows in the panel header', async () => {
     seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'OPEN'), makeStep('s3', 2, 'OPEN')])
-    const tab = render()
+    const tab = await render()
     await tab.findAll('[data-testid="plan-step-title"]')[1]!.trigger('click')
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }))
@@ -498,7 +507,7 @@ describe('TaskPlanTab', () => {
 
   it('leaves J and K to a field being typed in', async () => {
     seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'OPEN')])
-    const tab = render()
+    const tab = await render()
     await tab.findAll('[data-testid="plan-step-title"]')[0]!.trigger('click')
 
     tab.get('[data-testid="new-step"]').element.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }))
@@ -509,7 +518,7 @@ describe('TaskPlanTab', () => {
 
   it('keeps the list and the pane in place whether or not a step is selected', async () => {
     seed([makeStep('s1', 0, 'DONE'), makeStep('s2', 1, 'CLAIMED')])
-    const tab = render()
+    const tab = await render()
     const list = tab.get('section[aria-label="Steps"]')
     const resting = list.classes().join(' ')
 
@@ -523,7 +532,7 @@ describe('TaskPlanTab', () => {
 
   it('goes back to the overview on Esc and from the Overview key in the panel header', async () => {
     seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'OPEN')])
-    const tab = render()
+    const tab = await render()
     await tab.findAll('[data-testid="plan-step-title"]')[0]!.trigger('click')
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
@@ -537,7 +546,7 @@ describe('TaskPlanTab', () => {
 
   it('opens the first step on J while none is selected', async () => {
     seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'OPEN')])
-    const tab = render()
+    const tab = await render()
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }))
     await flushPromises()
@@ -547,7 +556,7 @@ describe('TaskPlanTab', () => {
 
   it('keeps the progress and the keys in one row that stays whatever is selected', async () => {
     seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'OPEN')])
-    const tab = render()
+    const tab = await render()
 
     expect(tab.get('[data-testid="plan-bar"]').find('[data-testid="plan-tube"]').exists()).toBe(true)
 
@@ -566,7 +575,7 @@ describe('TaskPlanTab', () => {
   it('opens a claim on its evidence and folds it away from the commits chip', async () => {
     const store = seed([makeStep('s1', 0, 'CLAIMED')])
     store.commitReferences = [commitOn('s1')]
-    const tab = render()
+    const tab = await render()
     await tab.get('[data-testid="plan-review-next"]').trigger('click')
 
     expect(tab.find('[data-testid="step-evidence"]').exists()).toBe(true)
@@ -581,7 +590,7 @@ describe('TaskPlanTab', () => {
   it('keeps the evidence of a step that was accepted behind its chip until it is asked for', async () => {
     const store = seed([makeStep('s1', 0, 'DONE')])
     store.commitReferences = [commitOn('s1')]
-    const tab = render()
+    const tab = await render()
     await tab.get('[data-testid="plan-step-title"]').trigger('click')
 
     expect(tab.find('[data-testid="step-evidence"]').exists()).toBe(false)
@@ -591,7 +600,7 @@ describe('TaskPlanTab', () => {
 
   it('reopens an accepted step from the header, which asks twice, and has no dock', async () => {
     const store = seed([makeStep('s1', 0, 'DONE')])
-    const tab = render()
+    const tab = await render()
     await tab.get('[data-testid="plan-step-title"]').trigger('click')
 
     expect(tab.find('[data-testid="decision-actions"]').exists()).toBe(false)
@@ -606,7 +615,7 @@ describe('TaskPlanTab', () => {
 
   it('shows the dock only while a decision is still to be made', async () => {
     seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'DONE')])
-    const tab = render()
+    const tab = await render()
 
     await tab.findAll('[data-testid="plan-step-title"]')[0]!.trigger('click')
     expect(tab.get('[data-testid="decision-actions"]').find('[data-testid="decision-mark-done"]').exists()).toBe(true)
@@ -618,7 +627,7 @@ describe('TaskPlanTab', () => {
   it.each(['OPEN', 'RUNNING'] as const)('leaves the header key as the only Run here while the selected step is %s', async (state) => {
     seed([makeStep('s1', 0, state)])
     const page = renderPage()
-
+    await page.get('[data-testid="segment-list"]').trigger('click')
     await page.get('[data-testid="plan-step-title"]').trigger('click')
 
     expect(page.findAll('[data-testid="open-terminal"]')).toHaveLength(1)
@@ -628,7 +637,7 @@ describe('TaskPlanTab', () => {
 
   it('renames the step in place from its heading and saves what was typed', async () => {
     const store = seed([makeStep('s1', 0, 'OPEN')])
-    const tab = render()
+    const tab = await render()
     await tab.get('[data-testid="plan-step-title"]').trigger('click')
 
     await tab.get('[data-testid="decision-title"]').trigger('click')
@@ -648,7 +657,7 @@ describe('TaskPlanTab', () => {
         passes: [{ detailMarkdown: 'First brief', sentBackAt: '2026-10-01T09:30:00Z' }]
       }
       seed([{ ...sentBack, bodyMarkdown: 'Keep the guard.' }])
-      const tab = render()
+      const tab = await render()
       await tab.get('[data-testid="plan-step-title"]').trigger('click')
 
       expect(tab.get('[data-testid="segment-developer"]').attributes('aria-pressed')).toBe('true')
@@ -663,7 +672,7 @@ describe('TaskPlanTab', () => {
 
     it('opens a step with no guide straight on For session', async () => {
       seed([{ ...makeStep('s1', 0, 'OPEN'), bodyMarkdown: 'Declare the suite.' }])
-      const tab = render()
+      const tab = await render()
       await tab.get('[data-testid="plan-step-title"]').trigger('click')
 
       expect(tab.get('[data-testid="segment-session"]').attributes('aria-pressed')).toBe('true')
@@ -671,7 +680,7 @@ describe('TaskPlanTab', () => {
 
     it('opens a step sent back and waiting for feedback on For session, whatever its guide says', async () => {
       seed([{ ...makeStep('s1', 0, 'OPEN'), guideMarkdown: 'Why.', passes: [{ detailMarkdown: 'First brief', sentBackAt: '2026-10-01T09:30:00Z' }] }])
-      const tab = render()
+      const tab = await render()
       await tab.get('[data-testid="plan-step-title"]').trigger('click')
 
       expect(tab.get('[data-testid="segment-session"]').attributes('aria-pressed')).toBe('true')
@@ -679,7 +688,7 @@ describe('TaskPlanTab', () => {
 
     it('points to the developer profile from For you while none is saved', async () => {
       seed([{ ...makeStep('s1', 0, 'OPEN'), guideMarkdown: 'Why.' }])
-      const tab = render()
+      const tab = await render()
       await tab.get('[data-testid="plan-step-title"]').trigger('click')
       await flushPromises()
 
@@ -688,7 +697,7 @@ describe('TaskPlanTab', () => {
 
     it('keeps a draft with only a guide off the plan: the session would get nothing', async () => {
       seed([makeStep('s1', 0, 'OPEN'), { ...makeStep('s2', 1, 'DRAFT'), guideMarkdown: 'What it is for.' }])
-      const tab = render()
+      const tab = await render()
 
       expect(tab.get('[data-testid="draft-row"] [data-testid="draft-promote"]').attributes('disabled')).toBeDefined()
     })
@@ -696,7 +705,7 @@ describe('TaskPlanTab', () => {
 
   it('keeps the old title when the new one is emptied', async () => {
     seed([makeStep('s1', 0, 'OPEN')])
-    const tab = render()
+    const tab = await render()
     await tab.get('[data-testid="plan-step-title"]').trigger('click')
     await tab.get('[data-testid="decision-title"]').trigger('click')
 
@@ -708,7 +717,7 @@ describe('TaskPlanTab', () => {
 
   it('holds a step to the page width the reader picked, and offers no second width menu beside it', async () => {
     seed([makeStep('s1', 0, 'OPEN')])
-    const tab = render()
+    const tab = await render()
     await tab.findAll('[data-testid="plan-step-title"]')[0]!.trigger('click')
 
     expect(tab.findAll('[data-testid="task-width"]')).toHaveLength(1)
@@ -720,9 +729,9 @@ describe('TaskPlanTab', () => {
     expect(tab.get('[data-testid="decision-panel"] header > div').attributes('style')).toContain('max-width: none')
   })
 
-  it('invites the first step on a task with none', () => {
+  it('invites the first step on a task with none', async () => {
     seed([])
-    const tab = render()
+    const tab = await render()
 
     expect(tab.find('[data-testid="write-first-step"]').exists()).toBe(true)
     expect(tab.find('[data-testid="decision-panel"]').exists()).toBe(false)
@@ -733,7 +742,7 @@ describe('TaskPlanTab', () => {
     const writeText = vi.fn(async () => undefined)
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
     seed([])
-    const tab = render()
+    const tab = await render()
 
     const commands = tab.findAll('[data-testid^="copy-plan"]')
     await tab.get('[data-testid="copy-plan-command"]').trigger('click')
@@ -749,13 +758,13 @@ describe('TaskPlanTab', () => {
       return { ...step, startsSession: true }
     }
 
-    function menuItem(tab: ReturnType<typeof render>, label: string) {
+    function menuItem(tab: Awaited<ReturnType<typeof render>>, label: string) {
       return tab.findAll('[data-testid="popover-menu-item"]').find((item) => item.text().includes(label))!
     }
 
-    it('groups the steps under the session they run in', () => {
+    it('groups the steps under the session they run in', async () => {
       seed([makeStep('s1', 0, 'DONE'), opening(makeStep('s2', 1, 'CLAIMED')), makeStep('s3', 2, 'OPEN')])
-      const tab = render()
+      const tab = await render()
 
       expect(tab.findAll('[data-testid="plan-session"]').map((session) => session.attributes('data-standing'))).toEqual(['accepted', 'waiting'])
       expect(tab.findAll('[data-testid="session-note"]')[1]!.text()).toBe('Waiting for you · 1 claimed')
@@ -763,7 +772,7 @@ describe('TaskPlanTab', () => {
 
     it('cuts a session from the seam between two open steps', async () => {
       const store = seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'OPEN'), makeStep('s3', 2, 'OPEN')])
-      const tab = render()
+      const tab = await render()
 
       await tab.findAll('[data-testid="step-new-session"]')[0]!.trigger('click')
 
@@ -772,7 +781,7 @@ describe('TaskPlanTab', () => {
 
     it('folds a session that has not started into the one above from its header', async () => {
       const store = seed([makeStep('s1', 0, 'DONE'), opening(makeStep('s2', 1, 'OPEN'))])
-      const tab = render()
+      const tab = await render()
 
       await tab.get('[data-testid="session-join"]').trigger('click')
 
@@ -781,7 +790,7 @@ describe('TaskPlanTab', () => {
 
     it('moves an open step with Alt and the arrow keys, handing the session opening over with it', async () => {
       const store = seed([makeStep('s1', 0, 'OPEN'), opening(makeStep('s2', 1, 'OPEN')), makeStep('s3', 2, 'OPEN')])
-      const tab = render()
+      const tab = await render()
 
       await tab.findAll('[data-testid="plan-step"]')[2]!.trigger('keydown', { key: 'ArrowUp', altKey: true })
       await flushPromises()
@@ -793,7 +802,7 @@ describe('TaskPlanTab', () => {
 
     it('does not move a step past one that has been started', async () => {
       const store = seed([makeStep('s1', 0, 'CLAIMED'), makeStep('s2', 1, 'OPEN')])
-      const tab = render()
+      const tab = await render()
 
       await tab.findAll('[data-testid="plan-step"]')[1]!.trigger('keydown', { key: 'ArrowUp', altKey: true })
       await flushPromises()
@@ -804,7 +813,7 @@ describe('TaskPlanTab', () => {
     it('returns a step to draft from its menu and puts it back, in its place, on Undo', async () => {
       const store = seed([makeStep('s1', 0, 'DONE'), opening(makeStep('s2', 1, 'OPEN')), makeStep('s3', 2, 'OPEN')])
       store.returnStepToDraft = vi.fn().mockResolvedValue(undefined)
-      const tab = render()
+      const tab = await render()
 
       await tab.findAll('[data-testid="step-more"]')[0]!.trigger('click')
       await menuItem(tab, 'Return to draft').trigger('click')
@@ -823,7 +832,7 @@ describe('TaskPlanTab', () => {
       expect(store.beginStepSession).toHaveBeenCalledWith('s3', false)
     })
 
-    function drag(tab: ReturnType<typeof render>, selector: string, index: number) {
+    function drag(tab: Awaited<ReturnType<typeof render>>, selector: string, index: number) {
       const handle = tab.findAll(selector)[index]!
       return handle.trigger('pointerdown').then(() => {
         const row = handle.element.closest('[draggable]') as HTMLElement
@@ -831,7 +840,7 @@ describe('TaskPlanTab', () => {
       })
     }
 
-    async function dropOnSlot(tab: ReturnType<typeof render>, index: number): Promise<void> {
+    async function dropOnSlot(tab: Awaited<ReturnType<typeof render>>, index: number): Promise<void> {
       const slot = tab.findAll('[data-testid="plan-session-slot"]')[index]!
       await slot.trigger('dragover')
       await slot.trigger('drop')
@@ -840,7 +849,7 @@ describe('TaskPlanTab', () => {
 
     it('runs a step in a session of its own when it is dropped on the slot after the last session, and puts it back on Undo', async () => {
       const store = seed([makeStep('s1', 0, 'OPEN'), makeStep('s2', 1, 'OPEN'), makeStep('s3', 2, 'OPEN')])
-      const tab = render()
+      const tab = await render()
 
       await drag(tab, '[data-testid="step-handle"]', 0)
       const slots = tab.findAll('[data-testid="plan-session-slot"]')
@@ -855,15 +864,15 @@ describe('TaskPlanTab', () => {
       expect(toast.action?.label).toBe('Undo')
     })
 
-    it('offers no slot while nothing is held', () => {
+    it('offers no slot while nothing is held', async () => {
       seed([makeStep('s1', 0, 'OPEN'), opening(makeStep('s2', 1, 'OPEN'))])
 
-      expect(render().find('[data-testid="plan-session-slot"]').exists()).toBe(false)
+      expect((await render()).find('[data-testid="plan-session-slot"]').exists()).toBe(false)
     })
 
     it('opens a slot in front of every session that has not started, and none in front of one that has', async () => {
       seed([makeStep('s1', 0, 'CLAIMED'), opening(makeStep('s2', 1, 'OPEN')), opening(makeStep('s3', 2, 'OPEN'))])
-      const tab = render()
+      const tab = await render()
 
       await drag(tab, '[data-testid="step-handle"]', 1)
 
@@ -876,7 +885,7 @@ describe('TaskPlanTab', () => {
 
     it('runs a step in the session chosen from its menu, and says it cannot join one that has started', async () => {
       const store = seed([makeStep('s1', 0, 'CLAIMED'), opening(makeStep('s2', 1, 'OPEN')), opening(makeStep('s3', 2, 'OPEN'))])
-      const tab = render()
+      const tab = await render()
 
       await tab.findAll('[data-testid="step-more"]')[0]!.trigger('click')
       expect(menuItem(tab, 'Session 1').attributes('disabled')).toBeDefined()
@@ -889,7 +898,7 @@ describe('TaskPlanTab', () => {
 
     it('moves a whole session by its grip and lays the sessions out again on Undo', async () => {
       const store = seed([makeStep('s1', 0, 'OPEN'), opening(makeStep('s2', 1, 'OPEN')), makeStep('s3', 2, 'OPEN')])
-      const tab = render()
+      const tab = await render()
 
       await drag(tab, '[data-testid="session-handle"]', 1)
       expect(tab.findAll('[data-testid="plan-session-slot"]').map((slot) => slot.text())).toEqual(['New session here'])
@@ -907,7 +916,7 @@ describe('TaskPlanTab', () => {
       store.promoteStep = vi.fn().mockImplementation(async (id: string) => {
         store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'OPEN' as const } : step))
       })
-      const tab = render()
+      const tab = await render()
 
       await drag(tab, '[data-testid="draft-handle"]', 0)
       await dropOnSlot(tab, 1)
@@ -926,7 +935,7 @@ describe('TaskPlanTab', () => {
       store.promoteStep = vi.fn().mockImplementation(async (id: string) => {
         store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'OPEN' as const } : step))
       })
-      const tab = render()
+      const tab = await render()
 
       await tab.get('[data-testid="draft-promote-into"]').trigger('click')
       await menuItem(tab, 'Session 1').trigger('click')
@@ -939,7 +948,7 @@ describe('TaskPlanTab', () => {
 
     it('offers to undo ticking an open step from its seal', async () => {
       const store = seed([makeStep('s1', 0, 'OPEN')])
-      const tab = render()
+      const tab = await render()
 
       await tab.get('[data-testid="plan-step-seal"]').trigger('click')
       await flushPromises()
@@ -954,5 +963,167 @@ describe('TaskPlanTab', () => {
 
       expect(store.reopenStep).toHaveBeenCalledWith('s1')
     })
+  })
+})
+
+describe('the canvas and the focused reader', () => {
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+    push.mockClear()
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const checklist = () => [makeStep('s1', 0, 'DONE'), makeStep('s2', 1, 'CLAIMED'), makeStep('s3', 2, 'OPEN')]
+  const canvas = (tab: Awaited<ReturnType<typeof render>>) => tab.findComponent(StepFlowView)
+  const openFromCanvas = async (tab: Awaited<ReturnType<typeof render>>, id: string) => {
+    canvas(tab).vm.$emit('open-detail', id)
+    await flushPromises()
+  }
+
+  it('opens a checklist with no routes on the canvas, and offers List beside it', async () => {
+    seed(checklist())
+    const tab = await render('canvas')
+
+    expect(canvas(tab).exists()).toBe(true)
+    expect(tab.get('[data-testid="segment-flow"]').attributes('aria-pressed')).toBe('true')
+    expect(tab.get('[data-testid="segment-flow"]').text()).toBe('Canvas')
+    expect(tab.find('[data-testid="plan-step"]').exists()).toBe(false)
+  })
+
+  it('opens a routed plan on the canvas too', async () => {
+    const [first, second, third] = checklist()
+    const link = { id: 'l1' as StepLinkId, fromStepId: first!.id, toStepId: second!.id, outcome: 'done', position: 0 }
+    seed([{ ...first!, links: [link] }, second!, third!])
+
+    expect(canvas(await render('canvas')).exists()).toBe(true)
+  })
+
+  it('stays on the list when the plan has only drafts', async () => {
+    seed([makeStep('d1', 0, 'DRAFT')])
+    const tab = await render('canvas')
+
+    expect(canvas(tab).exists()).toBe(false)
+    expect(tab.find('[data-testid="segment-flow"]').exists()).toBe(false)
+  })
+
+  it('moves to the canvas when the first steps arrive after load, and leaves an explicit List alone', async () => {
+    const store = seed([])
+    const tab = await render('canvas')
+    expect(canvas(tab).exists()).toBe(false)
+
+    store.steps = checklist()
+    await flushPromises()
+    expect(canvas(tab).exists()).toBe(true)
+
+    await tab.get('[data-testid="segment-list"]').trigger('click')
+    store.steps = [...checklist(), makeStep('s4', 3, 'OPEN')]
+    await flushPromises()
+
+    expect(canvas(tab).exists()).toBe(false)
+    expect(tab.findAll('[data-testid="plan-step"]')).toHaveLength(4)
+  })
+
+  it('reads one full step from the canvas, steps through with J and K and returns with the last one selected', async () => {
+    const store = seed(checklist())
+    const tab = await render('canvas')
+
+    await openFromCanvas(tab, 's2')
+    expect(canvas(tab).exists()).toBe(false)
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s2')
+    expect(tab.get('[data-testid="decision-overview"]').text()).toContain('Back to canvas')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }))
+    await flushPromises()
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s3')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+
+    expect(canvas(tab).exists()).toBe(true)
+    expect(canvas(tab).props('selectedId')).toBe('s3')
+    expect(store.acceptStep).not.toHaveBeenCalled()
+    expect(store.sendBackStep).not.toHaveBeenCalled()
+    expect(store.toggleStep).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the canvas from the key in the panel header', async () => {
+    seed(checklist())
+    const tab = await render('canvas')
+    await openFromCanvas(tab, 's2')
+
+    await tab.get('[data-testid="decision-overview"]').trigger('click')
+
+    expect(canvas(tab).exists()).toBe(true)
+    expect(canvas(tab).props('selectedId')).toBe('s2')
+  })
+
+  it('reveals a done step opened from the canvas even though the list hid the done ones', async () => {
+    seed(checklist())
+    const tab = await render()
+    await tab.get('[data-testid="toggle-hide-done"]').trigger('click')
+    await tab.get('[data-testid="segment-flow"]').trigger('click')
+
+    await openFromCanvas(tab, 's1')
+
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s1')
+    await tab.get('[data-testid="decision-overview"]').trigger('click')
+    await tab.get('[data-testid="segment-list"]').trigger('click')
+    expect(tab.findAll('[data-testid="plan-step"]')).toHaveLength(3)
+  })
+
+  it('switches to the first claim on Review next, from the canvas and from the list', async () => {
+    seed(checklist())
+    const tab = await render('canvas')
+
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
+    await flushPromises()
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s2')
+    expect(canvas(tab).exists()).toBe(false)
+
+    await tab.get('[data-testid="decision-overview"]').trigger('click')
+    await tab.get('[data-testid="segment-list"]').trigger('click')
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
+    await flushPromises()
+
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s2')
+    expect(tab.find('[data-testid="plan-step"]').exists()).toBe(true)
+  })
+
+  it('leaves the reader for the canvas when the step being read is removed', async () => {
+    const store = seed(checklist())
+    const tab = await render('canvas')
+    await openFromCanvas(tab, 's3')
+
+    store.steps = checklist().slice(0, 2)
+    await flushPromises()
+
+    expect(canvas(tab).exists()).toBe(true)
+    expect(tab.find('[data-testid="decision-panel"]').exists()).toBe(false)
+  })
+
+  it('leaves J and K to a field being typed in while reading', async () => {
+    seed(checklist())
+    const tab = await render('canvas')
+    await openFromCanvas(tab, 's2')
+    const field = document.createElement('input')
+    document.body.append(field)
+
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }))
+    await flushPromises()
+
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s2')
+  })
+
+  it('opens a step asked for by search in the list, as before', async () => {
+    const store = seed(checklist())
+    store.stepToOpen = 's3' as TaskStepId
+    const tab = await render('canvas')
+
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s3')
+    expect(tab.find('[data-testid="plan-step"]').exists()).toBe(true)
   })
 })

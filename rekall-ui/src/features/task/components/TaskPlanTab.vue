@@ -56,7 +56,6 @@ const {
   allDone,
   currentId,
   firstClaimed,
-  isFlow,
   canLayGraph,
   hideDone,
   view,
@@ -71,6 +70,8 @@ const {
 } = plan
 
 const focused = ref(false)
+const reading = ref(false)
+const canvasSelection = ref<TaskStepId | null>(null)
 const emphasis = ref<LoopEmphasis | null>(null)
 const returned = computed(() => readFlow(checklistSteps.value).returns)
 const tabEl = ref<HTMLElement | null>(null)
@@ -95,11 +96,17 @@ const selectedDraft = computed(
 )
 const handedIn = computed(() => handedInWhole(props.task))
 const hasChecklist = computed(() => checklistSteps.value.length > 0)
+const readingFromCanvas = computed(
+  () => view.value === 'flow' && hasChecklist.value && reading.value && selectedStep.value !== null
+)
 const showsPanel = computed(
-  () => view.value === 'list' && (hasChecklist.value || handedIn.value || draftSteps.value.length > 0)
+  () =>
+    (view.value === 'list' || readingFromCanvas.value) &&
+    (hasChecklist.value || handedIn.value || draftSteps.value.length > 0)
 )
 const hasOpenStep = computed(() => selectedStep.value !== null || selectedDraft.value !== null)
 const listHidden = computed(() => {
+  if (readingFromCanvas.value) return true
   if (view.value !== 'list') return false
   return narrow.value ? hasOpenStep.value : focused.value && selectedStep.value !== null
 })
@@ -135,12 +142,13 @@ async function stepTo(step: TaskStep): Promise<void> {
 }
 
 function toggleFocus(): void {
-  if (narrow.value) showOverview()
+  if (narrow.value || readingFromCanvas.value) showOverview()
   else focused.value = !focused.value
 }
 
 function showOverview(): void {
   editor.flush()
+  reading.value = false
   editor.close()
 }
 
@@ -158,8 +166,24 @@ function stepThroughWithKeys(event: KeyboardEvent): void {
 }
 
 watch(selectedStep, (step) => {
-  if (!step) focused.value = false
+  if (!step) {
+    focused.value = false
+    reading.value = false
+  } else if (reading.value) canvasSelection.value = step.id
 })
+
+watch(view, (shown) => {
+  reading.value = false
+  if (shown === 'flow' && selectedStep.value) canvasSelection.value = selectedStep.value.id
+})
+
+watch(
+  () => props.task.id,
+  () => {
+    reading.value = false
+    canvasSelection.value = null
+  }
+)
 
 // A task with only drafts has no overview to rest on, so its first draft is always open.
 watch(
@@ -177,6 +201,10 @@ async function reviewNext(): Promise<void> {
   const step = firstClaimed.value
   if (!step) return
   select(step)
+  if (view.value === 'flow') {
+    reading.value = true
+    return
+  }
   await nextTick()
   revealRow(step.id, revealScrollBehavior())
 }
@@ -198,17 +226,16 @@ async function focusAdd(): Promise<void> {
 }
 
 function showAttachedGraph(): void {
-  view.value = isFlow.value ? 'flow' : 'list'
+  view.value = 'flow'
 }
 
-async function openFromFlow(id: TaskStepId): Promise<void> {
-  const step = allSteps.value.find((candidate) => candidate.id === id)
+function openFromFlow(id: TaskStepId): void {
+  const step = checklistSteps.value.find((candidate) => candidate.id === id)
   if (!step) return
-  view.value = 'list'
   if (step.done) hideDone.value = false
   select(step)
-  await nextTick()
-  revealRow(id, 'auto')
+  canvasSelection.value = id
+  reading.value = true
 }
 
 function openDeviation(stepNumber: number): void {
@@ -249,7 +276,6 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
       :steps="allSteps"
       :running-number="runningNumber"
       :draft-count="draftSteps.length"
-      :can-show-flow="isFlow"
       :returned="returned"
       :list-keys="view === 'list'"
       @show-drafts="showDrafts"
@@ -264,14 +290,15 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
       >
         <Transition name="route-pane" @leave="(_element, done) => done()">
           <StepFlowView
-            v-if="view === 'flow' && hasChecklist"
+            v-if="view === 'flow' && hasChecklist && !readingFromCanvas"
+            v-model:selected-id="canvasSelection"
             :task="task"
             :steps="checklistSteps"
             :emphasis="emphasis"
             @open-detail="openFromFlow"
           />
 
-          <div v-else ref="listEl" class="min-h-0 min-w-0 flex-1 overflow-y-auto pb-6 pt-1" :class="splitsTab ? 'px-3' : 'px-6 pt-4'">
+          <div v-else-if="!readingFromCanvas" ref="listEl" class="min-h-0 min-w-0 flex-1 overflow-y-auto pb-6 pt-1" :class="splitsTab ? 'px-3' : 'px-6 pt-4'">
             <template v-if="hasNoSteps">
               <GraphAttachPanel :task="task" :has-steps="false" @attached="showAttachedGraph" />
               <p v-if="handedIn" class="py-6 text-small text-text-muted" data-testid="plan-handed-in">
@@ -358,6 +385,7 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
           :reopen-armed="reopenArmed === selectedStep.id"
           pinned
           :focused="listHidden"
+          :return-to="readingFromCanvas ? 'canvas' : 'overview'"
           :neighbours="neighbours"
           :max-width="columnMaxWidth(preferences.taskWidth)"
           @accept="plan.markForward(selectedStep)"

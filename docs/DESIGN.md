@@ -337,6 +337,23 @@ Only a result that changes the next action calls for `rekall_propose_flow`, with
 reachable exits and bounded retries. A refusal leaves existing work in place. Replacing draft
 or open steps requires an explicit `replan`.
 
+The Plan tab draws both kinds on one canvas and opens on it for any plan with steps; the
+person's pick of List is kept through live updates and cleared when the task changes. A plan
+whose steps carry no routes is a checklist: `layoutFlow` is given `ChainDrawing` only by
+`FlowCanvas` and draws Start, the steps in position order and End as layout, with no link ids,
+visits or writes; any saved route returns the whole plan to its routed drawing. The selected
+step opens `FlowInspector`, which reads before it edits: state, title, the guide's first prose
+line (the detail when there is no guide), the routes with the one a visit actually left by marked
+Taken, or the next step of a checklist, and the visits. Editing the routes and the visit limit
+is an explicit state, opened by Edit routes or by drawing a route, which preselects its
+destination and saves nothing until its outcome is added. The panel folds under the canvas
+below 52rem of the Plan tab. Selection and editing use the shared disclosure transition, not
+while the keyboard moves the selection. Open full step swaps the canvas for the existing
+decision panel with the list hidden: both audiences, Previous and Next, J and K, the same
+editor and the same claim decisions. Esc returns to the canvas with the last step read
+selected; reading changes no review state. Review next opens the first claim the same way, and
+a search or review request for a step opens it in List.
+
 `QueueLaunchDialog` starts with the global choice and the provider’s defaults. It limits Codex
 effort to the selected model’s catalog, offers the family aliases and the saved model for Claude
 Code, submits only on confirmation, and keeps the draft on a refusal. The run menu adds and arms the

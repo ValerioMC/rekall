@@ -1,4 +1,4 @@
-import { computed, onUnmounted, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, onUnmounted, ref, watch, type ComputedRef, type Ref, type WritableComputedRef } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useCheckStream } from '@/features/check/composables/useCheckStream'
@@ -31,10 +31,10 @@ export interface TaskPlan {
   readonly currentId: ComputedRef<TaskStepId | null>
   readonly running: ComputedRef<boolean>
   readonly firstClaimed: ComputedRef<TaskStep | null>
-  readonly isFlow: ComputedRef<boolean>
   readonly canLayGraph: ComputedRef<boolean>
   readonly hideDone: Ref<boolean>
-  readonly view: Ref<'list' | 'flow'>
+  /** The canvas by default for any plan with steps; the list once the person picks it. */
+  readonly view: WritableComputedRef<'list' | 'flow'>
   readonly reopenArmed: Ref<TaskStepId | null>
   /** The draft just added, whose detail takes the caret as its pane opens; cleared once another step is opened. */
   readonly justAddedId: Ref<TaskStepId | null>
@@ -101,8 +101,11 @@ export function useTaskPlan(): TaskPlan {
     onSessionSlot: (session, before) => void moves.moveSession(session, before)
   })
 
-  const view = ref<'list' | 'flow'>('list')
-  const isFlow = computed(() => checklistSteps.value.some((step) => step.links.length > 0))
+  const chosenView = ref<'list' | 'flow' | null>(null)
+  const view = computed<'list' | 'flow'>({
+    get: () => chosenView.value ?? (checklistSteps.value.length > 0 ? 'flow' : 'list'),
+    set: (next) => (chosenView.value = next)
+  })
   const canLayGraph = computed(() => !draftSteps.value.length && selectedTask.value?.graphLaidAt === null)
 
   function stepAwaitingDecision(excluding: TaskStepId | null): TaskStep | undefined {
@@ -118,7 +121,7 @@ export function useTaskPlan(): TaskPlan {
     () => {
       editor.flush()
       hideDone.value = false
-      view.value = isFlow.value ? 'flow' : 'list'
+      chosenView.value = null
       editor.close()
     },
     { immediate: true }
@@ -327,7 +330,6 @@ export function useTaskPlan(): TaskPlan {
     currentId,
     running,
     firstClaimed,
-    isFlow,
     canLayGraph,
     hideDone,
     view,

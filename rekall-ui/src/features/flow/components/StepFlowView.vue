@@ -51,14 +51,14 @@ const deviated = computed(
   () => new Set(flow.value.steps.filter((_step, place) => deviationSteps.value.includes(place + 1)).map((step) => step.id))
 )
 const lit = computed(() => (props.emphasis ? litSteps(props.emphasis, flow.value, deviationSteps.value) : null))
-const selectedId = ref<TaskStepId | null>(null)
+const selectedId = defineModel<TaskStepId | null>('selectedId', { default: null })
 const selected = computed(() => flow.value.steps.find((step) => step.id === selectedId.value) ?? null)
 
 // Follows the work: a new task, or a move, picks the step it stands on unless one is picked.
 watch(
   () => [props.task.id, flow.value.activeId] as const,
   ([taskId], previous) => {
-    const taskChanged = previous?.[0] !== taskId
+    const taskChanged = previous !== undefined && previous[0] !== taskId
     if (taskChanged || selected.value === null) selectedId.value = flow.value.activeId ?? flow.value.entryId
   },
   { immediate: true }
