@@ -1,23 +1,29 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import ChatMessage from '@/features/chat/components/ChatMessage.vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import { entryTime } from '../lib/entry-time'
 import { milestoneGlyph, milestoneHeadline, passNote } from '../lib/milestone-words'
 import type { ActionsEntry, ApprovalEntry, MilestoneEntry, WordsEntry } from '../model/thread-entry'
+import ThreadActionsFold from './ThreadActionsFold.vue'
 import ThreadGlyph from './ThreadGlyph.vue'
 
 /**
  * One line of the thread: a milestone from Rekall's records, words of the person or the model, an
- * approval, or a stretch of tool work in plain words. The tool calls themselves are not drawn here.
+ * approval, or a stretch of tool work in plain words. The calls show only inside its opened fold.
  */
 const props = defineProps<{
   entry: MilestoneEntry | WordsEntry | ApprovalEntry | ActionsEntry
   first: boolean
   last: boolean
   arriving: boolean
+  canOpenFullChat?: boolean
 }>()
+
+defineEmits<{ 'open-full-chat': [opener: HTMLElement] }>()
+
+const foldOpen = ref(false)
 
 const TONE: Readonly<Record<string, string>> = {
   session: 'text-session',
@@ -42,8 +48,8 @@ const glyph = computed(() => {
 
 <template>
   <li
-    class="relative grid max-w-[720px] grid-cols-[28px_minmax(0,1fr)_auto] gap-x-2.5 py-2 focus-visible:outline-none"
-    :class="arriving && 'thread-arrive'"
+    class="relative grid grid-cols-[28px_minmax(0,1fr)_auto] gap-x-2.5 py-2 focus-visible:outline-none"
+    :class="[arriving && 'thread-arrive', foldOpen ? 'max-w-none' : 'max-w-[720px]']"
     tabindex="-1"
     data-thread-entry
     :data-entry-type="entry.type"
@@ -97,12 +103,13 @@ const glyph = computed(() => {
         <p class="text-small text-text-muted">{{ approval.status === 'asked' ? 'Waiting for your answer below.' : approval.request }}</p>
       </template>
 
-      <template v-else-if="actions">
-        <p class="flex min-h-[22px] flex-wrap items-baseline gap-x-2 text-small leading-[22px] text-text-muted">
-          <b class="font-medium text-text">{{ actions.count }} {{ actions.count === 1 ? 'action' : 'actions' }}</b>
-          <span>{{ actions.summary }}</span>
-        </p>
-      </template>
+      <ThreadActionsFold
+        v-else-if="actions"
+        :entry="actions"
+        :can-open-full-chat="canOpenFullChat === true"
+        @update:open="foldOpen = $event"
+        @open-full-chat="$emit('open-full-chat', $event)"
+      />
     </div>
 
     <time class="font-mono text-caption leading-[22px] tabular-nums text-text-subtle" :datetime="entry.at">{{ when }}</time>

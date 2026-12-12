@@ -8,7 +8,6 @@ import ChatPaneHeader from './ChatPaneHeader.vue'
 import ChatReconnectingNotice from './ChatReconnectingNotice.vue'
 import ChatRunHere from './ChatRunHere.vue'
 import ChatSessionFacts from './ChatSessionFacts.vue'
-import ChatSessionFooter from './ChatSessionFooter.vue'
 import ChatStatusBadge from './ChatStatusBadge.vue'
 import ChatStopButton from './ChatStopButton.vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
@@ -41,6 +40,7 @@ const { run } = useAsyncAction()
 const thread = useTaskThread(() => selectedTask.value?.id ?? null)
 const taskSteps = computed(() => steps.value.filter((step) => step.taskId === selectedTask.value?.id))
 const taskSessions = computed(() => terminals.terminals.filter((terminal) => terminal.taskId === selectedTask.value?.id))
+const liveTerminal = computed(() => terminals.liveTerminalForTask(selectedTask.value?.id ?? null))
 const readsAsThread = computed(() => selectedTask.value !== null && (session.value !== null || thread.value.length > 0))
 
 const listRead = ref(false)
@@ -118,15 +118,10 @@ watch([() => selectedTask.value?.id ?? null, projectChatId], readSessions, { imm
           :steps="taskSteps"
           :sessions="taskSessions"
           :session="session"
-          :awaiting-approval="status === 'waiting'"
-        >
-          <template #footer>
-            <div class="@container/talk shrink-0">
-              <ChatSessionFooter v-if="session" :session="session" :status="status" />
-              <ChatRunHere v-else compact :on-opened="openInPane" />
-            </div>
-          </template>
-        </TaskThread>
+          :status="status"
+          :live-terminal="liveTerminal"
+          :on-opened="openInPane"
+        />
       </div>
 
       <div v-else-if="session" :key="session.id" class="flex min-h-0 flex-1 flex-col @min-[1060px]/chat:flex-row">

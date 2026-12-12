@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useStickToBottom } from '@/features/chat/composables/useStickToBottom'
+import type { ChatStatus } from '@/features/chat/lib/chat-status'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import type { Terminal } from '@/features/claude/model/terminal'
 import type { TaskStep } from '@/features/steps/model/task-step'
@@ -9,9 +10,11 @@ import { planPosition, planRailGroups } from '../lib/plan-rail'
 import { sessionWindows } from '../lib/session-windows'
 import { threadSegments, type ThreadSegment } from '../lib/thread-segments'
 import type { MilestoneEntry, ThreadEntry } from '../model/thread-entry'
+import ThreadComposer from './ThreadComposer.vue'
 import ThreadDivider from './ThreadDivider.vue'
 import ThreadEarlierSession from './ThreadEarlierSession.vue'
 import ThreadEntryRow from './ThreadEntryRow.vue'
+import ThreadFullChat from './ThreadFullChat.vue'
 import ThreadPlanRail from './ThreadPlanRail.vue'
 import ThreadTerminalStretch from './ThreadTerminalStretch.vue'
 
@@ -19,7 +22,7 @@ import ThreadTerminalStretch from './ThreadTerminalStretch.vue'
  * A task's one conversation as the chat pane's body: Rekall's milestones as the reading line, the
  * words of the live chat between them, a divider where a session took over, and the plan beside it.
  * J and K walk the lines. Under 60rem the rail leaves and a strip keeps the plan's place and what waits.
- * The footer slot is what the person answers with.
+ * The composer under it writes to the live chat; a stretch of actions opens to the session's whole chat in place of the log.
  */
 const props = defineProps<{
   taskId: TaskId
@@ -28,7 +31,9 @@ const props = defineProps<{
   sessions: readonly Terminal[]
   /** The live chat session of the task, or null. */
   session: Terminal | null
-  awaitingApproval: boolean
+  status: ChatStatus
+  liveTerminal: Terminal | null
+  onOpened: (session: Terminal) => void
 }>()
 
 const scroller = ref<HTMLElement | null>(null)
@@ -41,14 +46,18 @@ const windows = computed(() => sessionWindows(props.steps, props.sessions))
 const groups = computed(() => planRailGroups(props.steps, windows.value, live.value))
 const position = computed(() => planPosition(props.steps, groups.value))
 const waiting = computed(() => {
-  if (props.awaitingApproval && props.session) return `${SESSION_PROVIDER_LABEL[props.session.provider]} is waiting for you`
+  if (props.status === 'waiting' && props.session) return `${SESSION_PROVIDER_LABEL[props.session.provider]} is waiting for you`
   return position.value.claimed > 0 ? `${position.value.claimed} to review` : null
 })
 
 const { stuck, unseen, onScroll, jumpToLatest } = useStickToBottom(scroller, () => props.entries)
 
 const list = ref<HTMLElement | null>(null)
+const fullChat = ref<InstanceType<typeof ThreadFullChat> | null>(null)
+const fullChatOpen = ref(false)
 let resizes: ResizeObserver | null = null
+let returnFocusTo: HTMLElement | null = null
+let scrollBeforeFullChat = 0
 
 function scrollToLatest(): void {
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
@@ -65,6 +74,28 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => resizes?.disconnect())
+
+async function openFullChat(opener: HTMLElement): Promise<void> {
+  returnFocusTo = opener
+  scrollBeforeFullChat = scroller.value?.scrollTop ?? 0
+  fullChatOpen.value = true
+  await nextTick()
+  fullChat.value?.focus()
+}
+
+async function leaveFullChat(): Promise<void> {
+  fullChatOpen.value = false
+  await nextTick()
+  if (scroller.value) scroller.value.scrollTop = scrollBeforeFullChat
+  returnFocusTo?.focus({ preventScroll: true })
+}
+
+watch(
+  () => props.session,
+  (session) => {
+    if (session === null) fullChatOpen.value = false
+  }
+)
 
 watch(
   () => props.entries,
@@ -110,7 +141,9 @@ function walk(event: KeyboardEvent): void {
         <ThreadPlanRail variant="strip" :task-id="taskId" :groups="groups" :position="position" :waiting="waiting" />
       </div>
 
-      <div class="relative min-h-0 flex-1">
+      <ThreadFullChat v-if="fullChatOpen && session" ref="fullChat" :session="session" @back="leaveFullChat" />
+
+      <div v-show="!fullChatOpen" class="relative min-h-0 flex-1">
         <div
           ref="scroller"
           class="focus-ring h-full overflow-y-auto px-4 py-3 @min-[60rem]/thread:px-6 [scrollbar-gutter:stable]"
@@ -143,6 +176,8 @@ function walk(event: KeyboardEvent): void {
                   :first="place === 0 && segment.divider === null"
                   :last="entry.key === lastKey"
                   :arriving="arriving.has(entry.key)"
+                  :can-open-full-chat="session !== null"
+                  @open-full-chat="openFullChat"
                 />
               </template>
               <ThreadEarlierSession v-if="segment.wordsGone" />
@@ -160,7 +195,14 @@ function walk(event: KeyboardEvent): void {
         </button>
       </div>
 
-      <slot name="footer" />
+      <ThreadComposer
+        :task-id="taskId"
+        :session="session"
+        :status="status"
+        :terminal="liveTerminal"
+        :position="position"
+        :on-opened="onOpened"
+      />
     </div>
 
     <div class="hidden @min-[60rem]/thread:block">

@@ -6,7 +6,7 @@ import TaskThread from '@/features/thread/components/TaskThread.vue'
 import type { ThreadEntry } from '@/features/thread/model/thread-entry'
 import type { TaskStep, TaskStepState } from '@/features/steps/model/task-step'
 import type { TaskId, TaskStepId, TerminalId } from '@/model/branded'
-import { MarkdownStub, chatSession } from '../chat/support'
+import { MarkdownStub, chatSession, toolItem } from '../chat/support'
 
 const TASK = 't-1' as TaskId
 const Page = { render: () => null }
@@ -50,7 +50,9 @@ function mountThread(entries: ThreadEntry[], over: Record<string, unknown> = {})
       steps: [step(1, 'DONE', { runningAt: at(9) }), step(2, 'RUNNING', { runningAt: at(12) })],
       sessions: [],
       session: null,
-      awaitingApproval: false,
+      status: 'idle',
+      liveTerminal: null,
+      onOpened: () => {},
       ...over
     },
     global: { plugins: [router], stubs: { AppMarkdownEditor: MarkdownStub } }
@@ -130,7 +132,7 @@ describe('the task thread', () => {
   it('keeps the plan\'s place and what waits in a strip for the narrow pane', () => {
     const wrapper = mountThread([milestone('a', 'stepStarted', 12, { stepNumber: 2 })], {
       session: chatSession({ id: 'c' as TerminalId, taskId: TASK, provider: 'CODEX' }),
-      awaitingApproval: true
+      status: 'waiting'
     })
 
     const strip = wrapper.get('[data-testid=thread-plan-strip]')
@@ -148,5 +150,30 @@ describe('the task thread', () => {
 
     const rows = wrapper.findAll('[data-thread-entry]')
     expect(document.activeElement).toBe(rows[0]!.element)
+  })
+
+  it('opens a stretch of actions to the session\'s full chat in place of the log, and Esc returns to the same place', async () => {
+    const actions = {
+      type: 'actions',
+      key: 'a1',
+      at: at(11),
+      count: 1,
+      summary: '1 file read',
+      items: [toolItem({ input: { tool: 'read', filePath: 'src/lib.rs' }, state: 'done' })]
+    } as ThreadEntry
+    const wrapper = mountThread([milestone('a', 'stepStarted', 9), actions], { session: chatSession({ id: 'c' as TerminalId, taskId: TASK }) })
+    const toggle = wrapper.get('[data-testid=thread-actions-toggle]')
+    await toggle.trigger('click')
+
+    await wrapper.get('[data-testid=thread-open-full-chat]').trigger('click')
+
+    expect(wrapper.get('[data-testid=thread-full-chat]').isVisible()).toBe(true)
+    expect(wrapper.get('[data-testid=thread-log]').isVisible()).toBe(false)
+
+    await wrapper.get('[data-testid=thread-full-chat]').trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find('[data-testid=thread-full-chat]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid=thread-log]').isVisible()).toBe(true)
+    expect(document.activeElement).toBe(wrapper.get('[data-testid=thread-open-full-chat]').element)
   })
 })

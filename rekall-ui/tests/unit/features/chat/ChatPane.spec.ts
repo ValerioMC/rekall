@@ -271,8 +271,8 @@ describe('the full-size chat', () => {
 
       expect(view.find('[data-testid=task-thread]').exists()).toBe(true)
       expect(view.find('[data-testid=chat-empty]').exists()).toBe(false)
-      expect(view.get('[data-testid=chat-empty-compact]').text()).toContain('No chat session is live')
-      expect(view.find('[data-testid=chat-open]').exists()).toBe(true)
+      expect(view.get('[data-testid=thread-live-line]').text()).toContain('No session is live on this task')
+      expect(view.get('[data-testid=thread-continue]').text()).toContain('Continue in a new Claude Code session')
     })
 
     it('leaves a chat on no task as it was', async () => {
@@ -446,15 +446,15 @@ describe('the full-size chat', () => {
 
       expect(view.get('[data-testid=chat-status]').text()).toBe('waiting for approval')
       expect(view.get('[data-testid=chat-input]').attributes('disabled')).toBeDefined()
-      await view.get('[data-testid=chat-allow]').trigger('click')
+      await view.get('[data-testid=thread-allow]').trigger('click')
       await flushPromises()
 
       expect(chatApi.answerPermission).toHaveBeenCalledWith(CHAT_ID, 'req-1', true)
-      expect(view.get('[data-testid=chat-allow]').attributes('disabled')).toBeDefined()
+      expect(view.get('[data-testid=thread-allow]').attributes('disabled')).toBeDefined()
 
       ingest({ seq: 2, type: 'permissionResolved', requestId: 'req-1', allowed: true })
       await flushPromises()
-      expect(view.find('[data-testid=chat-approval]').exists()).toBe(false)
+      expect(view.find('[data-testid=thread-approval]').exists()).toBe(false)
       expect(view.get('[data-testid=chat-input]').attributes('disabled')).toBeUndefined()
     })
 
@@ -464,12 +464,12 @@ describe('the full-size chat', () => {
       ingest({ seq: 1, type: 'permissionRequested', requestId: 'req-1', toolUseId: 'u1', name: 'Bash', input: BASH })
       await flushPromises()
 
-      await view.get('[data-testid=chat-deny]').trigger('click')
+      await view.get('[data-testid=thread-deny]').trigger('click')
       await flushPromises()
-      expect(view.get('[data-testid=chat-approval-error]').text()).toBe('Rekall is down')
-      expect(view.get('[data-testid=chat-deny]').attributes('disabled')).toBeUndefined()
+      expect(view.get('[data-testid=thread-approval-error]').text()).toBe('Rekall is down')
+      expect(view.get('[data-testid=thread-deny]').attributes('disabled')).toBeUndefined()
 
-      await view.get('[data-testid=chat-deny]').trigger('click')
+      await view.get('[data-testid=thread-deny]').trigger('click')
       await flushPromises()
       expect(chatApi.answerPermission).toHaveBeenLastCalledWith(CHAT_ID, 'req-1', false)
     })
@@ -482,7 +482,7 @@ describe('the full-size chat', () => {
 
       expect(view.get('[data-testid=chat-status]').text()).toBe('ended')
       expect(view.get('[data-testid=chat-input]').attributes('disabled')).toBeDefined()
-      expect(view.get('[data-testid=chat-ended-footer]').text()).toBe('Session ended')
+      expect(view.get('[data-testid=thread-ended-footer]').text()).toBe('Session ended')
       expect(view.get('[data-testid=chat-input]').isVisible()).toBe(false)
     })
   })

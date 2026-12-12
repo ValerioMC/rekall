@@ -6,6 +6,7 @@ import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider
 import type { PlanPosition, PlanRailGroup } from '../lib/plan-rail'
 import type { TaskId } from '@/model/branded'
 import ThreadGlyph from './ThreadGlyph.vue'
+import ThreadLiveDot from './ThreadLiveDot.vue'
 
 /**
  * Where the plan stands beside the thread: the whole plan grouped by session as a rail, or the
@@ -53,7 +54,7 @@ function stepLabel(number: number, title: string, state: string): string {
         <SessionProviderMark v-if="group.provider" :provider="group.provider" :size="16" />
         Session {{ group.ordinal }}
         <small class="ml-auto flex items-center gap-1.5 text-caption font-normal text-text-subtle">
-          <span v-if="group.live" class="thread-live-dot size-2 rounded-full bg-session" aria-hidden="true" data-testid="thread-live-dot" />
+          <ThreadLiveDot v-if="group.live" />
           {{ group.live ? 'live' : (group.provider ? SESSION_PROVIDER_LABEL[group.provider] : '') }}
         </small>
       </p>
@@ -74,19 +75,3 @@ function stepLabel(number: number, title: string, state: string): string {
     </section>
   </aside>
 </template>
-
-<style scoped>
-.thread-live-dot {
-  animation: thread-live-breathe var(--motion-loop) ease-in-out infinite;
-}
-
-@keyframes thread-live-breathe {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-:root[data-motion='reduced'] .thread-live-dot {
-  animation: none;
-}
-</style>
