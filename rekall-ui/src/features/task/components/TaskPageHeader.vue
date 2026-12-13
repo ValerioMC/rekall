@@ -18,7 +18,7 @@ const epic = computed(() => isEpic(props.task))
 </script>
 
 <template>
-  <header class="px-6 pt-2.5" :class="epic && 'pb-2'" data-testid="task-header">
+  <header class="px-6 pt-2.5 pb-3" data-testid="task-header">
     <div class="flex min-h-8 items-center gap-3 @max-[46rem]/task:[&_[data-label]]:hidden">
       <nav class="flex min-w-0 flex-1 items-center gap-2 text-small text-text-muted" aria-label="Where this task is">
         <RouterLink
