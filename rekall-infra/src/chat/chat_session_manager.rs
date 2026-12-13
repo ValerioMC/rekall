@@ -192,8 +192,6 @@ impl ChatSessionManager {
     async fn release_work(&self, session: &ChatSession) {
         if session.given_work.load(Ordering::SeqCst) {
             self.marker.release_running_steps(session.launch.task_id).await;
-        }
-        if session.mode.follows_steps() {
             self.marker.release_review_and_thread(session.launch.task_id).await;
         }
     }
@@ -286,13 +284,13 @@ impl TerminalHost for ChatSessionManager {
 
     fn work_session_for(&self, task_id: Id) -> Option<TerminalView> {
         self.live_session_on(TerminalTarget::Task(task_id))
-            .filter(|session| session.alive() && session.mode.follows_steps())
+            .filter(|session| session.alive() && session.given_work.load(Ordering::SeqCst))
             .map(|session| session.view())
     }
 
     async fn renew(&self, id: Id, provider: Option<SessionProvider>) -> Result<TerminalView> {
         let session = self.require(id)?;
-        if !session.mode.follows_steps() {
+        if !session.given_work.load(Ordering::SeqCst) {
             return Err(RekallError::illegal("Only a chat session working a task's steps starts a new session."));
         }
         let view = session.view();

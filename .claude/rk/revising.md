@@ -1,33 +1,65 @@
 ## Revising
 
-`/rk task:RK-12 revise` means: work one pass over this task's thread. The
-thread holds the revisions of the description. A pass covers every revision that is waiting or in the
-pass, built on top of what already exists.
+`/rk task:RK-12 revise` works one pass over the revisions of a task's description.
 
-1. Drop the `revise` term and call `rekall_context` with the anchors that are left.
-2. Read the `<thread>` block and pick the entries of this pass:
-   - If any entry is `RUNNING`, the pass is those entries (each carries `pass="N"`). A `PENDING` entry
-     beside them was written after the pass started: it belongs to the next one, leave it.
-   - If none is `RUNNING`, the pass is every `PENDING` entry.
-   - An `APPLIED` entry is history, one line of what an earlier session answered. Never redo it.
-   With no entry in the pass, say so in one line and stop.
-3. Each entry holds the description before (`<quoted>`) and as it is now (`<new>`). Compare them: the
-   new text is the requirement, the old one is already built. What the entry is applied to is its
-   `kind`:
-   - `IMPLEMENTATION`: the work. Implement the difference on top of the existing implementation and
-     the wrapup.
-   - `PLAN`: the steps. Follow `replanning.md` for these entries, reading the difference as the
-     requirement: it redesigns the draft and open steps through `rekall_replan`. This is the one place
-     a revision changes the checklist. With no draft or open step to redesign, the reply says there is
-     no plan to change.
-   Work the `PLAN` entries first, then the `IMPLEMENTATION` ones.
-   Every step, note or text this pass saves on the task is laid out as `reader.md` says: a step
-   with its `guide` for me and its `detail` for the session.
-4. Call `rekall_feedback` once with a reply for every entry of the pass, the `PLAN` ones too: one or
-   two sentences of what changed and where, or why nothing did. The detail belongs in the wrapup.
-   Read the answer's `Still open` list: an entry of this pass in it was forgotten, so reply to it. An
-   entry written after the pass started is open on purpose.
-5. Finish with `rekall_wrapup`, as `wrapping-up.md` says, describing the system as it now stands.
-   The thread carries the pass: the wrapup does not list its entries.
+1. Drop `revise` and call `rekall_context` with the remaining anchors.
+2. In `<thread>`, take only the `RUNNING` entries if any exist. A `PENDING` entry beside them
+   belongs to the next pass. Otherwise take all `PENDING` entries. Skip `APPLIED` history.
+   With no entry to work, say so in one line and stop.
+3. Compare each selected entry's `<quoted>` with its `<new>`. Work only the difference, including
+   removals. The latest text in this pass wins where edits overlap. The live description may
+   already contain a later edit. Check the wrapup, decisions, relevant project pages and code for
+   what is already built. Leave running, claimed and done steps intact.
+4. Honour each entry's `kind`. Handle explicit `PLAN` entries first, then `IMPLEMENTATION`, then
+   decide once for the remaining `AUTO` work. Never count the same change twice.
+   - `PLAN` means plan only. For drafts or open steps follow `replanning.md` within this pass,
+     using only the selected plan entries. With a finished checklist append the needed follow-up
+     steps as below and leave them open. With no plan, say so in the reply.
+   - `IMPLEMENTATION` means implement and verify the difference directly in this session.
+   - `AUTO` means choose the smallest execution that fits, as below.
 
-Do not write a note for any of this: the thread and the wrapup carry it.
+### Choosing for Auto
+
+Judge the change by what has to be understood, built and verified. The length of the description
+and the number of earlier steps say nothing about that cost. Say which route you chose and why
+in one sentence. If the requirement is already met, reply with the evidence and create no work.
+
+- **One session.** Prefer this when one cohesive change and its checks fit together, even across
+  files. For example, fix the header of a CSV export and check the exported file. Implement and
+  verify it directly, leaving the checklist alone. On an `auto-commit` project with a checklist,
+  a wrapup cannot commit files. For a file change there, append and work exactly one scoped step
+  in this session so its claim runs the checks and commits it.
+- **Several sessions.** Choose this when separate deliverables need different context or the work
+  is too large to implement and verify reliably together. For example, schedule report delivery
+  in the service, then build its editor in a fresh session. Append just those steps and start
+  execution here. After ten finished steps the first new one is 11.
+- If unfinished work is present, read it with `rekall_read_steps`. Reuse steps already covering
+  this change, including a partial pass interrupted while appending. Keep unrelated work intact.
+  Leave work that depends on an unfinished step in checklist order. Never run unrelated steps
+  or use `rekall_replan` to append.
+
+### Appending work
+
+Use the grounding, session cuts and testing rules in `planning.md`. Write a self-contained `detail`
+for each session and a `guide` for review as in `reader.md`. Include the exact revised requirement
+and checks in the detail so later sessions need no thread history. Do not write a planning note.
+
+For a checklist call `rekall_propose_step` once per missing step, in order, without `draft`.
+Start the first in this session. Set `new_session: true` on each later step that needs fresh
+context. Keep final verification with the work it checks. For a routed flow, preserve its routes
+and use `rekall_propose_flow` for a new routed continuation after finished steps. Never append
+disconnected steps to a flow. Reload context to confirm the saved numbers and session boundaries.
+On a refusal, report it and leave unrecorded work unanswered.
+
+### Closing the pass
+
+1. Call `rekall_feedback` once with a reply for every selected entry. For direct work say what
+   was verified. For steps name their numbers, what they cover and where sessions start. Describe
+   outstanding steps as planned. Check `Still open` for missed replies, leaving later edits alone.
+2. If Auto has steps ready, immediately work the first of them using `stepping.md`, including
+   `rekall_step` running before edits, verification, wrapup and claim. Reply before the handoff so
+   closing the session cannot put this pass back in the queue. Continue through this group only.
+   At a `new_session` boundary stop after the claim. Rekall opens the next session on the task
+   without `revise`. The remaining steps carry the work.
+3. Otherwise finish with `rekall_wrapup` as in `wrapping-up.md`. Describe only what exists.
+   The thread carries the replies.

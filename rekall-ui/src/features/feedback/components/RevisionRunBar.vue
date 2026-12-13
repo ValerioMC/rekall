@@ -35,7 +35,7 @@ const summary = computed(() => {
     return waitingCount.value === 0 ? `Pass ${runningPass.value} is running` : `Pass ${runningPass.value} is running, ${waitingSummary.value}`
   }
   if (phase.value === 'launching' || phase.value === 'waiting') return 'Starting a session'
-  if (phase.value === 'done') return 'Revision finished'
+  if (phase.value === 'done') return 'Revision answered'
   return waitingSummary.value
 })
 

@@ -5,7 +5,7 @@ export const FeedbackSchema = z.object({
   id: z.string().uuid().transform(asFeedbackId),
   taskId: z.string().uuid().transform(asTaskId),
   seq: z.number().int().positive(),
-  kind: z.enum(['IMPLEMENTATION', 'PLAN']),
+  kind: z.enum(['AUTO', 'IMPLEMENTATION', 'PLAN']),
   state: z.enum(['PENDING', 'RUNNING', 'APPLIED']),
   quotedMarkdown: z.string().nullable(),
   bodyMarkdown: z.string(),

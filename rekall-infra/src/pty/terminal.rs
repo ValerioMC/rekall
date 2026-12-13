@@ -20,7 +20,6 @@ pub(super) struct Terminal {
     /// The last size the pane asked for, as (columns, rows). Its lock also serialises every
     /// resize, so the kick's delayed restore cannot undo a resize that landed meanwhile.
     pub(super) size: Mutex<(u16, u16)>,
-    /// What it was opened to do; only a terminal in a mode that follows steps can be followed by a new session.
     pub(super) mode: TerminalMode,
     pub(super) provider: SessionProvider,
     pub(super) skip_permissions: bool,

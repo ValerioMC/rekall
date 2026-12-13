@@ -27,7 +27,7 @@ pub const REQUEST_MAX_CHARACTERS: usize = 2000;
 /// pushes the branch;
 /// `Rewrite` has it replace the task's description, correcting its wording or restructuring it;
 /// `DiscussPage` has it talk one knowledge page, or one waiting page proposal, over with the person on a project alone.
-/// Only `Work` works the task's steps.
+/// `Work` and `Revise` can work steps across session boundaries.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum TerminalMode {
     #[default]
@@ -98,7 +98,7 @@ impl TerminalMode {
     }
 
     pub fn follows_steps(&self) -> bool {
-        matches!(self, TerminalMode::Work)
+        matches!(self, TerminalMode::Work | TerminalMode::Revise)
     }
 
     pub fn marks_running_in_terminal(&self) -> bool {

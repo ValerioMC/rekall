@@ -52,7 +52,6 @@ impl FeedbackService {
         })
     }
 
-    /// Chooses whether a waiting revision is applied to the work or to the plan.
     pub async fn retarget(&self, feedback_id: Id, kind: FeedbackKind) -> Result<FeedbackView> {
         in_write!(&self.ctx, |tx| {
             let before = require_pending_revision(tx.db(), feedback_id).await?;
@@ -89,7 +88,8 @@ impl FeedbackService {
             RevisionDecision::Ignore => return Ok(()),
             RevisionDecision::Open { quoted, body } => {
                 let seq = repo::task_feedback::next_seq(tx.db(), task.id).await?;
-                let revision = task_feedback::Model::new(task.id, seq, default_target(!steps.is_empty()), quoted, body, self.ctx.now());
+                let target = default_target(steps.iter().map(|step| &step.state));
+                let revision = task_feedback::Model::new(task.id, seq, target, quoted, body, self.ctx.now());
                 revision.validate()?;
                 revision.into_active_model().insert(tx.db()).await?;
             }

@@ -230,7 +230,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     summary: 'You revise a description in the console; a session answers it.',
     commandsHeading: 'Commands',
     commands: [
-      { line: '/rk task:{task} revise', does: 'Works the pending revisions of the thread, on top of what is built.', calls: ['rekall_feedback'] },
+      { line: '/rk task:{task} revise', does: 'Auto applies a focused change in one session or adds follow-up steps and starts the first one.', calls: ['rekall_propose_step', 'rekall_step', 'rekall_feedback'] },
       { line: '/rk task:{task} rewrite fix', does: 'Corrects the wording of the description and stores it. Builds nothing.', calls: ['rekall_description'] },
       { line: '/rk task:{task} rewrite restructure', does: 'Lays the description out under the standard headings.', calls: ['rekall_description'] }
     ],

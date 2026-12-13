@@ -79,11 +79,14 @@ mkdir -p ~/.claude/rk && cp .claude/rk/*.md ~/.claude/rk/
 /rk task:VG-12                      load the task, its project, checklist and notes
 /rk project:vega                    the project and its tasks as anchors
 /rk task:VG-12 plan                 propose a checklist or a routed flow
+/rk task:VG-12 revise               work the waiting description changes
 /rk task:VG-12 step:3 start         move a step to running
 /rk task:VG-12 wrapup               write the wrapup
 ```
 
 The planning session chooses a checklist for a fixed sequence, including a final check. It uses routes only when a result changes the next action, such as a totals mismatch that requires repair and another import. Replacing open steps or drafts requires an explicit `replan`.
+
+After every checklist step is claimed or done, **Run revision** defaults to **Auto**. A focused edit runs in one session. Larger changes get follow-up steps with fresh sessions where needed. **On the work** and **On the plan** remain explicit choices.
 
 The Plan tab opens either kind on the canvas: a checklist is drawn as one forward path from Start to End, a routed flow as its saved routes. Selecting a step shows what it is for, where it leads and what the work did there; **Open full step** reads that step alone, with its guide and its brief, and Esc returns to the canvas with the step still selected. List stays one click away for reordering, drafts and sessions.
 

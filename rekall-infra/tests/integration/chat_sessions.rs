@@ -696,3 +696,19 @@ async fn knowledge_page_discussion_chat_refuses_another_subject_or_mode_in_eithe
     assert!(matches!(over_it, RekallError::Conflict(_)));
     chats.manager.close(inventory.id, "done").await.unwrap();
 }
+
+#[tokio::test]
+async fn a_revision_in_a_reused_chat_can_hand_off_to_a_new_work_session() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "one").await;
+    let chats = chats(&world, 8, 120, &[]);
+    let plan = chats.manager.open(TerminalOpening { mode: TerminalMode::Plan, ..work_on(&task) }).await.unwrap();
+    let revision = chats.manager.open(TerminalOpening { mode: TerminalMode::Revise, ..work_on(&task) }).await.unwrap();
+
+    assert_eq!(revision.id, plan.id);
+    assert_eq!(chats.manager.work_session_for(task.id).map(|view| view.id), Some(revision.id));
+    let renewed = chats.manager.renew(revision.id, None).await.unwrap();
+    assert_ne!(renewed.id, revision.id);
+    assert_eq!(renewed.mode, TerminalMode::Work);
+}

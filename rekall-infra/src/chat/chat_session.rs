@@ -17,7 +17,6 @@ pub(super) struct ChatSession {
     pub(super) launch: TerminalLaunch,
     /// Opened to work, or sent a work line since: its end releases the task's running steps.
     pub(super) given_work: AtomicBool,
-    /// What it was opened to do; only a session in a mode that follows steps can be followed by a new session.
     pub(super) mode: TerminalMode,
     pub(super) provider: SessionProvider,
     pub(super) skip_permissions: bool,

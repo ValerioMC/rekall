@@ -102,6 +102,18 @@ describe('the bar that runs a waiting revision', () => {
     expect(bar([entry(1, { kind: 'PLAN' })]).wrapper.get('[data-testid="revision-target-PLAN"]').attributes('aria-pressed')).toBe('true')
   })
 
+  it('shows Auto for a finished plan and lets a manual choice return to Auto', async () => {
+    const { wrapper, store, retarget } = bar([entry(1, { kind: 'AUTO' })])
+    const automatic = wrapper.get('[data-testid="revision-target-AUTO"]')
+    expect(automatic.attributes('aria-pressed')).toBe('true')
+    expect(automatic.attributes('title')).toContain('follow-up steps')
+
+    store.feedbackByTask = { [TASK]: [entry(1)] }
+    await flushPromises()
+    await automatic.trigger('click')
+    expect(retarget).toHaveBeenCalledWith(entry(1), 'AUTO')
+  })
+
   it('points the waiting revision at the other target when it is chosen', async () => {
     const { wrapper, retarget } = bar([entry(1), entry(2, { state: 'APPLIED' })])
 

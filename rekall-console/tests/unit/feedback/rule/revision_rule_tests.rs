@@ -50,7 +50,11 @@ fn an_unchanged_or_cleared_description_changes_nothing() {
 }
 
 #[test]
-fn a_task_with_a_plan_applies_its_revisions_to_the_plan_and_one_without_to_the_work() {
-    assert_eq!(default_target(true), FeedbackKind::Plan);
-    assert_eq!(default_target(false), FeedbackKind::Implementation);
+fn only_a_finished_checklist_defaults_to_automatic_revision() {
+    use TaskStepState::*;
+    assert_eq!(default_target([].iter()), FeedbackKind::Implementation);
+    assert_eq!(default_target([Done, Claimed].iter()), FeedbackKind::Auto);
+    for pending in [Open, Draft, Running] {
+        assert_eq!(default_target([Done, pending].iter()), FeedbackKind::Plan);
+    }
 }

@@ -185,3 +185,56 @@ async fn a_pass_takes_the_waiting_revision_a_session_answers_it_and_a_later_rewr
     let second = scene.app.post_empty(&pass_path).await;
     assert_eq!(second.list().iter().map(|entry| entry["pass"].as_i64()).collect::<Vec<_>>(), [Some(2)]);
 }
+
+async fn finished_checklist() -> Scene {
+    let scene = scene().await;
+    scene.save_description("Export to CSV.").await;
+    scene.app.a_step(&scene.task_id, "Export CSV", None).await;
+    scene.app.call_tool("rekall_step", json!({ "anchors": ANCHORS, "step": "1", "state": "claimed" })).await;
+    scene
+}
+
+#[tokio::test]
+async fn a_focused_revision_after_the_last_claim_can_be_answered_without_reopening_the_plan() {
+    let scene = finished_checklist().await;
+    let revision = scene.revise("Export to CSV with a header.").await;
+    assert_eq!(revision["kind"], "AUTO");
+    let path = format!("/api/feedback/{}", revision["id"].as_str().unwrap());
+    for kind in ["IMPLEMENTATION", "PLAN", "AUTO"] {
+        assert_eq!(scene.app.patch(&path, json!({ "kind": kind })).await.str("kind"), kind);
+    }
+    scene.app.post_empty(&format!("/api/tasks/{}/feedback/passes", scene.task_id)).await;
+    assert_contains!(
+        scene.app.call_tool("rekall_context", json!({ "anchors": ANCHORS })).await,
+        "<entry seq=\"1\" kind=\"AUTO\" state=\"RUNNING\" pass=\"1\">",
+        "<quoted>\nExport to CSV.\n</quoted>",
+        "<new>\nExport to CSV with a header.\n</new>"
+    );
+
+    scene.reply_to(1).await;
+
+    let steps = scene.app.get(&format!("/api/tasks/{}/steps", scene.task_id)).await.list();
+    assert_eq!(steps.len(), 1);
+    assert_eq!(steps[0]["state"], "CLAIMED");
+    assert_eq!(scene.thread().await[0]["state"], "APPLIED");
+}
+
+#[tokio::test]
+async fn a_large_revision_extends_the_finished_checklist_across_sessions() {
+    let scene = finished_checklist().await;
+    assert_eq!(scene.revise("Export to CSV and schedule email delivery.").await["kind"], "AUTO");
+
+    for (title, fresh) in [("Schedule delivery", false), ("Build the schedule editor", true)] {
+        scene.app.call_tool("rekall_propose_step", json!({ "anchors": ANCHORS, "title": title, "new_session": fresh })).await;
+    }
+    scene.reply_to(1).await;
+    scene.app.call_tool("rekall_step", json!({ "anchors": ANCHORS, "step": "2", "state": "claimed" })).await;
+
+    let steps = scene.app.get(&format!("/api/tasks/{}/steps", scene.task_id)).await.list();
+    assert_eq!(steps.len(), 3);
+    assert_eq!(steps[0]["state"], "CLAIMED");
+    assert_eq!(steps[1]["state"], "CLAIMED");
+    assert_eq!(steps[2]["state"], "OPEN");
+    assert_eq!(steps[2]["startsSession"], true);
+    assert_eq!(scene.thread().await[0]["state"], "APPLIED");
+}

@@ -22,9 +22,11 @@ pub fn is_evaluated<'a>(has_wrapup: bool, step_states: impl IntoIterator<Item = 
     has_wrapup || step_started || review_state != TaskStepState::Open
 }
 
-/// A task with a plan has its revisions applied to the plan until the person says otherwise.
-pub fn default_target(task_has_steps: bool) -> FeedbackKind {
-    if task_has_steps { FeedbackKind::Plan } else { FeedbackKind::Implementation }
+pub fn default_target<'a>(mut states: impl ExactSizeIterator<Item = &'a TaskStepState>) -> FeedbackKind {
+    if states.len() == 0 {
+        return FeedbackKind::Implementation;
+    }
+    if states.all(TaskStepState::complete) { FeedbackKind::Auto } else { FeedbackKind::Plan }
 }
 
 /// A blank new description is ignored: a revision's body cannot be blank.

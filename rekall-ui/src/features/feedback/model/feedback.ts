@@ -1,7 +1,6 @@
 import type { FeedbackId, TaskId } from '@/model/branded'
 
-/** What a revision is applied to: the work already done, or the plan of steps. */
-export type FeedbackKind = 'IMPLEMENTATION' | 'PLAN'
+export type FeedbackKind = 'AUTO' | 'IMPLEMENTATION' | 'PLAN'
 export type FeedbackState = 'PENDING' | 'RUNNING' | 'APPLIED'
 
 /**

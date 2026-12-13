@@ -171,7 +171,7 @@ impl PtyTerminalManager {
     /// from a clean context. Only a terminal working a task's steps can be renewed.
     pub async fn renew_session(self: &Arc<Self>, id: Id, provider: Option<SessionProvider>) -> Result<TerminalView> {
         let terminal = self.require(id)?;
-        if !terminal.mode.follows_steps() {
+        if !terminal.given_work.load(Ordering::SeqCst) {
             return Err(RekallError::illegal("Only a terminal working a task's steps starts a new session."));
         }
         let view = terminal.view();
@@ -271,7 +271,7 @@ impl PtyTerminalManager {
     /// The live terminal working this task's steps, if one is.
     pub fn work_terminal_for(&self, task_id: Id) -> Option<TerminalView> {
         self.live_terminal_on(TerminalTarget::Task(task_id))
-            .filter(|terminal| terminal.alive() && terminal.mode.follows_steps())
+            .filter(|terminal| terminal.alive() && terminal.given_work.load(Ordering::SeqCst))
             .map(|terminal| terminal.view())
     }
 
@@ -319,10 +319,11 @@ impl PtyTerminalManager {
     }
 
     async fn release_work(&self, terminal: &Terminal) {
-        if terminal.given_work.load(Ordering::SeqCst) {
+        let given_work = terminal.given_work.load(Ordering::SeqCst);
+        if given_work {
             self.marker.release_running_steps(terminal.launch.task_id).await;
         }
-        if terminal.mode.marks_running_in_terminal() {
+        if given_work || terminal.mode.marks_running_in_terminal() {
             self.marker.release_review_and_thread(terminal.launch.task_id).await;
         }
     }
