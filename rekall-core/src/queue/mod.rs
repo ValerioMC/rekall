@@ -10,6 +10,7 @@ pub use port::queue_runner::QueueRunner;
 pub use model::claude_queue_options::ClaudeQueueOptions;
 pub use model::queue_launch::QueueLaunch;
 pub use model::run_queue_frame::RunQueueFrame;
+pub use model::run_queue_settings::RunQueueSettings;
 pub use view::run_queue_item_view::RunQueueItemView;
 pub use service::run_queue_service::{RunQueueService, CEILING_MAX, CEILING_MIN};
 pub use view::run_queue_view::RunQueueView;

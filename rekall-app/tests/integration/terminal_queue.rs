@@ -488,6 +488,43 @@ async fn running_in_the_queue_starts_at_once_when_idle_and_otherwise_waits_its_t
 }
 
 #[tokio::test]
+async fn queue_provider_switch_setting_round_trips_through_the_api_and_stream() {
+    let folder = tempfile::tempdir().unwrap();
+    let url = format!("sqlite:{}", folder.path().join("queue.db").display());
+    let properties = [("rekall.database.url", url.as_str())];
+    let options = || StartOptions { no_restart: true, ..StartOptions::default() };
+    let app = app_with(&properties, options()).await;
+    let settings = "/api/run-queue/settings";
+    let queue = "/api/run-queue";
+    assert_eq!(app.get(queue).await.get("autoSwitchProvider"), &json!(false));
+    let mut events = app.open_stream().await;
+
+    for (request, enabled) in [
+        (json!({ "autoSwitchProvider": true }), true),
+        (json!({ "ceilingPercent": 80 }), true),
+        (json!({ "autoSwitchProvider": null }), true),
+        (json!({ "autoSwitchProvider": false }), false),
+        (json!({ "autoSwitchProvider": true }), true),
+    ] {
+        let saved = app.put(settings, request).await;
+        assert_eq!(saved.status, 200);
+        assert_eq!(saved.get("autoSwitchProvider"), &json!(enabled));
+        assert_eq!(app.get(queue).await.body, saved.body);
+        events.await_line("event:run-queue", 5).await;
+        let frame = events.await_line("data:", 5).await;
+        assert_eq!(serde_json::from_str::<Value>(frame.strip_prefix("data:").unwrap()).unwrap(), saved.body);
+    }
+
+    assert_eq!(app.put(settings, json!({ "autoSwitchProvider": "false" })).await.status, 400);
+    drop(events);
+    app.stop().await;
+
+    let reopened = app_with(&properties, options()).await;
+    assert_eq!(reopened.get(queue).await.get("autoSwitchProvider"), &json!(true));
+    reopened.stop().await;
+}
+
+#[tokio::test]
 async fn add_and_run_store_each_provider_through_restart_recovery() {
     let folder = tempfile::tempdir().unwrap();
     let url = format!("sqlite:{}", folder.path().join("queue.db").display());

@@ -20,6 +20,7 @@ pub struct Model {
     pub start_at: Option<Instant>,
     /// The usage percentage at which no new task or step is started; null means no ceiling.
     pub ceiling_percent: Option<i32>,
+    pub auto_switch_provider: bool,
     pub skip_permissions: bool,
     pub model: Option<String>,
     pub effort: Option<String>,
@@ -47,6 +48,7 @@ impl Model {
             state: RunQueueState::Idle,
             start_at: None,
             ceiling_percent: None,
+            auto_switch_provider: false,
             skip_permissions: false,
             model: None,
             effort: None,

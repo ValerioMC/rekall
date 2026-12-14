@@ -7,8 +7,8 @@ mod support;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use rekall_core::claude::{ClaudeUsageView, InMemoryTerminalHost, Limit, SessionKind, Severity, TerminalHost, TerminalMode, UsageReader};
-use rekall_core::queue::{QueueLaunch, QueueRunner, RunQueueService};
+use rekall_core::claude::{ClaudeUsageView, InMemoryTerminalHost, Limit, Severity, TerminalHost, TerminalMode, UsageReader};
+use rekall_core::queue::{QueueLaunch, QueueRunner, RunQueueService, RunQueueSettings};
 use rekall_core::step::StepEdit;
 use rekall_core::connection::{PullRequestMerge, ScriptedPullRequestHost};
 use rekall_core::worktree::{ScriptedWorktreeHost, TaskPullRequestService, TaskWorktreeService};
@@ -68,7 +68,7 @@ async fn harness(world: &World, parallel: i32) -> Harness {
         Duration::from_millis(100),
         Duration::from_millis(50),
     );
-    queue.update_settings(None, false, None, None, SessionKind::Terminal, parallel).await.unwrap();
+    queue.update_settings(RunQueueSettings { parallel_sessions: parallel, ..RunQueueSettings::default() }).await.unwrap();
     Harness { queue, runner, terminals, git }
 }
 

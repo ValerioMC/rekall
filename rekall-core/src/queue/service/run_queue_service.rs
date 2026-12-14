@@ -9,7 +9,7 @@ use crate::{in_read, in_write, Ctx, Tx};
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
 use crate::queue::RunQueueFrame;
-use crate::queue::{BlockedItem, ClaudeQueueOptions, NextTurn, RunQueueView};
+use crate::queue::{BlockedItem, ClaudeQueueOptions, NextTurn, RunQueueSettings, RunQueueView};
 use crate::claude::SessionKind;
 
 use crate::queue::Snapshot;
@@ -48,32 +48,25 @@ impl RunQueueService {
         })
     }
 
-    pub async fn update_settings(
-        &self,
-        ceiling_percent: Option<i32>,
-        skip_permissions: bool,
-        model: Option<&str>,
-        effort: Option<&str>,
-        session_kind: SessionKind,
-        parallel_sessions: i32,
-    ) -> Result<RunQueueView> {
+    pub async fn update_settings(&self, settings: RunQueueSettings<'_>) -> Result<RunQueueView> {
         in_write!(&self.ctx, |tx| {
-            if ceiling_percent.is_some_and(|c| !(CEILING_MIN..=CEILING_MAX).contains(&c)) {
+            if settings.ceiling_percent.is_some_and(|c| !(CEILING_MIN..=CEILING_MAX).contains(&c)) {
                 return Err(RekallError::illegal(format!(
                     "The ceiling is a usage percentage between {CEILING_MIN} and {CEILING_MAX}, or none."
                 )));
             }
             let mut queue = self.queue(&tx).await?;
-            queue.ceiling_percent = ceiling_percent;
-            queue.skip_permissions = skip_permissions;
+            queue.ceiling_percent = settings.ceiling_percent;
+            queue.auto_switch_provider = settings.auto_switch_provider.unwrap_or(queue.auto_switch_provider);
+            queue.skip_permissions = settings.skip_permissions;
             let options = ClaudeQueueOptions::new(
-                model.filter(|value| !jstr::is_blank(value)),
-                effort.filter(|value| !jstr::is_blank(value)),
+                settings.model.filter(|value| !jstr::is_blank(value)),
+                settings.effort.filter(|value| !jstr::is_blank(value)),
             )?;
             queue.model = options.model;
             queue.effort = options.effort;
-            queue.session_kind = session_kind;
-            queue.parallel_sessions = parallel_sessions;
+            queue.session_kind = settings.session_kind;
+            queue.parallel_sessions = settings.parallel_sessions;
             self.publish(&mut tx, queue).await
         })
     }
@@ -129,6 +122,7 @@ impl RunQueueService {
                     start_at: None,
                     hold_until: None,
                     ceiling_percent: None,
+                    auto_switch_provider: false,
                     skip_permissions: false,
                     model: None,
                     effort: None,
@@ -140,6 +134,7 @@ impl RunQueueService {
                     start_at: queue.start_at,
                     hold_until: queue.hold_until,
                     ceiling_percent: queue.ceiling_percent,
+                    auto_switch_provider: queue.auto_switch_provider,
                     skip_permissions: queue.skip_permissions,
                     model: queue.model,
                     effort: queue.effort,

@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use rekall_core::queue::{ClaudeQueueOptions, QueueLaunch, QueueRunner, RunQueueFrame, RunQueueService};
+use rekall_core::queue::{ClaudeQueueOptions, QueueLaunch, QueueRunner, RunQueueFrame, RunQueueService, RunQueueSettings};
 use rekall_core::claude::{StepProgressState, TerminalMode, TerminalOpening, TerminalTarget, TerminalView};
 use rekall_core::codex::{CodexClient, CodexModel, CodexSetup, CodexUsage, CodexUsageWindow};
 use rekall_infra::queue::{RunQueueRunner, RunQueueUsage};
@@ -101,13 +101,13 @@ async fn a_mixed_queue_dispatches_each_terminal_with_its_own_options() {
     let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(claude_usage))), codex: codex_usage, antigravity: world.antigravity() };
     let queue = RunQueueService::new(world.services.ctx.clone());
     let harness = terminal_runner(&world, queue, usage, rekall_core::system_clock());
-    harness.queue.update_settings(Some(80), true, Some("haiku"), Some("low"), SessionKind::Terminal, 1).await.unwrap();
+    harness.queue.update_settings(RunQueueSettings { ceiling_percent: Some(80), skip_permissions: true, model: Some("haiku"), effort: Some("low"), ..RunQueueSettings::default() }).await.unwrap();
     harness.queue.add(claude.id, QueueLaunch {
         claude_options: Some(ClaudeQueueOptions::new(Some("sonnet"), Some("high")).unwrap()),
         ..QueueLaunch::default()
     }).await.unwrap();
     harness.queue.add(codex.id, codex_launch()).await.unwrap();
-    harness.queue.update_settings(Some(80), true, Some("opus"), Some("max"), SessionKind::Terminal, 1).await.unwrap();
+    harness.queue.update_settings(RunQueueSettings { ceiling_percent: Some(80), skip_permissions: true, model: Some("opus"), effort: Some("max"), ..RunQueueSettings::default() }).await.unwrap();
     harness.runner.start(&harness.queue, None).await.unwrap();
 
     eventually("Claude's terminal", || async { harness.terminals.has_live_terminal_for(claude.id) }).await;
@@ -140,7 +140,7 @@ async fn account_defaults_and_inherited_queue_settings_dispatch_differently() {
         ..QueueLaunch::default()
     }).await.unwrap();
     harness.queue.add(inherited.id, QueueLaunch::default()).await.unwrap();
-    harness.queue.update_settings(None, true, Some("opus"), Some("low"), SessionKind::Terminal, 1).await.unwrap();
+    harness.queue.update_settings(RunQueueSettings { skip_permissions: true, model: Some("opus"), effort: Some("low"), ..RunQueueSettings::default() }).await.unwrap();
     harness.runner.start(&harness.queue, None).await.unwrap();
 
     eventually("the task using the account defaults", || async { harness.terminals.has_live_terminal_for(delegated.id) }).await;
@@ -235,7 +235,7 @@ async fn a_missing_codex_cli_fails_its_item_even_with_a_usage_ceiling() {
     let missing = world.task(&project, "codex").await;
     let next = world.task(&project, "claude").await;
     let harness = harness(&world, reading(10.0));
-    harness.queue.update_settings(Some(80), false, None, None, SessionKind::Terminal, 1).await.unwrap();
+    harness.queue.update_settings(RunQueueSettings { ceiling_percent: Some(80), ..RunQueueSettings::default() }).await.unwrap();
     harness.queue.add(missing.id, codex_launch()).await.unwrap();
     harness.queue.add(next.id, QueueLaunch::default()).await.unwrap();
     harness.runner.start(&harness.queue, None).await.unwrap();
@@ -329,7 +329,7 @@ async fn codex_usage_controls_dispatch_and_the_hold_at_a_claim_boundary() {
     let codex = Arc::new(CodexReading { usage: Mutex::new(CodexUsage::Unavailable), refreshes: AtomicUsize::new(0) });
     let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(reading(92.0)))), codex: codex.clone(), antigravity: world.antigravity() };
     let harness = terminal_runner(&world, queue, usage, Arc::new(move || *read_clock.lock().unwrap()));
-    harness.queue.update_settings(Some(80), false, None, None, SessionKind::Terminal, 1).await.unwrap();
+    harness.queue.update_settings(RunQueueSettings { ceiling_percent: Some(80), ..RunQueueSettings::default() }).await.unwrap();
     harness.queue.add(task.id, codex_launch()).await.unwrap();
     harness.runner.start(&harness.queue, None).await.unwrap();
 
@@ -429,7 +429,7 @@ async fn usage_at_the_ceiling_holds_the_queue_before_anything_starts() {
     let task = world.task(&project, "one").await;
     let harness = harness(&world, reading(92.4));
 
-    harness.queue.update_settings(Some(80), false, None, None, SessionKind::Terminal, 1).await.unwrap();
+    harness.queue.update_settings(RunQueueSettings { ceiling_percent: Some(80), ..RunQueueSettings::default() }).await.unwrap();
     harness.queue.add(task.id, QueueLaunch::default()).await.unwrap();
     harness.runner.start(&harness.queue, None).await.unwrap();
 
@@ -635,7 +635,7 @@ async fn queue_whose_second_session_runs_on_codex(world: &World) -> CrossProvide
     let usage = RunQueueUsage { claude: claude_usage.clone(), codex: codex.clone(), antigravity: world.antigravity() };
     let queue = RunQueueService::new(world.services.ctx.clone());
     let harness = terminal_runner(world, queue, usage, rekall_core::system_clock());
-    harness.queue.update_settings(Some(80), true, None, None, SessionKind::Terminal, 1).await.unwrap();
+    harness.queue.update_settings(RunQueueSettings { ceiling_percent: Some(80), skip_permissions: true, ..RunQueueSettings::default() }).await.unwrap();
     harness.queue.add(task.id, QueueLaunch::default()).await.unwrap();
     harness.runner.start(&harness.queue, None).await.unwrap();
     eventually("the first session on Claude", || async { harness.terminals.has_live_terminal_for(task.id) }).await;

@@ -61,6 +61,20 @@ async fn an_idle_queue_starts_with_the_task_it_is_given() {
 }
 
 #[tokio::test]
+async fn the_queue_snapshot_reads_the_saved_provider_switch_preference() {
+    let world = world().await;
+    assert!(!world.service.snapshot().await.unwrap().auto_switch_provider);
+
+    for (preference, expected) in [(Some(true), true), (None, true), (Some(false), false)] {
+        let settings = RunQueueSettings { auto_switch_provider: preference, ..RunQueueSettings::default() };
+        let view = world.service.update_settings(settings).await.unwrap();
+
+        assert_eq!(view.auto_switch_provider, expected);
+        assert_eq!(world.service.snapshot().await.unwrap().auto_switch_provider, expected);
+    }
+}
+
+#[tokio::test]
 async fn queue_frames_carry_each_items_provider_and_validated_options() {
     let world = world().await;
     world.service.add(world.first, QueueLaunch::default()).await.unwrap();
@@ -106,7 +120,7 @@ async fn a_versioned_claude_choice_is_saved_for_an_item_and_for_the_whole_queue(
         ..QueueLaunch::default()
     }).await.unwrap();
 
-    world.service.update_settings(None, false, Some(versioned), Some("high"), rekall_store::SessionKind::Terminal, 1).await.unwrap();
+    world.service.update_settings(RunQueueSettings { model: Some(versioned), effort: Some("high"), ..RunQueueSettings::default() }).await.unwrap();
     let saved = world.service.view().await.unwrap();
 
     assert_eq!(saved.items[0].launch.claude_options, Some(ClaudeQueueOptions {
@@ -352,9 +366,9 @@ async fn the_queue_works_one_task_at_a_time_until_told_otherwise() {
 async fn parallel_sessions_are_kept_between_one_and_four() {
     let world = world().await;
 
-    let view = world.service.update_settings(None, false, None, None, rekall_store::SessionKind::Terminal, 4).await.unwrap();
-    let too_many = world.service.update_settings(None, false, None, None, rekall_store::SessionKind::Terminal, 5).await.unwrap_err();
-    let none = world.service.update_settings(None, false, None, None, rekall_store::SessionKind::Terminal, 0).await.unwrap_err();
+    let view = world.service.update_settings(RunQueueSettings { parallel_sessions: 4, ..RunQueueSettings::default() }).await.unwrap();
+    let too_many = world.service.update_settings(RunQueueSettings { parallel_sessions: 5, ..RunQueueSettings::default() }).await.unwrap_err();
+    let none = world.service.update_settings(RunQueueSettings { parallel_sessions: 0, ..RunQueueSettings::default() }).await.unwrap_err();
 
     assert_eq!(view.parallel_sessions, 4);
     assert!(matches!(too_many, RekallError::IllegalArgument(_)) && matches!(none, RekallError::IllegalArgument(_)));

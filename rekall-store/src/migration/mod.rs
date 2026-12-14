@@ -89,6 +89,7 @@ mod m110_task_review_feedback;
 mod m111_step_guide_and_developer_profile;
 mod m112_diagram_commit_hash;
 mod m113_automatic_revision;
+mod m114_run_queue_auto_switch_provider;
 mod migration_support;
 mod migrator;
 

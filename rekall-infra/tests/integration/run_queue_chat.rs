@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rekall_core::claude::{ClaudeUsageView, CodexSessionOptions, InMemoryTerminalHost, Limit, SessionKind, SessionProvider, Severity, TerminalHost, UsageReader};
-use rekall_core::queue::{ClaudeQueueOptions, QueueLaunch, QueueRunner, RunQueueService};
+use rekall_core::queue::{ClaudeQueueOptions, QueueLaunch, QueueRunner, RunQueueService, RunQueueSettings};
 use rekall_core::EventBus;
 use rekall_infra::chat::ChatSessionManager;
 use rekall_infra::session::SessionLauncher;
@@ -78,7 +78,7 @@ async fn harness(world: &World) -> Harness {
         Duration::from_millis(100),
         Duration::from_millis(50),
     );
-    queue.update_settings(Some(80), true, None, None, SessionKind::Chat, 1).await.unwrap();
+    queue.update_settings(RunQueueSettings { ceiling_percent: Some(80), skip_permissions: true, session_kind: SessionKind::Chat, ..RunQueueSettings::default() }).await.unwrap();
     Harness { queue, runner, host, usage }
 }
 
@@ -106,7 +106,7 @@ async fn the_kind_the_settings_name_is_kept_and_read_back() {
     assert_eq!(harness.queue.view().await.unwrap().session_kind, SessionKind::Chat);
     assert_eq!(harness.queue.snapshot().await.unwrap().session_kind, SessionKind::Chat);
 
-    let reset = harness.queue.update_settings(None, false, None, None, SessionKind::Terminal, 1).await.unwrap();
+    let reset = harness.queue.update_settings(RunQueueSettings::default()).await.unwrap();
     assert_eq!(reset.session_kind, SessionKind::Terminal);
 }
 
@@ -242,7 +242,7 @@ async fn the_shared_hosts_open_both_saved_providers_in_chat() {
         Duration::from_millis(100),
         Duration::from_millis(50),
     );
-    queue.update_settings(None, true, Some("sonnet"), Some("low"), SessionKind::Chat, 1).await.unwrap();
+    queue.update_settings(RunQueueSettings { skip_permissions: true, model: Some("sonnet"), effort: Some("low"), session_kind: SessionKind::Chat, ..RunQueueSettings::default() }).await.unwrap();
     queue.add(claude.id, QueueLaunch {
         claude_options: Some(ClaudeQueueOptions::new(Some("sonnet"), Some("high")).unwrap()),
         ..QueueLaunch::default()
@@ -252,7 +252,7 @@ async fn the_shared_hosts_open_both_saved_providers_in_chat() {
         codex_options: Some(CodexSessionOptions::new(false, Some("gpt-test"), Some("high")).unwrap()),
         ..QueueLaunch::default()
     }).await.unwrap();
-    queue.update_settings(None, true, Some("opus"), Some("max"), SessionKind::Chat, 1).await.unwrap();
+    queue.update_settings(RunQueueSettings { skip_permissions: true, model: Some("opus"), effort: Some("max"), session_kind: SessionKind::Chat, ..RunQueueSettings::default() }).await.unwrap();
     runner.start(&queue, None).await.unwrap();
 
     eventually("the Claude chat prompt", || async { std::fs::read_to_string(&received).is_ok_and(|lines| lines.contains("/rk task:AL-1")) }).await;

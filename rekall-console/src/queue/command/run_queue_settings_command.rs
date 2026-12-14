@@ -5,6 +5,7 @@ use rekall_store::SessionKind;
 #[derive(Clone, Debug, Default)]
 pub struct RunQueueSettingsCommand {
     pub ceiling_percent: Option<i32>,
+    pub auto_switch_provider: Option<bool>,
     pub skip_permissions: bool,
     pub model: Option<String>,
     pub effort: Option<String>,
