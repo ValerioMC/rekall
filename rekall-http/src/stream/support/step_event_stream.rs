@@ -1,7 +1,7 @@
 //! `GET /api/steps/stream`: the console's one Server-Sent Events feed. Every committed step,
 //! review, wrapup and commit-reference change, and every run queue change, reaches every open
-//! console under its frame name. A console that falls too far behind loses the frames it missed,
-//! which is what a failed `SseEmitter.send` dropped too.
+//! console under its frame name. A console that falls too far behind loses the frames it missed
+//! and is told so with a `resync` frame, so it rereads the checklists it can no longer trust.
 //!
 //! Frames are written the way `SseEmitter` wrote them, `event:<name>` and `data:<payload>` with
 //! no space after the colon, rather than through Axum's `Sse`, which adds one.
@@ -19,6 +19,7 @@ use rekall_core::EventBus;
 use tokio::sync::watch;
 use tokio_stream::wrappers::errors::BroadcastStreamRecvError;
 use tokio_stream::wrappers::BroadcastStream;
+use tracing::warn;
 
 pub struct StepEventStream {
     bus: EventBus,
@@ -44,7 +45,8 @@ impl StepEventStream {
         Self { bus, clients: Arc::new(Mutex::new(HashSet::new())), next: AtomicU64::new(0), closing }
     }
 
-    /// A new feed: an `open` frame saying `ready`, then every event as it commits.
+    /// A new feed: an `open` frame saying `ready`, then every event as it commits, and a
+    /// `resync` frame saying `steps` where the feed skipped some.
     pub fn open(&self) -> Response {
         let id = self.next.fetch_add(1, Ordering::SeqCst);
         if let Ok(mut clients) = self.clients.lock() {
@@ -55,7 +57,10 @@ impl StepEventStream {
         let events = BroadcastStream::new(self.bus.subscribe()).filter_map(|received| async move {
             match received {
                 Ok(event) => Some(frame(event.name(), &event.payload().to_string())),
-                Err(BroadcastStreamRecvError::Lagged(_)) => None,
+                Err(BroadcastStreamRecvError::Lagged(missed)) => {
+                    warn!(missed, "a console fell behind the event feed and was told to resync");
+                    Some(frame("resync", "steps"))
+                }
             }
         });
         let ended = async move {

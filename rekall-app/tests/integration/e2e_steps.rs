@@ -394,6 +394,37 @@ async fn a_step_moved_over_mcp_reaches_an_open_console_over_the_event_stream() {
 }
 
 #[tokio::test]
+async fn two_steps_claimed_over_mcp_agree_in_the_replies_the_checklist_endpoint_and_the_stream() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
+    let task_id = app.a_task(&project_id, "report-builder").await;
+    app.a_step(&task_id, "Aggregate the rows", None).await;
+    app.a_step(&task_id, "Write the tests", None).await;
+
+    let mut lines = app.open_stream().await;
+    lines.await_line("event:open", 5).await;
+
+    let first = app.call_tool("rekall_step", json!({ "anchors": "task:VE-1", "step": "1", "state": "claimed" })).await;
+    let second = app.call_tool("rekall_step", json!({ "anchors": "task:VE-1", "step": "2", "state": "claimed" })).await;
+    assert_contains!(first, "is now `claimed`");
+    assert_contains!(second, "is now `claimed`");
+
+    let stored = app.get(&format!("/api/tasks/{task_id}/steps")).await.list();
+    let states: Vec<&str> = stored.iter().map(|step| step["state"].as_str().unwrap_or("null")).collect();
+    assert_eq!(states, ["CLAIMED", "CLAIMED"], "manual approval keeps both claims waiting for review");
+
+    lines.await_line("event:steps", 5).await;
+    let after_first: serde_json::Value = serde_json::from_str(lines.await_line("data:", 5).await.trim_start_matches("data:")).unwrap();
+    lines.await_line("event:steps", 5).await;
+    let after_second: serde_json::Value = serde_json::from_str(lines.await_line("data:", 5).await.trim_start_matches("data:")).unwrap();
+    assert_eq!(after_first["taskId"], json!(task_id));
+    assert_eq!(after_first["steps"][0]["state"], "CLAIMED");
+    assert_eq!(after_first["steps"][1]["state"], "OPEN");
+    assert_eq!(after_second["steps"], json!(stored), "the last frame is the persisted checklist");
+}
+
+#[tokio::test]
 async fn a_note_written_over_mcp_reaches_an_open_console_over_the_event_stream() {
     let app = app().await;
     let acme = app.a_company("Acme").await;
