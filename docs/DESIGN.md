@@ -82,7 +82,10 @@ field until it is answered), names the provider that would start when no session
 session's, else the one the plan gives the session holding the next open step, else the header's),
 and offers only "Open terminal" for a terminal session. Tool work is one line in plain words that
 opens to the calls and their diffs, and ends with a key that shows the session's whole chat inside the
-pane. The timeline and composer share a centered lane up to 62rem wide with a consistent timestamp edge. Prose
+pane. The task header keeps the session's model, effort, permission mode and connection controls
+beside the provider and anchor. Context and cost wrap together when space runs out. Only a
+project chat uses a separate column for session details, from 1060px of pane width.
+The timeline and composer share a centered lane up to 62rem wide with a consistent timestamp edge. Prose
 has a 68ch limit. The Plan rail folds to a strip below 60rem of pane width. Expanded
 commands show their trimmed description or “Shell command” alongside the outcome. A chat on a
 project alone keeps the plain conversation. The message field, Stop and Send start at 2rem high.
@@ -90,23 +93,25 @@ The field grows to eight lines, then scrolls. The actions stay on its bottom edg
 onto the next line when space runs out.
 
 **The dock says what the work is doing and opens a peek of its thread.** A row below the page gives the
-running count, command updates and session capsules their own space. The controls wrap inside the row
-and the row takes no space when empty. Panels open above it. The dock holds one status per piece of
+running count, command updates and live sessions one pill bar, 36px high, with a segment for each piece
+and the same height for every one. The row takes no space when empty. Panels open above it. The dock holds one status per piece of
 live work, ranked by what needs the person: an approval waiting,
 a claimed step to review, a session that ended, one silent for five minutes, one working, one idle. The
-first is a capsule (provider with a state dot, task code, step place, state word, a tube with one segment
-per step, the newest milestone) with at most one amber key, Approve or Review; a session has no question
-apart from an approval, so there is no Answer. The next one is a quieter chip with the count of the rest,
-and the status of the task whose full thread is on screen steps aside. Pressing the capsule or its key
-opens the peek over the page: the newest lines of the thread (milestones, words and the approval, never
-tool work), the field to answer, a key to the full thread and one to the list of every session. The page
-keeps its scroll and nothing locks; Escape and the close key return focus to the capsule, a pointer press
+first two are segments of the same anatomy (provider with a state dot, task code, a short state word, a
+tube with one segment per step, the step count), ordered as ranked and sliding when the order changes;
+the first draws at most one amber key, Approve or Review, in place of its state word, and a session has no
+question apart from an approval, so there is no Answer. `+N` counts the rest, and the status of the task
+whose full thread is on screen steps aside. Pressing the first segment or its key opens the peek over the
+page: the task title and newest line, the newest lines of the thread (milestones, words and the approval,
+never tool work), the field to answer, a key to the full thread and one to the list of every session; the
+next segment and `+N` open the list. The page
+keeps its scroll and nothing locks; Escape and the close key return focus to the first segment, a pointer press
 elsewhere closes it without moving focus, and a keyboard action opens and closes it with no animation. The
 approval card takes focus, not its Allow key, so an Enter cannot answer a command that was not read. A chat the
 console does not follow is heard on its own event stream while its peek is open; one it follows is read from
 the followed stream. A terminal session shows its milestones and a key that floats the terminal. A session on
-no task has no thread, so its status opens the list. The capsule folds at 56rem: the last line and the
-tube leave, and the mark, the step, the state and the key stay.
+no task has no thread, so its status opens the list. The bar folds at 56rem: the tubes leave, and the
+mark, the code, the state, the count and the key stay.
 
 **A crate is a layer and a folder is a domain.** The layers are separate crates in one Cargo
 workspace, so the dependency direction is enforced by the compiler, not by convention. Inside a
