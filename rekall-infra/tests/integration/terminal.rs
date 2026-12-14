@@ -596,3 +596,31 @@ async fn knowledge_page_discussion_terminal_refuses_another_subject_or_mode_in_e
     assert!(matches!(discussing_over_it, RekallError::Conflict(_)));
     terminals.close(inventory.id, "done").await;
 }
+
+#[tokio::test]
+async fn a_plan_terminal_reports_works_steps_false_until_work_is_typed_into_it() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "one").await;
+    let terminals = world.terminals(8);
+
+    let planning = terminals.open(TerminalOpening { mode: TerminalMode::Plan, ..opening_on(TerminalTarget::Task(task.id)) }).await.unwrap();
+    assert!(!planning.works_steps);
+
+    let working = terminals.open(opening_on(TerminalTarget::Task(task.id))).await.unwrap();
+
+    assert_eq!(working.id, planning.id);
+    assert!(working.works_steps);
+}
+
+#[tokio::test]
+async fn a_work_terminal_reports_works_steps_true() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "one").await;
+    let terminals = world.terminals(8);
+
+    let view = terminals.open(opening_on(TerminalTarget::Task(task.id))).await.unwrap();
+
+    assert!(view.works_steps);
+}

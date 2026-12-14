@@ -87,6 +87,7 @@ impl ChatSession {
             task_code: self.launch.task_code.clone(),
             task_title: self.launch.task_title.clone(),
             mode: self.mode.clone(),
+            works_steps: self.given_work.load(Ordering::SeqCst),
             discussion: self.mode.page_discussion(),
             provider: self.provider,
             skip_permissions: self.skip_permissions,

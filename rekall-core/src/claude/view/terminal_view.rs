@@ -17,6 +17,8 @@ pub struct TerminalView {
     pub task_code: Option<String>,
     pub task_title: Option<String>,
     pub mode: TerminalMode,
+    /// Whether the session was given the task's steps to work, from the mode it opened in or from work typed into it later.
+    pub works_steps: bool,
     /// The page or waiting proposal a `DISCUSS_PAGE` session is about; absent in every other mode.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub discussion: Option<PageDiscussionTarget>,

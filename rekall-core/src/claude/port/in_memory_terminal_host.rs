@@ -46,6 +46,7 @@ impl InMemoryTerminalHost {
             task_code: None,
             task_title: None,
             mode: TerminalMode::Work,
+            works_steps: true,
             discussion: None,
             provider: Default::default(),
             skip_permissions: false,
@@ -100,6 +101,7 @@ impl TerminalHost for InMemoryTerminalHost {
         let view = TerminalView {
             provider: opening.provider,
             mode: opening.mode.clone(),
+            works_steps: opening.mode.follows_steps(),
             discussion: opening.mode.page_discussion(),
             skip_permissions: opening.skip_permissions,
             model: opening.model.clone(),
@@ -157,6 +159,7 @@ impl TerminalHost for InMemoryTerminalHost {
             provider: opening.provider,
             model: opening.model,
             effort: opening.effort,
+            works_steps: true,
             started_at: now,
             last_activity_at: now,
             ..old
@@ -166,3 +169,7 @@ impl TerminalHost for InMemoryTerminalHost {
         Ok(renewed)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/claude/port/in_memory_terminal_host_tests.rs"]
+mod tests;

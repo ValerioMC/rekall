@@ -712,3 +712,31 @@ async fn a_revision_in_a_reused_chat_can_hand_off_to_a_new_work_session() {
     assert_ne!(renewed.id, revision.id);
     assert_eq!(renewed.mode, TerminalMode::Work);
 }
+
+#[tokio::test]
+async fn a_plan_chat_reports_works_steps_false_until_work_is_typed_into_it() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "one").await;
+    let chats = chats(&world, 8, 120, &[]);
+
+    let planning = chats.manager.open(TerminalOpening { mode: TerminalMode::Plan, ..work_on(&task) }).await.unwrap();
+    assert!(!planning.works_steps);
+
+    let working = chats.manager.open(work_on(&task)).await.unwrap();
+
+    assert_eq!(working.id, planning.id);
+    assert!(working.works_steps);
+}
+
+#[tokio::test]
+async fn a_work_chat_reports_works_steps_true() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "one").await;
+    let chats = chats(&world, 8, 120, &[]);
+
+    let view = chats.manager.open(work_on(&task)).await.unwrap();
+
+    assert!(view.works_steps);
+}
