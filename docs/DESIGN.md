@@ -96,16 +96,19 @@ onto the next line when space runs out.
 running count, command updates and live sessions one pill bar, 36px high, with a segment for each piece
 and the same height for every one. The row takes no space when empty. Panels open above it. The dock holds one status per piece of
 live work, ranked by what needs the person: an approval waiting,
-a claimed step to review, a session that ended, one silent for five minutes, one working, one idle. The
-first two are segments of the same anatomy (provider with a state dot, task code, a short state word, a
-tube with one segment per step, the step count), ordered as ranked and sliding when the order changes;
-the first draws at most one amber key, Approve or Review, in place of its state word, and a session has no
-question apart from an approval, so there is no Answer. `+N` counts the rest, and the status of the task
-whose full thread is on screen steps aside. Pressing the first segment or its key opens the peek over the
-page: the task title and newest line, the newest lines of the thread (milestones, words and the approval,
-never tool work), the field to answer, a key to the full thread and one to the list of every session; the
-next segment and `+N` open the list. The page
-keeps its scroll and nothing locks; Escape and the close key return focus to the first segment, a pointer press
+a claimed step to review, a session that ended, one silent for five minutes, one working, one idle. As
+many as the bar's measured width allows are segments of the same anatomy (provider with a state dot, task
+code, a short state word, a tube with one segment per step, the step count), ordered as ranked and sliding
+when the order changes; the first draws at most one amber key, Approve or Review, in place of its state
+word, and a session has no question apart from an approval, so there is no Answer. `+N` counts the ones
+that did not fit, and the status of the task whose full thread is on screen steps aside. Pressing any
+segment opens the peek of that session over the page: the task title and newest line, a row of actions
+(Full thread, Open task, Open terminal on a live terminal session, Close session), the newest lines of the
+thread (milestones, words and the approval, never tool work), the field to answer and a key to the list of
+every session. A finished plan session whose task has open steps adds Start steps, which runs
+`/rk task:CODE` with no step in that session. `+N`, that key and a project session with no task open the
+list. The page
+keeps its scroll and nothing locks; Escape and the close key return focus to the segment that opened the peek, a pointer press
 elsewhere closes it without moving focus, and a keyboard action opens and closes it with no animation. The
 approval card takes focus, not its Allow key, so an Enter cannot answer a command that was not read. A chat the
 console does not follow is heard on its own event stream while its peek is open; one it follows is read from
