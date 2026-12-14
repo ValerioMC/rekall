@@ -21,6 +21,7 @@ Rekall stores companies, projects, tasks, checklists and notes, and loads a task
 - Port `47355` is fixed because each provider registers the MCP endpoint by URL. `SERVER_PORT` overrides it.
 - A session reads everything and writes a few narrow things. `done` is only a person's.
 - The run queue can switch providers when enabled. The usage ceiling applies at launch and claim checkpoints. Confirmed hard quota can restart unfinished work in the same folder.
+- In a task chat, check the header for the active model, permission mode and connection use.
 - One binary, `rekall-server`, serves the console, the REST API and `/mcp`. The database is a SQLite file in a folder chosen on first run.
 - Source-available, not open source: see [License](#license).
 

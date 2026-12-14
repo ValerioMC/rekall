@@ -84,7 +84,8 @@ watch([() => selectedTask.value?.id ?? null, projectChatId], readSessions, { imm
 
 <template>
   <section
-    class="@container/chat flex min-h-0 w-full min-w-0 flex-1 flex-col bg-canvas"
+    class="flex min-h-0 w-full min-w-0 flex-1 flex-col bg-canvas"
+    :class="!readsAsThread && '@container/project-chat'"
     aria-label="Chat"
     data-testid="chat-pane"
   >
@@ -93,12 +94,21 @@ watch([() => selectedTask.value?.id ?? null, projectChatId], readSessions, { imm
         <ChatStatusBadge v-if="session" :status="status" />
       </template>
       <template #detail>
-        <template v-if="session">
-          <SessionProviderMark :provider="session.provider" :size="12" />
-          <span>{{ SESSION_PROVIDER_LABEL[session.provider] }} chat</span>
-          <span aria-hidden="true">·</span>
-        </template>
-        <span class="min-w-0 font-mono text-anchor [overflow-wrap:anywhere]">{{ session?.anchors ?? selectedTask?.anchor }}</span>
+        <span class="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span v-if="session" class="inline-flex items-center gap-1.5">
+            <SessionProviderMark :provider="session.provider" :size="12" />
+            {{ SESSION_PROVIDER_LABEL[session.provider] }} chat
+          </span>
+          <span class="min-w-0 font-mono text-anchor [overflow-wrap:anywhere]">{{ session?.anchors ?? selectedTask?.anchor }}</span>
+        </span>
+        <ChatSessionFacts
+          v-if="readsAsThread && session"
+          :key="session.id"
+          class="contents"
+          :session="session"
+          :context="activeTimeline.context"
+          :cost="activeTimeline.cost"
+        />
       </template>
       <template #actions>
         <SessionSwitcher v-if="others.length > 0" :sessions="others" @switch="openInPane" />
@@ -108,7 +118,6 @@ watch([() => selectedTask.value?.id ?? null, projectChatId], readSessions, { imm
 
     <Transition name="route-pane" @leave="(_element, done) => done()">
       <div v-if="readsAsThread && selectedTask" :key="`thread-${selectedTask.id}`" class="flex min-h-0 flex-1 flex-col">
-        <ChatSessionFacts v-if="session" strip :session="session" :context="activeTimeline.context" :cost="activeTimeline.cost" />
         <Transition name="fade-quick">
           <ChatReconnectingNotice v-if="session && status === 'reconnecting'" />
         </Transition>
@@ -124,8 +133,9 @@ watch([() => selectedTask.value?.id ?? null, projectChatId], readSessions, { imm
         />
       </div>
 
-      <div v-else-if="session" :key="session.id" class="flex min-h-0 flex-1 flex-col @min-[1060px]/chat:flex-row">
+      <div v-else-if="session" :key="session.id" class="flex min-h-0 flex-1 flex-col @min-[1060px]/project-chat:flex-row">
         <ChatSessionFacts
+          class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-border bg-surface px-5 py-2 text-caption text-text-muted"
           :session="session"
           :context="activeTimeline.context"
           :cost="activeTimeline.cost"
