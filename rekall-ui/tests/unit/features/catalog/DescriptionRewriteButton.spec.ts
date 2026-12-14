@@ -87,6 +87,7 @@ function liveTerminal(): Terminal {
     kind: 'TERMINAL',
     live: true,
     awaitingPermission: false,
+    worksSteps: false,
     chatState: null,
     startedAt: '2026-11-11T10:00:00Z',
     lastActivityAt: '2026-11-11T10:00:00Z',

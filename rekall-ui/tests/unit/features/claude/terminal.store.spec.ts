@@ -41,6 +41,7 @@ function terminal(over: Partial<Terminal> = {}): Terminal {
     kind: 'TERMINAL',
     live: true,
     awaitingPermission: false,
+    worksSteps: false,
     chatState: null,
     startedAt: '2026-09-10T10:00:00Z',
     lastActivityAt: '2026-09-10T10:00:00Z',

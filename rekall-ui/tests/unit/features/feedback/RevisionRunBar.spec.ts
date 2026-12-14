@@ -47,6 +47,7 @@ function terminal(): Terminal {
     kind: 'TERMINAL',
     live: true,
     awaitingPermission: false,
+    worksSteps: false,
     chatState: null,
     startedAt: '2026-11-04T10:00:00Z',
     lastActivityAt: '2026-11-04T10:00:00Z',
