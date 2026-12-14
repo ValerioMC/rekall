@@ -36,6 +36,14 @@ describe('a session at work', () => {
     expect(sessionAtWork(task(false), [step(FIRST, 'OPEN')], [discussion()])).toBe(false)
   })
 
+  it.each(['PLAN', 'REPLAN', 'REFINE', 'MERGE'] as const)('does not count a %s session as work, so the open steps can still be run', (mode) => {
+    expect(sessionAtWork(task(false), [step(FIRST, 'OPEN')], [{ ...live(), mode }])).toBe(false)
+  })
+
+  it('counts a revision session as work while a step is open', () => {
+    expect(sessionAtWork(task(false), [step(FIRST, 'OPEN')], [{ ...live(), mode: 'REVISE' }])).toBe(true)
+  })
+
   it('is over for a checklist task once every step is claimed or done', () => {
     const steps = [step(FIRST, 'CLAIMED'), step(SECOND, 'DONE')]
 
