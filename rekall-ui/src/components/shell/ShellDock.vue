@@ -15,6 +15,7 @@ import DockStatusMore from '@/features/thread/components/DockStatusMore.vue'
 import ThreadPeek from '@/features/thread/components/ThreadPeek.vue'
 import { useOpenFullThread } from '@/features/thread/composables/useOpenFullThread'
 import { DOCK_FIXED_SEGMENT, DOCK_TRACK_MORE, DOCK_TRACK_SEGMENT, useDockFit } from '@/features/thread/composables/useDockFit'
+import type { TaskStatus } from '@/features/thread/lib/status-of-task'
 import { useStatuses } from '@/features/thread/composables/useStatuses'
 import RunningTasksPanel from './RunningTasksPanel.vue'
 import TerminalFloat from './TerminalFloat.vue'
@@ -36,9 +37,10 @@ const openFullThread = useOpenFullThread()
 const root = ref<HTMLElement | null>(null)
 type SessionPiece = { focusWhatWaits: () => void; focusCapsule: () => void }
 
-const primaryStatus = ref<SessionPiece | null>(null)
+const sessionPieces = new Map<string, SessionPiece>()
 
 const open = ref<DockPanel | null>(null)
+const peekedKey = ref<string | null>(null)
 const instant = ref(false)
 const floating = computed(() => allTerminals.value.find((terminal) => terminal.id === floatingId.value) ?? null)
 
@@ -49,6 +51,7 @@ const onSessionPane = computed(() => terminalShown.value || chatShown.value)
 const shownKey = computed<string | null>(() => (onSessionPane.value ? (store.selectedTaskId ?? store.projectChatId) : null))
 const { statuses, now } = useStatuses(shownKey)
 const primary = computed(() => statuses.value[0] ?? null)
+const peeked = computed(() => statuses.value.find((status) => status.key === peekedKey.value) ?? null)
 
 const showsRunning = computed(() => runningEntries.value.length > 0)
 const fixedSegments = computed(() => Number(updatingCommands.value) + Number(showsRunning.value))
@@ -63,30 +66,39 @@ function toggle(panel: DockPanel, fromKeyboard = false): void {
   open.value = open.value === panel ? null : panel
 }
 
-function pressStatus(fromKeyboard: boolean): void {
-  toggle(primary.value?.taskId ? 'peek' : 'sessions', fromKeyboard)
+function pressSession(status: TaskStatus, fromKeyboard: boolean): void {
+  if (!status.taskId) {
+    toggle('sessions', fromKeyboard)
+    return
+  }
+  const swapsPeek = open.value === 'peek' && peekedKey.value !== status.key
+  peekedKey.value = status.key
+  if (swapsPeek) instant.value = fromKeyboard
+  else toggle('peek', fromKeyboard)
 }
 
-function pressSession(index: number, fromKeyboard: boolean): void {
-  if (index === 0) pressStatus(fromKeyboard)
-  else toggle('sessions', fromKeyboard)
+function isOpenSegment(status: TaskStatus): boolean {
+  return open.value === 'sessions' || (open.value === 'peek' && peekedKey.value === status.key)
 }
 
-function holdPrimary(index: number, piece: unknown): void {
-  if (index === 0 && piece) primaryStatus.value = piece as SessionPiece
+function holdPiece(key: string, piece: unknown): void {
+  if (piece) sessionPieces.set(key, piece as SessionPiece)
+  else sessionPieces.delete(key)
 }
 
-function openFullThreadOfPrimary(): void {
-  const taskId = primary.value?.taskId
+function openFullThreadOfPeeked(): void {
+  const taskId = peeked.value?.taskId
   if (!taskId) return
   openFullThread(taskId, chat.chatForTask(taskId))
   close()
 }
 
 async function closeAndReturnFocus(): Promise<void> {
+  const keyToFocus = open.value === 'peek' ? peekedKey.value : primary.value?.key
   close()
   await nextTick()
-  primaryStatus.value?.focusCapsule()
+  const piece = (keyToFocus ? sessionPieces.get(keyToFocus) : undefined) ?? (primary.value ? sessionPieces.get(primary.value.key) : undefined)
+  piece?.focusCapsule()
 }
 
 function float(terminal: Terminal): void {
@@ -105,6 +117,10 @@ watch(floatingId, (floatedId) => {
   if (floatedId && open.value === 'peek') close()
 })
 
+watch(peeked, (status) => {
+  if (!status && open.value === 'peek') close()
+})
+
 watch([showsRunning, showsSessions], ([running, sessions]) => {
   if (open.value === 'running' && !running) close()
   if ((open.value === 'sessions' || open.value === 'peek') && !sessions) close()
@@ -120,9 +136,9 @@ function onKeydown(event: KeyboardEvent): void {
     instant.value = true
     void closeAndReturnFocus()
   }
-  if (event.key === '.' && event.metaKey && isModalOpen.value === 0 && primary.value && primaryStatus.value) {
+  if (event.key === '.' && event.metaKey && isModalOpen.value === 0 && primary.value) {
     event.preventDefault()
-    primaryStatus.value.focusWhatWaits()
+    sessionPieces.get(primary.value.key)?.focusWhatWaits()
   }
 }
 
@@ -154,13 +170,13 @@ onUnmounted(() => {
         <RunningTasksPanel v-if="open === 'running'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" />
         <TerminalSessionsPanel v-else-if="open === 'sessions'" class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left" @close="close" @float="float" />
         <ThreadPeek
-          v-else-if="open === 'peek' && primary"
-          :key="primary.key"
-          :status="primary"
+          v-else-if="open === 'peek' && peeked"
+          :key="peeked.key"
+          :status="peeked"
           :now="now"
           class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left"
           @close="closeAndReturnFocus"
-          @open-thread="openFullThreadOfPrimary"
+          @open-thread="openFullThreadOfPeeked"
           @open-sessions="toggle('sessions')"
         />
       </Transition>
@@ -204,12 +220,12 @@ onUnmounted(() => {
           <DockStatus
             v-for="(shown, index) in shownStatuses"
             :key="shown.key"
-            :ref="(piece) => holdPrimary(index, piece)"
+            :ref="(piece) => holdPiece(shown.key, piece)"
             :status="shown"
             :first="index === 0"
-            :open="index === 0 ? open === 'peek' || open === 'sessions' : open === 'sessions'"
-            :controls="index === 0 && shown.taskId ? 'dock-panel-peek' : 'dock-panel-sessions'"
-            @press="pressSession(index, $event)"
+            :open="isOpenSegment(shown)"
+            :controls="shown.taskId ? 'dock-panel-peek' : 'dock-panel-sessions'"
+            @press="pressSession(shown, $event)"
           />
         </TransitionGroup>
 

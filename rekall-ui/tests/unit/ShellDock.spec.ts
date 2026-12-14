@@ -355,12 +355,98 @@ describe('ShellDock', () => {
       expect(heights).toEqual([])
     })
 
-    it('opens the list of sessions from the next piece, and the peek from the first', async () => {
-      const { wrapper } = await mountDock([terminal(), terminal({ id: 'term-2' as TerminalId, taskId: 't-2' as TaskId, taskCode: 'VG-2' })])
+    describe('pressing a segment', () => {
+      const second = terminal({ id: 'term-2' as TerminalId, taskId: 't-2' as TaskId, taskCode: 'VG-2' })
 
-      await wrapper.get('[data-testid="dock-status-next-toggle"]').trigger('click')
+      it('opens the peek of the second segment, not the list', async () => {
+        const { wrapper } = await mountDock([terminal(), second])
 
-      expect(wrapper.find('#dock-panel-sessions').exists()).toBe(true)
+        await wrapper.get('[data-testid="dock-status-next-toggle"]').trigger('click')
+
+        expect(wrapper.get('[data-testid="thread-peek-code"]').text()).toBe('VG-2')
+        expect(wrapper.find('#dock-panel-sessions').exists()).toBe(false)
+      })
+
+      it('closes the peek on a second press of the same segment', async () => {
+        const { wrapper } = await mountDock([terminal(), second])
+        const next = wrapper.get('[data-testid="dock-status-next-toggle"]')
+
+        await next.trigger('click')
+        await next.trigger('click')
+
+        expect(wrapper.find('[data-testid="thread-peek"]').exists()).toBe(false)
+      })
+
+      it('swaps the peek for the other segment pressed', async () => {
+        const { wrapper } = await mountDock([terminal(), second])
+
+        await wrapper.get('[data-testid="dock-status-next-toggle"]').trigger('click')
+        await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.findAll('[data-testid="thread-peek"]')).toHaveLength(1)
+        expect(wrapper.get('[data-testid="thread-peek-code"]').text()).toBe(task.code)
+      })
+
+      it('lights only the segment whose peek is open', async () => {
+        const { wrapper } = await mountDock([terminal(), second])
+
+        await wrapper.get('[data-testid="dock-status-next-toggle"]').trigger('click')
+
+        expect(wrapper.get('[data-testid="dock-status-next-toggle"]').attributes('aria-expanded')).toBe('true')
+        expect(wrapper.get('[data-testid="terminal-dock-toggle"]').attributes('aria-expanded')).toBe('false')
+      })
+
+      it('opens the list from +N', async () => {
+        giveTheBarRoom(500)
+        const { wrapper } = await mountDock(threeTasks())
+
+        await wrapper.get('[data-testid="dock-status-more"]').trigger('click')
+
+        expect(wrapper.find('#dock-panel-sessions').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="thread-peek"]').exists()).toBe(false)
+      })
+
+      it('puts the peek down when its session ends', async () => {
+        const { wrapper, terminals } = await mountDock([terminal(), second])
+        await wrapper.get('[data-testid="dock-status-next-toggle"]').trigger('click')
+
+        terminals.terminals = [terminal()]
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="thread-peek"]').exists()).toBe(false)
+      })
+
+      it('keeps the peek open when a narrower bar folds its segment into +N', async () => {
+        const { wrapper, terminals } = await mountDock(threeTasks())
+        await wrapper.get('[data-testid="dock-status-next-toggle"]').trigger('click')
+
+        giveTheBarRoom(300)
+        terminals.terminals = [...threeTasks()]
+        await flushPromises()
+
+        expect(wrapper.find('[data-testid="thread-peek"]').exists()).toBe(true)
+      })
+
+      it('opens the list from a segment of a project session with no task', async () => {
+        const { wrapper } = await mountDock([terminal(), terminal({ id: 'term-2' as TerminalId, taskId: null })])
+
+        await wrapper.get('[data-testid="dock-status-next-toggle"]').trigger('click')
+
+        expect(wrapper.find('#dock-panel-sessions').exists()).toBe(true)
+        expect(wrapper.find('[data-testid="thread-peek"]').exists()).toBe(false)
+      })
+
+      it('hands focus back to the segment that opened the peek', async () => {
+        const { wrapper } = await mountDock([terminal(), second])
+        const next = wrapper.get('[data-testid="dock-status-next-toggle"]')
+        await next.trigger('click')
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+        await flushPromises()
+
+        expect(document.activeElement).toBe(next.element)
+      })
     })
 
     it('moves focus to the key that waits with Cmd and a full stop, and to the capsule when nothing waits', async () => {
