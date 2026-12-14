@@ -23,8 +23,8 @@ const openTerminal = vi.fn()
 const sendTerminalInput = vi.fn()
 const releaseOnRun = vi.fn()
 
-vi.mock('@/features/claude/api/claude.api', async (importOriginal) => ({
-  ...await importOriginal<typeof import('@/features/claude/api/claude.api')>(),
+vi.mock(import('@/features/claude/api/claude.api'), async (importOriginal) => ({
+  ...await importOriginal(),
   fetchClaudeModels: vi.fn().mockRejectedValue(new Error('CLI catalog unavailable'))
 }))
 

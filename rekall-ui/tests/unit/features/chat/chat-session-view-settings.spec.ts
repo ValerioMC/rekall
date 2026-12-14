@@ -43,6 +43,7 @@ describe('the run queue Session view', () => {
         startLocal: '',
         ceilingOn: false,
         ceiling: 85,
+        autoSwitchProvider: false,
         model: 'default',
         effort: 'default',
         skipPermissions: true,

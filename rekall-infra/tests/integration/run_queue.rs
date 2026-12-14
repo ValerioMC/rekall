@@ -31,6 +31,61 @@ async fn every_terminal_provider_can_handoff_to_each_other_provider_on_fresh_har
 }
 
 #[tokio::test]
+async fn terminal_permission_prompts_defer_hard_quota_switching_to_a_checkpoint() {
+    for (from, to) in [
+        (SessionProvider::Claude, SessionProvider::Codex),
+        (SessionProvider::Codex, SessionProvider::Antigravity),
+        (SessionProvider::Antigravity, SessionProvider::Claude),
+    ] {
+        let world = world().await;
+        world.install_codex(support::STUB_CLAUDE);
+        world.install_antigravity(support::STUB_CLAUDE);
+        let project = world.project("alpha", Some(world.folder.path())).await;
+        let task = world.task(&project, "prompts").await;
+        let first = world.step(&task, "First", 0, TaskStepState::Open).await;
+        world.step(&task, "Second", 1, TaskStepState::Open).await;
+        let host = world.terminals(8);
+        let usage = QuotaUsage::new();
+        usage.set(from, 10.0);
+        usage.set(to, 10.0);
+        let (queue, runner) = quota_runner(
+            &world, Arc::new(rekall_infra::pty::PtyTerminals::new(host.clone())), &usage, SessionKind::Terminal, None,
+        ).await;
+        queue.update_settings(RunQueueSettings::default()).await.unwrap();
+        let mut launch = chosen_launch(from);
+        if let Some(options) = &mut launch.codex_options {
+            options.skip_permissions = false;
+        }
+        if let Some(options) = &mut launch.antigravity_options {
+            options.skip_permissions = false;
+        }
+        queue.add(task.id, launch).await.unwrap();
+        runner.start(&queue, None).await.unwrap();
+        eventually("the prompt-enabled Terminal opens", || async { host.has_live_terminal_for(task.id) }).await;
+        let original = host.list()[0].clone();
+        assert_eq!(original.provider, from);
+        assert!(!original.skip_permissions);
+        world.services.steps.transition(Some("alpha"), "prompts", Some("1"), TaskStepState::Running).await.unwrap();
+
+        usage.advance(16);
+        usage.set(from, 100.0);
+        runner.nudge();
+        tokio::time::sleep(Duration::from_millis(160)).await;
+        assert_eq!(host.list()[0].id, original.id);
+        assert_eq!(world.step_state(&task, &first).await, TaskStepState::Running);
+
+        claim(&world, "prompts", "First").await;
+        eventually("the alternative opens at the checkpoint", || async {
+            host.list().iter().any(|session| session.provider == to && session.live)
+        }).await;
+        assert!(!host.list()[0].skip_permissions);
+        assert_eq!(host.list()[0].mode, TerminalMode::Work);
+        assert_eq!(world.step_state(&task, &first).await, TaskStepState::Claimed);
+        runner.stop().await.unwrap();
+    }
+}
+
+#[tokio::test]
 async fn a_held_planned_renewal_retries_the_planned_provider_before_the_saved_one() {
     let world = world().await;
     world.install_codex(support::STUB_CLAUDE);
@@ -285,7 +340,7 @@ async fn opt_in_launches_on_verified_headroom_without_changing_the_saved_provide
     let project = world.project("alpha", Some(world.folder.path())).await;
     let task = world.task(&project, "switch").await;
     let codex = Arc::new(CodexReading { usage: Mutex::new(CodexUsage::Unavailable), refreshes: AtomicUsize::new(0) });
-    codex.set(85.0, Instant::now().plus_minutes(60));
+    codex.set(80.0, Instant::now().plus_minutes(60));
     let usage = RunQueueUsage { claude_cli: world.claude_cli(), claude: Arc::new(FixedUsage(Mutex::new(reading(20.0)))), codex, antigravity: world.antigravity() };
     let queue = RunQueueService::new(world.services.ctx.clone());
     let harness = terminal_runner(&world, queue, usage, rekall_core::system_clock());
@@ -303,7 +358,7 @@ async fn opt_in_launches_on_verified_headroom_without_changing_the_saved_provide
     let view = harness.queue.view().await.unwrap();
     assert_eq!(view.items[0].launch, codex_launch());
     let detail = view.items[0].detail.as_deref().unwrap();
-    assert!(detail.contains("Codex") && detail.contains("Claude") && detail.contains("85%"));
+    assert!(detail.contains("Codex") && detail.contains("Claude") && detail.contains("80%"));
     let session = &harness.terminals.list()[0];
     assert!(!session.skip_permissions);
     assert_eq!((session.model.as_deref(), session.effort.as_deref()), (None, None));
