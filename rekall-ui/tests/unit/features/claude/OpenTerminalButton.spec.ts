@@ -484,6 +484,41 @@ describe('the Run here button', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    { kind: 'TERMINAL', preferred: 'chat' },
+    { kind: 'CHAT', preferred: 'terminal' }
+  ] as const)('continues in the open planning $kind session instead of raising a launch conflict', async ({ kind, preferred }) => {
+    setPreferredSessionKind(preferred)
+    const planning: Terminal = { ...terminal(), mode: 'PLAN', kind, provider: 'CLAUDE' }
+    openTerminal.mockResolvedValue(planning)
+    const console_ = useConsoleStore()
+    console_.tasks = [checklistTask()]
+    console_.steps = [step('OPEN')]
+    useTerminalStore().terminals = [planning]
+    const wrapper = mountButton()
+    const button = wrapper.get('[data-testid="open-terminal"]')
+    expect(button.attributes('data-phase')).toBe('idle')
+
+    await button.trigger('click')
+    await flushPromises()
+
+    expect(openTerminal).toHaveBeenCalledWith({ taskId: TASK }, expect.objectContaining({ kind, provider: 'CLAUDE' }))
+    expect(useTerminalStore().launchConflict).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('uses the preferred kind when no session is open', async () => {
+    setPreferredSessionKind('chat')
+    openTerminal.mockResolvedValue({ ...terminal(), kind: 'CHAT' })
+    const wrapper = mountButton()
+
+    await wrapper.get('[data-testid="open-terminal"]').trigger('click')
+    await flushPromises()
+
+    expect(openTerminal).toHaveBeenCalledWith({ taskId: TASK }, expect.objectContaining({ kind: 'CHAT' }))
+    wrapper.unmount()
+  })
+
   it('confirms the queue override once through add and arm', async () => {
     setPreferredProvider('CODEX')
     useCodexStore().setup = { status: 'CLI_MISSING' }

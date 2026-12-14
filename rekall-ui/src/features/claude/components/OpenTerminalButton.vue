@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { useConsoleStore } from '@/stores/console.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { launchChoices, preferredProvider } from '@/common/config/session-launch'
+import { launchChoices, preferredProvider, type LaunchChoices } from '@/common/config/session-launch'
 import { useToastStore } from '@/stores/toast.store'
 import { sessionAtWork } from '@/model/session-at-work'
 import { NOTHING_TO_RUN_MESSAGE, nothingToRun } from '@/model/nothing-to-run'
@@ -166,9 +166,15 @@ async function launch(): Promise<void> {
 }
 
 async function openSessionHere(): Promise<Terminal> {
-  const opened = await terminals.openForTask(props.taskId, launchChoices(provider.value))
+  const opened = await terminals.openForTask(props.taskId, choicesForOpenSession())
   if (opened.kind === 'CHAT') openInPane(opened)
   return opened
+}
+
+function choicesForOpenSession(): LaunchChoices {
+  const choices = launchChoices(provider.value)
+  const open = terminals.terminalForTask(props.taskId)
+  return open ? { ...choices, kind: open.kind } : choices
 }
 
 function configureQueueLaunch(): void {
