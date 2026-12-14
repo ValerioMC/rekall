@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { answerPermission, interrupt, sendMessage } from '@/features/chat/api/chat.api'
-import { emptyTimeline, foldEvent } from '@/features/chat/lib/timeline'
+import { emptyTimeline, foldEvent, startTurn } from '@/features/chat/lib/timeline'
 import { awaitRenewedSession } from '@/features/claude/lib/renewed-session'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { trackSave } from '@/stores/console/rows'
@@ -25,6 +25,7 @@ export const useChatStore = defineStore('chat', () => {
   const activeChatId = ref<TerminalId | null>(null)
   const connection = ref<ChatConnection>({ connected: false, reconnecting: false })
   const followingIds = ref<readonly TerminalId[]>([])
+  const executionChatId = ref<TerminalId | null>(null)
   const sendState = ref('saved')
   const answerState = ref('saved')
   const stopState = ref('saved')
@@ -48,6 +49,22 @@ export const useChatStore = defineStore('chat', () => {
 
   function isFollowing(id: TerminalId): boolean {
     return followingIds.value.includes(id)
+  }
+
+  /**
+   * Run here was accepted on this chat: it works from now, before the event stream delivers the
+   * message. A session that keeps its planning mode shows no running step until the work starts.
+   */
+  function beginExecution(id: TerminalId): void {
+    executionChatId.value = id
+    const before = timelineOf(id)
+    const after = startTurn(before)
+    if (after !== before) timelines.value = { ...timelines.value, [id]: after }
+  }
+
+  function executionRunning(taskId: TaskId | null): boolean {
+    const chat = chatForTask(taskId)
+    return chat !== null && chat.id === executionChatId.value && timelineOf(chat.id).turn !== 'idle'
   }
 
   function select(id: TerminalId | null): void {
@@ -80,6 +97,7 @@ export const useChatStore = defineStore('chat', () => {
     if (after === before) return
     timelines.value = { ...timelines.value, [id]: after }
     syncAwaitingPermission(id, after)
+    if (id === executionChatId.value && after.turn === 'idle') executionChatId.value = null
     if (event.type === 'ended') void endSession(id)
   }
 
@@ -154,6 +172,8 @@ export const useChatStore = defineStore('chat', () => {
     stopping,
     timelineOf,
     isFollowing,
+    beginExecution,
+    executionRunning,
     select,
     chatForTask,
     sessionFor,

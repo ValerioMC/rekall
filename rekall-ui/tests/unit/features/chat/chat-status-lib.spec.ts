@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { chatStatus, composerState } from '@/features/chat/lib/chat-status'
 import { describePermission } from '@/features/chat/lib/describe-permission'
 import { matchingCommands } from '@/features/chat/lib/slash-commands'
-import { emptyTimeline } from '@/features/chat/lib/timeline'
+import { emptyTimeline, startTurn } from '@/features/chat/lib/timeline'
 import { chatSession } from './support'
 
 describe('chatStatus', () => {
@@ -27,6 +27,20 @@ describe('chatStatus', () => {
   it('pauses the composer while waiting and leaves the other states as they are', () => {
     expect(composerState('waiting')).toBe('paused')
     expect(composerState('working')).toBe('working')
+  })
+})
+
+describe('startTurn', () => {
+  it('turns a quiet, open chat to working and leaves every other state as it is', () => {
+    const pending = { requestId: 'r', toolUseId: 'u', name: 'Bash', input: { tool: 'other', name: 'x', text: '' } as const }
+    const working = { ...emptyTimeline(), turn: 'working' as const }
+    const waiting = { ...emptyTimeline(), turn: 'waiting' as const, pending }
+    const ended = { ...emptyTimeline(), ended: true }
+
+    expect(startTurn(emptyTimeline()).turn).toBe('working')
+    expect(startTurn(working)).toBe(working)
+    expect(startTurn(waiting)).toBe(waiting)
+    expect(startTurn(ended)).toBe(ended)
   })
 })
 

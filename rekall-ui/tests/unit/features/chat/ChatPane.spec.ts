@@ -9,7 +9,7 @@ import { setCodexEffort, setCodexModel, setPreferredProvider } from '@/common/co
 import type { ChatEvent } from '@/features/chat/model/chat-event'
 import { useConsoleStore } from '@/stores/console.store'
 import type { Terminal } from '@/features/claude/model/terminal'
-import type { TaskId, TerminalId } from '@/model/branded'
+import type { ConnectionId, TaskId, TerminalId } from '@/model/branded'
 import { CHAT_ID, MarkdownStub, chatSession } from './support'
 import { taskFixture } from '../../support/taskFixture'
 import { step } from '../project/project-task-fixtures'
@@ -116,7 +116,94 @@ describe('the full-size chat', () => {
     expect(view.find('[data-testid=chat-input]').exists()).toBe(true)
   })
 
-  it('lists the session\'s model, permissions, context and cost beside the conversation', async () => {
+  it('keeps the session settings and connection controls in the task header', async () => {
+    sessions(chatSession({
+      provider: 'CODEX',
+      model: 'gpt-test',
+      effort: 'high',
+      skipPermissions: true,
+      connections: [{ connectionId: 'c-1' as ConnectionId, label: 'repo', kind: 'GITHUB', credentialSet: true }]
+    }))
+    showChatOf(TASK)
+
+    const view = await mountPane()
+
+    const facts = view.get('[data-testid=chat-header] [data-testid=chat-facts]')
+    expect(facts.text()).toContain('gpt-test')
+    expect(facts.text()).toContain('high effort')
+    expect(facts.get('[data-testid=chat-permissions]').text()).toBe('permissions skipped')
+    expect(facts.find('terminal-connection-chips-stub').exists()).toBe(true)
+    expect(view.findAll('[data-testid=chat-facts]')).toHaveLength(1)
+  })
+
+  describe('after Run here is accepted on an idle planning chat', () => {
+    const FINISHED: ChatEvent = {
+      seq: 3,
+      type: 'turnFinished',
+      usage: { inputTokens: 1, cacheCreationInputTokens: 0, cacheReadInputTokens: 0, outputTokens: 1 },
+      durationMs: 10,
+      outcome: 'completed',
+      costUsd: null,
+      context: null
+    }
+
+    async function mountPlanningChat(): Promise<VueWrapper> {
+      sessions(chatSession({ mode: 'PLAN' }))
+      showChatOf(TASK)
+      const view = await mountPane()
+      useChatStore().ingest(CHAT_ID, { seq: 1, type: 'userMessage', text: 'plan it' })
+      useChatStore().ingest(CHAT_ID, { ...FINISHED, seq: 2 })
+      await flushPromises()
+      return view
+    }
+
+    it('reports working before the conversation event arrives, then follows the turn', async () => {
+      const view = await mountPlanningChat()
+      expect(view.get('[data-testid=chat-status]').text()).toBe('idle')
+
+      useChatStore().beginExecution(CHAT_ID)
+      await flushPromises()
+      expect(view.get('[data-testid=chat-status]').text()).toBe('working')
+
+      useChatStore().ingest(CHAT_ID, { seq: 3, type: 'userMessage', text: '/rk task:VG-1' })
+      await flushPromises()
+      expect(view.get('[data-testid=chat-status]').text()).toBe('working')
+
+      useChatStore().ingest(CHAT_ID, { ...FINISHED, seq: 4 })
+      await flushPromises()
+      expect(view.get('[data-testid=chat-status]').text()).toBe('idle')
+    })
+
+    it('lets an approval, a lost connection or the end of the session outrank the launch', async () => {
+      const view = await mountPlanningChat()
+      useChatStore().beginExecution(CHAT_ID)
+
+      useChatStore().noteConnection({ connected: false, reconnecting: true })
+      await flushPromises()
+      expect(view.get('[data-testid=chat-status]').text()).toBe('reconnecting')
+
+      useChatStore().noteConnection({ connected: true, reconnecting: false })
+      useChatStore().ingest(CHAT_ID, { seq: 3, type: 'permissionRequested', requestId: 'req-1', toolUseId: 'u1', name: 'Bash', input: { tool: 'bash', command: 'ls', description: null } })
+      await flushPromises()
+      expect(view.get('[data-testid=chat-status]').text()).toBe('waiting for approval')
+
+      useChatStore().ingest(CHAT_ID, { seq: 4, type: 'ended', exitCode: 0, detail: '' })
+      await flushPromises()
+      expect(view.get('[data-testid=chat-status]').text()).toBe('ended')
+    })
+
+    it('is not undone by a session list read that is older than the launch', async () => {
+      const view = await mountPlanningChat()
+      useChatStore().beginExecution(CHAT_ID)
+
+      await useTerminalStore().load()
+      await flushPromises()
+
+      expect(view.get('[data-testid=chat-status]').text()).toBe('working')
+    })
+  })
+
+  it('updates the task header with context and cost after a turn', async () => {
     sessions(chatSession({ model: 'opus' }))
     showChatOf(TASK)
     const view = await mountPane()
@@ -132,7 +219,7 @@ describe('the full-size chat', () => {
     })
     await flushPromises()
 
-    const facts = view.get('[data-testid=chat-facts]').text()
+    const facts = view.get('[data-testid=chat-header] [data-testid=chat-facts]').text()
     expect(facts).toContain('opus')
     expect(facts).toContain('permissions on')
     expect(view.get('[data-testid=chat-readout-context]').text()).toBe('context 34%')
@@ -294,6 +381,8 @@ describe('the full-size chat', () => {
     const view = await mountPane()
 
     expect(view.get('[data-testid=chat-header] h2').text()).toBe('Project vega')
+    expect(view.find('[data-testid=chat-header] [data-testid=chat-facts]').exists()).toBe(false)
+    expect(view.get('[data-testid=chat-facts]').text()).toContain('permissions on')
     expect(view.find('[data-testid=chat-task-link]').exists()).toBe(false)
     expect(view.find('[data-testid=chat-input]').exists()).toBe(true)
   })

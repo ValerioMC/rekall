@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useConsoleStore } from '@/stores/console.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import { useChatStore } from '@/features/chat/store/chat.store'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { launchChoices, preferredProvider, type LaunchChoices } from '@/common/config/session-launch'
 import { useToastStore } from '@/stores/toast.store'
@@ -59,6 +60,7 @@ const PLAN_MISSING_HINT = "Set this project's folder on its page to plan from it
 
 const console_ = useConsoleStore()
 const terminals = useTerminalStore()
+const chat = useChatStore()
 const toast = useToastStore()
 const runQueue = useRunQueueStore()
 const { run } = useAsyncAction()
@@ -91,9 +93,10 @@ const ready = computed(() => Boolean(props.folder))
 const atWork = computed(() =>
   sessionAtWork(tasks.value.find((task) => task.id === props.taskId) ?? null, steps.value, openTerminals.value)
 )
+const chatExecuting = computed(() => chat.executionRunning(props.taskId))
 const phase = computed<ButtonPhase>(() => {
   if (launchPhase.value !== 'idle') return launchPhase.value
-  return atWork.value || handingOff.value ? 'working' : 'idle'
+  return atWork.value || chatExecuting.value || handingOff.value ? 'working' : 'idle'
 })
 const busy = computed(() => preparing.value || planTask.isRunning.value || phase.value !== 'idle')
 /** The key sits pressed in while the seal stamps and for as long as Claude works. */
@@ -157,7 +160,7 @@ async function launch(): Promise<void> {
   }
   launchPhase.value = 'done'
   await pause(DONE_HOLD_MS)
-  handingOff.value = !atWork.value
+  handingOff.value = !atWork.value && !chatExecuting.value
   launchPhase.value = 'idle'
   if (handingOff.value) {
     await pause(HANDOFF_MS)
@@ -167,7 +170,10 @@ async function launch(): Promise<void> {
 
 async function openSessionHere(): Promise<Terminal> {
   const opened = await terminals.openForTask(props.taskId, choicesForOpenSession())
-  if (opened.kind === 'CHAT') openInPane(opened)
+  if (opened.kind === 'CHAT') {
+    openInPane(opened)
+    chat.beginExecution(opened.id)
+  }
   return opened
 }
 

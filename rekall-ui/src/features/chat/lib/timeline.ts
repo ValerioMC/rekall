@@ -27,6 +27,12 @@ export function emptyTimeline(): Timeline {
   }
 }
 
+/** The chat reads as working from the moment a message is accepted; a quiet, open turn with nothing owed is the only one that changes. */
+export function startTurn(timeline: Timeline): Timeline {
+  if (timeline.ended || timeline.pending || timeline.turn !== 'idle') return timeline
+  return { ...timeline, turn: 'working' }
+}
+
 type Draft = { -readonly [Field in keyof Timeline]: Timeline[Field] } & { items: TimelineItem[] }
 
 /** The timeline with `event` folded in; an event at or before `lastSeq` was already seen and changes nothing. */

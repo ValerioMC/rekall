@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia'
 import { launchChoices } from '@/common/config/session-launch'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useRunProvider } from '@/features/claude/composables/useRunProvider'
+import { useChatStore } from '@/features/chat/store/chat.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import type { Terminal } from '@/features/claude/model/terminal'
 import { useConsoleStore } from '@/stores/console.store'
@@ -10,6 +11,7 @@ import { useConsoleStore } from '@/stores/console.store'
 /** Starting a chat on the selected task in its project's folder, with the provider the plan or the header gives. */
 export function useRunHere(onOpened: (session: Terminal) => void) {
   const terminals = useTerminalStore()
+  const chat = useChatStore()
   const { selectedTask } = storeToRefs(useConsoleStore())
   const { isRunning, run } = useAsyncAction()
   const provider = useRunProvider(() => selectedTask.value?.id ?? null)
@@ -19,7 +21,9 @@ export function useRunHere(onOpened: (session: Terminal) => void) {
     const task = selectedTask.value
     if (!task || !folder.value || isRunning.value) return
     const opened = await run(() => terminals.openForTask(task.id, { ...launchChoices(provider.value), kind: 'CHAT' }), 'Session opened')
-    if (opened) onOpened(opened)
+    if (!opened) return
+    chat.beginExecution(opened.id)
+    onOpened(opened)
   }
 
   return { selectedTask, provider, folder, isRunning, openHere }

@@ -113,6 +113,14 @@ the followed stream. A terminal session shows its milestones and a key that floa
 no task has no thread, so its status opens the list. The bar folds at 56rem: the tubes leave, and the
 mark, the code, the state, the count and the key stay.
 
+**Run here on a chat shows Working at once.** A planning chat that Run here reuses keeps its `PLAN`
+mode, so no step is `RUNNING` yet and the task is not at work. When the server accepts the launch on a
+chat, the console marks that chat's quiet turn as working and remembers the chat's ID: the status
+badge and the Run here key read Working before the event stream delivers the message. Approval, a
+lost connection and the end of the session still outrank it. The conversation events then take over:
+the turn finishing or the session ending clears it, and a refused launch never sets it. A chat that is
+idle, or working on a planning message Run here did not send, leaves Run here available.
+
 **A crate is a layer and a folder is a domain.** The layers are separate crates in one Cargo
 workspace, so the dependency direction is enforced by the compiler, not by convention. Inside a
 layer, the same domain names cut every crate (see Domains below), so the code of one domain is one

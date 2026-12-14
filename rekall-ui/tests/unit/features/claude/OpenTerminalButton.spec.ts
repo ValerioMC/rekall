@@ -13,6 +13,7 @@ import { useAntigravityStore } from '@/features/antigravity/store/antigravity.st
 import { useCodexStore } from '@/features/codex/store/codex.store'
 import { installStorage } from '../../support/memoryStorage'
 import { installBothSessionProviders } from '../../support/sessionProviders'
+import type { ChatEvent } from '@/features/chat/model/chat-event'
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { Terminal } from '@/features/claude/model/terminal'
@@ -511,6 +512,78 @@ describe('the Run here button', () => {
     expect(openTerminal).toHaveBeenCalledWith({ taskId: TASK }, expect.objectContaining({ kind, provider: 'CLAUDE' }))
     expect(useTerminalStore().launchConflict).toBeNull()
     wrapper.unmount()
+  })
+
+  describe('on an idle planning chat', () => {
+    const FINISHED: ChatEvent = {
+      seq: 2,
+      type: 'turnFinished',
+      usage: { inputTokens: 1, cacheCreationInputTokens: 0, cacheReadInputTokens: 0, outputTokens: 1 },
+      durationMs: 10,
+      outcome: 'completed',
+      costUsd: null,
+      context: null
+    }
+    const planningChat: Terminal = { ...terminal(), mode: 'PLAN', kind: 'CHAT' }
+
+    function idlePlanningChat(): void {
+      const console_ = useConsoleStore()
+      console_.tasks = [checklistTask()]
+      console_.steps = [step('OPEN')]
+      useTerminalStore().terminals = [planningChat]
+      useChatStore().ingest(planningChat.id, { seq: 1, type: 'userMessage', text: 'plan it' })
+      useChatStore().ingest(planningChat.id, { ...FINISHED, seq: 2 })
+    }
+
+    it('works in the same chat from the accepted launch, before any step runs and before its event arrives', async () => {
+      openTerminal.mockResolvedValue(planningChat)
+      idlePlanningChat()
+      const button = mountButton().get('[data-testid="open-terminal"]')
+      expect(button.attributes('data-phase')).toBe('idle')
+
+      await button.trigger('click')
+      await vi.advanceTimersByTimeAsync(380 + 1200 + 8000)
+
+      expect(openTerminal).toHaveBeenCalledWith({ taskId: TASK }, expect.objectContaining({ kind: 'CHAT' }))
+      expect(useChatStore().timelineOf(planningChat.id).turn).toBe('working')
+      expect(button.attributes('data-phase')).toBe('working')
+    })
+
+    it('returns to rest when the execution turn finishes', async () => {
+      openTerminal.mockResolvedValue(planningChat)
+      idlePlanningChat()
+      const button = mountButton().get('[data-testid="open-terminal"]')
+      await button.trigger('click')
+      await vi.advanceTimersByTimeAsync(380 + 1200)
+
+      useChatStore().ingest(planningChat.id, { seq: 3, type: 'userMessage', text: '/rk task:VG-1' })
+      useChatStore().ingest(planningChat.id, { ...FINISHED, seq: 4 })
+      await flushPromises()
+
+      expect(useChatStore().timelineOf(planningChat.id).turn).toBe('idle')
+      expect(button.attributes('data-phase')).toBe('idle')
+    })
+
+    it('keeps the key available while a planning turn works that Run here did not start', async () => {
+      idlePlanningChat()
+      useChatStore().ingest(planningChat.id, { seq: 3, type: 'userMessage', text: 'one more thing' })
+      const button = mountButton().get('[data-testid="open-terminal"]')
+
+      expect(useChatStore().timelineOf(planningChat.id).turn).toBe('working')
+      expect(button.attributes('data-phase')).toBe('idle')
+    })
+
+    it('shows no work when the launch is refused', async () => {
+      openTerminal.mockRejectedValue(new Error('no folder on disk'))
+      idlePlanningChat()
+      const button = mountButton().get('[data-testid="open-terminal"]')
+
+      await button.trigger('click')
+      await vi.advanceTimersByTimeAsync(380)
+
+      expect(useChatStore().timelineOf(planningChat.id).turn).toBe('idle')
+      expect(button.attributes('data-phase')).toBe('idle')
+    })
   })
 
   it('uses the preferred kind when no session is open', async () => {
