@@ -83,7 +83,8 @@ function section(chapter: BeatChapter, position: number) {
       sheetIndex: 0,
       words: WORDS.messages,
       glossed: new Map(),
-      marks: []
+      marks: [],
+      previousInputs: []
     }
   })
 }

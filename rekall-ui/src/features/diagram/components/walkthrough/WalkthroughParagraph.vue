@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import ProseRuns from './ProseRuns.vue'
 import StepChip from './StepChip.vue'
+import StepValues from './StepValues.vue'
 import WalkthroughEnds from './WalkthroughEnds.vue'
 import { baseOf, spanLabel } from '@/features/diagram/lib/source-label'
 import { DRIFT_LABEL, keyTone, linkDriftOf, liveSource, type SheetDrift } from '@/features/diagram/lib/link-drift'
@@ -33,24 +34,20 @@ const props = defineProps<{
   /** The beat that raises this failure on the open sheet; -1 when it is elsewhere or there is none. */
   raisedAtIndex?: number
   failure?: boolean
+  /** The input of the nearest step before that has one, to mark what changed. */
+  previousInput?: string | null
 }>()
 
 const MARK_VERB: Record<BeatMark['kind'], string> = { makes: 'makes', uses: 'uses', enforces: 'enforces' }
 
-const emit = defineEmits<{ select: []; stepInto: []; go: [index: number] }>()
+const emit = defineEmits<{ select: []; stepInto: []; go: [index: number]; openFile: [file: string] }>()
 
 const hasMarks = computed(() => (props.marks?.length ?? 0) > 0 || props.variantNote || props.beat.loop)
 
 const tone = computed(() => keyTone(props.drift, props.beat.key))
-const where = computed(() => {
-  const first = props.sources[0]
-  return first ? `${baseOf(first.file)} · ${spanLabel(liveSource(first, linkDriftOf(props.drift, props.beat.key, 0)))}` : null
-})
-const values = computed(() => {
-  const { motion, input, output } = props.beat
-  const shown = motion === 'reply' ? [{ name: 'Returns', text: output }] : [{ name: 'Input', text: input }, { name: 'Output', text: output }]
-  return shown.filter((value): value is { name: string; text: string } => value.text !== null)
-})
+const where = computed(() =>
+  props.sources.map((source, index) => ({ file: source.file, label: `${baseOf(source.file)} · ${spanLabel(liveSource(source, linkDriftOf(props.drift, props.beat.key, index)))}` }))
+)
 </script>
 
 <template>
@@ -84,12 +81,7 @@ const values = computed(() => {
     </p>
     <template v-if="active">
       <WalkthroughEnds class="col-start-2 mt-0.5" :message="beat.message" :labels="labels" :external="external" />
-      <dl v-if="values.length > 0" class="col-start-2 grid gap-1.5" data-testid="paragraph-values">
-        <div v-for="value in values" :key="value.name" class="grid grid-cols-[64px_minmax(0,1fr)] gap-2">
-          <dt class="pt-0.5 text-caption text-text-subtle">{{ value.name }}</dt>
-          <dd class="max-h-[120px] overflow-auto whitespace-pre-wrap break-words font-mono text-caption leading-relaxed text-text">{{ value.text }}</dd>
-        </div>
-      </dl>
+      <StepValues class="col-start-2" :motion="beat.motion" :input="beat.input" :output="beat.output" :previous-input="previousInput ?? null" />
       <button
         v-if="beat.opens !== null"
         class="step-into focus-ring col-start-2 flex items-center gap-2.5 rounded-control border px-2.5 py-2 text-left transition-colors"
@@ -104,7 +96,12 @@ const values = computed(() => {
         <kbd>↵</kbd>
       </button>
     </template>
-    <p v-if="where" class="col-start-2 font-mono text-caption text-text-subtle">{{ where }}</p>
+    <p v-if="where.length > 0" class="where col-start-2" data-testid="paragraph-where">
+      <template v-for="source in where" :key="source.label">
+        <button v-if="active" type="button" class="focus-ring" :title="`Open ${source.file}`" @click.stop="emit('openFile', source.file)">{{ source.label }}</button>
+        <span v-else>{{ source.label }}</span>
+      </template>
+    </p>
   </article>
 </template>
 
@@ -210,6 +207,25 @@ const values = computed(() => {
 
 .mark.is-enforces b {
   font-family: var(--font-sans);
+}
+
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--color-text-subtle);
+}
+
+.where button {
+  color: var(--color-text-subtle);
+  text-decoration: underline dotted var(--color-border-field);
+  text-underline-offset: 3px;
+}
+
+.where button:hover {
+  color: var(--color-text);
 }
 
 .drift-mark {

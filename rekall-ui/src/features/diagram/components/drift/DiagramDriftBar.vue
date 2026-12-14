@@ -22,11 +22,12 @@ const props = defineProps<{
 
 const emit = defineEmits<{ relink: []; reconcile: []; watch: [] }>()
 
-type BarState = 'reconciling' | 'outdated' | 'shifted' | 'changed' | 'none'
+type BarState = 'reconciling' | 'outdated' | 'unverified' | 'shifted' | 'changed' | 'none'
 
 const state = computed<BarState>(() => {
   if (props.reconcilingOn !== null) return 'reconciling'
   if (props.outdatedFormat) return 'outdated'
+  if (props.drift?.status === 'UNVERIFIED') return 'unverified'
   if (props.drift?.status !== 'DRIFTED') return 'none'
   return props.drift.canRelinkLines ? 'shifted' : 'changed'
 })
@@ -56,6 +57,7 @@ function plural(count: number, one: string, many: string): string | null {
     <span class="drift-icon" aria-hidden="true">
       <span v-if="state === 'reconciling'" class="session-orb" />
       <svg v-else-if="state === 'shifted'" viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v11M4.5 10 8 13.5 11.5 10" /></svg>
+      <svg v-else-if="state === 'unverified'" viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5" /><path d="M6.4 6.3a1.7 1.7 0 0 1 3.2.8c0 1.1-1.6 1.4-1.6 2.4M8 11.2v.1" /></svg>
       <svg v-else-if="state === 'outdated'" viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5v11M13 2.5v11M3 5.5h8M11 4l2 1.5L11 7M13 10.5H5M5 9l-2 1.5L5 12" /></svg>
       <svg v-else viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5 14 13H2Z" /><path d="M8 6.5v3M8 11.3v.2" /></svg>
     </span>
@@ -68,6 +70,14 @@ function plural(count: number, one: string, many: string): string | null {
       <template v-else-if="state === 'outdated'">
         <b class="font-medium text-text">Written before walkthroughs answered their question.</b>
         <span class="block text-caption text-text-subtle">It has no written answer and no chapters. Reconcile rewrites it from the current code and keeps its question.</span>
+      </template>
+      <template v-else-if="state === 'unverified' && since === null">
+        <b class="font-medium text-text">Written over code nobody had committed.</b>
+        <span class="block text-caption text-text-subtle">There is no commit to check its links against, so a later change to that code would go unnoticed. Commit the code, then reconcile so the walkthrough records the commit it matches.</span>
+      </template>
+      <template v-else-if="state === 'unverified'">
+        <b class="font-medium text-text">Its links cannot be checked.</b>
+        <span class="block text-caption text-text-subtle">Rekall cannot read the project folder's history at <span class="font-mono">{{ since }}</span>. Reconcile from the code as it stands to check them again.</span>
       </template>
       <template v-else-if="state === 'shifted'">
         <b class="font-medium text-text">{{ movedLinks }} to new lines</b>
@@ -83,7 +93,7 @@ function plural(count: number, one: string, many: string): string | null {
 
     <AppButton v-if="state === 'reconciling'" size="sm" variant="secondary" data-testid="drift-watch" @click="emit('watch')">Watch session</AppButton>
     <template v-else>
-      <AppButton size="sm" :variant="state === 'shifted' ? 'secondary' : 'primary'" data-testid="drift-reconcile" @click="emit('reconcile')">Reconcile</AppButton>
+      <AppButton size="sm" :variant="state === 'shifted' || state === 'unverified' ? 'secondary' : 'primary'" data-testid="drift-reconcile" @click="emit('reconcile')">Reconcile</AppButton>
       <AppButton v-if="state === 'shifted'" size="sm" variant="primary" :loading="relinking" data-testid="drift-relink" @click="emit('relink')">Update shifted lines</AppButton>
     </template>
   </div>

@@ -98,14 +98,17 @@ describe('the docked code pane', () => {
     fetchSourceFile.mockImplementation(async (_id: DiagramId, name: string) => FILES[name])
   })
 
-  it('opens the file of the step, whole, with its lines marked and one tab per file of the walk', async () => {
+  it('opens the file of the step, whole, with its lines marked, its own files first and the others folded', async () => {
     const wrapper = pane(0)
     await flushPromises()
 
     expect(fetchSourceFile).toHaveBeenCalledWith('d1', 'src/service.rs')
+    expect(wrapper.find('[data-testid="code-step-group"]').text()).toBe('This step · 1')
     const tabs = wrapper.findAll('[data-testid="code-tab"]')
-    expect(tabs.map((tab) => tab.text())).toEqual(['service.rs 1', 'db.rs 1'])
+    expect(tabs.map((tab) => tab.text())).toEqual(['service.rs 1'])
     expect(tabs[0]!.attributes('aria-selected')).toBe('true')
+    await wrapper.find('[data-testid="code-all-files"]').trigger('click')
+    expect(wrapper.findAll('[data-testid="code-tab"]').map((tab) => tab.text())).toEqual(['service.rs 1', 'db.rs 1'])
     const marked = wrapper.findAll('.code-line.is-marked').map((line) => line.attributes('data-line'))
     expect(marked).toEqual(['3', '4', '5'])
     expect(wrapper.find('[data-testid="code-crumbs"]').text()).toContain('OrderService::place')
@@ -128,6 +131,7 @@ describe('the docked code pane', () => {
     const wrapper = pane(0)
     await flushPromises()
 
+    await wrapper.find('[data-testid="code-all-files"]').trigger('click')
     await wrapper.findAll('[data-testid="code-tab"]')[1]!.trigger('click')
 
     expect(wrapper.emitted('walk')).toEqual([[1]])

@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import DiagramDriftBar from '@/features/diagram/components/drift/DiagramDriftBar.vue'
 import DriftChip from '@/features/diagram/components/drift/DriftChip.vue'
 import WalkthroughCodePane from './WalkthroughCodePane.vue'
+import WalkthroughOutline from './WalkthroughOutline.vue'
 import WalkthroughSpine from './WalkthroughSpine.vue'
 import WalkthroughStage from './WalkthroughStage.vue'
 import WalkthroughTransport from './WalkthroughTransport.vue'
@@ -48,6 +49,8 @@ const { isModalOpen } = useModalGate()
 const root = ref<HTMLElement | null>(null)
 const body = ref<HTMLElement | null>(null)
 const stage = ref<InstanceType<typeof WalkthroughStage> | null>(null)
+const outline = ref<InstanceType<typeof WalkthroughOutline> | null>(null)
+const codePane = ref<InstanceType<typeof WalkthroughCodePane> | null>(null)
 const keyboardStepping = ref(false)
 const compact = useNarrowerThan(root, COMPACT_REM)
 const stacked = useNarrowerThan(root, STACKED_REM)
@@ -114,6 +117,7 @@ function workbenchAction(key: string): (() => void) | null {
     '0': () => stage.value?.resetZoom(),
     f: () => stage.value?.frame(),
     d: () => emit('canvas'),
+    '/': () => outline.value?.focusSearch(),
     Backspace: () => emit('back')
   }
   return actions[key] ?? null
@@ -163,7 +167,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       <h2 class="min-w-0 truncate text-title font-semibold text-text">{{ diagram.title }}</h2>
       <span class="whitespace-nowrap text-small text-text-subtle" data-testid="workbench-meta">{{ meta }}</span>
       <span v-if="taskAnchor" class="anchor-chip px-1.5 py-0.5 text-caption">{{ taskAnchor }}</span>
-      <DriftChip :tone="tone" :reconciling="reconcilingOn !== null" />
+      <DriftChip :tone="tone" :reconciling="reconcilingOn !== null" :unverified="drift?.status === 'UNVERIFIED'" />
       <span class="flex-1" />
       <div class="flex items-center gap-0.5 rounded-control border border-border p-0.5" role="radiogroup" aria-label="View">
         <button role="radio" aria-checked="true" class="focus-ring h-7 rounded-key bg-surface-raised px-2.5 text-small text-text">Walkthrough</button>
@@ -203,6 +207,16 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       @pointercancel="splits.finish"
     >
       <div class="workbench-article flex min-h-0 flex-col border-r border-border" data-pane="article">
+        <WalkthroughOutline
+          ref="outline"
+          :chapters="walk.chapters.value"
+          :chapter="walk.chapter.value"
+          :beats="walk.beats.value"
+          :links="links"
+          :depth="walk.stack.value.length"
+          @go="walk.goTo"
+          @leave="walk.backTo(0)"
+        />
         <WalkthroughSpine
           :diagram="diagram"
           :sheet-index="sheetIndex"
@@ -220,6 +234,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           :siblings="walk.stack.value.length > 1 ? siblings : []"
           @go="walk.goTo"
           @switch-sheet="walk.switchSheet"
+          @open-file="codePane?.openFile($event)"
           @step-into="walk.stepInto"
           @reconcile="emit('reconcile')"
         />
@@ -258,6 +273,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       </div>
 
       <WalkthroughCodePane
+        ref="codePane"
         :keyboard-stepping="keyboardStepping"
         class="workbench-code"
         :diagram-id="diagram.id"

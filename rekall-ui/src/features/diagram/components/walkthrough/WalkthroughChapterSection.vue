@@ -32,9 +32,10 @@ const props = defineProps<{
   words: Readonly<Record<string, WalkthroughMessage>>
   glossed: ReadonlyMap<string, ProseRun[]>
   marks: readonly (readonly BeatMark[])[]
+  previousInputs: readonly (string | null)[]
 }>()
 
-const emit = defineEmits<{ go: [index: number]; stepInto: [] }>()
+const emit = defineEmits<{ go: [index: number]; stepInto: []; openFile: [file: string] }>()
 
 const picked = ref(0)
 
@@ -127,7 +128,9 @@ function readable(index: number): WalkthroughBeat {
       :variant-note="variantNote(index)"
       :raised-at-index="beats[index]!.raisedAt === null ? -1 : target(beats[index]!.raisedAt!)"
       :failure="failure"
+      :previous-input="previousInputs[index] ?? null"
       @select="emit('go', index)"
+      @open-file="emit('openFile', $event)"
       @step-into="emit('stepInto')"
       @go="emit('go', $event)"
     />

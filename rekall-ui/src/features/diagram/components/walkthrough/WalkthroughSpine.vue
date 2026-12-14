@@ -39,7 +39,7 @@ const props = defineProps<{
   siblings?: readonly SiblingSheet[]
 }>()
 
-const emit = defineEmits<{ go: [index: number]; stepInto: []; reconcile: []; switchSheet: [sheet: number] }>()
+const emit = defineEmits<{ go: [index: number]; stepInto: []; reconcile: []; switchSheet: [sheet: number]; openFile: [file: string] }>()
 
 /** How long a smooth scroll the article started itself is not taken for the reader's own. */
 const SCROLL_SETTLE_MS = 600
@@ -53,6 +53,14 @@ const numbered = computed(() => props.chapters.filter((chapter) => chapter.title
 const linkedRules = computed(() => explanation.value?.invariants.some((rule) => rule.steps.length > 0) ?? false)
 const current = computed(() => (props.onScenario ? null : (props.beats[props.position] ?? null)))
 const glossed = computed(() => glossedBlocks(proseInReadingOrder(), explanation.value?.terms ?? []))
+const previousInputs = computed(() => {
+  let last: string | null = null
+  return props.beats.map((beat) => {
+    const before = last
+    if (beat.input !== null) last = beat.input
+    return before
+  })
+})
 const words = computed(() => props.diagram.sheets[props.sheetIndex]?.walkthrough?.messages ?? {})
 const marks = computed(() => props.beats.map((beat) => beatMarks(beat, explanation.value, props.sheetIndex)))
 
@@ -252,8 +260,10 @@ onBeforeUnmount(() => {
         :words="words"
         :glossed="glossed"
         :marks="marks"
+        :previous-inputs="previousInputs"
         @go="emit('go', $event)"
         @step-into="emit('stepInto')"
+        @open-file="emit('openFile', $event)"
       />
     </div>
   </div>

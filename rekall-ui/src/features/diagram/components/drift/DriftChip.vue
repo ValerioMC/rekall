@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { DRIFT_LABEL, type DriftTone } from '@/features/diagram/lib/link-drift'
 
-/** How a diagram's code links stand: drifted in one of three ways, or being reconciled by a session now. */
-defineProps<{ tone: DriftTone | null; reconciling?: boolean }>()
+/** How a diagram's code links stand: drifted in one of three ways, not checkable, or being reconciled by a session now. */
+defineProps<{ tone: DriftTone | null; reconciling?: boolean; unverified?: boolean }>()
 </script>
 
 <template>
@@ -13,6 +13,10 @@ defineProps<{ tone: DriftTone | null; reconciling?: boolean }>()
   <span v-else-if="tone" class="drift-chip" :class="`is-${tone}`" data-testid="drift-chip">
     <span class="drift-dot" aria-hidden="true" />
     {{ DRIFT_LABEL[tone] }}
+  </span>
+  <span v-else-if="unverified" class="drift-chip is-unverified" title="Rekall cannot check its links against the code" data-testid="drift-chip">
+    <span class="drift-dot" aria-hidden="true" />
+    Unverified
   </span>
 </template>
 
@@ -35,6 +39,10 @@ defineProps<{ tone: DriftTone | null; reconciling?: boolean }>()
 .drift-chip.is-broken {
   color: var(--color-danger);
   background: var(--color-danger-soft);
+}
+
+.drift-chip.is-unverified {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-warn) 30%, transparent);
 }
 
 .drift-chip.is-running {
