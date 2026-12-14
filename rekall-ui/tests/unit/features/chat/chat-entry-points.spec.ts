@@ -99,6 +99,7 @@ describe('the entry points', () => {
     await flushPromises()
     expect(terminalApi.openTerminal).toHaveBeenLastCalledWith({ taskId: TASK }, expect.objectContaining({ kind: 'TERMINAL' }))
     button.unmount()
+    useTerminalStore().terminals = []
 
     chooseChatView()
     terminalApi.openTerminal.mockResolvedValue(chatSession())
