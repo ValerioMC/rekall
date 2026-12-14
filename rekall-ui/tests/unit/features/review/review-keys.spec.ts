@@ -6,21 +6,21 @@ function press(key: string, modifiers: Partial<Pick<KeyboardEvent, 'metaKey' | '
 }
 
 describe('reviewKeyAction', () => {
-  it('maps J and K to moving, A to accepting and S to sending back, in either case', () => {
+  it('maps J and K to moving, in either case, and Enter to opening', () => {
     expect(reviewKeyAction(press('j'))).toBe('next')
     expect(reviewKeyAction(press('K'))).toBe('previous')
-    expect(reviewKeyAction(press('a'))).toBe('accept')
-    expect(reviewKeyAction(press('S'))).toBe('send-back')
+    expect(reviewKeyAction(press('Enter'))).toBe('open')
   })
 
   it('leaves every other key alone', () => {
     expect(reviewKeyAction(press('x'))).toBeNull()
-    expect(reviewKeyAction(press('Enter'))).toBeNull()
+    expect(reviewKeyAction(press('a'))).toBeNull()
+    expect(reviewKeyAction(press('u'))).toBeNull()
   })
 
-  it('ignores a chord and a held key, so ⌘A and a repeating A never decide', () => {
-    expect(reviewKeyAction(press('a', { metaKey: true }))).toBeNull()
-    expect(reviewKeyAction(press('a', { ctrlKey: true }))).toBeNull()
-    expect(reviewKeyAction(press('a', { repeat: true }))).toBeNull()
+  it('ignores a chord and a held key', () => {
+    expect(reviewKeyAction(press('j', { metaKey: true }))).toBeNull()
+    expect(reviewKeyAction(press('Enter', { ctrlKey: true }))).toBeNull()
+    expect(reviewKeyAction(press('j', { repeat: true }))).toBeNull()
   })
 })

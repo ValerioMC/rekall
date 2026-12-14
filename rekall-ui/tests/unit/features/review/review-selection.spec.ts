@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { keyAfterLeaving } from '@/features/review/lib/review-selection'
-import { reviewItemLine } from '@/features/review/lib/review-item-line'
 import type { ReviewItem } from '@/features/catalog/model/review'
-import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskId } from '@/model/branded'
 
 function item(key: string): ReviewItem {
@@ -30,14 +28,5 @@ describe('keyAfterLeaving', () => {
 
   it('falls back to the first waiting item for a key the queue never held', () => {
     expect(keyAfterLeaving(queue, queue, 'zz')).toBe('a')
-  })
-})
-
-describe('reviewItemLine', () => {
-  const task = { companyName: 'Acme', projectTitle: 'Vega' } as Task
-
-  it('names the company, the project and the piece that waits', () => {
-    expect(reviewItemLine(task, { number: 3, total: 6 })).toBe('Acme · Vega · step 3 of 6')
-    expect(reviewItemLine(task, null)).toBe('Acme · Vega · whole task')
   })
 })

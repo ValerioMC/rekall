@@ -22,7 +22,6 @@ export interface UiPreferences {
   readonly taskWidth: TaskWidth
   readonly taskRailCollapsed: boolean
   readonly planRailCollapsed: boolean
-  readonly reviewAutoAdvance: boolean
   readonly reviewConfirmSendBack: boolean
   readonly workdayGoalHours: number
   readonly usageWarningPercent: number
@@ -37,7 +36,6 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   taskWidth: 'wide',
   taskRailCollapsed: false,
   planRailCollapsed: true,
-  reviewAutoAdvance: true,
   reviewConfirmSendBack: false,
   workdayGoalHours: 8,
   usageWarningPercent: 80
@@ -68,7 +66,6 @@ export function loadUiPreferences(): UiPreferences {
       taskWidth: oneOf(TASK_WIDTHS, stored.taskWidth, defaults.taskWidth),
       taskRailCollapsed: flag(stored.taskRailCollapsed, defaults.taskRailCollapsed),
       planRailCollapsed: flag(stored.planRailCollapsed, defaults.planRailCollapsed),
-      reviewAutoAdvance: flag(stored.reviewAutoAdvance, defaults.reviewAutoAdvance),
       reviewConfirmSendBack: flag(stored.reviewConfirmSendBack, defaults.reviewConfirmSendBack),
       workdayGoalHours: withinRange(stored.workdayGoalHours, WORKDAY_GOAL_RANGE, defaults.workdayGoalHours),
       usageWarningPercent: withinRange(stored.usageWarningPercent, USAGE_WARNING_RANGE, defaults.usageWarningPercent)

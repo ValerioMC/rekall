@@ -2,18 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
-import { usePreferencesStore } from '@/features/settings/store/preferences.store'
-import { useSendBackGuardStore } from '@/features/review/store/sendBackGuard.store'
 import ReviewPage from '@/features/review/components/ReviewPage.vue'
 import { useConsoleStore } from '@/stores/console.store'
-import { useToastStore } from '@/stores/toast.store'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import * as changesApi from '@/features/knowledge/api/changes.api'
-import type { ClaimDecision } from '@/features/review/model/claim-decision'
 import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import type { CommitReference } from '@/features/commits/model/commitReference'
-import type { Wrapup } from '@/features/wrapup/model/wrapup'
 import type { ProjectId, TaskId, TaskStepId } from '@/model/branded'
 import { installStorage } from '../../support/memoryStorage'
 
@@ -44,7 +39,6 @@ vi.mock('@/features/deviations/api/deviations.api', () => ({
 vi.mock('@/features/knowledge/api/changes.api')
 
 const stub = { template: '<div />' }
-const markdown = { props: ['modelValue'], template: '<div data-testid="markdown">{{ modelValue }}</div>' }
 
 function makeTask(id: string, overrides: Partial<Task> = {}): Task {
   return {
@@ -79,21 +73,10 @@ function seed() {
     makeTask('rk-3', { stepCount: 0, reviewActive: true, reviewState: 'CLAIMED', claimedAt: '2026-10-01T09:30:00Z' })
   ]
   store.steps = [makeStep('s2', 'rk-2', '2026-10-01T09:10:00Z'), makeStep('s1', 'rk-1', '2026-10-01T09:00:00Z')]
-  store.wrapups = [{ taskId: 'rk-3' as TaskId, bodyMarkdown: 'Resume reads the stored session id.' } as Wrapup]
   store.commitReferences = [
     { id: 'cr1', taskId: 'rk-1' as TaskId, stepId: 's1' as TaskStepId, commitHash: '9f3c1abdeadbeef', comment: 'feat: cap the wrapup', createdAt: '2026-10-01T09:02:00Z' } as CommitReference
   ]
   store.isLoading = false
-  store.decideStepClaim = vi.fn(async (id: TaskStepId, decision: ClaimDecision) => {
-    const state = decision.action === 'accept' ? 'DONE' : decision.action === 'sendBack' ? 'OPEN' : 'CLAIMED'
-    store.steps = store.steps.map((step) => step.id === id ? { ...step, state, done: state === 'DONE' } : step)
-    return '2026-10-01T11:00:00Z'
-  })
-  store.decideTaskClaim = vi.fn(async (id, decision) => {
-    const reviewState = decision.action === 'accept' ? 'DONE' : decision.action === 'sendBack' ? 'OPEN' : 'CLAIMED'
-    store.tasks = store.tasks.map((task) => task.id === id ? { ...task, reviewState } : task)
-    return '2026-10-01T11:00:00Z'
-  })
   return store
 }
 
@@ -103,10 +86,6 @@ async function mountAt(path: string) {
     attachTo: document.body,
     global: {
       plugins: [pinia, router],
-      stubs: {
-        AppMarkdownEditor: markdown,
-        StepPassHistory: true
-      }
     }
   })
   await flushPromises()
@@ -141,73 +120,100 @@ describe('ReviewPage', () => {
     target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
   }
 
-  it('lists every claim, the longest waiting first, and the count is the queue’s', async () => {
+  it('gathers the claims under their task, the longest waiting first, and the count is the queue’s', async () => {
     const store = seed()
     const page = await mountAt('/review')
 
-    const titles = page.findAll('[data-testid="review-item"]').map((card) => card.text())
-    expect(titles[0]).toContain('Step s1')
-    expect(titles[1]).toContain('Step s2')
-    expect(titles[2]).toContain('Task rk-3')
-    expect(page.findAll('[data-testid="review-item-line"]')[2]!.text()).toContain('whole task')
+    const groups = page.findAll('[data-testid="review-group"]')
+    expect(groups.map((group) => group.get('[data-testid="review-group-title"]').text())).toEqual(['Task rk-1', 'Task rk-2', 'Task rk-3'])
+    expect(groups[0]!.text()).toContain('Acme · Vega')
+    expect(page.findAll('[data-testid="review-item-title"]').map((row) => row.text())).toEqual(['Step s1', 'Step s2', 'Handed in whole'])
+    expect(page.findAll('[data-testid="review-item-line"]').map((line) => line.text())).toEqual(['Step 1 of 1', 'Step 1 of 1'])
     expect(page.get('[data-testid="review-count"]').text()).toBe(String(store.reviewQueue.length))
   })
 
-  it('opens the first claim and puts its key in the URL, the others staying a line', async () => {
+  it('keeps the steps of one task together even when another task claimed in between', async () => {
+    const store = seed()
+    store.steps = [...store.steps, { ...makeStep('s3', 'rk-1', '2026-10-01T09:20:00Z'), position: 1 }]
+    const page = await mountAt('/review')
+
+    expect(page.findAll('[data-testid="review-group"]')[0]!.findAll('[data-testid="review-item"]')).toHaveLength(2)
+    expect(page.findAll('[data-testid="review-item-title"]').map((row) => row.text())).toEqual(['Step s1', 'Step s3', 'Step s2', 'Handed in whole'])
+  })
+
+  it('selects the first claim, puts its key in the URL and gives only it the Review key', async () => {
     seed()
     const page = await mountAt('/review')
 
     expect(router.currentRoute.value.params.key).toBe('s1')
-    expect(page.findAll('[data-testid="review-claim-body"]')).toHaveLength(1)
-    expect(page.findAll('[data-testid="review-item"]')[0]!.attributes('data-open')).toBe('true')
-    expect(page.find('[data-testid="review-task-link"]').exists()).toBe(true)
+    expect(page.findAll('[data-testid="review-item"]')[0]!.attributes('data-selected')).toBe('true')
+    expect(page.findAll('[data-testid="review-open-key"]')).toHaveLength(1)
+    expect(page.get('[data-testid="review-open-key"]').text()).toContain('Review step 1')
+    expect(page.find('[data-testid="review-accept"]').exists()).toBe(false)
   })
 
-  it('opens the claim a link names', async () => {
+  it('selects the claim a link names', async () => {
     seed()
     const page = await mountAt('/review/s2')
 
-    expect(page.findAll('[data-testid="review-item"]')[1]!.attributes('data-open')).toBe('true')
+    expect(page.findAll('[data-testid="review-item"]')[1]!.attributes('data-selected')).toBe('true')
   })
 
-  it('opens a claim when its title is pressed', async () => {
-    seed()
+  it('opens the plan on the claimed step when its row is pressed', async () => {
+    const store = seed()
     const page = await mountAt('/review/s1')
 
-    await page.findAll('[data-testid="review-item-title"]')[1]!.trigger('click')
+    await page.findAll('[data-testid="review-item-open"]')[1]!.trigger('click')
+    await flushPromises()
+
+    expect(store.stepToOpen).toBe('s2')
+    expect(router.currentRoute.value.name).toBe('task')
+    expect(router.currentRoute.value.params).toMatchObject({ id: 'rk-2', tab: 'plan' })
+  })
+
+  it('opens the plan of a task handed in whole without choosing a step', async () => {
+    const store = seed()
+    const page = await mountAt('/review/rk-3')
+
+    await page.get('[data-testid="review-open-key"]').element.closest('button')!.click()
+    await flushPromises()
+
+    expect(store.stepToOpen).toBeNull()
+    expect(router.currentRoute.value.params).toMatchObject({ id: 'rk-3', tab: 'plan' })
+  })
+
+  it('says what was found on a claim in its row: the failed check, the commit and the deviation', async () => {
+    seed()
+    const page = await mountAt('/review')
+
+    const facts = page.findAll('[data-testid="review-item"]')[0]!.findAll('[data-fact]').map((fact) => fact.attributes('data-fact'))
+    expect(facts).toEqual(['checks', 'commits', 'deviation'])
+    expect(page.findAll('[data-testid="review-item"]')[1]!.findAll('[data-fact]')).toHaveLength(0)
+  })
+
+  it('filters by company, project or task', async () => {
+    seed()
+    const page = await mountAt('/review')
+
+    await page.get('[data-testid="review-filter"]').setValue('rk-2')
+    await flushPromises()
+    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(1)
+    expect(router.currentRoute.value.params.key).toBe('s2')
+
+    await page.get('[data-testid="review-filter"]').setValue('nothing like this')
+    expect(page.get('[data-testid="review-no-results"]').text()).toContain('No reviews match your filter.')
+    await page.get('[data-testid="review-clear-filter"]').trigger('click')
+    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(3)
+  })
+
+  it('hands the selection to the next claim once the selected one is decided elsewhere', async () => {
+    const store = seed()
+    await mountAt('/review/s1')
+
+    store.steps = store.steps.map((step) => (step.id === 's1' ? { ...step, state: 'DONE', done: true } : step))
     await flushPromises()
 
     expect(router.currentRoute.value.params.key).toBe('s2')
-  })
-
-  it('says what was found on a claim before it is opened: the failed check, the commit and the deviation', async () => {
-    seed()
-    const page = await mountAt('/review/s2')
-
-    const facts = page.findAll('[data-testid="review-item"]')[0]!.get('[data-testid="review-facts"]').text()
-    expect(facts).toContain('1 of 2 checks failed')
-    expect(facts).toContain('1 commit')
-    expect(facts).toContain('Deviation')
-  })
-
-  it('shows the brief, the failed check with its output, the commit and the deviation on the open claim', async () => {
-    seed()
-    const page = await mountAt('/review/s1')
-
-    const body = page.get('[data-testid="review-claim-body"]')
-    expect(body.get('[data-testid="review-brief"]').text()).toBe('Brief of s1')
-    expect(body.get('[data-testid="review-check-output"]').text()).toContain('left 8000, right 8003')
-    expect(body.get('[data-testid="review-commits"]').text()).toContain('9f3c1ab')
-    expect(body.get('[data-testid="review-commits"]').text()).toContain('feat: cap the wrapup')
-    expect(body.get('[data-testid="review-deviation"]').text()).toContain('Counted characters, not bytes.')
-  })
-
-  it('shows the wrapup of a task handed in whole in place of a brief', async () => {
-    seed()
-    const page = await mountAt('/review/rk-3')
-
-    expect(page.get('[data-testid="review-brief"]').text()).toBe('Resume reads the stored session id.')
-    expect(page.get('[data-testid="review-accept"]').text()).toContain('Accept task')
   })
 
   it('shows the Claims empty state with a link to Knowledge when only knowledge changes wait', async () => {
@@ -258,15 +264,11 @@ describe('ReviewPage', () => {
 
     press('j')
     press('k')
-    press('a')
-    press('s')
-    press('u')
+    press('Enter')
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('review-knowledge')
-    expect(store.decideStepClaim).not.toHaveBeenCalled()
-    expect(store.decideTaskClaim).not.toHaveBeenCalled()
-    expect(useSendBackGuardStore().pending).toBeNull()
+    expect(store.stepToOpen).toBeNull()
   })
 
   it('switches from an open claim to /review/knowledge without bouncing back to the claim', async () => {
@@ -296,114 +298,6 @@ describe('ReviewPage', () => {
     expect(page.get('[data-testid="review-jump-claims"]').text()).toBe('Review 3 claims')
   })
 
-  it('accepts a claim and moves on to the next', async () => {
-    const store = seed()
-    const page = await mountAt('/review/s1')
-
-    await page.get('[data-testid="review-accept"]').trigger('click')
-    await flushPromises()
-
-    expect(store.decideStepClaim).toHaveBeenCalledWith('s1', expect.objectContaining({ action: 'accept' }))
-    expect(router.currentRoute.value.params.key).toBe('s2')
-    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(2)
-  })
-
-  it('shows decision keys only for the open claim and filters by company, project or task', async () => {
-    seed()
-    const page = await mountAt('/review/s1')
-
-    expect(page.findAll('[data-testid="review-accept"]')).toHaveLength(1)
-    expect(page.get('[data-testid="review-item-title"]').text()).toBe('Task rk-1')
-    await page.get('[data-testid="review-filter"]').setValue('Task rk-2')
-    await flushPromises()
-    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(1)
-    expect(router.currentRoute.value.params.key).toBe('s2')
-    await page.get('[data-testid="review-filter"]').setValue('missing')
-    expect(page.get('[data-testid="review-no-results"]').text()).toContain('No reviews match')
-  })
-
-  it('accepts a task handed in whole', async () => {
-    const store = seed()
-    const page = await mountAt('/review/rk-3')
-
-    await page.get('[data-testid="review-accept"]').trigger('click')
-    await flushPromises()
-
-    expect(store.decideTaskClaim).toHaveBeenCalledWith('rk-3', expect.objectContaining({ action: 'accept' }))
-  })
-
-  it('saves send-back feedback and opens the next claim', async () => {
-    const store = seed()
-    const page = await mountAt('/review/s2')
-
-    await page.get('[data-testid="review-send-back"]').trigger('click')
-    await useSendBackGuardStore().confirm('Retry the export.')
-    await flushPromises()
-
-    expect(store.decideStepClaim).toHaveBeenCalledWith('s2', expect.objectContaining({
-      action: 'sendBack',
-      feedback: 'Retry the export.'
-    }))
-    expect(router.currentRoute.value.params.key).toBe('rk-3')
-    expect(page.get('[data-testid="review-last-decision"]').text()).toContain('Sent back Step s2')
-    await page.get('[data-testid="review-undo"]').trigger('click')
-    await flushPromises()
-
-    expect(store.decideStepClaim).toHaveBeenLastCalledWith('s2', {
-      action: 'undo', outcome: 'sentBack', revision: '2026-10-01T11:00:00Z',
-      claimedAt: '2026-10-01T09:10:00Z', runningAt: null
-    })
-    expect(router.currentRoute.value.params.key).toBe('s2')
-  })
-
-  it('can undo the last acceptance even when the queue is empty', async () => {
-    const store = seed()
-    store.steps = store.steps.filter((step) => step.id === 's1')
-    store.tasks = store.tasks.filter((task) => task.id === 'rk-1')
-    const page = await mountAt('/review/s1')
-
-    await page.get('[data-testid="review-accept"]').trigger('click')
-    await flushPromises()
-    expect(page.find('[data-testid="review-empty"]').exists()).toBe(true)
-    press('u')
-    await flushPromises()
-
-    expect(store.decideStepClaim).toHaveBeenLastCalledWith('s1', expect.objectContaining({ action: 'undo', outcome: 'accepted' }))
-    expect(router.currentRoute.value.params.key).toBe('s1')
-    expect(page.find('[data-testid="review-undo"]').exists()).toBe(false)
-  })
-
-  it('leaves nothing open after a decision when auto-advance is off', async () => {
-    const store = seed()
-    usePreferencesStore().reviewAutoAdvance = false
-    const page = await mountAt('/review/s1')
-
-    await page.get('[data-testid="review-accept"]').trigger('click')
-    await flushPromises()
-
-    expect(router.currentRoute.value.params.key).toBeUndefined()
-    expect(page.findAll('[data-testid="review-claim-body"]')).toHaveLength(0)
-    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(2)
-    await page.findAll('[data-testid="review-item-title"]')[0]!.trigger('click')
-    await flushPromises()
-    expect(page.findAll('[data-testid="review-claim-body"]')).toHaveLength(1)
-    expect(store.decideStepClaim).toHaveBeenCalledOnce()
-  })
-
-  it('opens the feedback dialog for a claim even without the confirmation setting', async () => {
-    const store = seed()
-    usePreferencesStore().reviewConfirmSendBack = false
-    const page = await mountAt('/review/s2')
-
-    await page.get('[data-testid="review-send-back"]').trigger('click')
-    await flushPromises()
-    expect(store.decideStepClaim).not.toHaveBeenCalled()
-    expect(useSendBackGuardStore().pending).not.toBeNull()
-
-    await useSendBackGuardStore().confirm()
-    expect(store.decideStepClaim).toHaveBeenCalledWith('s2', expect.objectContaining({ action: 'sendBack' }))
-  })
-
   it('says nothing waits once the queue is empty', async () => {
     const store = seed()
     store.tasks = [makeTask('rk-1')]
@@ -412,121 +306,6 @@ describe('ReviewPage', () => {
 
     expect(page.get('[data-testid="review-empty"]').text()).toContain('Nothing waits for you.')
     expect(router.currentRoute.value.params.key).toBeUndefined()
-  })
-
-  it('tracks pending acceptance, announces the confirmed exit and moves focus to the next claim', async () => {
-    const store = seed()
-    let finishAccept: (() => void) | null = null
-    store.decideStepClaim = vi.fn().mockImplementation(
-      (id: string) =>
-        new Promise<string>((resolve) => {
-          finishAccept = () => {
-            store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'DONE', done: true } : step))
-            resolve('2026-10-01T11:00:00Z')
-          }
-        })
-    )
-    const page = await mountAt('/review/s1')
-    const acceptButton = page.get<HTMLButtonElement>('[data-testid="review-accept"]')
-    acceptButton.element.focus()
-
-    await acceptButton.trigger('click')
-    await flushPromises()
-
-    const firstCard = page.findAll('[data-testid="review-item"]')[0]!
-    expect(firstCard.attributes('data-deciding')).toBe('accept')
-    expect(acceptButton.attributes('disabled')).toBeDefined()
-    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(3)
-
-    // A second press while saving does not fire a duplicate write.
-    await acceptButton.trigger('click')
-    expect(store.decideStepClaim).toHaveBeenCalledTimes(1)
-
-    finishAccept!()
-    await flushPromises()
-
-    expect(router.currentRoute.value.params.key).toBe('s2')
-    expect(page.get('[data-testid="review-announcement"]').text()).toBe('Accepted Step s1')
-    expect(document.activeElement).toBe(page.findAll('[data-testid="review-item-title"]')[0]!.element)
-  })
-
-  it('keeps a failed acceptance in place and actionable for retry', async () => {
-    const store = seed()
-    store.decideStepClaim = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('Database busy'))
-      .mockImplementationOnce(async (id: string) => {
-        store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'DONE', done: true } : step))
-        return '2026-10-01T11:00:00Z'
-      })
-    const page = await mountAt('/review/s1')
-
-    await page.get('[data-testid="review-accept"]').trigger('click')
-    await flushPromises()
-
-    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(3)
-    expect(page.findAll('[data-testid="review-item"]')[0]!.attributes('data-deciding')).toBeUndefined()
-    expect(page.get('[data-testid="review-accept"]').attributes('disabled')).toBeUndefined()
-    expect(page.get('[data-testid="review-announcement"]').text()).toBe('')
-    expect(useToastStore().toasts[0]?.message).toBe('Database busy')
-
-    await page.get('[data-testid="review-accept"]').trigger('click')
-    await flushPromises()
-
-    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(2)
-    expect(router.currentRoute.value.params.key).toBe('s2')
-  })
-
-  it('keeps a failed send-back in place and actionable', async () => {
-    const store = seed()
-    store.decideStepClaim = vi.fn().mockRejectedValueOnce(new Error('Could not reach Rekall'))
-    const page = await mountAt('/review/s1')
-
-    await page.get('[data-testid="review-send-back"]').trigger('click')
-    await flushPromises()
-
-    await useSendBackGuardStore().confirm('Keep this feedback')
-    await flushPromises()
-    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(3)
-    expect(useSendBackGuardStore().pending).not.toBeNull()
-    expect(page.get('[data-testid="review-announcement"]').text()).toBe('')
-    expect(useToastStore().toasts[0]?.message).toBe('Could not reach Rekall')
-  })
-
-  it('moves focus to the next claim without opening it when auto-advance is off', async () => {
-    seed()
-    usePreferencesStore().reviewAutoAdvance = false
-    const page = await mountAt('/review/s1')
-    const acceptButton = page.get<HTMLButtonElement>('[data-testid="review-accept"]')
-    acceptButton.element.focus()
-
-    await acceptButton.trigger('click')
-    await flushPromises()
-
-    expect(router.currentRoute.value.params.key).toBeUndefined()
-    expect(page.findAll('[data-testid="review-claim-body"]')).toHaveLength(0)
-    expect(document.activeElement).toBe(page.findAll('[data-testid="review-item-title"]')[0]!.element)
-  })
-
-  it('clears guarded send-back state on cancel and announces after confirmed send-back', async () => {
-    const store = seed()
-    const page = await mountAt('/review/s2')
-
-    await page.get('[data-testid="review-send-back"]').trigger('click')
-    await flushPromises()
-    useSendBackGuardStore().cancel()
-    await flushPromises()
-
-    expect(store.decideStepClaim).not.toHaveBeenCalled()
-    expect(page.findAll('[data-testid="review-item"]')[1]!.attributes('data-deciding')).toBeUndefined()
-
-    await page.get('[data-testid="review-send-back"]').trigger('click')
-    await flushPromises()
-    await useSendBackGuardStore().confirm()
-    await flushPromises()
-
-    expect(router.currentRoute.value.params.key).toBe('rk-3')
-    expect(page.get('[data-testid="review-announcement"]').text()).toBe('Sent back Step s2')
   })
 
   describe('keys', () => {
@@ -546,51 +325,39 @@ describe('ReviewPage', () => {
       expect(router.currentRoute.value.params.key).toBe('s2')
     })
 
-    it('accepts the open claim with A', async () => {
+    it('opens the selected claim in its plan with Enter', async () => {
       const store = seed()
       await mountAt('/review/s2')
 
-      press('a')
+      press('Enter')
       await flushPromises()
 
-      expect(store.decideStepClaim).toHaveBeenCalledWith('s2', expect.objectContaining({ action: 'accept' }))
+      expect(store.stepToOpen).toBe('s2')
+      expect(router.currentRoute.value.params).toMatchObject({ id: 'rk-2', tab: 'plan' })
     })
 
-    it('opens the send-back dialog with S', async () => {
+    it('leaves Enter to a focused control', async () => {
       const store = seed()
       await mountAt('/review/s2')
+      const button = document.createElement('button')
+      document.body.appendChild(button)
 
-      press('s')
+      press('Enter', button)
       await flushPromises()
 
-      expect(useSendBackGuardStore().pending).not.toBeNull()
-      expect(store.decideStepClaim).not.toHaveBeenCalled()
+      expect(store.stepToOpen).toBeNull()
     })
 
     it('ignores the keys while a field has focus', async () => {
-      const store = seed()
+      seed()
       await mountAt('/review/s1')
       const field = document.createElement('input')
       document.body.appendChild(field)
 
-      press('a', field)
+      press('j', field)
       await flushPromises()
 
-      expect(store.decideStepClaim).not.toHaveBeenCalled()
-    })
-
-    it('ignores the keys while the send-back question is open', async () => {
-      const store = seed()
-      usePreferencesStore().reviewConfirmSendBack = true
-      await mountAt('/review/s1')
-
-      press('s')
-      await flushPromises()
-      press('a')
-      await flushPromises()
-
-      expect(useSendBackGuardStore().pending).not.toBeNull()
-      expect(store.decideStepClaim).not.toHaveBeenCalled()
+      expect(router.currentRoute.value.params.key).toBe('s1')
     })
   })
 })

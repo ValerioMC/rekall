@@ -18,7 +18,6 @@ export const usePreferencesStore = defineStore('preferences', () => {
   const taskWidth = ref<TaskWidth>(remembered.taskWidth)
   const taskRailCollapsed = ref(remembered.taskRailCollapsed)
   const planRailCollapsed = ref(remembered.planRailCollapsed)
-  const reviewAutoAdvance = ref(remembered.reviewAutoAdvance)
   const reviewConfirmSendBack = ref(remembered.reviewConfirmSendBack)
   const workdayGoalHours = ref(remembered.workdayGoalHours)
   const usageWarningPercent = ref(remembered.usageWarningPercent)
@@ -31,19 +30,18 @@ export const usePreferencesStore = defineStore('preferences', () => {
     usageWarningPercent.value = withinRange(percent, USAGE_WARNING_RANGE, usageWarningPercent.value)
   }
 
-  watch([motion, scale, taskWidth, taskRailCollapsed, planRailCollapsed, reviewAutoAdvance, reviewConfirmSendBack, workdayGoalHours, usageWarningPercent], () =>
+  watch([motion, scale, taskWidth, taskRailCollapsed, planRailCollapsed, reviewConfirmSendBack, workdayGoalHours, usageWarningPercent], () =>
     saveUiPreferences({
       motion: motion.value,
       scale: scale.value,
       taskWidth: taskWidth.value,
       taskRailCollapsed: taskRailCollapsed.value,
       planRailCollapsed: planRailCollapsed.value,
-      reviewAutoAdvance: reviewAutoAdvance.value,
       reviewConfirmSendBack: reviewConfirmSendBack.value,
       workdayGoalHours: workdayGoalHours.value,
       usageWarningPercent: usageWarningPercent.value
     })
   )
 
-  return { motion, scale, taskWidth, taskRailCollapsed, planRailCollapsed, reviewAutoAdvance, reviewConfirmSendBack, workdayGoalHours, usageWarningPercent, setWorkdayGoal, setUsageWarning }
+  return { motion, scale, taskWidth, taskRailCollapsed, planRailCollapsed, reviewConfirmSendBack, workdayGoalHours, usageWarningPercent, setWorkdayGoal, setUsageWarning }
 })

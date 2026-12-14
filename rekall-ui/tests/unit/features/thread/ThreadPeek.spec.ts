@@ -57,7 +57,7 @@ describe('the peek', () => {
     installStorage()
     FakeEventSource.instances = []
     vi.stubGlobal('EventSource', FakeEventSource)
-    router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }, { path: '/review/:key?', name: 'review', component: { render: () => null } }] })
+    router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }, { path: '/task/:id/:tab?', name: 'task', component: { render: () => null } }] })
     await router.push('/')
     useChatStore().noteConnection({ connected: true, reconnecting: false })
     useConsoleStore().tasks = [taskFixture(TASK)]
@@ -113,7 +113,7 @@ describe('the peek', () => {
     expect(wrapper.get('[data-testid=thread-approval-sentence]').text()).toContain('wants to run a shell command')
   })
 
-  it('lands on the review key of a claimed step and opens its review', async () => {
+  it('lands on the review key of a claimed step and opens the plan on that step', async () => {
     useConsoleStore().steps = [claimedStep()]
     const wrapper = mountPeek(status('review', 'review'))
     await flushPromises()
@@ -124,7 +124,8 @@ describe('the peek', () => {
     await wrapper.get('[data-testid=thread-peek-review]').trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.params.key).toBe('s1')
+    expect(router.currentRoute.value.params.tab).toBe('plan')
+    expect(useConsoleStore().stepToOpen).toBe('s1')
   })
 
   it('keeps the session actions in one row under its head, with Open terminal there only', async () => {

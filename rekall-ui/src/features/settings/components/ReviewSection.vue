@@ -6,13 +6,8 @@ import AppSwitch from '@/components/ui/AppSwitch.vue'
 import { useSettingFeedback } from '@/features/settings/composables/useSettingFeedback'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 
-const { reviewAutoAdvance, reviewConfirmSendBack } = storeToRefs(usePreferencesStore())
+const { reviewConfirmSendBack } = storeToRefs(usePreferencesStore())
 const { message, announce } = useSettingFeedback()
-
-function setAutoAdvance(value: boolean): void {
-  reviewAutoAdvance.value = value
-  announce('Saved')
-}
 
 function setConfirmSendBack(value: boolean): void {
   reviewConfirmSendBack.value = value
@@ -29,10 +24,7 @@ function setConfirmSendBack(value: boolean): void {
         </span>
       </Transition>
     </template>
-    <FormRow label="Open the next item after a decision" hint="Off leaves nothing selected on Review until you pick the next item.">
-      <AppSwitch :model-value="reviewAutoAdvance" label="Open the next item after a decision" @update:model-value="setAutoAdvance" />
-    </FormRow>
-    <FormRow label="Confirm send-back on task pages" hint="Ask for confirmation from the task page or project’s task list. Review opens its feedback form every time.">
+    <FormRow label="Confirm send-back on task pages" hint="Ask for confirmation from the task page or project’s task list.">
       <AppSwitch :model-value="reviewConfirmSendBack" label="Confirm send-back on task pages" @update:model-value="setConfirmSendBack" />
     </FormRow>
   </FormPanel>

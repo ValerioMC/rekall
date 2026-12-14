@@ -1392,67 +1392,11 @@
 
 .dialog-leave-active,
 .slide-over-leave-active,
-.popover-leave-active,
-.review-claim-leave-active {
+.popover-leave-active {
   pointer-events: none;
 }
 
-.review-claim-leave-active {
-  position: absolute;
-}
-
 :root:not([data-motion='reduced']) {
-  .review-claim-move {
-    transition: transform var(--motion-move) var(--ease-enter);
-  }
-
-  .review-claim-enter-active {
-    transition:
-      opacity var(--motion-quick) ease-out,
-      transform var(--motion-quick) var(--ease-enter);
-  }
-
-  .review-claim-enter-from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-
-  .review-claim-leave-active {
-    transition: opacity var(--motion-quick) ease-in;
-  }
-
-  .review-claim-leave-to {
-    opacity: 0;
-  }
-
-  /* Focal moment: a confirmed acceptance stamps the seal in gold, then glides out above the rising list. */
-  .review-claim-leave-active[data-outcome='accept'] {
-    z-index: 1;
-    border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border-strong));
-    transition:
-      border-color var(--motion-press) ease-out,
-      opacity var(--motion-move) ease-in var(--motion-press),
-      transform var(--motion-move) var(--ease-enter) var(--motion-press);
-  }
-
-  .review-claim-leave-to[data-outcome='accept'] {
-    opacity: 0;
-    transform: translateX(14px);
-  }
-
-  /* Quieter outcome cue: sending a claim back recedes softly beneath the rising list. */
-  .review-claim-leave-active[data-outcome='send-back'] {
-    z-index: 0;
-    transition:
-      opacity var(--motion-quick) ease-in,
-      transform var(--motion-quick) ease-in;
-  }
-
-  .review-claim-leave-to[data-outcome='send-back'] {
-    opacity: 0;
-    transform: translateX(-6px);
-  }
-
   .dialog-enter-active {
     transition: opacity var(--motion-quick) ease-out;
   }
@@ -1970,8 +1914,6 @@
   :root[data-motion='reduced'] .project-list-enter-from,
   :root[data-motion='reduced'] .connection-list-enter-from,
   :root[data-motion='reduced'] .projects-view-enter-from,
-  :root[data-motion='reduced'] .review-claim-enter-from,
-  :root[data-motion='reduced'] .review-claim-leave-to,
   :root[data-motion='reduced'] .step-list-enter-from,
   :root[data-motion='reduced'] .step-list-leave-to,
   :root[data-motion='reduced'] .nav-row-enter-from,

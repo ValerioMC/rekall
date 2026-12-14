@@ -145,14 +145,12 @@ describe('the Settings screen', () => {
     expect(page.get('[data-testid="appearance-feedback"]').text()).toBe('Reduced motion on')
   })
 
-  it('sets the review choices and the time goals in the preferences store, flagging clamped ranges locally', async () => {
+  it('sets the send-back confirmation and the time goals in the preferences store, flagging clamped ranges locally', async () => {
     const preferences = usePreferencesStore()
     let page = await mountAt('/settings/review')
     expect(page.find('[data-testid="notify-claims"]').exists()).toBe(true)
     const switches = page.findAll('main [role="switch"]')
     await switches[0]!.trigger('click')
-    await switches[1]!.trigger('click')
-    expect(preferences.reviewAutoAdvance).toBe(false)
     expect(preferences.reviewConfirmSendBack).toBe(true)
     expect(page.get('[data-testid="review-feedback"]').text()).toBe('Saved')
 

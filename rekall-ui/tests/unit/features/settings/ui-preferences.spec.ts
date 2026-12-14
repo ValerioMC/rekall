@@ -27,13 +27,12 @@ describe('the stored UI preferences', () => {
   })
 
   it('keep a valid choice and fall back on a value they do not know', () => {
-    window.localStorage.setItem(KEY, JSON.stringify({ motion: 'reduced', scale: 33, reviewAutoAdvance: 'yes', workdayGoalHours: 40, usageWarningPercent: 70 }))
+    window.localStorage.setItem(KEY, JSON.stringify({ motion: 'reduced', scale: 33, workdayGoalHours: 40, usageWarningPercent: 70 }))
 
     expect(loadUiPreferences()).toEqual({
       ...DEFAULT_UI_PREFERENCES,
       motion: 'reduced',
       scale: 100,
-      reviewAutoAdvance: true,
       workdayGoalHours: 16,
       usageWarningPercent: 70
     })

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import { sessionTitle } from '@/common/format/session-title'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import { useOpenClaimInPlan } from '@/features/review/composables/useOpenClaimInPlan'
 import { useConsoleStore } from '@/stores/console.store'
 import { usePeekedChat } from '../composables/usePeekedChat'
 import { useTaskThread } from '../composables/useTaskThread'
@@ -34,8 +34,8 @@ const emit = defineEmits<{ close: []; 'open-thread': []; 'open-sessions': [] }>(
 
 const store = useConsoleStore()
 const terminals = useTerminalStore()
-const router = useRouter()
 const openInPane = useOpenSessionInPane()
+const openClaimInPlan = useOpenClaimInPlan()
 
 const root = ref<HTMLElement | null>(null)
 const reviewKey = ref<{ $el: HTMLElement } | null>(null)
@@ -62,7 +62,7 @@ const reviewLabel = computed(() => (props.status.place?.stepNumber ? `Review ste
 const takesReviewFocus = computed(() => props.status.action === 'review' && claim.value !== null)
 
 function review(): void {
-  if (claim.value) void router.push({ name: 'review', params: { key: claim.value.key } })
+  if (claim.value) openClaimInPlan(claim.value)
 }
 
 function onKeydown(event: KeyboardEvent): void {
