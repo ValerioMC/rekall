@@ -4,11 +4,14 @@ import { flushPromises, mount } from '@vue/test-utils'
 import Bootstrap from '@/Bootstrap.vue'
 import { router } from '@/router'
 import { fetchWrapups } from '@/features/wrapup/api/wrapups.api'
+import { fetchSteps } from '@/features/steps/api/steps.api'
 import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
-import type { TaskId } from '@/model/branded'
+import type { TaskStep } from '@/features/steps/model/task-step'
+import type { TaskId, TaskStepId } from '@/model/branded'
 import { FakeEventSource, chatSession } from './features/chat/support'
+import { taskFixture } from './support/taskFixture'
 
 /**
  * The boot-time branch: which of the three top-level screens mounts. The screens themselves are
@@ -57,6 +60,55 @@ vi.mock('@/features/settings/components/DatabaseUnreachable.vue', () => ({
     template: '<div data-testid="unreachable-stub" />'
   }
 }))
+
+const frameHub = vi.hoisted(() => {
+  const listeners = new Map<string, Set<(event: Event) => void>>()
+  return {
+    listeners,
+    open: false,
+    emit(frameName: string, data: string | undefined): void {
+      for (const listener of [...(listeners.get(frameName) ?? [])]) listener(Object.assign(new Event(frameName), { data }))
+    },
+    count: (frameName: string): number => listeners.get(frameName)?.size ?? 0
+  }
+})
+
+vi.mock('@/common/stream/consoleEventStream', () => ({
+  isConsoleStreamOpen: () => frameHub.open,
+  subscribeToFrame: (frameName: string, listener: (event: Event) => void) => {
+    const bucket = frameHub.listeners.get(frameName) ?? new Set()
+    bucket.add(listener)
+    frameHub.listeners.set(frameName, bucket)
+    return () => bucket.delete(listener)
+  }
+}))
+
+function checklistStep(id: string, state: TaskStep['state']): TaskStep {
+  return {
+    id: id as TaskStepId,
+    taskId: 't-1' as TaskId,
+    title: id,
+    guideMarkdown: null,
+    bodyMarkdown: null,
+    state,
+    done: state === 'DONE',
+    runningAt: null,
+    claimedAt: null,
+    doneAt: null,
+    position: 0,
+    flowX: null,
+    flowY: null,
+    maxVisits: null,
+    startsSession: false,
+    sessionProvider: null,
+    connectionId: null,
+    passes: [],
+    links: [],
+    visits: [],
+    createdAt: '2026-09-07T09:00:00Z',
+    updatedAt: '2026-09-07T09:00:00Z'
+  }
+}
 
 /**
  * Unmounted after every test, and not only for tidiness: this component listens on `window`,
@@ -188,5 +240,92 @@ describe('Bootstrap', () => {
     await flushPromises()
 
     expect(FakeEventSource.instances.map((source) => source.url)).toContain('/api/chat/chat-1/events?after=0')
+  })
+
+  /**
+   * A feed that missed frames leaves the checklist stale until a reload. The server says so on
+   * connect and on a gap, and the console rereads the saved checklist with the window in focus.
+   */
+  describe('checklist recovery', () => {
+    async function mountWithStream(streamOpen = false) {
+      frameHub.listeners.clear()
+      frameHub.open = streamOpen
+      fetchDatabaseStatus.mockResolvedValue({ status: 'READY', active: null, databases: [] })
+      vi.mocked(fetchSteps).mockClear()
+      await mountBootstrap()
+    }
+
+    it('catches up once on installation when the feed was ready during the first load', async () => {
+      vi.mocked(fetchSteps).mockResolvedValue([checklistStep('a', 'CLAIMED')])
+
+      await mountWithStream(true)
+
+      expect(vi.mocked(fetchSteps)).toHaveBeenCalledTimes(2)
+      expect(useConsoleStore().steps.map((step) => step.state)).toEqual(['CLAIMED'])
+      vi.mocked(fetchSteps).mockResolvedValue([])
+    })
+
+    it('rereads the saved checklist when the server says the feed is ready', async () => {
+      await mountWithStream()
+      useConsoleStore().tasks = [taskFixture('t-1' as TaskId)]
+      vi.mocked(fetchSteps).mockClear()
+      vi.mocked(fetchSteps).mockResolvedValueOnce([checklistStep('a', 'CLAIMED'), checklistStep('b', 'CLAIMED')])
+
+      frameHub.emit('open', 'ready')
+      await flushPromises()
+
+      expect(useConsoleStore().steps.map((step) => step.state)).toEqual(['CLAIMED', 'CLAIMED'])
+      expect(useConsoleStore().reviewQueue).toHaveLength(2)
+    })
+
+    it('ignores the browser open event, which is not the server frame', async () => {
+      await mountWithStream()
+      vi.mocked(fetchSteps).mockClear()
+
+      frameHub.emit('open', undefined)
+      await flushPromises()
+
+      expect(fetchSteps).not.toHaveBeenCalled()
+    })
+
+    it('rereads on a resync and drops a step the saved checklist no longer has', async () => {
+      await mountWithStream()
+      useConsoleStore().steps = [checklistStep('a', 'OPEN'), checklistStep('b', 'OPEN')]
+      vi.mocked(fetchSteps).mockResolvedValueOnce([checklistStep('a', 'OPEN')])
+
+      frameHub.emit('resync', 'steps')
+      await flushPromises()
+
+      expect(useConsoleStore().steps.map((step) => step.id)).toEqual(['a'])
+    })
+
+    it('keeps the current checklist when the read fails and recovers on the next signal', async () => {
+      await mountWithStream()
+      useConsoleStore().steps = [checklistStep('a', 'OPEN')]
+      vi.mocked(fetchSteps).mockRejectedValueOnce(new Error('offline'))
+
+      frameHub.emit('resync', 'steps')
+      await flushPromises()
+      expect(useConsoleStore().steps.map((step) => step.state)).toEqual(['OPEN'])
+      expect(useToastStore().toasts).toHaveLength(1)
+
+      vi.mocked(fetchSteps).mockResolvedValueOnce([checklistStep('a', 'CLAIMED')])
+      frameHub.emit('resync', 'steps')
+      await flushPromises()
+      expect(useConsoleStore().steps.map((step) => step.state)).toEqual(['CLAIMED'])
+    })
+
+    it('keeps one listener across route changes', async () => {
+      await mountWithStream()
+      await router.push('/projects')
+      await router.push('/console')
+      vi.mocked(fetchSteps).mockClear()
+
+      frameHub.emit('resync', 'steps')
+      await flushPromises()
+
+      expect(frameHub.count('resync')).toBe(1)
+      expect(fetchSteps).toHaveBeenCalledTimes(1)
+    })
   })
 })

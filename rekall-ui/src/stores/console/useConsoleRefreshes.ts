@@ -5,10 +5,11 @@ import { fetchSkillAssignments } from '@/features/skills/api/skill-assignments.a
 import { fetchSteps } from '@/features/steps/api/steps.api'
 import { fetchTimeEntries } from '@/features/time/api/time-entries.api'
 import { fetchWrapups } from '@/features/wrapup/api/wrapups.api'
+import type { useStepRows } from '@/features/steps/store/useStepWrites'
 import type { ConsoleState } from './console-state'
 
 /** Reads every kind of row again from the server, one kind at a time or all at once. */
-export function useConsoleRefreshes(state: ConsoleState) {
+export function useConsoleRefreshes(state: ConsoleState, stepRows: ReturnType<typeof useStepRows>) {
   const {
     companies,
     projects,
@@ -48,7 +49,7 @@ export function useConsoleRefreshes(state: ConsoleState) {
   }
 
   async function refreshSteps(): Promise<void> {
-    steps.value = await fetchSteps()
+    await stepRows.reconcileSteps()
   }
 
   async function refreshTimeEntries(): Promise<void> {
@@ -78,6 +79,7 @@ export function useConsoleRefreshes(state: ConsoleState) {
       refreshCommitReferences(),
       refreshSkillAssignments()
     ])
+    stepRows.recountEveryTask()
   }
 
   /** The first read, which the console waits on. All or nothing: a failed read leaves every list as it was. */

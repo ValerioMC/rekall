@@ -83,3 +83,26 @@ export function useStepStream(
 
   return { connected, stop }
 }
+
+export type StepRecoverySignal = 'ready' | 'resync'
+
+function recoverySignalOf(event: Event): StepRecoverySignal | null {
+  const data = (event as MessageEvent<unknown>).data
+  if (event.type === 'open') return data === 'ready' ? 'ready' : null
+  return data === 'steps' ? 'resync' : null
+}
+
+/**
+ * Tells `onSignal` each time the console may have missed checklist changes: the server's named
+ * `open` frame with data `ready`, and its `resync` frame with data `steps`. The browser's own
+ * open event carries no data and is not the server's frame, so it is ignored.
+ */
+export function listenForStepRecovery(onSignal: (signal: StepRecoverySignal) => void): () => void {
+  const stops = ['open', 'resync'].map((frameName) =>
+    subscribeToFrame(frameName, (event) => {
+      const signal = recoverySignalOf(event)
+      if (signal) onSignal(signal)
+    })
+  )
+  return () => stops.forEach((stop) => stop())
+}

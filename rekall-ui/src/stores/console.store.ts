@@ -17,7 +17,7 @@ import { useProjectWrites } from '../features/catalog/store/useProjectWrites'
 import { useSelectedTask } from './console/useSelectedTask'
 import { useSkillAssignments } from '../features/skills/store/useSkillAssignments'
 import { useStepFlowWrites } from '../features/flow/store/useStepFlowWrites'
-import { useStepWrites } from '../features/steps/store/useStepWrites'
+import { useStepRows, useStepWrites } from '../features/steps/store/useStepWrites'
 import { useTagWrites } from '../features/tags/store/useTagWrites'
 import { useTaskWrites } from '../features/catalog/store/useTaskWrites'
 import { useTimers } from '../features/time/store/useTimers'
@@ -33,7 +33,8 @@ export type { SaveState } from './console/console-state'
  */
 export const useConsoleStore = defineStore('console', () => {
   const state = createConsoleState()
-  const refreshes = useConsoleRefreshes(state)
+  const stepRows = useStepRows(state)
+  const refreshes = useConsoleRefreshes(state, stepRows)
   const view = useConsoleView(state)
   const selected = useSelectedTask(state)
   const navigation = useConsoleNavigation(state, view, selected)
@@ -43,7 +44,7 @@ export const useConsoleStore = defineStore('console', () => {
   const tasks = useTaskWrites(state, navigation, refreshes, timers)
   const tags = useTagWrites(state, refreshes)
   const notes = useNoteWrites(state, selected, refreshes, timers)
-  const steps = useStepWrites(state, timers)
+  const steps = useStepWrites(state, timers, stepRows)
   const stepFlow = useStepFlowWrites(steps)
   const graphAttach = useGraphAttach(state, steps)
   const wrapups = useWrapupWrites(state, refreshes, timers)
@@ -73,6 +74,7 @@ export const useConsoleStore = defineStore('console', () => {
     refreshProjects: refreshes.refreshProjects,
     refreshTags: refreshes.refreshTags,
     refreshTasks: refreshes.refreshTasks,
+    reconcileSteps: stepRows.reconcileSteps,
     refreshCommitReferences: refreshes.refreshCommitReferences,
     runningEntries: timers.runningEntries,
     rereadTimerStoppedByAccept: timers.rereadTimerStoppedByAccept,
