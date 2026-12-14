@@ -2,16 +2,17 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ProseRuns from './ProseRuns.vue'
-import WalkthroughParagraph from './WalkthroughParagraph.vue'
+import WalkthroughChapterSection from './WalkthroughChapterSection.vue'
 import WalkthroughShelf from './WalkthroughShelf.vue'
 import { revealScrollBehavior } from '@/common/config/motion'
 import { relativeTime } from '@/common/format/relative-time'
 import { paragraphsOf } from '@/features/diagram/lib/inline-code'
-import { keyTone, worstTone, type SheetDrift } from '@/features/diagram/lib/link-drift'
+import type { SheetDrift } from '@/features/diagram/lib/link-drift'
 import { answerRuns, type AnswerRun } from '@/features/diagram/lib/walkthrough/answer-links'
 import { beatMarks } from '@/features/diagram/lib/walkthrough/beat-marks'
 import { glossedBlocks, type ProseBlock, type ProseRun } from '@/features/diagram/lib/walkthrough/glossary'
-import type { BeatChapter, WalkthroughBeat } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
+import type { SiblingSheet } from '@/features/diagram/lib/walkthrough/sibling-sheets'
+import { variantOfBeat, type BeatChapter, type WalkthroughBeat } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
 import type { CodeLinks, Diagram, WalkthroughChapter } from '@/features/diagram/model/diagram'
 
 /**
@@ -34,9 +35,11 @@ const props = defineProps<{
   opensTitle: string | null
   askedOn: string | null
   keyboardStepping?: boolean
+  /** The sheets that make the same call for the other branches of a chapter, this one among them. */
+  siblings?: readonly SiblingSheet[]
 }>()
 
-const emit = defineEmits<{ go: [index: number]; stepInto: []; reconcile: [] }>()
+const emit = defineEmits<{ go: [index: number]; stepInto: []; reconcile: []; switchSheet: [sheet: number] }>()
 
 /** How long a smooth scroll the article started itself is not taken for the reader's own. */
 const SCROLL_SETTLE_MS = 600
@@ -50,6 +53,7 @@ const numbered = computed(() => props.chapters.filter((chapter) => chapter.title
 const linkedRules = computed(() => explanation.value?.invariants.some((rule) => rule.steps.length > 0) ?? false)
 const current = computed(() => (props.onScenario ? null : (props.beats[props.position] ?? null)))
 const glossed = computed(() => glossedBlocks(proseInReadingOrder(), explanation.value?.terms ?? []))
+const words = computed(() => props.diagram.sheets[props.sheetIndex]?.walkthrough?.messages ?? {})
 const marks = computed(() => props.beats.map((beat) => beatMarks(beat, explanation.value, props.sheetIndex)))
 
 let observer: IntersectionObserver | null = null
@@ -66,7 +70,7 @@ function proseInReadingOrder(): ProseBlock[] {
   if (!linkedRules.value) explanation.value?.invariants.forEach((rule, index) => blocks.push({ id: `rule:${index}`, text: rule.text }))
   for (const [index, chapter] of props.chapters.entries()) {
     if (chapter.summary) blocks.push({ id: `summary:${index}`, text: chapter.summary })
-    for (const beat of chapter.beats) {
+    for (const beat of chapter.beats.filter((index) => variantOfBeat(chapter, index) <= 0)) {
       const explain = props.beats[beat]?.explain
       if (explain) blocks.push({ id: `explain:${beat}`, text: explain })
     }
@@ -97,9 +101,6 @@ function goToChapter(chapter: WalkthroughChapter): void {
   if (start >= 0) emit('go', start)
 }
 
-function chapterTone(chapter: BeatChapter) {
-  return worstTone(chapter.beats.map((index) => keyTone(props.drift, props.beats[index]!.key)))
-}
 
 function scrollToActive(behavior: ScrollBehavior): void {
   const element = scroller.value?.querySelector<HTMLElement>(`[data-beat="${props.position}"]`)
@@ -226,51 +227,61 @@ onBeforeUnmount(() => {
         </dl>
       </section>
 
-      <section v-for="(chapter, chapterIndex) in chapters" :key="chapterIndex" class="grid gap-1" :aria-label="chapter.title ?? 'Steps'" data-testid="spine-chapter">
-        <template v-if="chapter.title">
-          <h2 class="mt-2 flex items-baseline gap-2.5 text-title font-semibold tracking-[-0.01em] text-text">
-            <span class="chapter-number font-mono tabular-nums">{{ chapterNumber(chapter) }}</span>
-            <span class="min-w-0">{{ chapter.title }}</span>
-            <span v-if="chapterTone(chapter)" class="chapter-drift" :class="`is-${chapterTone(chapter)}`" aria-label="Its code drifted" />
-          </h2>
-          <p v-if="chapter.summary" class="mb-1 leading-relaxed text-text-muted"><ProseRuns :text="chapter.summary" :runs="runsOf(`summary:${chapterIndex}`)" /></p>
-        </template>
-        <WalkthroughParagraph
-          v-for="index in chapter.beats"
-          :key="beats[index]!.key"
-          :beat="beats[index]!"
-          :index="index"
-          :active="!onScenario && index === position"
-          :played="!onScenario && index < position"
-          :sources="links[beats[index]!.key] ?? []"
-          :drift="drift"
-          :labels="labels"
-          :external="external"
-          :opens-title="opensTitle"
-          :explain-runs="runsOf(`explain:${index}`)"
-          :marks="marks[index] ?? []"
-          @select="emit('go', index)"
-          @step-into="emit('stepInto')"
-        />
-      </section>
+      <div v-if="siblings && siblings.length > 1" class="grid gap-1.5" data-testid="spine-siblings">
+        <p class="text-caption text-text-subtle">The same call, made for each branch</p>
+        <div class="sibling-switch" role="group" aria-label="Branch">
+          <button v-for="sibling in siblings" :key="sibling.sheet" type="button" class="focus-ring" :aria-pressed="sibling.sheet === sheetIndex" @click="emit('switchSheet', sibling.sheet)">{{ sibling.name }}</button>
+        </div>
+      </div>
+
+      <WalkthroughChapterSection
+        v-for="(chapter, chapterIndex) in chapters"
+        :key="chapterIndex"
+        :chapter="chapter"
+        :chapter-index="chapterIndex"
+        :number="chapterNumber(chapter)"
+        :beats="beats"
+        :position="position"
+        :on-scenario="onScenario"
+        :links="links"
+        :drift="drift"
+        :labels="labels"
+        :external="external"
+        :opens-title="opensTitle"
+        :sheet-index="sheetIndex"
+        :words="words"
+        :glossed="glossed"
+        :marks="marks"
+        @go="emit('go', $event)"
+        @step-into="emit('stepInto')"
+      />
     </div>
   </div>
 </template>
 
 <style scoped>
-.chapter-number {
-  position: relative;
-  top: -2px;
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 999px;
-  font-size: var(--text-micro);
-  font-weight: 500;
+.sibling-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  width: fit-content;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.sibling-switch button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-key);
+  font-size: var(--text-small);
   color: var(--color-text-subtle);
+}
+
+.sibling-switch button[aria-pressed='true'] {
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-key);
+  color: var(--color-text);
 }
 
 .provenance {
@@ -317,16 +328,4 @@ onBeforeUnmount(() => {
   color: var(--color-danger);
 }
 
-.chapter-drift {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  align-self: center;
-  border-radius: 999px;
-  background: var(--color-warn);
-}
-
-.chapter-drift.is-broken {
-  background: var(--color-danger);
-}
 </style>

@@ -86,7 +86,7 @@ describe('walkthroughChapters', () => {
 
   it('groups the beats under the chapters of their sheet, in the order they play', () => {
     const chapters = walkthroughChapters(beats, [TAKE, STORE], 0)
-    expect(chapters).toEqual([
+    expect(chapters).toMatchObject([
       { title: 'Take the order', summary: 'The controller hands it on.', beats: [0, 1] },
       { title: 'Store it', summary: 'One insert, one id.', beats: [2] }
     ])
@@ -95,12 +95,12 @@ describe('walkthroughChapters', () => {
   })
 
   it('reads an older walkthrough, or another sheet, as one untitled run', () => {
-    expect(walkthroughChapters(beats, [], 0)).toEqual([{ title: null, summary: null, beats: [0, 1, 2] }])
-    expect(walkthroughChapters(beats, [{ ...TAKE, sheet: 1 }], 0)).toEqual([{ title: null, summary: null, beats: [0, 1, 2] }])
+    expect(walkthroughChapters(beats, [], 0)).toMatchObject([{ title: null, summary: null, beats: [0, 1, 2] }])
+    expect(walkthroughChapters(beats, [{ ...TAKE, sheet: 1 }], 0)).toMatchObject([{ title: null, summary: null, beats: [0, 1, 2] }])
   })
 
   it('keeps the beats no chapter names as an untitled run where they play', () => {
-    expect(walkthroughChapters(beats, [STORE], 0)).toEqual([
+    expect(walkthroughChapters(beats, [STORE], 0)).toMatchObject([
       { title: null, summary: null, beats: [0, 1] },
       { title: 'Store it', summary: 'One insert, one id.', beats: [2] }
     ])

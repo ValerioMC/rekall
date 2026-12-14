@@ -70,3 +70,8 @@ export function leaveTo(stack: WalkStack, depth: number): WalkStack {
 function replaceTop(stack: WalkStack, frame: WalkFrame): WalkStack {
   return [...stack.slice(0, -1), frame]
 }
+
+/** Swaps the sheet of the frame on top for another, from its first beat: the same call read for another branch. */
+export function replaceSheet(stack: WalkStack, sheetIndex: number): WalkStack {
+  return replaceTop(stack, { ...topOf(stack), sheetIndex, position: 0 })
+}

@@ -14,6 +14,7 @@ import { useModalGate } from '@/composables/useModalGate'
 import { useNarrowerThan } from '@/composables/useNarrowerThan'
 import { KIND_INFO } from '@/features/diagram/lib/kinds'
 import { driftOnSheet, standingTone } from '@/features/diagram/lib/link-drift'
+import { siblingSheets } from '@/features/diagram/lib/walkthrough/sibling-sheets'
 import { beatIndexOf } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
 import type { Diagram, DiagramDrift } from '@/features/diagram/model/diagram'
 
@@ -71,8 +72,9 @@ const opensTitle = computed(() => {
   const target = walk.beat.value?.opens
   return target === null || target === undefined ? null : sheetLabel(target)
 })
+const siblings = computed(() => siblingSheets(props.diagram.explanation, sheets.value, sheetIndex.value))
 const meta = computed(() => {
-  const chapters = props.diagram.explanation?.chapters.length ?? 0
+  const chapters = props.diagram.explanation?.chapters.filter((chapter) => chapter.kind === 'story').length ?? 0
   const steps = `${walk.beats.value.length} steps`
   return chapters > 0 ? `${chapters} chapters · ${steps}` : steps
 })
@@ -215,7 +217,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           :external="walk.external.value"
           :opens-title="opensTitle"
           :asked-on="taskAnchor"
+          :siblings="walk.stack.value.length > 1 ? siblings : []"
           @go="walk.goTo"
+          @switch-sheet="walk.switchSheet"
           @step-into="walk.stepInto"
           @reconcile="emit('reconcile')"
         />

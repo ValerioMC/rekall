@@ -17,8 +17,8 @@ import type { CodeLinks } from '@/features/diagram/model/diagram'
  * participants are the same cards every other sheet draws its elements with.
  */
 const props = withDefaults(
-  defineProps<{ scene: SequenceScene; layout: SequenceLayout; links: CodeLinks; spotlight: Spotlight | null; external?: ReadonlySet<string> }>(),
-  { external: () => new Set<string>() }
+  defineProps<{ scene: SequenceScene; layout: SequenceLayout; links: CodeLinks; spotlight: Spotlight | null; external?: ReadonlySet<string>; failures?: ReadonlySet<string> }>(),
+  { external: () => new Set<string>(), failures: () => new Set<string>() }
 )
 
 const emit = defineEmits<{ select: [key: string] }>()
@@ -98,6 +98,7 @@ function noteEmphasis(note: SequenceNote): Emphasis {
       :numbered="scene.autonumber"
       :linked="linked(messageKey(message.number))"
       :emphasis="messageEmphasis(message.number)"
+      :failure="failures.has(messageKey(message.number))"
       @select="emit('select', $event)"
     />
 

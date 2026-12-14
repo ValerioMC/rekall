@@ -10,7 +10,7 @@ import type { PlacedMessage } from '@/features/diagram/lib/layout/sequence-layou
  * and its number when the sheet numbers them. The whole row is the target: thin lines are hard
  * to hit.
  */
-const props = defineProps<{ message: SequenceMessage; placed: PlacedMessage; numbered: boolean; linked: boolean; emphasis: Emphasis }>()
+const props = defineProps<{ message: SequenceMessage; placed: PlacedMessage; numbered: boolean; linked: boolean; emphasis: Emphasis; failure?: boolean }>()
 
 const emit = defineEmits<{ select: [key: string] }>()
 
@@ -46,7 +46,7 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <g
     class="sequence-message"
-    :class="[`line-${message.line}`, `is-${emphasis}`]"
+    :class="[`line-${message.line}`, `is-${emphasis}`, { 'is-failure': failure }]"
     role="button"
     tabindex="0"
     :aria-label="label"
@@ -167,6 +167,23 @@ function onKeydown(event: KeyboardEvent): void {
 
 .is-lit {
   --line-tint: var(--color-accent-strong);
+}
+
+.is-failure {
+  --line-tint: color-mix(in srgb, var(--color-danger) 70%, var(--color-text-muted));
+}
+
+.is-failure .message-text {
+  fill: color-mix(in srgb, var(--color-danger) 75%, var(--color-text));
+}
+
+.is-failure.is-selected,
+.is-failure.is-lit {
+  --line-tint: var(--color-danger);
+}
+
+.is-failure.is-selected .message-hit {
+  fill: color-mix(in srgb, var(--color-danger) 9%, transparent);
 }
 
 .is-dimmed {

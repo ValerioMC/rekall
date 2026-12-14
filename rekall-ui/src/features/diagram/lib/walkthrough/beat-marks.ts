@@ -28,3 +28,9 @@ function ruleMarks(beat: WalkthroughBeat, explanation: DiagramExplanation, sheet
     rule.steps.some((reference) => namesBeat(reference, beat, sheetIndex)) ? [{ kind: 'enforces', label: `rule ${index + 1}`, detail: rule.text }] : []
   )
 }
+
+/** For a step inside a chapter's branches: whether another branch reads it differently, and the same step in the others. */
+export interface VariantNote {
+  readonly differs: boolean
+  readonly also: readonly string[]
+}

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ProseRuns from './ProseRuns.vue'
+import StepChip from './StepChip.vue'
 import WalkthroughEnds from './WalkthroughEnds.vue'
 import { baseOf, spanLabel } from '@/features/diagram/lib/source-label'
 import { DRIFT_LABEL, keyTone, linkDriftOf, liveSource, type SheetDrift } from '@/features/diagram/lib/link-drift'
-import type { BeatMark } from '@/features/diagram/lib/walkthrough/beat-marks'
+import type { BeatMark, VariantNote } from '@/features/diagram/lib/walkthrough/beat-marks'
 import type { ProseRun } from '@/features/diagram/lib/walkthrough/glossary'
 import type { WalkthroughBeat } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
 import type { SourceLocation } from '@/features/diagram/model/diagram'
@@ -28,11 +29,17 @@ const props = defineProps<{
   /** The explanation with the terms it uses first marked. */
   explainRuns?: readonly ProseRun[]
   marks?: readonly BeatMark[]
+  variantNote?: VariantNote | null
+  /** The beat that raises this failure on the open sheet; -1 when it is elsewhere or there is none. */
+  raisedAtIndex?: number
+  failure?: boolean
 }>()
 
 const MARK_VERB: Record<BeatMark['kind'], string> = { makes: 'makes', uses: 'uses', enforces: 'enforces' }
 
-const emit = defineEmits<{ select: []; stepInto: [] }>()
+const emit = defineEmits<{ select: []; stepInto: []; go: [index: number] }>()
+
+const hasMarks = computed(() => (props.marks?.length ?? 0) > 0 || props.variantNote || props.beat.loop)
 
 const tone = computed(() => keyTone(props.drift, props.beat.key))
 const where = computed(() => {
@@ -49,7 +56,7 @@ const values = computed(() => {
 <template>
   <article
     class="paragraph"
-    :class="{ 'is-active': active, 'is-played': played }"
+    :class="{ 'is-active': active, 'is-played': played, 'is-failure': failure }"
     :aria-current="active ? 'step' : undefined"
     :data-beat="index"
     data-testid="walkthrough-paragraph"
@@ -61,9 +68,18 @@ const values = computed(() => {
       <span v-if="tone" class="drift-mark" :class="`is-${tone}`" data-testid="paragraph-drift">{{ DRIFT_LABEL[tone] }}</span>
     </h3>
     <p v-if="beat.explain" class="paragraph-explain col-start-2 leading-relaxed"><ProseRuns :text="beat.explain" :runs="explainRuns" /></p>
-    <p v-if="marks && marks.length > 0" class="col-start-2 flex flex-wrap gap-x-1.5 gap-y-1" data-testid="paragraph-marks">
+    <p v-if="beat.raisedAt" class="col-start-2 flex items-center gap-1.5 text-caption text-text-subtle" data-testid="paragraph-raised-at">
+      raised at <StepChip :reference="beat.raisedAt" :playable="(raisedAtIndex ?? -1) >= 0" failure @play="emit('go', raisedAtIndex!)" />
+    </p>
+    <p v-if="hasMarks" class="col-start-2 flex flex-wrap items-center gap-x-1.5 gap-y-1" data-testid="paragraph-marks">
       <span v-for="mark in marks" :key="`${mark.kind}-${mark.label}`" class="mark" :class="`is-${mark.kind}`" :title="mark.detail">
         {{ MARK_VERB[mark.kind] }} <b>{{ mark.label }}</b>
+      </span>
+      <span v-if="variantNote" class="mark" :class="variantNote.differs ? 'is-differs' : 'is-same'" data-testid="paragraph-variant">{{ variantNote.differs ? 'differs by branch' : 'same in every branch' }}</span>
+      <span v-if="variantNote && variantNote.also.length > 0" class="siblings">also {{ variantNote.also.join(' · ') }}</span>
+      <span v-if="beat.loop" class="mark is-loop" data-testid="paragraph-loop">
+        <svg viewBox="0 0 16 16" class="size-3 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 6.5A5 5 0 0 0 3.6 5M3.5 9.5a5 5 0 0 0 8.9 1.5M3.5 2.5V5h2.5M12.5 13.5V11H10" /></svg>
+        {{ beat.loop.passes }} {{ beat.loop.passes === 1 ? 'pass' : 'passes' }}<template v-if="beat.loop.note"> · {{ beat.loop.note }}</template>
       </span>
     </p>
     <template v-if="active">
@@ -162,6 +178,34 @@ const values = computed(() => {
   font-family: var(--font-mono);
   font-weight: 500;
   color: var(--color-text);
+}
+
+.mark.is-differs {
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+
+.mark.is-same {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-text-subtle);
+}
+
+.mark.is-loop {
+  height: auto;
+  min-height: 20px;
+  padding: 2px 7px;
+  white-space: normal;
+}
+
+.siblings {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  color: var(--color-text-subtle);
+}
+
+.is-failure .paragraph-number {
+  color: var(--color-danger);
 }
 
 .mark.is-enforces b {

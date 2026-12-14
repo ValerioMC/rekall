@@ -8,6 +8,7 @@ import { useDiagramCamera } from '@/features/diagram/composables/useDiagramCamer
 import { elementBoxOf } from '@/features/diagram/lib/drawing-boxes'
 import { centre, union } from '@/features/diagram/lib/layout/geometry'
 import { centreOn, fitInside, zoomAt, type Box, type Camera } from '@/features/diagram/lib/viewport'
+import { messageKey } from '@/features/diagram/lib/scene/sequence-scene'
 import type { Spotlight } from '@/features/diagram/lib/emphasis'
 import type { SheetDrawing } from '@/features/diagram/lib/sheet-drawing'
 import type { BeatChapter, WalkthroughBeat } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
@@ -35,6 +36,14 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ select: [key: string] }>()
+
+const failures = computed<ReadonlySet<string>>(
+  () => new Set(props.chapters.filter((chapter) => chapter.kind === 'failure').flatMap((chapter) => chapter.beats.flatMap((index) => keysOf(props.beats[index]!))))
+)
+
+function keysOf(beat: WalkthroughBeat): string[] {
+  return beat.foldedReply === null ? [beat.key] : [beat.key, messageKey(beat.foldedReply)]
+}
 
 /** What the overlay at the foot of the canvas covers, kept clear when framing. */
 const INSETS = { top: 24, right: 32, bottom: 64, left: 32 }
@@ -115,7 +124,7 @@ defineExpose({ frame: () => frame(true), zoomIn: () => zoomBy(ZOOM_STEP), zoomOu
 <template>
   <section class="relative min-h-0 bg-canvas" aria-label="Supporting diagram" data-testid="walkthrough-stage">
     <DiagramViewport :world-key="worldKey">
-      <SequenceDrawing :scene="drawing.scene" :layout="drawing.layout" :links="links" :spotlight="spotlight" :external="external" @select="emit('select', $event)" />
+      <SequenceDrawing :scene="drawing.scene" :layout="drawing.layout" :links="links" :spotlight="spotlight" :external="external" :failures="failures" @select="emit('select', $event)" />
       <WalkthroughPulse v-if="placedBeat && beat" :key="`${worldKey}:${beat.key}`" :placed="placedBeat" :motion="beat.motion" />
     </DiagramViewport>
 

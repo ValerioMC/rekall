@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { chapterAt, walkthroughBeats, walkthroughChapters, walkthroughSpotlight } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
-import { advance, enter, isOnScenario, leave, leaveTo, moveTo, retreat, startAt, topOf, type WalkStack } from '@/features/diagram/lib/walkthrough/walkthrough-cursor'
+import { advance, enter, isOnScenario, leave, leaveTo, moveTo, replaceSheet, retreat, startAt, topOf, type WalkStack } from '@/features/diagram/lib/walkthrough/walkthrough-cursor'
 import type { SheetDrawing } from '@/features/diagram/lib/sheet-drawing'
 import type { DiagramScenario, DiagramSheet, WalkthroughChapter } from '@/features/diagram/model/diagram'
 
@@ -83,6 +83,11 @@ export function useWalkthrough(
     apply(leave(stack.value, false))
   }
 
+  /** Reads the same call for another branch: the sheet on top is replaced, the callers stay. */
+  function switchSheet(index: number): void {
+    if (stack.value.length > 1 && index < sheets.value.length) apply(replaceSheet(stack.value, index))
+  }
+
   function backTo(depth: number): void {
     apply(leaveTo(stack.value, depth))
   }
@@ -153,6 +158,7 @@ export function useWalkthrough(
     stepInto,
     stepOut,
     backTo,
+    switchSheet,
     restart,
     toggle,
     jumpChapter,
