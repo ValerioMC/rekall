@@ -73,7 +73,7 @@ const reason = computed(() => providerReason(provider.value, planned.value, prop
 
       <div v-else-if="terminal" class="flex flex-wrap items-center gap-3 rounded-control border border-border bg-surface px-3 py-2">
         <p class="min-w-0 flex-1 text-small text-text-muted">This session runs in a terminal. Type there.</p>
-        <AppButton variant="primary" data-testid="thread-open-terminal" @click="openSession(terminal)">Open terminal</AppButton>
+        <AppButton v-if="!compact" variant="primary" data-testid="thread-open-terminal" @click="openSession(terminal)">Open terminal</AppButton>
       </div>
 
       <template v-else>

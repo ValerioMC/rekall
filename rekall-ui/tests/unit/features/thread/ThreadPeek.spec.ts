@@ -127,16 +127,20 @@ describe('the peek', () => {
     expect(router.currentRoute.value.params.key).toBe('s1')
   })
 
-  it('offers only to open the terminal of a terminal session, and floats it', async () => {
+  it('keeps the session actions in one row under its head, with Open terminal there only', async () => {
     const terminal = chatSession({ kind: 'TERMINAL' })
     useTerminalStore().upsert(terminal)
     const float = vi.spyOn(useTerminalStore(), 'float')
     const wrapper = mountPeek(status('working', null, terminal))
 
     expect(wrapper.find('[data-testid=chat-input]').exists()).toBe(false)
-    await wrapper.get('[data-testid=thread-open-terminal]').trigger('click')
+    expect(wrapper.find('[data-testid=thread-open-terminal]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid=thread-peek-actions] [data-testid=thread-peek-full]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid=thread-peek-open-terminal]').trigger('click')
 
     expect(float).toHaveBeenCalledWith(terminal.id)
+    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
   it('says a session has ended instead of offering a field', () => {

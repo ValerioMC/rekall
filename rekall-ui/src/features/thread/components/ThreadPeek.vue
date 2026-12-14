@@ -21,6 +21,7 @@ import StatusTube from './StatusTube.vue'
 import StatusWord from './StatusWord.vue'
 import ThreadComposer from './ThreadComposer.vue'
 import ThreadEntryRow from './ThreadEntryRow.vue'
+import ThreadPeekActions from './ThreadPeekActions.vue'
 
 /**
  * The thread of one task over the page, from the dock's status: its title and newest line, its
@@ -106,17 +107,6 @@ onMounted(async () => {
         </p>
         <p class="mt-1 truncate text-small text-text-muted" data-testid="thread-peek-last">{{ newestLine }}</p>
       </div>
-      <AppButton
-        variant="quiet"
-        size="sm"
-        class="shrink-0"
-        title="Open the full thread (Shift+Enter)"
-        aria-keyshortcuts="Shift+Enter"
-        data-testid="thread-peek-full"
-        @click="emit('open-thread')"
-      >
-        Full thread
-      </AppButton>
       <button
         type="button"
         class="focus-ring grid size-7 shrink-0 place-items-center rounded-full text-text-subtle transition-colors duration-(--motion-quick) hover:bg-surface-raised hover:text-text"
@@ -129,6 +119,8 @@ onMounted(async () => {
         </svg>
       </button>
     </header>
+
+    <ThreadPeekActions :status="status" @open-thread="emit('open-thread')" @close="emit('close')" />
 
     <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-1" data-testid="thread-peek-body">
       <button
