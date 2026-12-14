@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { launchChoices } from '@/common/config/session-launch'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { useRunProvider } from '@/features/claude/composables/useRunProvider'
+import { useWorkProvider } from '@/features/claude/composables/useWorkProvider'
 import { useChatStore } from '@/features/chat/store/chat.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import type { Terminal } from '@/features/claude/model/terminal'
@@ -14,7 +14,7 @@ export function useRunHere(onOpened: (session: Terminal) => void) {
   const chat = useChatStore()
   const { selectedTask } = storeToRefs(useConsoleStore())
   const { isRunning, run } = useAsyncAction()
-  const provider = useRunProvider(() => selectedTask.value?.id ?? null)
+  const provider = useWorkProvider(() => selectedTask.value?.id ?? null)
   const folder = computed(() => selectedTask.value?.projectRepoFolder ?? null)
 
   async function openHere(): Promise<void> {

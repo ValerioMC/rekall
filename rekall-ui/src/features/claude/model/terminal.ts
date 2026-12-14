@@ -67,6 +67,8 @@ export interface Terminal {
   readonly live: boolean
   /** A chat session stopped on a permission prompt nobody has answered; always false for a terminal. */
   readonly awaitingPermission: boolean
+  /** A live session that was given the task's steps; the mode it opened in is not enough, since work can be typed into it later. */
+  readonly worksSteps: boolean
   /** What a chat session is doing; null for a terminal and until the server first announces it. */
   readonly chatState: ChatSessionState | null
   readonly startedAt: string

@@ -78,6 +78,7 @@ function terminal(): Terminal {
     kind: 'TERMINAL',
     live: true,
     awaitingPermission: false,
+    worksSteps: true,
     chatState: null,
     startedAt: '2026-09-22T10:00:00Z',
     lastActivityAt: '2026-09-22T10:00:00Z',
@@ -379,6 +380,21 @@ describe('the Run here button', () => {
     wrapper.unmount()
   })
 
+  it('opens the provider the plan chose when the live session is only planning', async () => {
+    setPreferredProvider('CLAUDE')
+    useConsoleStore().steps = [{ ...step('OPEN'), startsSession: true, position: 0, sessionProvider: 'CODEX' } as TaskStep]
+    useTerminalStore().terminals = [{ ...terminal(), mode: 'PLAN', provider: 'CLAUDE', worksSteps: false }]
+    openTerminal.mockResolvedValue({ ...terminal(), provider: 'CODEX' })
+    const wrapper = mountButton()
+
+    expect(wrapper.get('[data-testid="open-terminal"]').attributes('aria-label')).toBe('Run here: opens the next session in Codex')
+    await wrapper.get('[data-testid="open-terminal"]').trigger('click')
+    await flushPromises()
+
+    expect(openTerminal.mock.calls[0]![1]).toMatchObject({ provider: 'CODEX' })
+    wrapper.unmount()
+  })
+
   it('opens the queue dialog on the provider the plan gives the next session, which can still be changed', async () => {
     setPreferredProvider('CODEX')
     useConsoleStore().steps = [{ ...step('OPEN'), startsSession: true, position: 0, sessionProvider: 'CLAUDE' } as TaskStep]
@@ -401,9 +417,9 @@ describe('the Run here button', () => {
     expect(wrapper.get('[data-testid="open-terminal"]').attributes('aria-label')).toBe('Run here')
   })
 
-  it('keeps the menu on the provider of a live session', async () => {
+  it('keeps the menu on the provider of a live session that works steps', async () => {
     setPreferredProvider('CODEX')
-    useTerminalStore().terminals = [{ ...terminal(), kind: 'CHAT', mode: 'DISCUSS' }]
+    useTerminalStore().terminals = [{ ...terminal(), kind: 'CHAT', mode: 'WORK', worksSteps: true }]
     const wrapper = mountButton()
 
     await wrapper.get('[data-testid="run-menu-arrow"]').trigger('click')
@@ -496,7 +512,7 @@ describe('the Run here button', () => {
     { kind: 'CHAT', preferred: 'terminal' }
   ] as const)('continues in the open planning $kind session instead of raising a launch conflict', async ({ kind, preferred }) => {
     setPreferredSessionKind(preferred)
-    const planning: Terminal = { ...terminal(), mode: 'PLAN', kind, provider: 'CLAUDE' }
+    const planning: Terminal = { ...terminal(), mode: 'PLAN', kind, provider: 'CLAUDE', worksSteps: false }
     openTerminal.mockResolvedValue(planning)
     const console_ = useConsoleStore()
     console_.tasks = [checklistTask()]
@@ -524,7 +540,7 @@ describe('the Run here button', () => {
       costUsd: null,
       context: null
     }
-    const planningChat: Terminal = { ...terminal(), mode: 'PLAN', kind: 'CHAT' }
+    const planningChat: Terminal = { ...terminal(), mode: 'PLAN', kind: 'CHAT', worksSteps: false }
 
     function idlePlanningChat(): void {
       const console_ = useConsoleStore()

@@ -405,9 +405,11 @@ dial. Its popover shows the provider's limit windows and reset times. The select
 providers' lists one shape. The selector and Settings share the preferences in `session-launch.ts` and
 `claude-launch.ts`, persisted in browser storage through `launch-storage.ts`, whose reads are reactive so
 either view follows a save made in the other; the provider alone keeps a visit fallback when storage
-refuses writes. `useRunProvider` resolves task actions to the live session’s provider or the
-global choice for a new session. `usePlanTask` uses that resolution for Discuss, Plan, Replan and
-Refine. The session store handles launch conflicts and view fallback.
+refuses writes. `useRunProvider` serves the actions that type into a live session (Discuss, Plan, Replan,
+Refine and the like) and resolves them to that session's provider or the global choice for a new
+one. `useWorkProvider` serves the actions that start the work (Run here, the chat and terminal
+panes' open): it takes a live session's provider only when that session works steps, so a planning
+session never decides which provider runs the plan. The session store handles launch conflicts and view fallback.
 
 Planning sessions open with `/rk <anchors> plan`, report `PLAN` and never follow steps.
 HTTP accepts `PLAN_FLOW` as an alias for `PLAN`, and the console reads a stored `PLAN_FLOW`

@@ -14,7 +14,7 @@ import RunMenuArrow from '@/features/claude/components/RunMenuArrow.vue'
 import ReplanConfirm from '@/features/claude/components/ReplanConfirm.vue'
 import { usePlanTask } from '@/features/claude/composables/usePlanTask'
 import { useNextSessionProvider } from '@/features/claude/composables/useNextSessionProvider'
-import { useRunProvider } from '@/features/claude/composables/useRunProvider'
+import { useWorkProvider } from '@/features/claude/composables/useWorkProvider'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
@@ -69,10 +69,10 @@ const openInPane = useOpenSessionInPane()
 const { tasks, steps } = storeToRefs(console_)
 const { terminals: openTerminals } = storeToRefs(terminals)
 
-const provider = useRunProvider(() => props.taskId)
+const provider = useWorkProvider(() => props.taskId)
 const plannedProvider = useNextSessionProvider(() => props.taskId)
 const plannedForNextSession = computed(
-  () => plannedProvider.value !== null && !terminals.terminalForTask(props.taskId)
+  () => plannedProvider.value !== null && !terminals.terminalForTask(props.taskId)?.worksSteps
 )
 const topBarDiffers = computed(() => plannedForNextSession.value && preferredProvider() !== provider.value)
 

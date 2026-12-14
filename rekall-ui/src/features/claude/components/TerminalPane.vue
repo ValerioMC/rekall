@@ -12,7 +12,7 @@ import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { launchChoices } from '@/common/config/session-launch'
 import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
-import { useRunProvider } from '@/features/claude/composables/useRunProvider'
+import { useWorkProvider } from '@/features/claude/composables/useWorkProvider'
 import { SESSION_PROVIDER_LABEL, SESSION_WORKFLOW_LABEL } from '@/features/claude/model/session-provider'
 import type { TerminalEndedFrame } from '@/features/claude/model/terminal'
 
@@ -22,7 +22,7 @@ const { selectedTask } = storeToRefs(store)
 const { activeTerminal, activeTerminalId } = storeToRefs(terminals)
 const { run, isRunning } = useAsyncAction()
 
-const launchProvider = useRunProvider(() => selectedTask.value?.id ?? null)
+const launchProvider = useWorkProvider(() => selectedTask.value?.id ?? null)
 const connected = ref(false)
 const ended = ref<{ exitCode: number; detail: string } | null>(null)
 

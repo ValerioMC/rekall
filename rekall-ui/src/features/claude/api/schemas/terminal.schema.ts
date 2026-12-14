@@ -34,6 +34,7 @@ export const TerminalSchema = z.object({
   kind: z.enum(['TERMINAL', 'CHAT']).default('TERMINAL'),
   live: z.boolean(),
   awaitingPermission: z.boolean().default(false),
+  worksSteps: z.boolean().default(false),
   chatState: ChatSessionStateSchema.nullable().default(null),
   startedAt: z.string(),
   lastActivityAt: z.string(),
