@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use rekall_core::chat::{next_state, ChatBody, ChatEvent, ChatListener, ChatSessionStreamEvent};
-use rekall_core::claude::{ChatSessionState, SessionKind, SessionProvider, TerminalConnectionView, TerminalLaunch, TerminalMode, TerminalView};
+use rekall_core::claude::{ChatSessionState, SessionKind, SessionProvider, TerminalConnectionView, TerminalLaunch, TerminalMode, TerminalQuota, TerminalView};
 use rekall_core::EventBus;
 use rekall_kernel::{Id, Instant, RekallError, Result};
 
@@ -21,6 +21,8 @@ pub(super) struct ChatSession {
     pub(super) provider: SessionProvider,
     pub(super) skip_permissions: bool,
     pub(super) model: Option<String>,
+    usage_model: Mutex<Option<String>>,
+    quota: Mutex<Option<TerminalQuota>>,
     pub(super) effort: Option<String>,
     pub(super) started_at: Instant,
     pub(super) last_activity_at: Mutex<Instant>,
@@ -52,6 +54,8 @@ impl ChatSession {
             provider: options.provider,
             skip_permissions: options.skip_permissions,
             model: options.model,
+            usage_model: Mutex::new(None),
+            quota: Mutex::new(None),
             effort: options.effort,
             started_at: now,
             last_activity_at: Mutex::new(now),
@@ -104,8 +108,14 @@ impl ChatSession {
 
     pub(super) fn publish(&self, body: ChatBody) -> ChatEvent {
         match &body {
+            ChatBody::SessionStarted { model, .. } if !model.is_empty() => {
+                *self.usage_model.lock().expect("never poisoned") = Some(model.clone());
+            }
             ChatBody::PermissionRequested { request_id, .. } => {
-                self.pending().insert(request_id.clone());
+                let mut pending = self.pending();
+                if !self.closing.load(Ordering::Acquire) {
+                    pending.insert(request_id.clone());
+                }
             }
             ChatBody::PermissionResolved { request_id, .. } => {
                 self.pending().remove(request_id);
@@ -140,7 +150,7 @@ impl ChatSession {
     pub(super) fn answer_permission(&self, request_id: &str, allow: bool) -> Result<()> {
         {
             let mut pending = self.pending();
-            if !pending.contains(request_id) {
+            if self.closing.load(Ordering::Acquire) || !pending.contains(request_id) {
                 return Err(RekallError::not_found("permission request", request_id));
             }
             self.process.answer_permission(request_id, allow)?;
@@ -152,9 +162,42 @@ impl ChatSession {
         Ok(())
     }
 
+    pub(super) fn begin_handoff(&self) -> bool {
+        let pending = self.pending();
+        if !pending.is_empty() && self.process.alive() {
+            return false;
+        }
+        self.closing.store(true, Ordering::Release);
+        true
+    }
+
+    pub(super) fn usage_model(&self) -> Option<String> {
+        self.usage_model.lock().expect("never poisoned").clone().or_else(|| self.model.clone())
+    }
+
+    pub(super) fn record_quota(&self, resets_at: Option<Instant>) -> Option<TerminalQuota> {
+        let mut current = self.quota.lock().expect("never poisoned");
+        if current.is_some() {
+            return None;
+        }
+        let quota = TerminalQuota { terminal_id: self.id, provider: self.provider, resets_at };
+        *current = Some(quota);
+        Some(quota)
+    }
+
+    pub(super) fn quota(&self) -> Option<TerminalQuota> {
+        *self.quota.lock().expect("never poisoned")
+    }
+
     /// Writes a user message to the process and shows it in the stream.
     pub(super) fn say(&self, text: &str) -> Result<()> {
+        if self.closing.load(Ordering::Acquire) {
+            return Err(RekallError::conflict("This chat session is closing."));
+        }
+        let mut quota = self.quota.lock().expect("never poisoned");
         self.process.send(text)?;
+        *quota = None;
+        drop(quota);
         if self.provider == SessionProvider::Claude {
             self.publish(ChatBody::UserMessage { text: text.to_string() });
         }

@@ -3,11 +3,14 @@
 //! its task waiting with the reason while the others go on.
 
 mod support;
+#[path = "support/queue_quota.rs"]
+#[allow(dead_code)]
+mod queue_quota;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use rekall_core::claude::{ClaudeUsageView, InMemoryTerminalHost, Limit, Severity, TerminalHost, TerminalMode, UsageReader};
+use rekall_core::claude::{ClaudeUsageView, InMemoryTerminalHost, Limit, SessionKind, SessionProvider, Severity, TerminalHost, TerminalMode, UsageReader};
 use rekall_core::queue::{QueueLaunch, QueueRunner, RunQueueService, RunQueueSettings};
 use rekall_core::step::StepEdit;
 use rekall_core::connection::{PullRequestMerge, ScriptedPullRequestHost};
@@ -18,6 +21,7 @@ use rekall_kernel::Instant;
 use rekall_store::{task, task_dependency, RunQueueItemState, RunQueueState, TaskStepState};
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 use support::{eventually, world, World};
+use queue_quota::{chosen_launch, quota_runner, QuotaUsage};
 
 struct FixedUsage(Mutex<ClaudeUsageView>);
 
@@ -59,7 +63,7 @@ async fn harness(world: &World, parallel: i32) -> Harness {
     let runner = RunQueueRunner::start(
         queue.clone(),
         Arc::new(rekall_infra::pty::PtyTerminals::new(terminals.clone())),
-        RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(reading(10.0)))), codex: world.codex(), antigravity: world.antigravity() },
+        RunQueueUsage { claude_cli: world.claude_cli(), claude: Arc::new(FixedUsage(Mutex::new(reading(10.0)))), codex: world.codex(), antigravity: world.antigravity() },
         world.services.task_work.clone(),
         world.services.steps.clone(),
         worktrees,
@@ -94,6 +98,44 @@ async fn open_task(world: &World, project: &rekall_store::project::Model, label:
 
 async fn worktree_of(world: &World, task: &task::Model) -> Option<String> {
     task::Entity::find_by_id(task.id).one(world.db()).await.unwrap().unwrap().worktree_folder
+}
+
+#[tokio::test]
+async fn a_quota_handoff_retains_its_parallel_place_and_worktree() {
+    let world = world().await;
+    world.install_codex(support::STUB_CLAUDE);
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let (one, two, three) = (open_task(&world, &project, "one").await, open_task(&world, &project, "two").await, open_task(&world, &project, "three").await);
+    let terminals = world.terminals(8);
+    let host = Arc::new(rekall_infra::pty::PtyTerminals::new(terminals.clone()));
+    let usage = QuotaUsage::new();
+    usage.set(SessionProvider::Claude, 10.0);
+    usage.set(SessionProvider::Codex, 10.0);
+    let (queue, runner) = quota_runner(&world, host.clone(), &usage, SessionKind::Terminal, None).await;
+    queue.update_settings(RunQueueSettings { parallel_sessions: 2, auto_switch_provider: Some(true), ..Default::default() }).await.unwrap();
+    queue.add(one.id, chosen_launch(SessionProvider::Codex)).await.unwrap();
+    queue.add(two.id, chosen_launch(SessionProvider::Claude)).await.unwrap();
+    queue.add(three.id, chosen_launch(SessionProvider::Claude)).await.unwrap();
+    runner.start(&queue, None).await.unwrap();
+    eventually("both places are occupied", || async { host.has_live_for(one.id) && host.has_live_for(two.id) }).await;
+    let first = host.work_session_for(one.id).unwrap();
+    let second = host.work_session_for(two.id).unwrap();
+    let partial = std::path::Path::new(&first.working_dir).join("partial.txt");
+    std::fs::write(&partial, "partial worktree changes").unwrap();
+    world.services.steps.transition(Some("alpha"), "one", Some("1"), TaskStepState::Running).await.unwrap();
+    usage.advance(16);
+    usage.set(SessionProvider::Codex, 100.0);
+    runner.nudge();
+    eventually("the first place has a replacement", || async {
+        host.work_session_for(one.id).is_some_and(|session| session.provider == SessionProvider::Claude)
+    }).await;
+    assert_eq!(host.work_session_for(one.id).unwrap().working_dir, first.working_dir);
+    assert_eq!(host.work_session_for(two.id).unwrap().id, second.id);
+    assert_eq!(std::fs::read_to_string(partial).unwrap(), "partial worktree changes");
+    assert!(host.get(first.id).is_none());
+    assert!(!host.has_live_for(three.id));
+    assert_eq!(queue.view().await.unwrap().items[2].state, RunQueueItemState::Queued);
+    runner.stop().await.unwrap();
 }
 
 #[tokio::test]

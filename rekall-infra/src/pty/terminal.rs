@@ -28,6 +28,7 @@ pub(super) struct Terminal {
     pub(super) started_at: Instant,
     pub(super) last_activity_at: Mutex<Instant>,
     pub(super) closing: AtomicBool,
+    pub(super) reaped: AtomicBool,
     pub(super) master: Mutex<Box<dyn MasterPty + Send>>,
     pub(super) writer: Mutex<Box<dyn Write + Send>>,
     pub(super) killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
@@ -101,8 +102,26 @@ impl Terminal {
 
     pub(super) async fn wait_for(&self, timeout: Duration) -> bool {
         let mut exit = self.exit.clone();
-        let exited = tokio::time::timeout(timeout, exit.wait_for(Option::is_some)).await.is_ok();
+        let exited = tokio::time::timeout(timeout, exit.wait_for(Option::is_some)).await.is_ok_and(|waited| waited.is_ok());
         exited
+    }
+
+    pub(super) async fn stop_for_handoff(&self, grace: Duration) -> bool {
+        #[cfg(unix)]
+        let foreground = self.master.lock().expect("never poisoned").process_group_leader().and_then(|group| {
+            let leader = self.pid? as libc::pid_t;
+            (group > 0 && group != leader && unsafe { libc::getsid(group) } == leader).then_some(group as u32)
+        });
+        self.destroy();
+        if !self.wait_for(grace).await {
+            self.destroy_forcibly();
+        }
+        let group_stopped = crate::session::process_group::stop_session_group(self.pid, grace).await;
+        #[cfg(unix)]
+        if !crate::session::process_group::stop_session_group(foreground, grace).await {
+            return false;
+        }
+        group_stopped && self.wait_for(grace).await && self.reaped.load(Ordering::Acquire)
     }
 
     /// The exit code, or -1 while it is still running.

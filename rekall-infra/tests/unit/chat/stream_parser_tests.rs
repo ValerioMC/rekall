@@ -204,6 +204,33 @@ fn blank_lines_and_lines_of_a_type_nobody_shows_produce_nothing() {
 }
 
 #[test]
+fn claude_quota_requires_a_credits_rejection_in_the_same_failed_turn_without_retry() {
+    let rejection = json!({
+        "type":"rate_limit_event", "session_id":"s",
+        "rate_limit_info":{"status":"rejected","errorCode":"credits_required","resetsAt":1999999999}
+    });
+    for (signal, intervening, failed, quota) in [
+        (rejection.clone(), None, true, true),
+        (rejection.clone(), Some(json!({"type":"system","subtype":"api_retry","session_id":"s","attempt":1})), true, false),
+        (rejection, None, false, false),
+        (json!({"type":"rate_limit_event","session_id":"s","rate_limit_info":{"status":"allowed_warning"}}), None, true, false),
+        (json!({"type":"rate_limit_event","session_id":"other","rate_limit_info":{"status":"rejected","errorCode":"credits_required"}}), None, true, false),
+        (json!({"type":"rate_limit_event","session_id":"s","rate_limit_info":{"status":"rejected"}}), None, true, false),
+    ] {
+        let mut parser = StreamParser::new();
+        parser.parse_line(&json!({"type":"system","subtype":"init","session_id":"s"}).to_string());
+        assert!(parser.parse_line(&signal.to_string()).is_empty());
+        if let Some(line) = intervening {
+            parser.parse_line(&line.to_string());
+        }
+        let events = parser.parse_line(&json!({"type":"result","session_id":"s","is_error":failed}).to_string());
+        assert_eq!(events.iter().any(|event| matches!(event, ChatBody::QuotaExceeded { .. })), quota);
+        assert!(parser.parse_line(&json!({"type":"result","session_id":"s","is_error":true}).to_string()).iter()
+            .all(|event| !matches!(event, ChatBody::QuotaExceeded { .. })));
+    }
+}
+
+#[test]
 fn deltas_belong_to_the_message_that_started_last() {
     let events = parse_lines(&[
         json!({"type": "stream_event", "event": {"type": "message_start", "message": {"id": "msg_a"}}}),

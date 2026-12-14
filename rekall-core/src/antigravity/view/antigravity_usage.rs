@@ -7,7 +7,18 @@ pub enum AntigravityUsage {
     CliMissing,
     Unavailable,
     #[serde(rename_all = "camelCase")]
-    Ok { buckets: Vec<AntigravityUsageBucket>, fetched_at: Instant },
+    Ok {
+        buckets: Vec<AntigravityUsageBucket>,
+        fetched_at: Instant,
+        #[serde(skip)]
+        evidence: Option<AntigravityUsageEvidence>,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AntigravityUsageEvidence {
+    pub default_model: Option<String>,
+    pub included_usage_is_hard_limit: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]

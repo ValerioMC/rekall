@@ -55,6 +55,7 @@ pub use port::terminal_listener::TerminalListener;
 pub use model::rewrite_style::RewriteStyle;
 pub use model::terminal_mode::{TerminalMode, REQUEST_MAX_CHARACTERS};
 pub use model::terminal_opening::TerminalOpening;
+pub use model::terminal_quota::TerminalQuota;
 pub use port::terminal_pipe::TerminalPipe;
 pub use model::terminal_target::TerminalTarget;
 pub use view::terminal_view::TerminalView;

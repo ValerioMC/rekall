@@ -114,7 +114,7 @@ impl Instance {
         let guard_executable = guard_program();
         let sessions = open_sessions(config, &ctx, &services, &secrets, &login_shell, served_port, pictures.folder());
         let trackers = Trackers { issues: task_tracker.clone(), pictures: tracker_pictures };
-        let queue_usage = RunQueueUsage { claude: usage.clone(), codex: codex.clone(), antigravity: antigravity.clone() };
+        let queue_usage = RunQueueUsage { claude_cli: sessions.cli.clone(), claude: usage.clone(), codex: codex.clone(), antigravity: antigravity.clone() };
         let queue = start_queue(config, &ctx, &events, &services, trackers, &sessions.hosts, queue_usage);
         let transcripts = TranscriptScanner::with_providers(
             TranscriptFolder::new(claude_config.transcripts_dir.clone()),

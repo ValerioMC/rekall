@@ -8,6 +8,7 @@ use axum::routing::get;
 use axum::Router;
 
 use super::*;
+use rekall_core::claude::UsageStatus;
 
 const SAMPLE: &str = r#"{"five_hour":{"utilization":80.0,"resets_at":"2026-09-08T22:20:00.100547+00:00"},
          "seven_day":{"utilization":50.0,"resets_at":"2026-09-10T14:00:00.100568+00:00"},
@@ -100,6 +101,21 @@ async fn a_200_turns_each_present_window_into_a_row_and_grades_severity() {
     assert_eq!(view.limits[2].severity, Severity::Critical);
 }
 
+#[test]
+fn paid_overage_and_malformed_usage_cannot_turn_into_verified_hard_quota() {
+    let root = serde_json::json!({
+        "five_hour": {"utilization":100.0,"resets_at":"2026-12-14T16:00:00Z"},
+        "seven_day": {"utilization":"100"},
+        "extra_usage": {"is_enabled":true,"monthly_limit":500,"used_credits":100}
+    });
+    assert!(parse(&root).is_none());
+    assert!(!included_usage_is_hard_limit(&root));
+    assert!(included_usage_is_hard_limit(&serde_json::json!({"extra_usage":{"is_enabled":false}})));
+    assert!(included_usage_is_hard_limit(&serde_json::json!({
+        "extra_usage":{"is_enabled":true,"monthly_limit":500,"used_credits":500}
+    })));
+    assert!(!included_usage_is_hard_limit(&serde_json::json!({"extra_usage":null})));
+}
 #[tokio::test]
 async fn no_token_a_401_and_a_500_are_unauthenticated_unauthenticated_and_unavailable() {
     let ok = endpoint(200, SAMPLE, None).await;

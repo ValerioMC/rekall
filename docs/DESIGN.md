@@ -354,6 +354,30 @@ no choice pass no argument. A session opens on the account default over a malfor
 queue refuses it with a 400. The usage ceiling counts a model's weekly window for every value that
 names the family, such as `claude-opus-4-8`.
 
+The run queue reads the saved opening at dispatch and the next step's planned provider at a
+session boundary. With automatic switching enabled, an applicable limit at the configured ceiling
+can select a replacement with verified headroom. It checks Claude Code, Codex and Antigravity in
+that order, skipping the intended provider. With no ceiling, a confirmed hard quota can still
+trigger a switch. Replacement openings keep the session kind, permission stance and working
+directory, and use the replacement provider's account defaults. A planned renewal held by quota
+retries the planned opening during the same queue run. Stopping or restarting the queue returns to
+the saved entry choices.
+
+The worker checks hard quota while opt-in sessions run and shares each provider's reading across
+active queue items. It uses successful, current account and model windows and accounts for paid
+overage. Codex requires evidence of exhaustion beyond its whole-number percentage. Claude Code
+and Codex Chat can also report a final structured rejection. Antigravity ACP uses the usage
+reader. Chat defers a usage-triggered handoff while an approval is pending. Terminal exposes
+no structured approval state, so mid-step usage handoff requires a Terminal that skips permission
+prompts. The queue checks the ceiling at eligible claim boundaries in either permission mode.
+
+The host verifies shutdown and releases unfinished work before the worker rereads the task.
+A committed claim takes precedence and an interrupted flow keeps its open visit. A successful
+handoff keeps the queue slot and publishes the provider change in the item's detail. The fresh
+session loads Rekall context and inspects existing files. When every alternative is unavailable,
+the item waits for the intended provider's reset or recheck. The queue enters a hold once its
+other active items finish.
+
 In the console `useClaudeModelsStore` holds the last catalog answered and `ClaudeCodeSection` asks for
 it on every opening. `claude-model-choices.ts` turns it into the picker's options: without a catalog
 the family aliases, always with the saved value. Only a pick writes a preference, and

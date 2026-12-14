@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant as MonotonicInstant};
 
 use async_trait::async_trait;
-use rekall_core::antigravity::{AntigravityClient, AntigravityModel, AntigravitySetup, AntigravityUsage, AntigravityUsageBucket};
+use rekall_core::antigravity::{AntigravityClient, AntigravityModel, AntigravitySetup, AntigravityUsage, AntigravityUsageBucket, AntigravityUsageEvidence};
 use rekall_kernel::{Instant, RekallError, Result};
 use serde::Deserialize;
 use serde_json::Value;
@@ -19,6 +19,7 @@ use super::AntigravityCli;
 const SERVER_NAME: &str = "rekall";
 const USAGE_TTL: Duration = Duration::from_secs(60);
 const CLI_TIMEOUT: Duration = Duration::from_secs(30);
+const USAGE_MODEL_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Clone)]
 pub struct AntigravityIntegration {
@@ -30,6 +31,7 @@ pub struct AntigravityIntegration {
 
 #[derive(Deserialize)]
 struct UsageEnvelope {
+    status: String,
     command: Option<UsageCommand>,
 }
 
@@ -60,6 +62,14 @@ struct RawBucket {
     remaining_fraction: Option<f64>,
     #[serde(default)]
     reset_time: Option<String>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct UsageSettings {
+    model: String,
+    model_provider: String,
+    use_g1_credits: bool,
 }
 
 impl AntigravityIntegration {
@@ -112,12 +122,46 @@ impl AntigravityIntegration {
             }
         };
         match parse_usage(&output.stdout) {
-            Some(buckets) if !buckets.is_empty() => AntigravityUsage::Ok { buckets, fetched_at: Instant::now() },
+            Some(buckets) if !buckets.is_empty() => AntigravityUsage::Ok {
+                buckets,
+                fetched_at: Instant::now(),
+                evidence: self.usage_evidence(&binary).await,
+            },
             _ => {
                 debug!("Could not parse Antigravity account usage");
                 AntigravityUsage::Unavailable
             }
         }
+    }
+
+    async fn usage_evidence(&self, binary: &Path) -> Option<AntigravityUsageEvidence> {
+        let settings = usage_settings(&self.cli.cli_home().await.join("settings.json"))?;
+        let default_model = if settings.model.is_empty() {
+            Some("gemini".into())
+        } else {
+            self.verified_default_model(binary, &settings.model).await
+        };
+        Some(AntigravityUsageEvidence { default_model, included_usage_is_hard_limit: !settings.use_g1_credits })
+    }
+
+    async fn verified_default_model(&self, binary: &Path, saved: &str) -> Option<String> {
+        let output = match timeout(USAGE_MODEL_TIMEOUT, self.run(binary, &["models"])).await {
+            Ok(Ok(output)) => output,
+            Ok(Err(failure)) => {
+                debug!(%failure, "Could not verify the Antigravity account-default model");
+                return None;
+            }
+            Err(_) => {
+                debug!("Antigravity account-default model lookup timed out");
+                return None;
+            }
+        };
+        let models = parse_models(&String::from_utf8_lossy(&output.stdout));
+        if models.is_empty() {
+            return None;
+        }
+        Some(models.into_iter().find(|model| model.model == saved || model.display_name == saved)
+            .map_or_else(|| "gemini".into(), |model| model.model))
     }
 
     async fn setup_for(&self) -> Result<AntigravitySetup> {
@@ -203,12 +247,17 @@ pub(crate) fn parse_models(stdout: &str) -> Vec<AntigravityModel> {
 
 pub(crate) fn parse_usage(stdout: &[u8]) -> Option<Vec<AntigravityUsageBucket>> {
     let envelope: UsageEnvelope = serde_json::from_slice(stdout).ok()?;
+    if envelope.status != "SUCCESS" {
+        return None;
+    }
     let data = envelope.command?.data?;
     let mut buckets = Vec::new();
     for group in data.groups {
         for raw in group.buckets {
-            let remaining = raw.remaining_fraction.unwrap_or(0.0).clamp(0.0, 1.0);
-            let used_percent = ((1.0 - remaining) * 100.0).clamp(0.0, 100.0);
+            let remaining = raw.remaining_fraction.filter(|remaining| (0.0..=1.0).contains(remaining))?;
+            let used_percent = if remaining == 0.0 { 100.0 } else {
+                ((1.0 - remaining) * 100.0).min(f64::from_bits(100.0_f64.to_bits() - 1))
+            };
             let resets_at = raw
                 .reset_time
                 .as_deref()
@@ -225,6 +274,21 @@ pub(crate) fn parse_usage(stdout: &[u8]) -> Option<Vec<AntigravityUsageBucket>> 
         }
     }
     Some(buckets)
+}
+
+fn usage_settings(path: &Path) -> Option<UsageSettings> {
+    let settings: UsageSettings = match fs::read(path) {
+        Ok(bytes) => serde_json::from_slice(&bytes).ok()?,
+        Err(failure) if failure.kind() == std::io::ErrorKind::NotFound => UsageSettings::default(),
+        Err(failure) => {
+            debug!(%failure, "Could not read Antigravity quota settings");
+            return None;
+        }
+    };
+    if !settings.model_provider.is_empty() {
+        return None;
+    }
+    Some(settings)
 }
 
 fn mcp_registered(config_home: &Path, endpoint: &str) -> bool {

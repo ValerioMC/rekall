@@ -61,6 +61,7 @@ pub(super) fn spawn_terminal(
         started_at: now,
         last_activity_at: Mutex::new(now),
         closing: AtomicBool::new(false),
+        reaped: AtomicBool::new(false),
         master: Mutex::new(pair.master),
         writer: Mutex::new(writer),
         killer: Mutex::new(killer),
@@ -76,12 +77,19 @@ pub(super) fn spawn_terminal(
         .spawn(move || pump(&pumped, reader))
         .map_err(|e| text(&e))?;
 
+    let waiting = terminal.clone();
     std::thread::Builder::new()
         .name(format!("terminal-wait-{id}"))
         .spawn(move || {
             let code = match child.wait() {
-                Ok(status) => status.exit_code() as i32,
-                Err(_) => -1,
+                Ok(status) => {
+                    waiting.reaped.store(true, std::sync::atomic::Ordering::Release);
+                    status.exit_code() as i32
+                }
+                Err(failure) => {
+                    warn!(%failure, terminal_id = %id, "Could not verify the terminal's process exit");
+                    -1
+                }
             };
             let _ = exit_sender.send(Some(code));
             on_exit();

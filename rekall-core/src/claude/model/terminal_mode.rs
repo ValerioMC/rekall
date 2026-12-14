@@ -1,6 +1,7 @@
 use rekall_diagram::DiagramKind;
 use rekall_kernel::Id;
 
+use crate::claude::{SessionProvider, session_command_prompt};
 use crate::claude::model::rewrite_style::RewriteStyle;
 use crate::knowledge::PageDiscussionTarget;
 
@@ -32,6 +33,7 @@ pub const REQUEST_MAX_CHARACTERS: usize = 2000;
 pub enum TerminalMode {
     #[default]
     Work,
+    ResumeQuota,
     Plan,
     Replan { message: Option<String> },
     Revise,
@@ -59,7 +61,7 @@ impl TerminalMode {
     /// The line the session opens on, for what `anchors` name.
     pub fn first_line(&self, anchors: &str) -> String {
         match self {
-            TerminalMode::Work => format!("/rk {anchors}"),
+            TerminalMode::Work | TerminalMode::ResumeQuota => format!("/rk {anchors}"),
             TerminalMode::Plan => format!("/rk {anchors} plan"),
             TerminalMode::Replan { message: None } => format!("/rk {anchors} replan"),
             TerminalMode::Replan { message: Some(message) } => format!("/rk {anchors} replan \"{}\"", one_line(message)),
@@ -88,6 +90,19 @@ impl TerminalMode {
         }
     }
 
+    pub fn bootstrap(&self, provider: SessionProvider, anchors: &str) -> String {
+        let line = self.first_line(anchors);
+        if *self == Self::ResumeQuota {
+            let workflow = match provider {
+                SessionProvider::Claude => "/rk",
+                SessionProvider::Codex => "$rekall",
+                SessionProvider::Antigravity => "/rekall",
+            };
+            return format!("Use {workflow} with this exact argument line:\n{anchors}\n\nQuota interrupted the previous session. Inspect the unfinished work, working copy, and recorded progress before continuing.");
+        }
+        session_command_prompt(provider, &line)
+    }
+
     /// Whether the work is the project's as a whole: a diagram, its inventory, an assessment, its
     /// configuration, its pages or its knowledge, the only work a terminal on a project alone has.
     pub fn works_on_a_project(&self) -> bool {
@@ -98,7 +113,7 @@ impl TerminalMode {
     }
 
     pub fn follows_steps(&self) -> bool {
-        matches!(self, TerminalMode::Work | TerminalMode::Revise)
+        matches!(self, TerminalMode::Work | TerminalMode::ResumeQuota | TerminalMode::Revise)
     }
 
     pub fn marks_running_in_terminal(&self) -> bool {
@@ -140,7 +155,7 @@ fn one_line(request: &str) -> String {
 impl std::fmt::Display for TerminalMode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            TerminalMode::Work => "WORK",
+            TerminalMode::Work | TerminalMode::ResumeQuota => "WORK",
             TerminalMode::Plan => "PLAN",
             TerminalMode::Replan { .. } => "REPLAN",
             TerminalMode::Revise => "REVISE",

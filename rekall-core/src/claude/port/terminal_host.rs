@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use rekall_kernel::{Id, Result};
 use tokio::sync::broadcast;
 
-use crate::claude::{SessionProvider, TerminalEnded, TerminalOpening, TerminalView};
+use crate::claude::{SessionProvider, TerminalEnded, TerminalOpening, TerminalQuota, TerminalView};
 
 /// The live `claude` sessions: opened on a task or project, listed, closed, and renewed.
 #[async_trait]
@@ -16,8 +16,29 @@ pub trait TerminalHost: Send + Sync {
     /// The session as it was when it closed, or none when no session has that id.
     async fn close(&self, id: Id, reason: &str) -> Option<TerminalView>;
 
+    /// Confirms process shutdown and release of its work before a queue handoff may start.
+    async fn close_for_handoff(&self, _id: Id, _reason: &str) -> Result<Option<TerminalView>> {
+        Err(rekall_kernel::RekallError::conflict("This session host cannot verify a queue handoff."))
+    }
+
+    async fn open_for_handoff(&self, _opening: TerminalOpening, _working_dir: &str) -> Result<TerminalView> {
+        Err(rekall_kernel::RekallError::conflict("This session host cannot verify the handoff directory."))
+    }
+
     /// Every end of every session, however it came.
     fn subscribe_ended(&self) -> broadcast::Receiver<TerminalEnded>;
+
+    fn subscribe_quota(&self) -> Option<broadcast::Receiver<TerminalQuota>> {
+        None
+    }
+
+    fn pending_quota(&self, _id: Id) -> Option<TerminalQuota> {
+        None
+    }
+
+    fn usage_model(&self, id: Id) -> Option<String> {
+        self.get(id)?.model
+    }
 
     /// True while some live session is on this task, whoever opened it.
     fn has_live_for(&self, task_id: Id) -> bool;

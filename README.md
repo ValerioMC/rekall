@@ -20,6 +20,7 @@ Rekall stores companies, projects, tasks, checklists and notes, and loads a task
 - One user, one machine. Nothing authenticates; the local-access guard refuses any peer, `Host` or `Origin` that is not this machine. `rekall.security.remote-access=true` lifts it, for a network you trust.
 - Port `47355` is fixed because each provider registers the MCP endpoint by URL. `SERVER_PORT` overrides it.
 - A session reads everything and writes a few narrow things. `done` is only a person's.
+- The run queue can switch providers when enabled. The usage ceiling applies at launch and claim checkpoints. Confirmed hard quota can restart unfinished work in the same folder.
 - One binary, `rekall-server`, serves the console, the REST API and `/mcp`. The database is a SQLite file in a folder chosen on first run.
 - Source-available, not open source: see [License](#license).
 

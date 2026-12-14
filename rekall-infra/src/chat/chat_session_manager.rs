@@ -8,11 +8,11 @@ use async_trait::async_trait;
 use chrono::TimeDelta;
 use rekall_core::chat::{ChatAttachment, ChatBody, ChatListener, ChatPipe};
 use rekall_core::EventBus;
-use rekall_core::claude::{session_command_prompt, SessionProvider, TerminalEnded, TerminalHost, TerminalLaunch, TerminalLaunchService, TerminalMode, TerminalOpening, TerminalTarget, TerminalView};
+use rekall_core::claude::{SessionProvider, TerminalEnded, TerminalHost, TerminalLaunch, TerminalLaunchService, TerminalMode, TerminalOpening, TerminalQuota, TerminalTarget, TerminalView};
 use rekall_kernel::{Id, Instant, RekallError, Result};
 use tokio::process::Command;
 use tokio::sync::{broadcast, mpsc};
-use tracing::info;
+use tracing::{info, warn};
 
 use super::chat_command::chat_command;
 use super::chat_process::{spawn_antigravity_process, spawn_chat_process, spawn_codex_process};
@@ -156,70 +156,19 @@ impl ChatSessionManager {
         Ok(session)
     }
 
-    async fn close_session(&self, id: Id, reason: &str) -> Option<TerminalView> {
-        let session = self.live_map().remove(&id)?;
-        session.closing.store(true, Ordering::SeqCst);
-        session.process.terminate();
-        if !session.process.wait_for(CLOSE_GRACE).await {
-            session.process.kill();
-            session.process.wait_for(CLOSE_GRACE).await;
-        }
-        self.finish(&session, reason).await;
-        info!(terminal_id = %id, %reason, "Closed chat session");
-        Some(session.view())
-    }
-
-    async fn on_exit(&self, id: Id) {
-        let Some(session) = self.live_map().remove(&id) else { return };
-        let code = session.process.exit_code().unwrap_or(-1);
-        let provider = match session.provider {
-            SessionProvider::Claude => "claude",
-            SessionProvider::Codex => "Codex",
-            SessionProvider::Antigravity => "Antigravity",
-        };
-        let detail = if code == 0 { "The chat session ended.".to_string() } else { format!("{provider} exited with code {code}") };
-        self.finish(&session, &detail).await;
-        info!(terminal_id = %id, code, "Chat session exited");
-    }
-
-    async fn finish(&self, session: &Arc<ChatSession>, detail: &str) {
-        session.end(session.process.exit_code().unwrap_or(-1), detail);
-        self.launcher.release(session.id);
-        self.release_work(session).await;
-        self.ended.announce(session.id, session.launch.task_id);
-    }
-
-    async fn release_work(&self, session: &ChatSession) {
-        if session.given_work.load(Ordering::SeqCst) {
-            self.marker.release_running_steps(session.launch.task_id).await;
-            self.marker.release_review_and_thread(session.launch.task_id).await;
-        }
-    }
-}
-
-/// Feeds the process's events to its journal, then ends the session once the process is gone.
-async fn follow_process(manager: Weak<ChatSessionManager>, session: Arc<ChatSession>, mut events: mpsc::Receiver<ChatBody>) {
-    while let Some(body) = events.recv().await {
-        session.publish(body);
-    }
-    if !session.process.wait_for(CLOSE_GRACE).await {
-        session.process.kill();
-        session.process.wait_for(CLOSE_GRACE).await;
-    }
-    if let Some(manager) = manager.upgrade() {
-        manager.on_exit(session.id).await;
-    }
-}
-
-#[async_trait]
-impl TerminalHost for ChatSessionManager {
-    async fn open(&self, opening: TerminalOpening) -> Result<TerminalView> {
+    async fn open_in_directory(&self, opening: TerminalOpening, working_dir: Option<&str>) -> Result<TerminalView> {
         let _gate = self.spawn_gate.lock().await;
         let TerminalOpening { target, provider, skip_permissions, ref model, ref effort, ref mode, .. } = opening;
         let launch = self.launch_service.resolve(target).await?;
-        let first_line = session_command_prompt(provider, &mode.first_line(&launch.anchors));
+        if working_dir.is_some_and(|expected| expected != launch.working_dir) {
+            return Err(RekallError::conflict("The interrupted work directory has changed."));
+        }
+        let first_line = mode.bootstrap(provider, &launch.anchors);
 
         if let Some(existing) = self.live_session_on(target) {
+            if working_dir.is_some() {
+                return Err(RekallError::conflict("Another session opened on the task during handoff."));
+            }
             opening.kind_for_live_session(&existing.view())?;
             if opening.continues_live_discussion(&existing.view())? {
                 return Ok(existing.view());
@@ -260,6 +209,123 @@ impl TerminalHost for ChatSessionManager {
         Ok(session.view())
     }
 
+    async fn close_session(&self, id: Id, reason: &str) -> Option<TerminalView> {
+        let _gate = self.spawn_gate.lock().await;
+        let session = self.live_map().remove(&id)?;
+        session.closing.store(true, Ordering::SeqCst);
+        session.process.terminate();
+        if !session.process.wait_for(CLOSE_GRACE).await {
+            session.process.kill();
+            session.process.wait_for(CLOSE_GRACE).await;
+        }
+        self.finish(&session, reason).await;
+        info!(terminal_id = %id, %reason, "Closed chat session");
+        Some(session.view())
+    }
+
+    async fn stop_for_handoff(&self, id: Id, reason: &str) -> Result<Option<TerminalView>> {
+        let _gate = self.spawn_gate.lock().await;
+        let Some(session) = self.live_map().get(&id).cloned() else { return Ok(None) };
+        if !session.begin_handoff() {
+            return Ok(None);
+        }
+        if !session.process.stop_for_handoff(CLOSE_GRACE).await {
+            return Err(RekallError::conflict("Could not verify that the outgoing chat process stopped."));
+        }
+        self.marker.release_interrupted_work(session.launch.task_id).await?;
+        self.live_map().remove(&id);
+        session.end(session.process.exit_code().unwrap_or(-1), reason);
+        self.launcher.release(id);
+        self.ended.announce(id, session.launch.task_id);
+        Ok(Some(session.view()))
+    }
+
+    async fn on_exit(&self, id: Id) {
+        let _gate = self.spawn_gate.lock().await;
+        let Some(session) = self.live_map().remove(&id) else { return };
+        let code = session.process.exit_code().unwrap_or(-1);
+        let provider = match session.provider {
+            SessionProvider::Claude => "claude",
+            SessionProvider::Codex => "Codex",
+            SessionProvider::Antigravity => "Antigravity",
+        };
+        let detail = if code == 0 { "The chat session ended.".to_string() } else { format!("{provider} exited with code {code}") };
+        if let Some(quota) = session.quota().filter(|_| session.given_work.load(Ordering::Acquire)) {
+            self.finish_quota_exit(&session, quota, &detail).await;
+        } else {
+            self.finish(&session, &detail).await;
+        }
+        info!(terminal_id = %id, code, "Chat session exited");
+    }
+
+    async fn finish_quota_exit(&self, session: &Arc<ChatSession>, quota: TerminalQuota, detail: &str) {
+        session.end(session.process.exit_code().unwrap_or(-1), detail);
+        self.launcher.release(session.id);
+        let released = if session.process.finish_handoff(CLOSE_GRACE).await {
+            self.marker.release_interrupted_work(session.launch.task_id).await
+        } else {
+            Err(RekallError::conflict("Could not verify that the outgoing chat process stopped."))
+        };
+        let quota = match released {
+            Ok(()) => Some(quota),
+            Err(failure) => {
+                warn!(%failure, terminal_id = %session.id, "Chat quota exit could not release work for a handoff");
+                None
+            }
+        };
+        self.ended.announce_ended(TerminalEnded { terminal_id: session.id, task_id: session.launch.task_id, quota });
+    }
+
+    async fn finish(&self, session: &Arc<ChatSession>, detail: &str) {
+        session.end(session.process.exit_code().unwrap_or(-1), detail);
+        self.launcher.release(session.id);
+        self.release_work(session).await;
+        self.ended.announce(session.id, session.launch.task_id);
+    }
+
+    async fn release_work(&self, session: &ChatSession) {
+        if session.given_work.load(Ordering::SeqCst) {
+            self.marker.release_running_steps(session.launch.task_id).await;
+            self.marker.release_review_and_thread(session.launch.task_id).await;
+        }
+    }
+}
+
+/// Feeds the process's events to its journal, then ends the session once the process is gone.
+async fn follow_process(manager: Weak<ChatSessionManager>, session: Arc<ChatSession>, mut events: mpsc::Receiver<ChatBody>) {
+    while let Some(body) = events.recv().await {
+        match body {
+            ChatBody::QuotaExceeded { resets_at } => {
+                if let (Some(manager), Some(quota)) = (manager.upgrade(), session.record_quota(resets_at)) {
+                    manager.ended.announce_quota(quota);
+                }
+            }
+            other => { session.publish(other); }
+        }
+    }
+    if !session.process.wait_for(CLOSE_GRACE).await {
+        session.process.kill();
+        session.process.wait_for(CLOSE_GRACE).await;
+    }
+    if let Some(manager) = manager.upgrade() {
+        manager.on_exit(session.id).await;
+    }
+}
+
+#[async_trait]
+impl TerminalHost for ChatSessionManager {
+    async fn open(&self, opening: TerminalOpening) -> Result<TerminalView> {
+        self.open_in_directory(opening, None).await
+    }
+
+    async fn open_for_handoff(&self, opening: TerminalOpening, working_dir: &str) -> Result<TerminalView> {
+        self.open_in_directory(opening, Some(working_dir)).await
+    }
+
+    async fn close_for_handoff(&self, id: Id, reason: &str) -> Result<Option<TerminalView>> {
+        self.stop_for_handoff(id, reason).await
+    }
+
     fn list(&self) -> Vec<TerminalView> {
         let mut views: Vec<TerminalView> = self.live_map().values().map(|session| session.view()).collect();
         views.sort_by_key(|view| view.started_at);
@@ -276,6 +342,18 @@ impl TerminalHost for ChatSessionManager {
 
     fn subscribe_ended(&self) -> broadcast::Receiver<TerminalEnded> {
         self.ended.subscribe()
+    }
+
+    fn subscribe_quota(&self) -> Option<broadcast::Receiver<TerminalQuota>> {
+        Some(self.ended.subscribe_quota())
+    }
+
+    fn pending_quota(&self, id: Id) -> Option<TerminalQuota> {
+        self.live_map().get(&id)?.quota()
+    }
+
+    fn usage_model(&self, id: Id) -> Option<String> {
+        self.live_map().get(&id)?.usage_model()
     }
 
     fn has_live_for(&self, task_id: Id) -> bool {

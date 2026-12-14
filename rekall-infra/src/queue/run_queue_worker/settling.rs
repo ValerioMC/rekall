@@ -27,6 +27,12 @@ impl Worker {
         if !self.is_current(generation) {
             return Ok(());
         }
+        if self.queue.snapshot().await?.auto_switch_provider {
+            if let Some(active) = self.active_mut(generation) {
+                active.closing = false;
+            }
+            return self.switch_at_boundary(generation).await;
+        }
         let current = self.forget(generation).expect("checked above");
         self.close_session(current.clone(), "The run queue reached its usage ceiling.").await;
         self.queue

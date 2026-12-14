@@ -8,6 +8,7 @@ mod view;
 
 pub use port::queue_runner::QueueRunner;
 pub use model::claude_queue_options::ClaudeQueueOptions;
+pub use model::provider_order::replacement_providers;
 pub use model::queue_launch::QueueLaunch;
 pub use model::run_queue_frame::RunQueueFrame;
 pub use model::run_queue_settings::RunQueueSettings;

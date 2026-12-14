@@ -5,6 +5,7 @@
 mod session_options;
 mod ended_bus;
 mod idle_sweep;
+pub(crate) mod process_group;
 mod session_hosts;
 mod session_launcher;
 mod work_marker;

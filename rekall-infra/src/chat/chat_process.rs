@@ -1,5 +1,5 @@
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -27,6 +27,7 @@ pub struct ChatProcess {
     pid: Option<u32>,
     input: ChatInput,
     exit: watch::Receiver<Option<i32>>,
+    reaped: Arc<AtomicBool>,
     kill_now: Arc<Notify>,
     interrupts: AtomicU64,
 }
@@ -40,6 +41,7 @@ enum ChatInput {
 /// Starts `command` with `first_message` as its first stdin write. The events it prints arrive on
 /// the receiver, which closes once the process has ended and everything it printed was read.
 pub fn spawn_chat_process(id: Id, mut command: Command, first_message: &str) -> Result<(ChatProcess, mpsc::Receiver<ChatBody>)> {
+    isolate_process_group(&mut command);
     let mut child = command.spawn().map_err(|failed| RekallError::conflict(format!("Could not start claude: {failed}")))?;
     let pipes = take_pipes(&mut child)?;
     let (input, lines) = mpsc::unbounded_channel();
@@ -57,11 +59,12 @@ pub fn spawn_chat_process(id: Id, mut command: Command, first_message: &str) -> 
 
 pub(super) async fn spawn_codex_process(
     id: Id,
-    command: Command,
+    mut command: Command,
     options: &SessionOptions,
     directory: &Path,
     first_message: &str,
 ) -> Result<(ChatProcess, mpsc::Receiver<ChatBody>)> {
+    isolate_process_group(&mut command);
     let (mut child, chat) = tokio::time::timeout(CODEX_STARTUP, CodexChat::open(command, options, directory))
         .await
         .map_err(|_| codex_startup_failure("The app server did not respond in time."))?
@@ -81,11 +84,12 @@ fn codex_startup_failure(error: impl std::fmt::Display) -> RekallError {
 
 pub(super) async fn spawn_antigravity_process(
     id: Id,
-    command: Command,
+    mut command: Command,
     options: &SessionOptions,
     directory: &Path,
     first_message: &str,
 ) -> Result<(ChatProcess, mpsc::Receiver<ChatBody>)> {
+    isolate_process_group(&mut command);
     let (mut child, chat) = tokio::time::timeout(
         Duration::from_secs(20),
         AntigravityChat::open(command, options, directory),
@@ -106,13 +110,21 @@ fn antigravity_startup_failure(error: impl std::fmt::Display) -> RekallError {
     RekallError::conflict(format!("Antigravity Chat could not start. Check the Antigravity CLI. {error}"))
 }
 
+fn isolate_process_group(command: &mut Command) {
+    #[cfg(unix)]
+    command.process_group(0);
+    #[cfg(not(unix))]
+    drop(command);
+}
+
 impl ChatProcess {
     fn follow(id: Id, child: Child, input: ChatInput, reader: JoinHandle<()>) -> Self {
         let pid = child.id();
         let (exit_sender, exit) = watch::channel(None);
         let kill_now = Arc::new(Notify::new());
-        tokio::spawn(wait_for_exit(id, child, reader, kill_now.clone(), exit_sender));
-        Self { pid, input, exit, kill_now, interrupts: AtomicU64::new(0) }
+        let reaped = Arc::new(AtomicBool::new(false));
+        tokio::spawn(wait_for_exit(id, child, reader, kill_now.clone(), exit_sender, reaped.clone()));
+        Self { pid, input, exit, reaped, kill_now, interrupts: AtomicU64::new(0) }
     }
 
     pub fn alive(&self) -> bool {
@@ -176,8 +188,21 @@ impl ChatProcess {
 
     pub async fn wait_for(&self, timeout: Duration) -> bool {
         let mut exit = self.exit.clone();
-        let exited = tokio::time::timeout(timeout, exit.wait_for(Option::is_some)).await.is_ok();
+        let exited = tokio::time::timeout(timeout, exit.wait_for(Option::is_some)).await.is_ok_and(|waited| waited.is_ok());
         exited
+    }
+
+    pub(super) async fn stop_for_handoff(&self, grace: Duration) -> bool {
+        self.terminate();
+        if !self.wait_for(grace).await {
+            self.kill();
+        }
+        self.finish_handoff(grace).await
+    }
+
+    pub(super) async fn finish_handoff(&self, grace: Duration) -> bool {
+        crate::session::process_group::stop_session_group(self.pid, grace).await
+            && self.wait_for(grace).await && self.reaped.load(Ordering::Acquire)
     }
 
     fn write<T>(&self, input: &mpsc::UnboundedSender<T>, value: T) -> Result<()> {
@@ -243,7 +268,14 @@ async fn drain_stderr(id: Id, stderr: ChildStderr) {
     }
 }
 
-async fn wait_for_exit(id: Id, mut child: Child, reader: JoinHandle<()>, kill_now: Arc<Notify>, exit: watch::Sender<Option<i32>>) {
+async fn wait_for_exit(
+    id: Id,
+    mut child: Child,
+    mut reader: JoinHandle<()>,
+    kill_now: Arc<Notify>,
+    exit: watch::Sender<Option<i32>>,
+    reaped: Arc<AtomicBool>,
+) {
     let status = tokio::select! {
         status = child.wait() => status,
         _ = kill_now.notified() => match child.kill().await {
@@ -254,11 +286,15 @@ async fn wait_for_exit(id: Id, mut child: Child, reader: JoinHandle<()>, kill_no
             }
         },
     };
-    if tokio::time::timeout(READER_DRAIN, reader).await.is_err() {
+    if tokio::time::timeout(READER_DRAIN, &mut reader).await.is_err() {
+        reader.abort();
         warn!(chat_id = %id, "Chat output stayed open after the process exited");
     }
     let code = match status {
-        Ok(status) => status.code().unwrap_or(-1),
+        Ok(status) => {
+            reaped.store(true, Ordering::Release);
+            status.code().unwrap_or(-1)
+        }
         Err(failed) => {
             warn!(%failed, chat_id = %id, "Could not read how the chat process ended");
             -1

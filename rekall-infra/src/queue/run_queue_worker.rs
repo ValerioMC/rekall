@@ -2,13 +2,14 @@
 //! along the line the `RunQueueRunner` module describes. Every decision runs on the worker's task,
 //! in the order the commands arrive, so its memory of the items in hand needs no lock.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 use rekall_kernel::{Id, Instant, Result};
 use rekall_store::{RunQueueItemState, RunQueueState, SessionProvider};
-use rekall_core::claude::{TaskWorkService, TerminalHost};
+use rekall_core::claude::{TaskWorkService, TerminalEnded, TerminalHost, TerminalOpening, TerminalQuota, TerminalView};
 use rekall_core::step::TaskStepService;
 use rekall_core::worktree::TaskWorktreeService;
 use rekall_core::Clock;
@@ -19,11 +20,14 @@ use super::usage_ceiling::Verdict;
 use super::RunQueueUsage;
 use rekall_core::queue::{NextTurn, RunQueueService, RunQueueView, Snapshot};
 use launch::queue_opening;
+use switching::OpeningDecision;
 
 mod launch;
+mod quota;
 mod renewal;
 mod review;
 mod settling;
+mod switching;
 
 /// An item a session is working now.
 #[derive(Clone, Debug)]
@@ -32,9 +36,14 @@ struct Active {
     item_id: Id,
     task_id: Id,
     terminal_id: Id,
+    session: TerminalView,
     provider: SessionProvider,
     model: Option<String>,
     last_settled_at: Option<Instant>,
+    detail: Option<String>,
+    exhausted: HashMap<SessionProvider, Verdict>,
+    boundary_queued: bool,
+    shutdown_unverified: bool,
     /// Whether the item's detail says the session waits on a permission prompt.
     waiting_for_permission: bool,
     /// Set once the runner has decided to close this terminal, so a late event changes nothing.
@@ -44,10 +53,12 @@ struct Active {
 pub(super) enum Command {
     Tick,
     Review(Id),
-    SessionEnded(Id),
+    SessionEnded(TerminalEnded),
+    Quota(TerminalQuota),
     Settle { generation: u64, outcome: RunQueueItemState, reason: String },
     /// The step claimed last was the end of its session: continue the item in a fresh one.
     Renew { generation: u64 },
+    Boundary { generation: u64 },
     Pause { generation: u64, verdict: Verdict },
     Stop(oneshot::Sender<Result<RunQueueView>>),
     /// The application is closing: stop deciding. The terminals are closed by their manager.
@@ -66,8 +77,19 @@ pub(super) struct Worker {
     active: Vec<Active>,
     /// Items that could not be started this run, passed over until the queue is armed again.
     parked: HashSet<Id>,
+    deferred_openings: HashMap<Id, DeferredOpening>,
     generation: u64,
     commands: mpsc::UnboundedSender<Command>,
+    stop_requests: Arc<AtomicUsize>,
+    next_usage_check: Option<Instant>,
+}
+
+#[derive(Clone)]
+struct DeferredOpening {
+    opening: TerminalOpening,
+    working_dir: String,
+    exhausted: HashMap<SessionProvider, Verdict>,
+    interrupted: Option<String>,
 }
 
 /// What the worker decides with, handed over once by `RunQueueRunner::start`.
@@ -80,6 +102,7 @@ pub(super) struct WorkerParts {
     pub worktrees: TaskWorktreeService,
     pub clock: Clock,
     pub settle_grace: Duration,
+    pub stop_requests: Arc<AtomicUsize>,
 }
 
 impl Worker {
@@ -95,8 +118,11 @@ impl Worker {
             settle_grace: parts.settle_grace,
             active: Vec::new(),
             parked: HashSet::new(),
+            deferred_openings: HashMap::new(),
             generation: 0,
             commands,
+            stop_requests: parts.stop_requests,
+            next_usage_check: None,
         }
     }
 
@@ -125,9 +151,13 @@ impl Worker {
                 let result = self.review(task_id).await;
                 guarded("signal", result);
             }
-            Command::SessionEnded(terminal_id) => {
-                let result = self.session_ended(terminal_id).await;
+            Command::SessionEnded(ended) => {
+                let result = self.on_session_ended(ended).await;
                 guarded("signal", result);
+            }
+            Command::Quota(quota) => {
+                let result = self.session_quota(quota, false).await;
+                guarded("quota signal", result.map(|_| ()));
             }
             Command::Settle { generation, outcome, reason } => {
                 let result = self.settle(generation, outcome, &reason).await;
@@ -136,6 +166,10 @@ impl Worker {
             Command::Renew { generation } => {
                 let result = self.renew(generation).await;
                 guarded("renew", result);
+            }
+            Command::Boundary { generation } => {
+                let result = self.switch_at_boundary(generation).await;
+                guarded("boundary", result);
             }
             Command::Pause { generation, verdict } => {
                 let result = self.pause(generation, verdict).await;
@@ -147,7 +181,10 @@ impl Worker {
                     self.close_session(stopping, "Stopped from the console.").await;
                 }
                 self.parked.clear();
+                self.deferred_openings.clear();
+                self.next_usage_check = None;
                 let stopped = self.queue.stop("Stopped from the console; it picks up at the next open step.").await;
+                self.stop_requests.fetch_sub(1, Ordering::AcqRel);
                 let _ = reply.send(stopped);
             }
         }
@@ -175,9 +212,16 @@ impl Worker {
             }
             RunQueueState::Running => {}
         }
+        if snapshot.auto_switch_provider && !self.active.is_empty() {
+            self.poll_quota().await?;
+        } else {
+            self.next_usage_check = None;
+        }
         for active in self.active.clone() {
             if !active.closing && !self.terminals.get(active.terminal_id).is_some_and(|session| session.live) {
-                self.session_ended(active.terminal_id).await?;
+                if !snapshot.auto_switch_provider {
+                    self.session_ended(active.terminal_id).await?;
+                }
             } else {
                 self.review(active.task_id).await?;
                 self.note_permission_wait(active.generation).await?;
@@ -192,7 +236,7 @@ impl Worker {
     async fn advance(&mut self, mut refresh_usage: bool) -> Result<()> {
         loop {
             let snapshot = self.queue.snapshot().await?;
-            if snapshot.state != RunQueueState::Running || self.active.len() >= places(&snapshot) {
+            if self.stopping() || snapshot.state != RunQueueState::Running || self.active.len() >= places(&snapshot) {
                 return Ok(());
             }
             let next = match self.queue.next_turn(&self.parked).await? {
@@ -201,6 +245,7 @@ impl Worker {
                     if self.active.is_empty() {
                         info!("Run queue: every queued task has had its turn");
                         self.queue.finish().await?;
+                        self.deferred_openings.clear();
                     }
                     return Ok(());
                 }
@@ -209,24 +254,36 @@ impl Worker {
                         info!(waiting = blocked.len(), "Run queue: stopping, every waiting task is held back");
                         self.queue.stop_blocked(&blocked).await?;
                         self.parked.clear();
+                        self.deferred_openings.clear();
                     }
                     return Ok(());
                 }
             };
-            let opening = queue_opening(&next, &snapshot);
-            let verdict = self.usage
-                .check(opening.provider, snapshot.ceiling_percent, opening.model.as_deref(), refresh_usage, &self.clock)
-                .await;
+            let deferred = self.deferred_openings.get(&next.id).cloned();
+            let opening = deferred.as_ref().map(|deferred| deferred.opening.clone()).unwrap_or_else(|| queue_opening(&next, &snapshot));
+            let decision = self.choose_opening(opening, None, &snapshot, refresh_usage, deferred.as_ref()).await;
             refresh_usage = false;
-            if !verdict.clear {
-                if self.active.is_empty() {
-                    info!(resume_at = ?verdict.resume_at, reason = ?verdict.reason, "Run queue: holding");
-                    self.queue.hold(verdict.resume_at, verdict.reason.as_deref()).await?;
-                }
+            if self.stopping() {
                 return Ok(());
             }
-            self.launch(next, opening, snapshot.parallel_sessions).await?;
+            match decision {
+                OpeningDecision::Open { opening, detail } => {
+                    self.deferred_openings.remove(&next.id);
+                    self.launch(next, opening, snapshot.parallel_sessions, detail, deferred.as_ref()).await?;
+                }
+                OpeningDecision::Hold(verdict) => {
+                    if self.active.is_empty() {
+                        info!(resume_at = ?verdict.resume_at, reason = ?verdict.reason, "Run queue: holding");
+                        self.queue.hold(verdict.resume_at, verdict.reason.as_deref()).await?;
+                    }
+                    return Ok(());
+                }
+            }
         }
+    }
+
+    fn stopping(&self) -> bool {
+        self.stop_requests.load(Ordering::Acquire) > 0
     }
 
     fn mark_closing(&mut self, generation: u64) {

@@ -9,7 +9,7 @@ use serde_json::Value;
 use tokio::sync::{Mutex, Notify};
 use tracing::{debug, info};
 
-use rekall_core::claude::{ClaudeUsageView, Limit, Severity, UsageReader, UsageStatus};
+use rekall_core::claude::{ClaudeUsageView, Limit, Severity, UsageReader};
 
 use super::TokenSource;
 
@@ -73,14 +73,16 @@ impl ClaudeUsageService {
     }
 
     fn degraded(state: &State_) -> ClaudeUsageView {
-        state.last_good.clone().unwrap_or_else(ClaudeUsageView::unavailable)
+        let mut reading = state.last_good.clone().unwrap_or_else(ClaudeUsageView::unavailable);
+        reading.verified = false;
+        reading
     }
 
     async fn read_and_cache(&self, state: &mut State_) -> ClaudeUsageView {
         let fresh = self.fetch(state).await;
         state.cached = Some(fresh.clone());
         state.cached_at = self.now();
-        if fresh.status == UsageStatus::Ok {
+        if fresh.verified {
             state.last_good = Some(fresh.clone());
         }
         fresh
@@ -125,8 +127,13 @@ impl ClaudeUsageService {
             debug!(%status, "Claude usage endpoint answered with an error status");
             return Self::degraded(state);
         }
-        match response.text().await.ok().and_then(|body| parse(&body)) {
-            Some(limits) => ClaudeUsageView::ok(limits, Instant::now()),
+        match response.text().await.ok().and_then(|body| serde_json::from_str::<Value>(&body).ok()) {
+            Some(root) => {
+                let Some(limits) = parse(&root) else { return Self::degraded(state) };
+                let mut reading = ClaudeUsageView::ok(limits, self.now());
+                reading.included_usage_is_hard_limit = included_usage_is_hard_limit(&root);
+                reading
+            }
             None => Self::degraded(state),
         }
     }
@@ -143,7 +150,7 @@ impl UsageReader for ClaudeUsageService {
             return Self::held(&state);
         }
         if let Some(cached) = &state.cached {
-            let ttl = if cached.status == UsageStatus::Ok { CACHE_TTL } else { DEGRADED_TTL };
+            let ttl = if cached.verified { CACHE_TTL } else { DEGRADED_TTL };
             if state.cached_at.until(&self.now()) < ttl {
                 return cached.clone();
             }
@@ -178,13 +185,12 @@ fn retry_after(header: Option<&reqwest::header::HeaderValue>) -> TimeDelta {
     }
 }
 
-fn parse(body: &str) -> Option<Vec<Limit>> {
-    let root: Value = serde_json::from_str(body).ok()?;
+fn parse(root: &Value) -> Option<Vec<Limit>> {
+    let root = root.as_object()?;
     let mut limits = Vec::new();
     for (field, key, label) in WINDOWS {
         let Some(node) = root.get(field).filter(|n| !n.is_null()) else { continue };
-        let Some(utilization) = node.get("utilization").filter(|u| !u.is_null()) else { continue };
-        let percent = utilization.as_f64().unwrap_or(0.0).clamp(0.0, 100.0);
+        let percent = node.get("utilization").and_then(Value::as_f64).filter(|p| *p >= 0.0)?;
         limits.push(Limit {
             key: key.into(),
             label: label.into(),
@@ -194,6 +200,17 @@ fn parse(body: &str) -> Option<Vec<Limit>> {
         });
     }
     Some(limits)
+}
+
+fn included_usage_is_hard_limit(root: &Value) -> bool {
+    let Some(extra) = root.get("extra_usage") else { return false };
+    match extra.get("is_enabled").and_then(Value::as_bool) {
+        Some(false) => true,
+        Some(true) => extra.get("monthly_limit").and_then(Value::as_f64)
+            .zip(extra.get("used_credits").and_then(Value::as_f64))
+            .is_some_and(|(limit, used)| limit > 0.0 && used >= limit),
+        None => false,
+    }
 }
 
 fn severity_of(percent: f64) -> Severity {

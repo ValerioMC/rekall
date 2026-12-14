@@ -32,7 +32,22 @@ impl Worker {
             });
             return Ok(());
         }
-        if now.last_settled_at > current.last_settled_at {
+        let at_claim = now.last_settled_at > current.last_settled_at;
+        if at_claim || self.is_spent(current.terminal_id, &now) {
+            let snapshot = self.queue.snapshot().await?;
+            if snapshot.auto_switch_provider {
+                if !current.boundary_queued && now.running_step_ids.is_empty()
+                    && self.terminals.get(current.terminal_id).is_some_and(|session| session.live && !session.awaiting_permission)
+                {
+                    if let Some(active) = self.active_mut(current.generation) {
+                        active.boundary_queued = true;
+                    }
+                    self.later(Command::Boundary { generation: current.generation });
+                }
+                return Ok(());
+            }
+        }
+        if at_claim {
             let snapshot = self.queue.snapshot().await?;
             let (provider, model) = self.provider_to_check(&current, &now);
             let verdict = self.usage.check(provider, snapshot.ceiling_percent, model, false, &self.clock).await;

@@ -9,6 +9,7 @@ use super::{WireIteration, WireModelUsage};
 pub(in crate::chat) struct WireResult {
     #[serde(default)]
     pub(in crate::chat) is_error: bool,
+    pub(in crate::chat) session_id: Option<String>,
     pub(in crate::chat) terminal_reason: Option<String>,
     pub(in crate::chat) duration_ms: Option<u64>,
     pub(in crate::chat) usage: Option<WireUsage>,

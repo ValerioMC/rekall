@@ -9,6 +9,15 @@ finish_turn() {
     send_event 'turn/completed' '{"threadId":"thread-1","turn":{"id":"turn-'"$turn"'", "status":"'"$1"'","durationMs":21}}'
 }
 
+quota_error() {
+    send_event 'error' '{"threadId":"thread-1","turnId":"turn-'"$turn"'","willRetry":'"$1"',"error":{"message":"Quota response","codexErrorInfo":"usageLimitExceeded"}}'
+}
+
+fail_on_quota() {
+    quota_error false
+    send_event 'turn/completed' '{"threadId":"thread-1","turn":{"id":"turn-'"$turn"'","status":"failed","error":{"message":"Quota response","codexErrorInfo":"usageLimitExceeded"}}}'
+}
+
 answer_turn() {
     send_event 'item/agentMessage/delta' '{"threadId":"thread-1","itemId":"message-'"$turn"'","delta":"'"$1"'"}'
     send_event 'item/completed' '{"threadId":"thread-1","item":{"type":"agentMessage","id":"message-'"$turn"'","text":"'"$1"'"}}'
@@ -60,6 +69,10 @@ while IFS= read -r line; do
                 *'request approval'*) request_approval ;;
                 *'request MCP approval'*) request_mcp_approval ;;
                 *'change files'*) change_files ;;
+                *'retryable quota'*) quota_error true; finish_turn failed ;;
+                *'ordinary quota text'*) send_event 'turn/completed' '{"threadId":"thread-1","turn":{"id":"turn-'"$turn"'","status":"failed","error":{"message":"Quota exhausted","codexErrorInfo":"unauthorized"}}}' ;;
+                *'hard quota and exit'*) fail_on_quota; exit 1 ;;
+                *'hard quota'*) fail_on_quota ;;
                 *'hold this turn'*) ;;
                 *'eu-west-1'*) answer_turn 'I will use eu-west-1.' ;;
                 *) answer_turn 'Ready.' ;;

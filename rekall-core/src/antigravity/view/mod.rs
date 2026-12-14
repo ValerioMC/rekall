@@ -4,4 +4,4 @@ pub(super) mod antigravity_usage;
 
 pub use antigravity_model::AntigravityModel;
 pub use antigravity_setup::AntigravitySetup;
-pub use antigravity_usage::{AntigravityUsage, AntigravityUsageBucket};
+pub use antigravity_usage::{AntigravityUsage, AntigravityUsageBucket, AntigravityUsageEvidence};

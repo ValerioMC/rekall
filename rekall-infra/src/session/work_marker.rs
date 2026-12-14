@@ -2,7 +2,7 @@ use rekall_core::commit::StepSnapshotService;
 use rekall_core::feedback::FeedbackService;
 use rekall_core::review::TaskReviewService;
 use rekall_core::step::TaskStepService;
-use rekall_kernel::Id;
+use rekall_kernel::{Id, Result};
 use tracing::warn;
 
 /// Runs the review line of a task with no checklist while a session is on it, and gives back what
@@ -49,5 +49,12 @@ impl WorkMarker {
         if let Err(failed) = self.feedback.release_running(task_id).await {
             warn!(%failed, %task_id, "Could not give back the thread entries of an ended session");
         }
+    }
+
+    pub async fn release_interrupted_work(&self, task_id: Option<Id>) -> Result<()> {
+        let Some(task_id) = task_id else { return Ok(()) };
+        self.task_steps.release_all_running(task_id).await?;
+        self.task_review.session_running(task_id, false).await?;
+        self.feedback.release_running(task_id).await
     }
 }

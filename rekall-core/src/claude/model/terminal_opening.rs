@@ -32,7 +32,7 @@ impl TerminalOpening {
     }
 
     pub fn kind_for_live_session(&self, existing: &TerminalView) -> Result<SessionKind> {
-        let requires_kind = matches!(self.mode, TerminalMode::Work | TerminalMode::Merge | TerminalMode::MergePullRequest { .. });
+        let requires_kind = matches!(self.mode, TerminalMode::Work | TerminalMode::ResumeQuota | TerminalMode::Merge | TerminalMode::MergePullRequest { .. });
         if existing.provider == self.provider && (!requires_kind || existing.kind == self.kind) {
             return Ok(existing.kind);
         }

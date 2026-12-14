@@ -120,14 +120,38 @@ pub(super) enum TurnStatus {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct RpcError {
     pub message: String,
+    codex_error_info: Option<CodexErrorInfo>,
+}
+
+impl RpcError {
+    pub(super) fn quota_exhausted(&self) -> bool {
+        matches!(self.codex_error_info, Some(CodexErrorInfo::Kind(CodexErrorKind::UsageLimitExceeded)))
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum CodexErrorInfo {
+    Kind(CodexErrorKind),
+    Other(serde::de::IgnoredAny),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum CodexErrorKind {
+    UsageLimitExceeded,
+    #[serde(other)]
+    Other,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct RetryNotice {
     pub thread_id: String,
+    pub turn_id: Option<String>,
     pub error: RpcError,
     pub will_retry: bool,
 }

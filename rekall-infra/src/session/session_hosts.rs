@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use rekall_core::claude::{SessionKind, SessionProvider, TerminalEnded, TerminalHost, TerminalLaunchService, TerminalOpening, TerminalView};
+use rekall_core::claude::{SessionKind, SessionProvider, TerminalEnded, TerminalHost, TerminalLaunchService, TerminalOpening, TerminalQuota, TerminalView};
 use rekall_kernel::{Id, RekallError, Result};
 use tokio::sync::{broadcast, Mutex};
 use tracing::warn;
@@ -26,6 +26,9 @@ impl SessionHosts {
         let ended = Arc::new(EndedBus::new());
         forward_ends(terminals.subscribe_ended(), ended.clone());
         forward_ends(chats.subscribe_ended(), ended.clone());
+        if let Some(quota) = chats.subscribe_quota() {
+            forward_quota(quota, ended.clone());
+        }
         Self { terminals, chats, max_sessions, ended, opening_gate: Mutex::new(()), work_provider: None }
     }
 
@@ -81,8 +84,20 @@ fn forward_ends(mut ends: broadcast::Receiver<TerminalEnded>, bus: Arc<EndedBus>
     tokio::spawn(async move {
         loop {
             match ends.recv().await {
-                Ok(ended) => bus.announce(ended.terminal_id, ended.task_id),
+                Ok(ended) => bus.announce_ended(ended),
                 Err(broadcast::error::RecvError::Lagged(skipped)) => warn!(skipped, "Session ends were missed by the merged bus"),
+                Err(broadcast::error::RecvError::Closed) => break,
+            }
+        }
+    });
+}
+
+fn forward_quota(mut quota: broadcast::Receiver<TerminalQuota>, bus: Arc<EndedBus>) {
+    tokio::spawn(async move {
+        loop {
+            match quota.recv().await {
+                Ok(quota) => bus.announce_quota(quota),
+                Err(broadcast::error::RecvError::Lagged(skipped)) => warn!(skipped, "Quota signals were missed by the merged bus"),
                 Err(broadcast::error::RecvError::Closed) => break,
             }
         }
@@ -120,8 +135,36 @@ impl TerminalHost for SessionHosts {
         self.host_holding(id)?.close(id, reason).await
     }
 
+    async fn close_for_handoff(&self, id: Id, reason: &str) -> Result<Option<TerminalView>> {
+        let _gate = self.opening_gate.lock().await;
+        let Some(host) = self.host_holding(id) else { return Ok(None) };
+        host.close_for_handoff(id, reason).await
+    }
+
+    async fn open_for_handoff(&self, opening: TerminalOpening, working_dir: &str) -> Result<TerminalView> {
+        let _gate = self.opening_gate.lock().await;
+        if self.list().iter().any(|session| session.target() == opening.target) {
+            return Err(RekallError::conflict("Another session opened on the task during handoff."));
+        }
+        self.resolve_kind(&opening)?;
+        let session = self.host_of_kind(opening.kind).open_for_handoff(opening, working_dir).await?;
+        self.remember_work_provider(&session).await;
+        Ok(session)
+    }
     fn subscribe_ended(&self) -> broadcast::Receiver<TerminalEnded> {
         self.ended.subscribe()
+    }
+
+    fn subscribe_quota(&self) -> Option<broadcast::Receiver<TerminalQuota>> {
+        Some(self.ended.subscribe_quota())
+    }
+
+    fn pending_quota(&self, id: Id) -> Option<TerminalQuota> {
+        self.host_holding(id)?.pending_quota(id)
+    }
+
+    fn usage_model(&self, id: Id) -> Option<String> {
+        self.host_holding(id)?.usage_model(id)
     }
 
     fn has_live_for(&self, task_id: Id) -> bool {

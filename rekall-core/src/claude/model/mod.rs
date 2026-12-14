@@ -28,5 +28,6 @@ pub(super) mod terminal_ended;
 pub(super) mod terminal_launch;
 pub(super) mod terminal_mode;
 pub(super) mod terminal_opening;
+pub(super) mod terminal_quota;
 pub(super) mod terminal_target;
 pub(super) mod usage_status;

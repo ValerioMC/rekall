@@ -3,6 +3,8 @@
 //! the usage ceiling, and stops on request.
 
 mod support;
+#[path = "support/queue_quota.rs"]
+mod queue_quota;
 
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,13 +12,211 @@ use std::time::Duration;
 
 use rekall_core::queue::{ClaudeQueueOptions, QueueLaunch, QueueRunner, RunQueueFrame, RunQueueService, RunQueueSettings};
 use rekall_core::claude::{StepProgressState, TerminalMode, TerminalOpening, TerminalTarget, TerminalView};
-use rekall_core::codex::{CodexClient, CodexModel, CodexSetup, CodexUsage, CodexUsageWindow};
+use rekall_core::codex::{CodexClient, CodexModel, CodexSetup, CodexUsage, CodexUsageBucket, CodexUsageEvidence, CodexUsageWindow};
 use rekall_infra::queue::{RunQueueRunner, RunQueueUsage};
 use rekall_core::claude::{ClaudeUsageView, CodexSessionOptions, Limit, SessionKind, SessionProvider, Severity, UsageReader};
 use rekall_kernel::Instant;
 use rekall_core::flow::RouteTarget;
 use rekall_store::{RunQueueItemState, RunQueueState, TaskStepState};
 use support::{eventually, world, World};
+use queue_quota::{chosen_launch, exercise_live_handoffs, quota_runner, QuotaUsage};
+
+#[tokio::test]
+async fn every_terminal_provider_can_handoff_to_each_other_provider_on_fresh_hard_usage() {
+    exercise_live_handoffs(SessionKind::Terminal, |world| {
+        world.install_codex(support::STUB_CLAUDE);
+        world.install_antigravity(support::STUB_CLAUDE);
+        Arc::new(rekall_infra::pty::PtyTerminals::new(world.terminals(8)))
+    }).await;
+}
+
+#[tokio::test]
+async fn a_held_planned_renewal_retries_the_planned_provider_before_the_saved_one() {
+    let world = world().await;
+    world.install_codex(support::STUB_CLAUDE);
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "planned").await;
+    world.step(&task, "First", 0, TaskStepState::Open).await;
+    let next = world.step(&task, "Second", 1, TaskStepState::Open).await;
+    world.services.step_bindings.begin_session(next.id, true).await.unwrap();
+    world.services.step_bindings.choose_session_provider(next.id, SessionProvider::Codex).await.unwrap();
+    let host = world.terminals(8);
+    let usage = QuotaUsage::new();
+    usage.set(SessionProvider::Claude, 20.0);
+    let (queue, runner) = quota_runner(
+        &world, Arc::new(rekall_infra::pty::PtyTerminals::new(host.clone())), &usage, SessionKind::Terminal, Some(80),
+    ).await;
+    let saved = chosen_launch(SessionProvider::Claude);
+    queue.add(task.id, saved.clone()).await.unwrap();
+    runner.start(&queue, None).await.unwrap();
+    eventually("the saved Claude session", || async { host.has_live_terminal_for(task.id) }).await;
+    usage.set(SessionProvider::Claude, 90.0);
+    usage.set(SessionProvider::Codex, 90.0);
+    claim(&world, "planned", "First").await;
+    eventually("hold at the planned provider", || async { queue.view().await.unwrap().state == RunQueueState::Holding }).await;
+    let view = queue.view().await.unwrap();
+    assert!(view.items[0].detail.as_deref().unwrap().contains("Codex primary window"));
+    assert!(host.list().is_empty());
+
+    usage.advance(181);
+    usage.set(SessionProvider::Claude, 20.0);
+    usage.set(SessionProvider::Codex, 20.0);
+    runner.nudge();
+    eventually("the planned Codex session", || async {
+        host.list().iter().any(|session| session.provider == SessionProvider::Codex && session.live)
+    }).await;
+    assert_eq!(queue.view().await.unwrap().items[0].launch, saved);
+    runner.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_planned_boundary_can_renew_on_the_live_provider_with_the_options_it_checked() {
+    let world = world().await;
+    world.install_codex(support::STUB_CLAUDE);
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "planned").await;
+    world.step(&task, "First", 0, TaskStepState::Open).await;
+    let next = world.step(&task, "Second", 1, TaskStepState::Open).await;
+    world.services.step_bindings.begin_session(next.id, true).await.unwrap();
+    world.services.step_bindings.choose_session_provider(next.id, SessionProvider::Codex).await.unwrap();
+    let host = world.terminals(8);
+    let usage = QuotaUsage::new();
+    usage.set(SessionProvider::Claude, 20.0);
+    usage.set(SessionProvider::Codex, 80.0);
+    let (queue, runner) = quota_runner(
+        &world, Arc::new(rekall_infra::pty::PtyTerminals::new(host.clone())), &usage, SessionKind::Terminal, Some(80),
+    ).await;
+    queue.add(task.id, chosen_launch(SessionProvider::Claude)).await.unwrap();
+    runner.start(&queue, None).await.unwrap();
+    eventually("the initial Claude session", || async { host.has_live_terminal_for(task.id) }).await;
+    let original = host.list()[0].id;
+    claim(&world, "planned", "First").await;
+    eventually("a fresh Claude session for the planned boundary", || async {
+        host.list().iter().any(|session| session.id != original && session.provider == SessionProvider::Claude)
+    }).await;
+    assert_claude_terminal_options(&host.list()[0], Some("sonnet"), Some("high"));
+    eventually("the item records the planned provider switch", || async {
+        queue.view().await.unwrap().items[0].detail.as_deref()
+            .is_some_and(|detail| detail.contains("Switched from Codex to Claude Code"))
+    }).await;
+    runner.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_quota_wait_and_retry_do_not_spend_another_flow_visit() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "flow").await;
+    let step = world.step(&task, "Check", 0, TaskStepState::Open).await;
+    world.services.step_links.add(step.id, RouteTarget::End, Some("done")).await.unwrap();
+    let host = world.terminals(8);
+    let usage = QuotaUsage::new();
+    usage.set(SessionProvider::Claude, 10.0);
+    let (queue, runner) = quota_runner(
+        &world, Arc::new(rekall_infra::pty::PtyTerminals::new(host.clone())), &usage, SessionKind::Terminal, None,
+    ).await;
+    queue.add(task.id, chosen_launch(SessionProvider::Claude)).await.unwrap();
+    runner.start(&queue, None).await.unwrap();
+    eventually("the flow session", || async { host.has_live_terminal_for(task.id) }).await;
+    world.services.flow.transition(Some("alpha"), "flow", Some("1"), TaskStepState::Running, None, None).await.unwrap();
+    let visits = rekall_store::repository::step_visit::list_of_task(world.db(), task.id).await.unwrap();
+    assert_eq!(visits.len(), 1);
+    usage.advance(16);
+    usage.set(SessionProvider::Claude, 100.0);
+    runner.nudge();
+    eventually("the interrupted flow waits", || async { queue.view().await.unwrap().state == RunQueueState::Holding }).await;
+    let view = queue.view().await.unwrap();
+    assert_eq!(view.items[0].state, RunQueueItemState::Queued);
+    assert!(view.items[0].detail.as_deref().unwrap().contains("Waiting to resume step 1"));
+    assert_eq!(world.step_state(&task, &step).await, TaskStepState::Open);
+    assert!(host.list().is_empty());
+
+    usage.advance(181);
+    usage.set(SessionProvider::Claude, 10.0);
+    runner.nudge();
+    eventually("the flow opened again after reset", || async { host.has_live_terminal_for(task.id) }).await;
+    assert_eq!(host.list()[0].mode, TerminalMode::ResumeQuota);
+    world.services.flow.transition(Some("alpha"), "flow", Some("1"), TaskStepState::Running, None, None).await.unwrap();
+    let resumed = rekall_store::repository::step_visit::list_of_task(world.db(), task.id).await.unwrap();
+    assert_eq!(resumed.iter().map(|visit| visit.id).collect::<Vec<_>>(), vec![visits[0].id]);
+    runner.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_lower_ceiling_defers_to_a_claim_boundary_and_a_new_running_step_wins_the_grace() {
+    let world = world().await;
+    world.install_codex(support::STUB_CLAUDE);
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "checkpoint").await;
+    for (position, title) in ["First", "Second", "Third"].into_iter().enumerate() {
+        world.step(&task, title, position as i32, TaskStepState::Open).await;
+    }
+    let host = world.terminals(8);
+    let usage = QuotaUsage::new();
+    usage.set(SessionProvider::Claude, 20.0);
+    usage.set(SessionProvider::Codex, 20.0);
+    let (queue, runner) = quota_runner(
+        &world, Arc::new(rekall_infra::pty::PtyTerminals::new(host.clone())), &usage, SessionKind::Terminal, Some(80),
+    ).await;
+    queue.add(task.id, chosen_launch(SessionProvider::Claude)).await.unwrap();
+    runner.start(&queue, None).await.unwrap();
+    eventually("the original Terminal", || async { host.has_live_terminal_for(task.id) }).await;
+    let original = host.list()[0].id;
+    world.services.steps.transition(Some("alpha"), "checkpoint", Some("1"), TaskStepState::Running).await.unwrap();
+    usage.advance(16);
+    usage.set(SessionProvider::Claude, 85.0);
+    runner.nudge();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(host.list()[0].id, original);
+
+    claim(&world, "checkpoint", "First").await;
+    world.services.steps.transition(Some("alpha"), "checkpoint", Some("2"), TaskStepState::Running).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(160)).await;
+    assert_eq!(host.list()[0].id, original);
+
+    claim(&world, "checkpoint", "Second").await;
+    eventually("Codex opens at the next eligible boundary", || async {
+        host.list().iter().any(|session| session.provider == SessionProvider::Codex && session.live)
+    }).await;
+    assert_eq!(host.list()[0].mode, TerminalMode::Work);
+    runner.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_stepless_terminal_is_reaped_after_forced_shutdown_before_the_replacement_opens() {
+    let world = world().await;
+    world.install_codex(r#"#!/bin/sh
+trap '' TERM
+printf '%s\n' "$$" > outgoing.pid
+while IFS= read -r line; do :; done
+"#);
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "stepless").await;
+    let host = world.terminals(8);
+    let usage = QuotaUsage::new();
+    usage.set(SessionProvider::Claude, 20.0);
+    usage.set(SessionProvider::Codex, 20.0);
+    let (queue, runner) = quota_runner(
+        &world, Arc::new(rekall_infra::pty::PtyTerminals::new(host.clone())), &usage, SessionKind::Terminal, None,
+    ).await;
+    queue.add(task.id, chosen_launch(SessionProvider::Codex)).await.unwrap();
+    runner.start(&queue, None).await.unwrap();
+    let pid_path = world.folder.path().join("outgoing.pid");
+    eventually("the terminal started and wrote its process ID", || async { pid_path.exists() }).await;
+    let pid: libc::pid_t = std::fs::read_to_string(pid_path).unwrap().trim().parse().unwrap();
+    assert_eq!(unsafe { libc::kill(pid, 0) }, 0);
+
+    usage.advance(16);
+    usage.set(SessionProvider::Codex, 100.0);
+    runner.nudge();
+    eventually("Claude opened after the forced shutdown", || async {
+        host.list().iter().any(|session| session.provider == SessionProvider::Claude && session.live)
+    }).await;
+    assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
+    assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::ESRCH));
+    assert_eq!(host.list()[0].mode, TerminalMode::ResumeQuota);
+    runner.stop().await.unwrap();
+}
 
 /// A usage reading a test sets.
 struct FixedUsage(Mutex<ClaudeUsageView>);
@@ -53,7 +253,7 @@ struct Harness {
 
 fn harness(world: &World, usage: ClaudeUsageView) -> Harness {
     let queue = RunQueueService::new(world.services.ctx.clone());
-    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(usage))), codex: world.codex(), antigravity: world.antigravity() };
+    let usage = RunQueueUsage { claude_cli: world.claude_cli(), claude: Arc::new(FixedUsage(Mutex::new(usage))), codex: world.codex(), antigravity: world.antigravity() };
     terminal_runner(world, queue, usage, rekall_core::system_clock())
 }
 
@@ -79,6 +279,38 @@ async fn item_states(queue: &RunQueueService) -> Vec<(RunQueueItemState, Option<
 }
 
 #[tokio::test]
+async fn opt_in_launches_on_verified_headroom_without_changing_the_saved_provider() {
+    let world = world().await;
+    world.install_codex(support::STUB_CLAUDE);
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "switch").await;
+    let codex = Arc::new(CodexReading { usage: Mutex::new(CodexUsage::Unavailable), refreshes: AtomicUsize::new(0) });
+    codex.set(85.0, Instant::now().plus_minutes(60));
+    let usage = RunQueueUsage { claude_cli: world.claude_cli(), claude: Arc::new(FixedUsage(Mutex::new(reading(20.0)))), codex, antigravity: world.antigravity() };
+    let queue = RunQueueService::new(world.services.ctx.clone());
+    let harness = terminal_runner(&world, queue, usage, rekall_core::system_clock());
+    harness.queue.update_settings(RunQueueSettings {
+        ceiling_percent: Some(80),
+        auto_switch_provider: Some(true),
+        ..RunQueueSettings::default()
+    }).await.unwrap();
+    harness.queue.add(task.id, codex_launch()).await.unwrap();
+    harness.runner.start(&harness.queue, None).await.unwrap();
+    eventually("Claude takes over", || async {
+        harness.terminals.list().iter().any(|session| session.live && session.provider == SessionProvider::Claude)
+            && harness.queue.view().await.unwrap().items[0].detail.is_some()
+    }).await;
+    let view = harness.queue.view().await.unwrap();
+    assert_eq!(view.items[0].launch, codex_launch());
+    let detail = view.items[0].detail.as_deref().unwrap();
+    assert!(detail.contains("Codex") && detail.contains("Claude") && detail.contains("85%"));
+    let session = &harness.terminals.list()[0];
+    assert!(!session.skip_permissions);
+    assert_eq!((session.model.as_deref(), session.effort.as_deref()), (None, None));
+    harness.runner.stop().await.unwrap();
+}
+
+#[tokio::test]
 async fn a_mixed_queue_dispatches_each_terminal_with_its_own_options() {
     let world = world().await;
     world.install_codex(support::STUB_CLAUDE);
@@ -98,7 +330,7 @@ async fn a_mixed_queue_dispatches_each_terminal_with_its_own_options() {
     });
     let codex_usage = Arc::new(CodexReading { usage: Mutex::new(CodexUsage::Unavailable), refreshes: AtomicUsize::new(0) });
     codex_usage.set(10.0, Instant::now().plus_minutes(60));
-    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(claude_usage))), codex: codex_usage, antigravity: world.antigravity() };
+    let usage = RunQueueUsage { claude_cli: world.claude_cli(), claude: Arc::new(FixedUsage(Mutex::new(claude_usage))), codex: codex_usage, antigravity: world.antigravity() };
     let queue = RunQueueService::new(world.services.ctx.clone());
     let harness = terminal_runner(&world, queue, usage, rekall_core::system_clock());
     harness.queue.update_settings(RunQueueSettings { ceiling_percent: Some(80), skip_permissions: true, model: Some("haiku"), effort: Some("low"), ..RunQueueSettings::default() }).await.unwrap();
@@ -218,7 +450,7 @@ async fn codex_dispatches_from_the_saved_item_after_file_database_recovery() {
 
     let reopened = rekall_store::open(world.database.path.as_deref().unwrap()).await.unwrap();
     let recovered_queue = RunQueueService::new(rekall_core::Ctx::new(reopened.conn, world.events.clone()));
-    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(reading(10.0)))), codex: world.codex(), antigravity: world.antigravity() };
+    let usage = RunQueueUsage { claude_cli: world.claude_cli(), claude: Arc::new(FixedUsage(Mutex::new(reading(10.0)))), codex: world.codex(), antigravity: world.antigravity() };
     let recovered = terminal_runner(&world, recovered_queue, usage, rekall_core::system_clock());
 
     eventually("the recovered Codex session", || async { recovered.terminals.has_live_terminal_for(task.id) }).await;
@@ -281,13 +513,19 @@ struct CodexReading {
 
 impl CodexReading {
     fn set(&self, used_percent: f64, resets_at: Instant) {
+        let primary = Some(CodexUsageWindow {
+            used_percent,
+            resets_at: Some(resets_at.epoch_millis() / 1000),
+            window_duration_mins: Some(300),
+        });
         *self.usage.lock().unwrap() = CodexUsage::Ok {
-            primary: Some(CodexUsageWindow {
-                used_percent,
-                resets_at: Some(resets_at.epoch_millis() / 1000),
-                window_duration_mins: Some(300),
-            }),
+            primary: primary.clone(),
             secondary: None,
+            evidence: Box::new(CodexUsageEvidence {
+                fetched_at: Some(Instant::now()),
+                account: CodexUsageBucket { primary, ..CodexUsageBucket::default() },
+                ..CodexUsageEvidence::default()
+            }),
         };
     }
 }
@@ -327,7 +565,7 @@ async fn codex_usage_controls_dispatch_and_the_hold_at_a_claim_boundary() {
     let clock = Arc::new(Mutex::new(Instant::now()));
     let read_clock = clock.clone();
     let codex = Arc::new(CodexReading { usage: Mutex::new(CodexUsage::Unavailable), refreshes: AtomicUsize::new(0) });
-    let usage = RunQueueUsage { claude: Arc::new(FixedUsage(Mutex::new(reading(92.0)))), codex: codex.clone(), antigravity: world.antigravity() };
+    let usage = RunQueueUsage { claude_cli: world.claude_cli(), claude: Arc::new(FixedUsage(Mutex::new(reading(92.0)))), codex: codex.clone(), antigravity: world.antigravity() };
     let harness = terminal_runner(&world, queue, usage, Arc::new(move || *read_clock.lock().unwrap()));
     harness.queue.update_settings(RunQueueSettings { ceiling_percent: Some(80), ..RunQueueSettings::default() }).await.unwrap();
     harness.queue.add(task.id, codex_launch()).await.unwrap();
@@ -632,7 +870,7 @@ async fn queue_whose_second_session_runs_on_codex(world: &World) -> CrossProvide
     let claude_usage = Arc::new(FixedUsage(Mutex::new(reading(10.0))));
     let codex = Arc::new(CodexReading { usage: Mutex::new(CodexUsage::Unavailable), refreshes: AtomicUsize::new(0) });
     codex.set(10.0, Instant::now().plus_minutes(60));
-    let usage = RunQueueUsage { claude: claude_usage.clone(), codex: codex.clone(), antigravity: world.antigravity() };
+    let usage = RunQueueUsage { claude_cli: world.claude_cli(), claude: claude_usage.clone(), codex: codex.clone(), antigravity: world.antigravity() };
     let queue = RunQueueService::new(world.services.ctx.clone());
     let harness = terminal_runner(world, queue, usage, rekall_core::system_clock());
     harness.queue.update_settings(RunQueueSettings { ceiling_percent: Some(80), skip_permissions: true, ..RunQueueSettings::default() }).await.unwrap();

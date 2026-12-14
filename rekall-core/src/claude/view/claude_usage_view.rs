@@ -12,27 +12,35 @@ pub struct ClaudeUsageView {
     pub limits: Vec<Limit>,
     pub fetched_at: Instant,
     pub retry_at: Option<Instant>,
+    #[serde(skip)]
+    pub verified: bool,
+    #[serde(skip)]
+    pub included_usage_is_hard_limit: bool,
 }
 
 impl ClaudeUsageView {
     pub fn ok(limits: Vec<Limit>, fetched_at: Instant) -> Self {
-        Self { status: UsageStatus::Ok, limits, fetched_at, retry_at: None }
+        Self { status: UsageStatus::Ok, limits, fetched_at, retry_at: None, verified: true, included_usage_is_hard_limit: false }
     }
 
     pub fn unauthenticated() -> Self {
-        Self { status: UsageStatus::Unauthenticated, limits: Vec::new(), fetched_at: Instant::now(), retry_at: None }
+        Self::unreadable(UsageStatus::Unauthenticated, None)
     }
 
     pub fn rate_limited(retry_at: Instant) -> Self {
-        Self { status: UsageStatus::RateLimited, limits: Vec::new(), fetched_at: Instant::now(), retry_at: Some(retry_at) }
+        Self::unreadable(UsageStatus::RateLimited, Some(retry_at))
     }
 
     pub fn unavailable() -> Self {
-        Self { status: UsageStatus::Unavailable, limits: Vec::new(), fetched_at: Instant::now(), retry_at: None }
+        Self::unreadable(UsageStatus::Unavailable, None)
     }
 
     /// The same reading, marked as one that cannot be refreshed before `retry_at`.
     pub fn held_until(&self, retry_at: Instant) -> Self {
-        Self { retry_at: Some(retry_at), ..self.clone() }
+        Self { retry_at: Some(retry_at), verified: false, ..self.clone() }
+    }
+
+    fn unreadable(status: UsageStatus, retry_at: Option<Instant>) -> Self {
+        Self { status, limits: Vec::new(), fetched_at: Instant::now(), retry_at, verified: false, included_usage_is_hard_limit: false }
     }
 }

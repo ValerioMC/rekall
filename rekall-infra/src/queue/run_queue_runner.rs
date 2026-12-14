@@ -9,22 +9,23 @@
 //! 2. Check the saved provider's usage ceiling. At or over it: hold until the window resets.
 //! 3. Nothing open on the task: skip it. A terminal someone else has open on it, a missing folder
 //!    or CLI: fail it with the reason, and go on.
-//! 4. Open the saved provider in the configured session view on the task.
+//! 4. Open the selected provider in the configured session view on the task.
 //! 5. Every claim is a step boundary, and the ceiling is checked again there. Over it: the
 //!    terminal closes, the item waits again at the head, and the queue holds.
 //! 6. Nothing left open, or a flow at its end: the item is finished, its terminal closed, and the
 //!    next one starts. A claim is enough; nothing waits for acceptance.
 //! 7. The terminal ends while work is still open: the item fails, and the next one starts.
 //!
-//! A terminal is closed the settle grace after the claim that ends its turn, so the session can
-//! print its closing lines. The runner never interrupts a step.
+//! When switching is enabled, a confirmed limit at a checkpoint can select a provider with
+//! verified headroom. Exhausted hard quota can also restart unfinished work after confirmed shutdown.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use rekall_kernel::{Instant, RekallError, Result};
-use rekall_core::claude::{TaskWorkService, TerminalEnded, TerminalHost};
+use rekall_core::claude::{TaskWorkService, TerminalEnded, TerminalHost, TerminalQuota};
 use rekall_core::step::TaskStepService;
 use rekall_core::worktree::TaskWorktreeService;
 use rekall_core::step::StepStreamEvent;
@@ -42,6 +43,7 @@ use rekall_core::queue::{QueueRunner, RunQueueService, RunQueueView};
 #[derive(Clone)]
 pub struct RunQueueRunner {
     commands: mpsc::UnboundedSender<Command>,
+    stop_requests: Arc<AtomicUsize>,
 }
 
 impl RunQueueRunner {
@@ -62,19 +64,25 @@ impl RunQueueRunner {
     ) -> Self {
         let (commands, inbox) = mpsc::unbounded_channel();
         let ended = terminals.subscribe_ended();
-        let parts = WorkerParts { queue, terminals, usage, work, steps, worktrees, clock, settle_grace };
+        if let Some(quota) = terminals.subscribe_quota() {
+            forward_quota(commands.clone(), quota);
+        }
+        let stop_requests = Arc::new(AtomicUsize::new(0));
+        let parts = WorkerParts { queue, terminals, usage, work, steps, worktrees, clock, settle_grace, stop_requests: stop_requests.clone() };
         tokio::spawn(Worker::new(parts, commands.clone()).run(inbox));
         spawn_clock(commands.clone(), tick);
         forward_step_and_review_moves(commands.clone(), events.subscribe());
         forward_session_ends(commands.clone(), ended);
-        Self { commands }
+        Self { commands, stop_requests }
     }
 
     /// Arm the queue and look at it at once rather than on the next tick.
     /// Disarm the queue, closing the session it has open. Done on the runner, and waited for.
     pub async fn stop(&self) -> Result<RunQueueView> {
         let (reply, answer) = oneshot::channel();
+        self.stop_requests.fetch_add(1, Ordering::AcqRel);
         if self.commands.send(Command::Stop(reply)).is_err() {
+            self.stop_requests.fetch_sub(1, Ordering::AcqRel);
             return Err(RekallError::conflict("Interrupted while stopping the queue."));
         }
         match tokio::time::timeout(Duration::from_secs(30), answer).await {
@@ -141,12 +149,27 @@ fn task_moved_by(event: &PublishedEvent) -> Option<rekall_kernel::Id> {
 fn forward_session_ends(commands: mpsc::UnboundedSender<Command>, mut ended: broadcast::Receiver<TerminalEnded>) {
     tokio::spawn(async move {
         loop {
-            let terminal_id = match ended.recv().await {
-                Ok(event) => event.terminal_id,
+            let event = match ended.recv().await {
+                Ok(event) => event,
                 Err(RecvError::Lagged(_)) => continue,
                 Err(RecvError::Closed) => return,
             };
-            if commands.send(Command::SessionEnded(terminal_id)).is_err() {
+            if commands.send(Command::SessionEnded(event)).is_err() {
+                return;
+            }
+        }
+    });
+}
+
+fn forward_quota(commands: mpsc::UnboundedSender<Command>, mut quota: broadcast::Receiver<TerminalQuota>) {
+    tokio::spawn(async move {
+        loop {
+            let event = match quota.recv().await {
+                Ok(event) => event,
+                Err(RecvError::Lagged(_)) => continue,
+                Err(RecvError::Closed) => return,
+            };
+            if commands.send(Command::Quota(event)).is_err() {
                 return;
             }
         }

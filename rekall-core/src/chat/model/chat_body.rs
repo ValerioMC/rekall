@@ -23,6 +23,8 @@ pub enum ChatBody {
     PermissionResolved { request_id: String, allowed: bool },
     TurnFinished { usage: TurnUsage, duration_ms: u64, outcome: TurnOutcome, cost_usd: Option<f64>, context: Option<ContextFill> },
     Notice { kind: NoticeKind, text: String },
+    #[serde(skip)]
+    QuotaExceeded { resets_at: Option<rekall_kernel::Instant> },
     Ended { exit_code: i32, detail: String },
 }
 

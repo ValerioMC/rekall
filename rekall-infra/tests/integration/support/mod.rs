@@ -77,12 +77,24 @@ pub async fn world() -> World {
 }
 
 impl World {
+    pub fn claude_cli(&self) -> ClaudeCli {
+        ClaudeCli::new(self.claude.to_str(), self.home.path().to_path_buf(), Arc::new(FixedEnvironment))
+    }
+
     pub fn install_codex(&self, script: &str) {
+        self.install_cli("codex", script);
+    }
+
+    pub fn install_antigravity(&self, script: &str) {
+        self.install_cli("agy", script);
+    }
+
+    fn install_cli(&self, name: &str, script: &str) {
         let home_bin = self.home.path().join(".local/bin");
         std::fs::create_dir_all(&home_bin).unwrap();
-        let codex = home_bin.join("codex");
-        std::fs::write(&codex, script).unwrap();
-        std::fs::set_permissions(&codex, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let binary = home_bin.join(name);
+        std::fs::write(&binary, script).unwrap();
+        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
     pub fn codex(&self) -> Arc<CodexIntegration> {
@@ -167,7 +179,7 @@ impl World {
 
     pub fn terminals_with(&self, max_sessions: usize, broker: Arc<CredentialBroker>) -> Arc<PtyTerminalManager> {
         let config = ClaudeConfig { max_sessions, home: self.home.path().to_path_buf(), ..ClaudeConfig::default() };
-        let cli = ClaudeCli::new(self.claude.to_str(), self.home.path().to_path_buf(), Arc::new(FixedEnvironment));
+        let cli = self.claude_cli();
         PtyTerminalManager::new(
             self.services.terminal_launch.clone(),
             SessionLauncher::new(cli, broker, self.telemetry()),

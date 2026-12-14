@@ -78,7 +78,7 @@ impl InMemoryTerminalHost {
         let mut sessions = self.sessions();
         if let Some(position) = sessions.iter().position(|view| view.id == id) {
             let view = sessions.remove(position);
-            let _ = self.ended.send(TerminalEnded { terminal_id: view.id, task_id: view.task_id });
+            let _ = self.ended.send(TerminalEnded { terminal_id: view.id, task_id: view.task_id, quota: None });
         }
     }
 
@@ -123,6 +123,17 @@ impl TerminalHost for InMemoryTerminalHost {
         let mut sessions = self.sessions();
         let position = sessions.iter().position(|view| view.id == id)?;
         Some(sessions.remove(position))
+    }
+
+    async fn close_for_handoff(&self, id: Id, reason: &str) -> Result<Option<TerminalView>> {
+        Ok(self.close(id, reason).await)
+    }
+
+    async fn open_for_handoff(&self, opening: TerminalOpening, working_dir: &str) -> Result<TerminalView> {
+        if Self::session_on(opening.target, opening.kind).working_dir != working_dir {
+            return Err(RekallError::conflict("The interrupted work directory has changed."));
+        }
+        self.open(opening).await
     }
 
     fn subscribe_ended(&self) -> broadcast::Receiver<TerminalEnded> {

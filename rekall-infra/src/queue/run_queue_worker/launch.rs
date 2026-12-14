@@ -1,16 +1,23 @@
 //! Starting an item: the checks before a terminal opens on its task, and the permission wait noted
 //! on an item that runs.
 
-use rekall_kernel::{RekallError, Result};
+use rekall_kernel::{Id, Instant, RekallError, Result};
 use rekall_store::{RunQueueItemState, SessionProvider};
 use rekall_core::claude::{Remaining, SessionKind, TaskWork, TerminalMode, TerminalOpening, TerminalTarget, TerminalView};
 use rekall_core::queue::{RunQueueItemView, Snapshot};
 use tracing::{info, warn};
 
-use super::{Active, Worker};
+use super::{Active, DeferredOpening, Worker};
 
 impl Worker {
-    pub(super) async fn launch(&mut self, item: RunQueueItemView, opening: TerminalOpening, parallel_sessions: i32) -> Result<()> {
+    pub(super) async fn launch(
+        &mut self,
+        item: RunQueueItemView,
+        opening: TerminalOpening,
+        parallel_sessions: i32,
+        detail: Option<String>,
+        deferred: Option<&DeferredOpening>,
+    ) -> Result<()> {
         let before = match self.work.read(item.task_id).await {
             Ok(before) => before,
             Err(RekallError::UnknownAnchor(_)) => {
@@ -25,33 +32,63 @@ impl Worker {
             let reason = live_session_conflict(&existing);
             return self.queue.mark_item(item.id, RunQueueItemState::Failed, Some(&reason)).await;
         }
-        if self.works_on_its_own_branch(&item, parallel_sessions).await {
+        if deferred.is_none() && self.works_on_its_own_branch(&item, parallel_sessions).await {
             if let Err(refused) = self.worktrees.ensure(item.task_id).await {
                 return self.park(&item, &refused).await;
             }
         }
-        let opened = match self.terminals.open(opening).await {
+        if self.stopping() {
+            return Ok(());
+        }
+        let result = match deferred {
+            Some(deferred) => self.terminals.open_for_handoff(opening, &deferred.working_dir).await,
+            None => self.terminals.open(opening).await,
+        };
+        let opened = match result {
             Ok(opened) => opened,
             Err(refused @ (RekallError::Conflict(_) | RekallError::IllegalArgument(_) | RekallError::UnknownAnchor(_))) => {
                 return self.queue.mark_item(item.id, RunQueueItemState::Failed, Some(refused.message())).await;
             }
+            Err(failure) if detail.is_some() || deferred.is_some() => {
+                warn!(%failure, item_id = %item.id, "Run queue: the replacement could not open");
+                return self.queue.mark_item(item.id, RunQueueItemState::Failed, Some(failure.message())).await;
+            }
             Err(other) => return Err(other),
         };
+        self.track_session(item.id, item.task_id, &opened, before.last_settled_at, detail.clone());
+        if let (Some(deferred), Some(active)) = (deferred, self.active_mut(self.generation)) {
+            active.exhausted = deferred.exhausted.clone();
+        }
+        self.queue.mark_item(item.id, RunQueueItemState::Running, detail.as_deref()).await?;
+        info!(anchor = %item.anchor, terminal_id = %opened.id, provider = opened.provider.label(), "Run queue: running");
+        Ok(())
+    }
+
+    pub(super) fn track_session(
+        &mut self,
+        item_id: Id,
+        task_id: Id,
+        opened: &TerminalView,
+        last_settled_at: Option<Instant>,
+        detail: Option<String>,
+    ) {
         self.generation += 1;
         self.active.push(Active {
             generation: self.generation,
-            item_id: item.id,
-            task_id: item.task_id,
+            item_id,
+            task_id,
             terminal_id: opened.id,
+            session: opened.clone(),
             provider: opened.provider,
-            model: opened.model,
-            last_settled_at: before.last_settled_at,
+            model: opened.model.clone(),
+            last_settled_at,
+            detail,
+            exhausted: Default::default(),
+            boundary_queued: false,
+            shutdown_unverified: false,
             waiting_for_permission: false,
             closing: false,
         });
-        self.queue.mark_item(item.id, RunQueueItemState::Running, None).await?;
-        info!(anchor = %item.anchor, terminal_id = %opened.id, provider = opened.provider.label(), "Run queue: running");
-        Ok(())
     }
 
     /// Says on the item in hand that its chat session waits for a person to answer a permission
@@ -63,8 +100,12 @@ impl Worker {
             return Ok(());
         }
         active.waiting_for_permission = waiting;
-        let item_id = active.item_id;
-        self.queue.mark_item(item_id, RunQueueItemState::Running, waiting.then_some(WAITING_FOR_PERMISSION)).await
+        let detail = match (waiting, &active.detail) {
+            (true, Some(detail)) => Some(format!("{WAITING_FOR_PERMISSION} {detail}")),
+            (true, None) => Some(WAITING_FOR_PERMISSION.to_owned()),
+            (false, detail) => detail.clone(),
+        };
+        self.queue.mark_item(active.item_id, RunQueueItemState::Running, detail.as_deref()).await
     }
 
     /// Two sessions at once need a folder each, and a project with a task manager keeps every task on a branch of its own.

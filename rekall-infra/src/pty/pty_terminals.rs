@@ -35,6 +35,14 @@ impl TerminalHost for PtyTerminals {
         self.0.close(id, reason).await
     }
 
+    async fn close_for_handoff(&self, id: Id, reason: &str) -> Result<Option<TerminalView>> {
+        self.0.close_for_handoff(id, reason).await
+    }
+
+    async fn open_for_handoff(&self, opening: TerminalOpening, working_dir: &str) -> Result<TerminalView> {
+        self.0.open_in_directory(opening, Some(working_dir)).await
+    }
+
     fn subscribe_ended(&self) -> broadcast::Receiver<TerminalEnded> {
         self.0.subscribe_ended()
     }

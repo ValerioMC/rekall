@@ -5,6 +5,7 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 pub(in crate::chat) struct WireSystem {
     pub(in crate::chat) subtype: String,
+    pub(in crate::chat) session_id: Option<String>,
     pub(in crate::chat) attempt: Option<u64>,
     pub(in crate::chat) retry_delay_ms: Option<u64>,
     pub(in crate::chat) model: Option<String>,

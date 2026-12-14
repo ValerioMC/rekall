@@ -1,6 +1,7 @@
 use super::*;
 use rekall_core::claude::{Limit, Severity};
-use rekall_core::codex::CodexUsageWindow;
+use rekall_core::antigravity::{AntigravityUsageBucket, AntigravityUsageEvidence};
+use rekall_core::codex::{CodexUsageEvidence, CodexUsageWindow};
 
 fn now() -> Instant {
     Instant::parse("2026-09-23T10:00:00Z").unwrap()
@@ -88,7 +89,7 @@ fn codex_window(used_percent: f64, resets_at: Instant) -> CodexUsageWindow {
 fn codex_counts_both_windows_and_waits_for_the_latest_reset() {
     let primary = codex_window(96.0, session_reset());
     let secondary = codex_window(80.0, week_reset());
-    let usage = CodexUsage::Ok { primary: Some(primary), secondary: Some(secondary) };
+    let usage = CodexUsage::Ok { primary: Some(primary), secondary: Some(secondary), evidence: Default::default() };
 
     let verdict = check_codex(usage, 80, now());
     assert_eq!(verdict.resume_at, Some(week_reset().plus(RESET_GRACE)));
@@ -97,9 +98,93 @@ fn codex_counts_both_windows_and_waits_for_the_latest_reset() {
 
 #[test]
 fn a_codex_reading_without_windows_has_the_unavailable_recheck() {
-    for reading in [CodexUsage::Unavailable, CodexUsage::Ok { primary: None, secondary: None }] {
+    for reading in [CodexUsage::Unavailable, CodexUsage::Ok { primary: None, secondary: None, evidence: Default::default() }] {
         let verdict = check_codex(reading, 80, now());
         assert_eq!(verdict.resume_at, Some(now().plus(UNREADABLE_RECHECK)));
         assert_eq!(verdict.reason.as_deref(), Some("Codex usage can't be read, so the 80% ceiling can't be checked."));
     }
+}
+
+#[test]
+fn claude_requires_a_fresh_hard_limit_on_an_applicable_window() {
+    let mut usage = reading(vec![limit("weekly_opus", 100.0, Some(week_reset()))]);
+    usage.included_usage_is_hard_limit = true;
+    assert!(matches!(assess_claude(&usage, Threshold::HardQuota, Some("opus"), now()), Assessment::Limit(_)));
+    assert!(matches!(assess_claude(&usage, Threshold::HardQuota, Some("sonnet"), now()), Assessment::Unavailable));
+    assert!(matches!(assess_claude(&usage, Threshold::HardQuota, Some("opus"), now().plus_seconds(61)), Assessment::Unavailable));
+    let held = usage.held_until(now().plus_minutes(5));
+    assert!(matches!(assess_claude(&held, Threshold::HardQuota, Some("opus"), now()), Assessment::Unavailable));
+    usage.included_usage_is_hard_limit = false;
+    assert!(matches!(assess_claude(&usage, Threshold::HardQuota, Some("opus"), now()), Assessment::Unavailable));
+    assert!(matches!(assess_claude(&usage, Threshold::Ceiling(80), Some("opus"), now()), Assessment::Limit(_)));
+    usage.included_usage_is_hard_limit = true;
+    usage.limits[0].percent = 99.999;
+    assert!(matches!(assess_claude(&usage, Threshold::HardQuota, Some("opus"), now()), Assessment::Headroom));
+}
+
+#[test]
+fn an_unresolved_claude_account_default_does_not_clear_a_potentially_blocked_family() {
+    let usage = reading(vec![limit("session", 20.0, Some(session_reset())), limit("weekly_opus", 100.0, Some(week_reset()))]);
+    assert!(matches!(assess_claude(&usage, Threshold::Ceiling(80), None, now()), Assessment::Unavailable));
+    assert!(matches!(assess_claude(&usage, Threshold::Ceiling(80), Some("sonnet"), now()), Assessment::Headroom));
+}
+
+#[test]
+fn codex_requires_more_than_a_whole_number_percent_to_confirm_hard_exhaustion() {
+    let primary = Some(codex_window(100.0, session_reset()));
+    let mut evidence = CodexUsageEvidence {
+        fetched_at: Some(now()),
+        account: CodexUsageBucket { primary: primary.clone(), ..Default::default() },
+        ..Default::default()
+    };
+    let sample = |evidence| CodexUsage::Ok { primary: primary.clone(), secondary: None, evidence: Box::new(evidence) };
+    assert!(matches!(assess_codex(&sample(evidence.clone()), Threshold::HardQuota, None, now()), Assessment::Unavailable));
+    evidence.account.rate_limit_reached_type = Some(CodexLimitReached::RateLimitReached);
+    assert!(matches!(assess_codex(&sample(evidence.clone()), Threshold::HardQuota, None, now()), Assessment::Limit(_)));
+    evidence.account.credits = serde_json::from_value::<CodexUsageBucket>(
+        serde_json::json!({"credits":{"hasCredits":true,"unlimited":false}}),
+    ).unwrap().credits;
+    assert!(matches!(assess_codex(&sample(evidence), Threshold::HardQuota, None, now()), Assessment::Unavailable));
+}
+
+#[test]
+fn codex_ignores_a_limit_for_an_unrelated_model_bucket() {
+    let primary = Some(codex_window(20.0, session_reset()));
+    let evidence = CodexUsageEvidence {
+        fetched_at: Some(now()),
+        account: CodexUsageBucket { primary: primary.clone(), ..Default::default() },
+        model_buckets: [("quota-model".into(), CodexUsageBucket {
+            limit_id: Some("quota-model".into()),
+            normal_model_slug: Some("gpt-special".into()),
+            primary: Some(codex_window(100.0, session_reset())),
+            rate_limit_reached_type: Some(CodexLimitReached::RateLimitReached),
+            ..Default::default()
+        })].into_iter().collect(),
+        ..Default::default()
+    };
+    let usage = CodexUsage::Ok { primary, secondary: None, evidence: Box::new(evidence) };
+    assert!(matches!(assess_codex(&usage, Threshold::HardQuota, Some("gpt-standard"), now()), Assessment::Headroom));
+    assert!(matches!(assess_codex(&usage, Threshold::HardQuota, Some("gpt-special"), now()), Assessment::Limit(_)));
+    assert!(matches!(assess_codex(&usage, Threshold::HardQuota, None, now()), Assessment::Unavailable));
+}
+
+#[test]
+fn antigravity_uses_the_account_default_only_when_its_model_group_is_applicable() {
+    let buckets = vec![AntigravityUsageBucket {
+        id: "3p-5h".into(),
+        group: "Claude and GPT".into(),
+        name: "Five Hour Limit Remaining".into(),
+        window: "5h".into(),
+        used_percent: 100.0,
+        resets_at: Some(session_reset()),
+    }];
+    let usage = AntigravityUsage::Ok {
+        buckets,
+        fetched_at: now(),
+        evidence: Some(AntigravityUsageEvidence { default_model: Some("Claude Opus 5.5".into()), included_usage_is_hard_limit: true }),
+    };
+    assert!(matches!(assess_antigravity(&usage, Threshold::HardQuota, None, now()), Assessment::Limit(_)));
+    assert!(matches!(assess_antigravity(&usage, Threshold::HardQuota, Some("gemini-4-neon"), now()), Assessment::Unavailable));
+    assert!(matches!(assess_antigravity(&usage, Threshold::HardQuota, Some("gemini-pro-orchestrator"), now()), Assessment::Unavailable));
+    assert!(matches!(assess_antigravity(&usage, Threshold::HardQuota, None, now().plus_seconds(61)), Assessment::Unavailable));
 }

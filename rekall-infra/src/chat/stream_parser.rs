@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use rekall_core::chat::{ChatBody, NoticeKind, ToolInput, TurnOutcome, TurnUsage};
+use rekall_kernel::Instant;
 use tracing::warn;
 
 use super::tool_summary::summarise;
@@ -21,6 +22,8 @@ pub struct StreamParser {
     streaming_message: Option<String>,
     texts: HashMap<String, String>,
     announced_session: Option<ChatBody>,
+    session_id: Option<String>,
+    quota_rejection: Option<ChatBody>,
 }
 
 impl StreamParser {
@@ -54,6 +57,14 @@ impl StreamParser {
             }
             WireLine::User { .. } => Vec::new(),
             WireLine::Result(result) => self.finish_turn(result),
+            WireLine::RateLimitEvent { session_id, rate_limit_info } => {
+                if session_id.is_some() && self.session_id == session_id {
+                    self.quota_rejection = rate_limit_info.quota_rejected().then(|| ChatBody::QuotaExceeded {
+                        resets_at: rate_limit_info.resets_at.and_then(Instant::from_epoch_seconds),
+                    });
+                }
+                Vec::new()
+            }
             WireLine::ControlRequest { request_id, request } => permission_request(request_id, request).into_iter().collect(),
             WireLine::ConversationReset {} => vec![ChatBody::notice(NoticeKind::Warning, "The conversation was cleared.")],
             WireLine::Other => Vec::new(),
@@ -62,7 +73,12 @@ impl StreamParser {
 
     fn system(&mut self, system: &WireSystem) -> Vec<ChatBody> {
         if system.subtype == INIT_SUBTYPE {
+            self.session_id = system.session_id.clone();
+            self.quota_rejection = None;
             return self.announce_session(system).into_iter().collect();
+        }
+        if system.subtype == "api_retry" {
+            self.quota_rejection = None;
         }
         system_notice(system).into_iter().collect()
     }
@@ -146,7 +162,8 @@ impl StreamParser {
         self.texts.clear();
         let context = context_of(&result);
         let usage = result.usage.unwrap_or_default();
-        vec![ChatBody::TurnFinished {
+        let outcome = outcome_of(result.is_error, result.terminal_reason.as_deref());
+        let finished = ChatBody::TurnFinished {
             usage: TurnUsage {
                 input_tokens: usage.input_tokens,
                 cache_creation_input_tokens: usage.cache_creation_input_tokens,
@@ -154,10 +171,12 @@ impl StreamParser {
                 output_tokens: usage.output_tokens,
             },
             duration_ms: result.duration_ms.unwrap_or_default(),
-            outcome: outcome_of(result.is_error, result.terminal_reason.as_deref()),
+            outcome,
             cost_usd: result.total_cost_usd,
             context,
-        }]
+        };
+        let quota = self.quota_rejection.take().filter(|_| outcome == TurnOutcome::Failed && self.session_id == result.session_id);
+        std::iter::once(finished).chain(quota).collect()
     }
 }
 

@@ -1,10 +1,11 @@
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Output;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
-use rekall_core::codex::{CodexClient, CodexModel, CodexSetup, CodexUsage, CodexUsageWindow};
+use rekall_core::codex::{CodexClient, CodexModel, CodexSetup, CodexUsage, CodexUsageBucket, CodexUsageEvidence};
 use rekall_kernel::{RekallError, Result};
 use serde::Deserialize;
 use serde_json::json;
@@ -37,13 +38,9 @@ struct ModelPage {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RateLimitsReply {
-    rate_limits: RateLimits,
-}
-
-#[derive(Deserialize)]
-struct RateLimits {
-    primary: Option<CodexUsageWindow>,
-    secondary: Option<CodexUsageWindow>,
+    rate_limits: CodexUsageBucket,
+    ordinary_usage_allowed: Option<bool>,
+    rate_limits_by_limit_id: Option<BTreeMap<String, CodexUsageBucket>>,
 }
 
 #[derive(Deserialize)]
@@ -86,10 +83,7 @@ impl CodexIntegration {
             server.request::<RateLimitsReply>("account/rateLimits/read", json!({})).await
         }.await;
         match result {
-            Ok(RateLimitsReply { rate_limits: RateLimits { primary, secondary } }) if primary.is_some() || secondary.is_some() => {
-                CodexUsage::Ok { primary, secondary }
-            }
-            Ok(_) => CodexUsage::Unavailable,
+            Ok(reply) => codex_usage(reply),
             Err(failure) => {
                 tracing::debug!(%failure, "Could not read Codex account usage");
                 CodexUsage::Unavailable
@@ -127,6 +121,23 @@ impl CodexIntegration {
 
     async fn skill(&self) -> RekallSkill {
         RekallSkill::under(&self.cli.codex_home().await)
+    }
+}
+
+fn codex_usage(reply: RateLimitsReply) -> CodexUsage {
+    let account = reply.rate_limits;
+    if account.primary.is_none() && account.secondary.is_none() {
+        return CodexUsage::Unavailable;
+    }
+    CodexUsage::Ok {
+        primary: account.primary.clone(),
+        secondary: account.secondary.clone(),
+        evidence: Box::new(CodexUsageEvidence {
+            fetched_at: Some(rekall_kernel::Instant::now()),
+            ordinary_usage_allowed: reply.ordinary_usage_allowed,
+            account,
+            model_buckets: reply.rate_limits_by_limit_id.unwrap_or_default(),
+        }),
     }
 }
 

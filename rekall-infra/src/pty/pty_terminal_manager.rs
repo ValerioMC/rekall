@@ -11,7 +11,7 @@ use std::time::Duration;
 use chrono::TimeDelta;
 use portable_pty::CommandBuilder;
 use rekall_kernel::{Id, Instant, RekallError, Result};
-use rekall_core::claude::{session_command_prompt, TerminalLaunch, TerminalLaunchService, SessionProvider, TerminalOpening, TerminalTarget};
+use rekall_core::claude::{TerminalLaunch, TerminalLaunchService, SessionProvider, TerminalOpening, TerminalTarget};
 use tokio::sync::broadcast;
 use tracing::info;
 
@@ -88,12 +88,26 @@ impl PtyTerminalManager {
     /// Starts a PTY on this target, its `/rk` line typed first, or types the line into the
     /// terminal already live there. A missing folder or CLI conflicts.
     pub async fn open(self: &Arc<Self>, opening: TerminalOpening) -> Result<TerminalView> {
+        self.open_in_directory(opening, None).await
+    }
+
+    pub(super) async fn open_in_directory(
+        self: &Arc<Self>,
+        opening: TerminalOpening,
+        working_dir: Option<&str>,
+    ) -> Result<TerminalView> {
         let TerminalOpening { target, provider, skip_permissions, ref model, ref effort, ref mode, .. } = opening;
         let launch = self.launch_service.resolve(target).await?;
 
         let _gate = self.spawn_gate.lock().await;
-        let prompt = session_command_prompt(provider, &mode.first_line(&launch.anchors));
+        if working_dir.is_some_and(|expected| expected != launch.working_dir) {
+            return Err(RekallError::conflict("The interrupted work directory has changed."));
+        }
+        let prompt = mode.bootstrap(provider, &launch.anchors);
         if let Some(existing) = self.live_terminal_on(target) {
+            if working_dir.is_some() {
+                return Err(RekallError::conflict("Another session opened on the task during handoff."));
+            }
             if existing.provider != provider {
                 return Err(RekallError::conflict(format!(
                     "This {} session is already open. Close it before opening one in {}.",
@@ -235,6 +249,7 @@ impl PtyTerminalManager {
 
     /// Stop a terminal now: SIGTERM, a short grace, then SIGKILL. Idempotent.
     pub async fn close(&self, id: Id, reason: &str) -> Option<TerminalView> {
+        let _gate = self.spawn_gate.lock().await;
         let terminal = self.live_map().remove(&id)?;
         terminal.closing.store(true, Ordering::SeqCst);
         terminal.destroy();
@@ -247,6 +262,21 @@ impl PtyTerminalManager {
         self.announce_ended(&terminal);
         info!(terminal_id = %id, %reason, "Closed terminal");
         Some(terminal.view())
+    }
+
+    pub(super) async fn close_for_handoff(&self, id: Id, reason: &str) -> Result<Option<TerminalView>> {
+        let _gate = self.spawn_gate.lock().await;
+        let Some(terminal) = self.live_map().get(&id).cloned() else { return Ok(None) };
+        terminal.closing.store(true, Ordering::SeqCst);
+        if !terminal.stop_for_handoff(Duration::from_secs(2)).await {
+            return Err(RekallError::conflict("Could not verify that the outgoing terminal stopped."));
+        }
+        self.marker.release_interrupted_work(terminal.launch.task_id).await?;
+        self.live_map().remove(&id);
+        terminal.notify_ended(terminal.safe_exit_value(), reason);
+        self.launcher.release(id);
+        self.announce_ended(&terminal);
+        Ok(Some(terminal.view()))
     }
 
     pub fn list(&self) -> Vec<TerminalView> {

@@ -34,7 +34,7 @@ async fn app_server_loads_the_models_with_efforts_and_both_rate_limit_windows() 
     assert_eq!(models[0].supported_reasoning_efforts[0].reasoning_effort, "high");
     assert_eq!(models[1].model, "test-2");
 
-    let CodexUsage::Ok { primary: Some(primary), secondary: Some(secondary) } = codex.usage(false).await else {
+    let CodexUsage::Ok { primary: Some(primary), secondary: Some(secondary), .. } = codex.usage(false).await else {
         panic!("expected both usage windows");
     };
     assert_eq!(primary.used_percent, 27.0);

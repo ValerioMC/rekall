@@ -198,9 +198,12 @@ impl CodexChat {
     async fn reply(&mut self, id: u32, result: Option<ReplyResult>, error: Option<RpcError>) -> io::Result<Vec<ChatBody>> {
         let starts_turn = self.turn.as_ref().is_some_and(|turn| turn.start_request == id);
         if let Some(error) = error {
+            let quota = error.quota_exhausted();
             let warning = ChatBody::notice(NoticeKind::Warning, error.message);
             if starts_turn {
-                return Ok(self.finish_turn(TurnOutcome::Failed, 0, Some(warning)));
+                let mut events = self.finish_turn(TurnOutcome::Failed, 0, Some(warning));
+                events.extend(quota.then_some(ChatBody::QuotaExceeded { resets_at: None }));
+                return Ok(events);
             }
             return Ok(vec![warning]);
         }
@@ -272,8 +275,14 @@ impl CodexChat {
             }
             "error" => {
                 let retry: RetryNotice = decode(params)?;
-                (retry.thread_id == self.thread_id && retry.will_retry)
-                    .then(|| ChatBody::notice(NoticeKind::ApiRetry, retry.error.message))
+                if retry.thread_id != self.thread_id {
+                    return None;
+                }
+                if retry.will_retry {
+                    return Some(ChatBody::notice(NoticeKind::ApiRetry, retry.error.message));
+                }
+                (retry.error.quota_exhausted() && retry.turn_id.as_deref().is_some_and(|id| self.is_current_turn(id)))
+                    .then_some(ChatBody::QuotaExceeded { resets_at: None })
             }
             _ => None,
         }
@@ -289,6 +298,10 @@ impl CodexChat {
         thread == self.thread_id && self.turn.as_ref().is_some_and(|turn| turn.id.as_deref().is_none_or(|active| active == id))
     }
 
+    fn is_current_turn(&self, id: &str) -> bool {
+        self.turn.as_ref().and_then(|turn| turn.id.as_deref()) == Some(id)
+    }
+
     fn complete(&mut self, turn: Turn) -> Vec<ChatBody> {
         let outcome = match turn.status {
             TurnStatus::Completed => TurnOutcome::Completed,
@@ -296,8 +309,12 @@ impl CodexChat {
             TurnStatus::Failed => TurnOutcome::Failed,
             TurnStatus::InProgress => return Vec::new(),
         };
+        let quota = outcome == TurnOutcome::Failed && self.is_current_turn(&turn.id)
+            && turn.error.as_ref().is_some_and(RpcError::quota_exhausted);
         let warning = turn.error.map(|error| ChatBody::notice(NoticeKind::Warning, error.message));
-        self.finish_turn(outcome, turn.duration_ms.unwrap_or_default(), warning)
+        let mut events = self.finish_turn(outcome, turn.duration_ms.unwrap_or_default(), warning);
+        events.extend(quota.then_some(ChatBody::QuotaExceeded { resets_at: None }));
+        events
     }
 
     fn finish_turn(&mut self, outcome: TurnOutcome, duration_ms: u64, warning: Option<ChatBody>) -> Vec<ChatBody> {
