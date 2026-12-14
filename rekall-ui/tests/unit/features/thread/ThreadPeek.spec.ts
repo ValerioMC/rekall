@@ -46,7 +46,7 @@ function milestone(number: number): MilestoneEntry {
 }
 
 function mountPeek(value: TaskStatus): VueWrapper {
-  view = mount(ThreadPeek, { attachTo: document.body, props: { status: value }, global: { plugins: [pinia, router] } })
+  view = mount(ThreadPeek, { attachTo: document.body, props: { status: value, now: Date.now() }, global: { plugins: [pinia, router] } })
   return view
 }
 
@@ -81,6 +81,12 @@ describe('the peek', () => {
     await wrapper.get('[data-testid=thread-peek]').trigger('keydown', { key: 'Enter', shiftKey: true })
 
     expect(wrapper.emitted('open-thread')).toHaveLength(2)
+  })
+
+  it('carries in its head the newest line that left the dock row', () => {
+    const wrapper = mountPeek(status('ended', null))
+
+    expect(wrapper.get('[data-testid=thread-peek-last]').text()).toBe('The session stopped')
   })
 
   it('leaves Shift+Enter to the field it breaks a line in', async () => {

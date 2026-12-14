@@ -11,10 +11,11 @@ import { useConsoleStore } from '@/stores/console.store'
 import { usePeekedChat } from '../composables/usePeekedChat'
 import { useTaskThread } from '../composables/useTaskThread'
 import { planPosition, planRailGroups } from '../lib/plan-rail'
+import { lastMilestone } from '../lib/last-milestone'
 import { peekReading } from '../lib/peek-entries'
 import { sessionWindows } from '../lib/session-windows'
 import type { TaskStatus } from '../lib/status-of-task'
-import { placeWord } from '../lib/status-words'
+import { lastLine, placeWord } from '../lib/status-words'
 import StatusDot from './StatusDot.vue'
 import StatusTube from './StatusTube.vue'
 import StatusWord from './StatusWord.vue'
@@ -22,11 +23,11 @@ import ThreadComposer from './ThreadComposer.vue'
 import ThreadEntryRow from './ThreadEntryRow.vue'
 
 /**
- * The thread of one task over the page, from the dock's status: its newest lines, the approval it
- * waits on and the field to answer it. It lands on the control the status asked for (the approval
+ * The thread of one task over the page, from the dock's status: its title and newest line, its
+ * newest entries, the approval it waits on and the field to answer it. It lands on the control the status asked for (the approval
  * card, or the review key) and the field otherwise; Shift+Enter outside the field opens the full thread.
  */
-const props = defineProps<{ status: TaskStatus }>()
+const props = defineProps<{ status: TaskStatus; now: number }>()
 
 const emit = defineEmits<{ close: []; 'open-thread': []; 'open-sessions': [] }>()
 
@@ -51,6 +52,7 @@ const liveTerminal = computed(() => (live.value && session.value.kind === 'TERMI
 const position = computed(() => planPosition(steps.value, planRailGroups(steps.value, sessionWindows(steps.value, taskSessions.value), liveChat.value !== null)))
 
 const title = computed(() => session.value.taskTitle ?? sessionTitle(session.value))
+const newestLine = computed(() => lastLine(props.status, lastMilestone(entries.value), props.now))
 const place = computed(() => placeWord(props.status))
 const sessionNumber = computed(() => (position.value.sessionOrdinal ? `Session ${position.value.sessionOrdinal}` : null))
 const providerName = computed(() => SESSION_PROVIDER_LABEL[session.value.provider])
@@ -102,6 +104,7 @@ onMounted(async () => {
           <StatusWord :status="status" />
           <span v-if="sessionNumber">{{ sessionNumber }}</span>
         </p>
+        <p class="mt-1 truncate text-small text-text-muted" data-testid="thread-peek-last">{{ newestLine }}</p>
       </div>
       <AppButton
         variant="quiet"

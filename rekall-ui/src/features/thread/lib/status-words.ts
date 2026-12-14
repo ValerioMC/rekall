@@ -13,10 +13,35 @@ const STATE_WORD: Readonly<Record<StatusState, string>> = {
   ended: 'Session ended'
 }
 
+const SHORT_STATE_WORD: Readonly<Record<StatusState, string>> = {
+  working: 'Working',
+  waiting: 'Approve',
+  review: 'Review',
+  stuck: 'Stuck',
+  idle: 'Idle',
+  ended: 'Ended'
+}
+
 const ACTION_WORD: Readonly<Record<StatusAction, string>> = { approve: 'Approve', review: 'Review' }
 
 export function stateWord(status: TaskStatus): string {
   return STATE_WORD[status.state]
+}
+
+export function shortStateWord(status: TaskStatus): string {
+  return SHORT_STATE_WORD[status.state]
+}
+
+/** "3/5": the step the session is on, for the dock row; null on work with no checklist. */
+export function countWord(status: TaskStatus): string | null {
+  if (!status.place?.stepNumber) return null
+  return `${status.place.stepNumber}/${status.place.total}`
+}
+
+/** What a dock piece is called to assistive tech and in its tooltip: the task, the state in full and the step. */
+export function segmentLabel(status: TaskStatus): string {
+  const step = status.place?.stepNumber ? `, step ${status.place.stepNumber} of ${status.place.total}` : ''
+  return `${status.code}: ${stateWord(status)}${step}`
 }
 
 export function actionWord(action: StatusAction): string {

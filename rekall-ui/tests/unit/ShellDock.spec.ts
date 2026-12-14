@@ -300,15 +300,34 @@ describe('ShellDock', () => {
       expect(wrapper.find('[data-testid="dock-status-more"]').exists()).toBe(false)
     })
 
-    it('puts the next task in a quieter chip that counts the rest', async () => {
+    it('shows the next task as a piece of the same bar and counts the rest', async () => {
       const { wrapper } = await mountDock([
         terminal(),
         terminal({ id: 'term-2' as TerminalId, taskId: 't-2' as TaskId, taskCode: 'VG-2' }),
         terminal({ id: 'term-3' as TerminalId, taskId: 't-3' as TaskId, taskCode: 'VG-3' })
       ])
+      const bar = wrapper.get('[data-testid="shell-dock-bar"]')
 
-      expect(wrapper.findAll('[data-testid="dock-status"]')).toHaveLength(1)
-      expect(wrapper.get('[data-testid="dock-status-others"]').text()).toBe('+1')
+      expect(bar.findAll('[data-testid="dock-status"]')).toHaveLength(1)
+      expect(bar.findAll('[data-testid="dock-status-next"]')).toHaveLength(1)
+      expect(bar.get('[data-testid="dock-status-others"]').text()).toBe('+1')
+    })
+
+    it('gives the whole row one height, set on the bar and on no piece', async () => {
+      const { wrapper } = await mountDock([terminal(), terminal({ id: 'term-2' as TerminalId, taskId: 't-2' as TaskId, taskCode: 'VG-2' })], [running()])
+      const bar = wrapper.get('[data-testid="shell-dock-bar"]')
+
+      expect(bar.classes()).toContain('h-row')
+      const heights = Array.from(bar.element.children).flatMap((piece) => Array.from(piece.classList).filter((name) => /^(h|min-h|max-h)-/.test(name)))
+      expect(heights).toEqual([])
+    })
+
+    it('opens the list of sessions from the next piece, and the peek from the first', async () => {
+      const { wrapper } = await mountDock([terminal(), terminal({ id: 'term-2' as TerminalId, taskId: 't-2' as TaskId, taskCode: 'VG-2' })])
+
+      await wrapper.get('[data-testid="dock-status-next-toggle"]').trigger('click')
+
+      expect(wrapper.find('#dock-panel-sessions').exists()).toBe(true)
     })
 
     it('moves focus to the key that waits with Cmd and a full stop, and to the capsule when nothing waits', async () => {
@@ -555,7 +574,7 @@ describe('ShellDock', () => {
     it('offers Approve while a live session waits for approval and drops it once cleared', async () => {
       const { wrapper, terminals } = await mountDock([terminal({ kind: 'CHAT', awaitingPermission: true })])
 
-      expect(wrapper.get('[data-testid="dock-status-state"]').text()).toBe('Waiting for you')
+      expect(wrapper.find('[data-testid="dock-status-state"]').exists()).toBe(false)
       expect(wrapper.get('[data-testid="dock-status-key"]').text()).toBe('Approve')
 
       terminals.terminals = [terminal({ kind: 'CHAT', awaitingPermission: false })]

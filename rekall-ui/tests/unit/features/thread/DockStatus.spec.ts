@@ -23,8 +23,8 @@ function status(state: StatusState, action: StatusAction | null = null, over: Pa
   }
 }
 
-function mountStatus(value: TaskStatus, open = false) {
-  return mount(DockStatus, { props: { status: value, now: NOW, open, controls: 'dock-panel-sessions' } })
+function mountStatus(value: TaskStatus, open = false, first = true) {
+  return mount(DockStatus, { props: { status: value, first, open, controls: 'dock-panel-sessions' } })
 }
 
 describe('DockStatus', () => {
@@ -32,46 +32,59 @@ describe('DockStatus', () => {
 
   it.each([
     ['working', 'Working'],
-    ['waiting', 'Waiting for you'],
+    ['waiting', 'Approve'],
+    ['review', 'Review'],
     ['stuck', 'Stuck'],
     ['idle', 'Idle'],
-    ['ended', 'Session ended']
-  ] as const)('says %s in one word', (state, word) => {
-    const wrapper = mountStatus(status(state))
+    ['ended', 'Ended']
+  ] as const)('says %s in one short word when it has no key', (state, word) => {
+    const wrapper = mountStatus(status(state), false, false)
 
     expect(wrapper.get('[data-testid=dock-status-state]').text()).toBe(word)
     expect(wrapper.get('[data-testid=status-dot]').attributes('data-state')).toBe(state)
   })
 
-  it('names the task, the place in the plan and draws one tube segment per step', () => {
+  it('names the task, the step count and draws one tube segment per step', () => {
     const wrapper = mountStatus(status('working'))
 
     expect(wrapper.get('[data-testid=dock-status-code]').text()).toBe('RV-231')
-    expect(wrapper.get('[data-testid=dock-status-place]').text()).toBe('Step 5 of 6')
+    expect(wrapper.get('[data-testid=dock-status-place]').text()).toBe('5/6')
     expect(wrapper.findAll('[data-testid=status-tube] i')).toHaveLength(6)
   })
 
-  it('names the step in the state of a claimed step, and shows no place beside it', () => {
+  it('keeps the step count on a claimed step, where the state word no longer names it', () => {
     const wrapper = mountStatus(status('review', 'review', { place: { stepNumber: 4, total: 6 } }))
 
-    expect(wrapper.get('[data-testid=dock-status-state]').text()).toBe('Waiting for your review')
-    expect(wrapper.find('[data-testid=dock-status-place]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid=dock-status-place]').text()).toBe('4/6')
+    expect(wrapper.get('[data-testid=terminal-dock-toggle]').attributes('title')).toBe('RV-231: Waiting for your review, step 4 of 6')
+  })
+
+  it('shows no count on work with no checklist', () => {
+    expect(mountStatus(status('working', null, { place: null, stepStates: [] })).find('[data-testid=dock-status-place]').exists()).toBe(false)
   })
 
   it.each([
     ['waiting', 'approve', 'Approve'],
     ['review', 'review', 'Review']
-  ] as const)('reads %s as the key %s', (state, action, label) => {
+  ] as const)('reads %s as the key %s in place of the state word', (state, action, label) => {
     const wrapper = mountStatus(status(state, action))
 
     expect(wrapper.get('[data-testid=dock-status-key]').text()).toBe(label)
+    expect(wrapper.find('[data-testid=dock-status-state]').exists()).toBe(false)
   })
 
   it('offers no key when nothing waits for the person', () => {
     expect(mountStatus(status('working')).find('[data-testid=dock-status-key]').exists()).toBe(false)
   })
 
-  it('presses through the capsule and through the key', async () => {
+  it('draws no key on a piece that is not the first, so there is one amber key on screen', () => {
+    const wrapper = mountStatus(status('review', 'review'), false, false)
+
+    expect(wrapper.find('[data-testid=dock-status-key]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid=dock-status-state]').text()).toBe('Review')
+  })
+
+  it('presses through the piece and through the key', async () => {
     const wrapper = mountStatus(status('waiting', 'approve'))
 
     await wrapper.get('[data-testid=terminal-dock-toggle]').trigger('click')
@@ -88,12 +101,16 @@ describe('DockStatus', () => {
     expect(main.attributes('aria-controls')).toBe('dock-panel-sessions')
   })
 
-  it('folds the last line and the tube below 56rem, and keeps the mark, the step, the state and the key', () => {
+  it('carries no height of its own: the bar gives every piece the same one', () => {
     const wrapper = mountStatus(status('waiting', 'approve'))
 
-    expect(wrapper.get('[data-testid=dock-status-last]').classes()).toContain('@max-[56rem]:hidden')
+    expect(wrapper.get('[data-testid=dock-status]').classes().filter((name) => /^(h|min-h|max-h)-/.test(name))).toEqual([])
+  })
+
+  it('folds the tube below 56rem, and keeps the mark, the code, the count and the key', () => {
+    const wrapper = mountStatus(status('waiting', 'approve'))
+
     expect(wrapper.get('[data-testid=status-tube]').classes()).toContain('@max-[56rem]:hidden')
-    expect(wrapper.get('[data-testid=dock-status]').classes()).toContain('@max-[56rem]:h-12')
     expect(wrapper.find('[data-testid=dock-status-place]').classes()).not.toContain('@max-[56rem]:hidden')
     expect(wrapper.find('[data-testid=dock-status-key]').exists()).toBe(true)
   })
@@ -106,10 +123,10 @@ describe('DockStatus', () => {
     expect(waiting.classes()).not.toContain('status-breathe')
   })
 
-  it('moves focus to the key that waits, or to the capsule when nothing does', () => {
+  it('moves focus to the key that waits, or to the piece when nothing does', () => {
     const waiting = mount(DockStatus, {
       attachTo: document.body,
-      props: { status: status('waiting', 'approve'), now: NOW, open: false, controls: 'dock-panel-sessions' }
+      props: { status: status('waiting', 'approve'), first: true, open: false, controls: 'dock-panel-sessions' }
     })
     waiting.vm.focusWhatWaits()
     expect(document.activeElement?.getAttribute('data-testid')).toBe('dock-status-key')
@@ -117,7 +134,7 @@ describe('DockStatus', () => {
 
     const resting = mount(DockStatus, {
       attachTo: document.body,
-      props: { status: status('idle'), now: NOW, open: false, controls: 'dock-panel-sessions' }
+      props: { status: status('idle'), first: true, open: false, controls: 'dock-panel-sessions' }
     })
     resting.vm.focusWhatWaits()
     expect(document.activeElement?.getAttribute('data-testid')).toBe('terminal-dock-toggle')

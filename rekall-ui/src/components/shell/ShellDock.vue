@@ -33,7 +33,9 @@ const { isModalOpen } = useModalGate()
 const chat = useChatStore()
 const openFullThread = useOpenFullThread()
 const root = ref<HTMLElement | null>(null)
-const primaryStatus = ref<{ focusWhatWaits: () => void; focusCapsule: () => void } | null>(null)
+type SessionPiece = { focusWhatWaits: () => void; focusCapsule: () => void }
+
+const primaryStatus = ref<SessionPiece | null>(null)
 
 const open = ref<DockPanel | null>(null)
 const instant = ref(false)
@@ -45,8 +47,8 @@ const onSessionPane = computed(() => terminalShown.value || chatShown.value)
 
 const shownKey = computed<string | null>(() => (onSessionPane.value ? (store.selectedTaskId ?? store.projectChatId) : null))
 const { statuses, now } = useStatuses(shownKey)
+const shownStatuses = computed(() => statuses.value.slice(0, 2))
 const primary = computed(() => statuses.value[0] ?? null)
-const next = computed(() => statuses.value[1] ?? null)
 const others = computed(() => Math.max(0, statuses.value.length - 2))
 
 const showsRunning = computed(() => runningEntries.value.length > 0)
@@ -62,6 +64,15 @@ function toggle(panel: DockPanel, fromKeyboard = false): void {
 
 function pressStatus(fromKeyboard: boolean): void {
   toggle(primary.value?.taskId ? 'peek' : 'sessions', fromKeyboard)
+}
+
+function pressSession(index: number, fromKeyboard: boolean): void {
+  if (index === 0) pressStatus(fromKeyboard)
+  else toggle('sessions', fromKeyboard)
+}
+
+function holdPrimary(index: number, piece: unknown): void {
+  if (index === 0 && piece) primaryStatus.value = piece as SessionPiece
 }
 
 function openFullThreadOfPrimary(): void {
@@ -108,7 +119,7 @@ function onKeydown(event: KeyboardEvent): void {
     instant.value = true
     void closeAndReturnFocus()
   }
-  if (event.key === '.' && event.metaKey && isModalOpen.value === 0 && primaryStatus.value) {
+  if (event.key === '.' && event.metaKey && isModalOpen.value === 0 && primary.value && primaryStatus.value) {
     event.preventDefault()
     primaryStatus.value.focusWhatWaits()
   }
@@ -145,6 +156,7 @@ onUnmounted(() => {
           v-else-if="open === 'peek' && primary"
           :key="primary.key"
           :status="primary"
+          :now="now"
           class="w-[420px] max-w-[calc(100dvw-2rem)] origin-bottom-left"
           @close="closeAndReturnFocus"
           @open-thread="openFullThreadOfPrimary"
@@ -158,22 +170,19 @@ onUnmounted(() => {
     </div>
     <div v-if="showsBar || showsSessions" class="pointer-events-auto flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-1.5" data-testid="shell-dock-controls">
       <div
-        v-if="showsBar"
-        class="dock-bar glass flex h-10 max-w-full items-stretch overflow-hidden rounded-full border border-border-strong shadow-lift"
+        class="dock-bar flex h-row max-w-full items-stretch overflow-hidden rounded-full border border-border-strong bg-surface shadow-lift"
         role="toolbar"
         aria-label="Live work"
         data-testid="shell-dock-bar"
       >
         <span
           v-if="updatingCommands"
-          class="flex items-center pl-3 pr-3.5 text-small font-medium text-text"
+          class="relative flex items-center pl-3 pr-3.5 text-small font-medium text-text"
           role="status"
           data-testid="command-update-dock"
         >
           <CommandUpdateMark />
         </span>
-
-        <span v-if="updatingCommands && showsRunning" class="dock-divider" aria-hidden="true" />
 
         <button
           v-if="showsRunning"
@@ -186,27 +195,22 @@ onUnmounted(() => {
           <span class="time-dial shrink-0" aria-hidden="true" />
           <span class="whitespace-nowrap">{{ runningEntries.length }} in progress</span>
         </button>
-      </div>
 
-      <DockStatus
-        v-if="primary"
-        :key="primary.key"
-        ref="primaryStatus"
-        :status="primary"
-        :now="now"
-        :open="open === 'peek' || open === 'sessions'"
-        :controls="primary.taskId ? 'dock-panel-peek' : 'dock-panel-sessions'"
-        @press="pressStatus"
-      />
-      <DockStatusMore
-        v-if="next"
-        :key="next.key"
-        :status="next"
-        :others="others"
-        :open="open === 'sessions'"
-        controls="dock-panel-sessions"
-        @press="toggle('sessions', $event)"
-      />
+        <TransitionGroup move-class="dock-session-move">
+          <DockStatus
+            v-for="(shown, index) in shownStatuses"
+            :key="shown.key"
+            :ref="(piece) => holdPrimary(index, piece)"
+            :status="shown"
+            :first="index === 0"
+            :open="index === 0 ? open === 'peek' || open === 'sessions' : open === 'sessions'"
+            :controls="index === 0 && shown.taskId ? 'dock-panel-peek' : 'dock-panel-sessions'"
+            @press="pressSession(index, $event)"
+          />
+        </TransitionGroup>
+
+        <DockStatusMore v-if="others > 0" :others="others" :open="open === 'sessions'" controls="dock-panel-sessions" @press="toggle('sessions', $event)" />
+      </div>
     </div>
   </div>
 </template>
