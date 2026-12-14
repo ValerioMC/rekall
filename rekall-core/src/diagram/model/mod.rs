@@ -6,3 +6,6 @@ pub(super) mod link_drift_audit;
 pub(super) mod link_drift_kind;
 pub(super) mod project_folder;
 pub(super) mod source_audit;
+pub(super) mod walkthrough_answer;
+pub(super) mod walkthrough_note_text;
+pub(super) mod walkthrough_step;

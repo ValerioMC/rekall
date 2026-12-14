@@ -175,7 +175,7 @@ fn view_of(row: &diagram::Model, document: &DiagramDocument) -> Result<DiagramVi
 }
 
 /// A stored document passed validation on the way in; failing to read one back is corruption.
-pub(crate) fn stored_document(row: &diagram::Model) -> Result<DiagramDocument> {
+pub fn stored_document(row: &diagram::Model) -> Result<DiagramDocument> {
     DocumentCodec::parse(&row.document_json).map_err(|error| corrupt(row, error))
 }
 

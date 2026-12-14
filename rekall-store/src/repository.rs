@@ -15,6 +15,7 @@ pub use crate::decision::repository::task_decision_repository as task_decision;
 pub use crate::dependency::repository::task_dependency_repository as task_dependency;
 pub use crate::deviation::repository::task_deviation_repository as task_deviation;
 pub use crate::diagram::repository::diagram_repository as diagram;
+pub use crate::diagram::repository::walkthrough_note_repository as walkthrough_note;
 pub use crate::export::repository::project_export_repository as project_export;
 pub use crate::feedback::repository::task_feedback_repository as task_feedback;
 pub use crate::flow::{repository::step_link_repository as step_link, repository::step_visit_repository as step_visit};

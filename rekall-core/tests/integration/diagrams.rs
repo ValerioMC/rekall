@@ -8,7 +8,8 @@ use rekall_kernel::RekallError;
 use rekall_diagram::DiagramKind;
 use rekall_store::prelude::*;
 use rekall_core::diagram::{DiagramDraft, DiagramService, DiagramTarget, GeneratedDiagram};
-use rekall_core::diagram::DiagramStreamEvent;
+use rekall_core::diagram::{DiagramStreamEvent, WalkthroughAnswer, WalkthroughNoteStreamEvent};
+use rekall_store::WalkthroughNoteAuthor;
 use sea_orm::EntityTrait;
 use serde_json::json;
 use rekall_core::ProjectRef;
@@ -316,4 +317,57 @@ async fn without_a_project_folder_a_generated_diagram_is_stored_unchecked() {
     let mut unknown = on_task(order_flow());
     unknown.target = DiagramTarget::Task { project_label: Some("shop".into()), task_code: "billing".into() };
     assert!(matches!(world.services.diagrams.write_generated(unknown).await, Err(RekallError::UnknownAnchor(_))));
+}
+
+fn ask(diagram_id: rekall_kernel::Id, sheet: usize, message: &str, question: &str, answer: &str) -> WalkthroughAnswer {
+    WalkthroughAnswer { diagram_id, sheet, message: message.into(), question: question.into(), answer: answer.into() }
+}
+
+#[tokio::test]
+async fn a_session_answer_is_stored_on_its_step_and_listed_and_announced() {
+    let world = world().await;
+    let project = world.project("shop", None, false).await;
+    let diagram = world.services.diagrams.write(draft(project.id, order_flow())).await.unwrap();
+    let mut events = world.services.ctx.events.subscribe();
+
+    let stored = world.services.walkthrough_notes.answer(ask(diagram.summary.id, 0, " #2 ", " Why a receipt? ", " Payments confirms the charge. ")).await.unwrap();
+
+    assert_eq!((stored.sheet, stored.message.as_str(), stored.author), (0, "#2", WalkthroughNoteAuthor::Session));
+    assert_eq!((stored.question.as_deref(), stored.body.as_str()), (Some("Why a receipt?"), "Payments confirms the charge."));
+    assert_eq!(world.services.walkthrough_notes.list(diagram.summary.id).await.unwrap(), vec![stored]);
+    assert!(events.try_recv().unwrap().downcast::<WalkthroughNoteStreamEvent>().is_some_and(|event| event.diagram_id == diagram.summary.id));
+}
+
+#[tokio::test]
+async fn an_answer_on_a_step_the_diagram_does_not_draw_is_refused() {
+    let world = world().await;
+    let project = world.project("shop", None, false).await;
+    let id = world.services.diagrams.write(draft(project.id, order_flow())).await.unwrap().summary.id;
+    let notes = &world.services.walkthrough_notes;
+
+    for (sheet, message, question, answer, refusal) in [
+        (0, "#3", "Why?", "Because.", "has 2 messages"),
+        (1, "#1", "Why?", "Because.", "not a sequence"),
+        (4, "#1", "Why?", "Because.", "no sheet 4"),
+        (0, "step 1", "Why?", "Because.", "#n"),
+        (0, "#1", "  ", "Because.", "A question cannot be blank"),
+        (0, "#1", "Why?", &"x".repeat(8001), "at most 8000"),
+    ] {
+        let error = notes.answer(ask(id, sheet, message, question, answer)).await.unwrap_err();
+        assert!(matches!(&error, RekallError::IllegalArgument(_)) && error.to_string().contains(refusal), "{message}: {error}");
+    }
+    assert!(notes.list(id).await.unwrap().is_empty());
+    assert!(matches!(notes.list(rekall_kernel::Id::random()).await.unwrap_err(), RekallError::NotFound(_)));
+}
+
+#[tokio::test]
+async fn deleting_a_diagram_takes_its_notes() {
+    let world = world().await;
+    let project = world.project("shop", None, false).await;
+    let id = world.services.diagrams.write(draft(project.id, order_flow())).await.unwrap().summary.id;
+    world.services.walkthrough_notes.answer(ask(id, 0, "#1", "Why?", "Because.")).await.unwrap();
+
+    Diagram::delete_by_id(id).exec(world.db()).await.unwrap();
+
+    assert!(WalkthroughNote::find().all(world.db()).await.unwrap().is_empty());
 }

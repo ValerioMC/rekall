@@ -350,6 +350,24 @@ a walkthrough (`diagram.walkthrough`), written whole by
 project, or a task and its project), audits the spans against the folder, and stores the diagram.
 Passing `diagram` replaces that diagram in place, keeping its id and creation time.
 
+## Notes on steps
+
+A walkthrough step can carry notes, kept in `walkthrough_note` beside the diagram rather than in its
+document, so a reconcile that rewrites the document keeps them. Each names its step as a sheet index
+and a message `#n` on that sheet, checked against the document when it is written: the sheet must
+exist and be a sequence, and the message must be one it draws. A later rewrite that drops the step
+leaves the note in place.
+
+| Author | Written by | Text |
+|---|---|---|
+| `PERSON` | `POST /api/diagrams/{id}/notes` (`sheet`, `message`, `body`); `PUT …/notes/{noteId}` rewrites its body | up to 2,000 characters |
+| `SESSION` | `WalkthroughNoteService::answer`, the answer to a question a person asked about the step | the question up to 500 characters, the answer up to 8,000 |
+
+A session's answer is never rewritten: `PUT` on one answers `409`. A person may delete any note with
+`DELETE /api/diagrams/{id}/notes/{noteId}`. `GET /api/diagrams/{id}/notes` lists them in the order
+they were written, and every write sends a `walkthroughNote` frame naming the diagram. The notes go
+with their diagram.
+
 ## Drift
 
 `write_generated` also records the project's `HEAD` as `diagram.commit_hash`. It does so only when

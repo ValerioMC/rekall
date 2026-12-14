@@ -5,7 +5,7 @@ use rekall_core::commit::{CommitReferenceService, TaskChangesService};
 use rekall_core::connection::ConnectionCheckService;
 use rekall_core::context::ContextSizeService;
 use rekall_core::context_fill::ContextFillService;
-use rekall_core::diagram::{DiagramDriftService, DiagramService};
+use rekall_core::diagram::{DiagramDriftService, DiagramService, WalkthroughNoteService};
 use rekall_core::flow::{FlowService, StepLinkService, StepPlacementService};
 use rekall_core::inventory::DependencyInventoryService;
 use rekall_core::search::SearchService;
@@ -45,6 +45,7 @@ pub struct ApiState {
     pub search: SearchService,
     pub diagrams: DiagramService,
     pub diagram_drift: DiagramDriftService,
+    pub walkthrough_notes: WalkthroughNoteService,
     pub sections: ProjectSectionService,
     pub inventory: DependencyInventoryService,
     pub advisories: SecurityAdvisoryService,
@@ -64,6 +65,7 @@ pub struct ApiState {
     pub skill_assignments: skill::SkillAssignmentService,
     pub diagram_catalog: diagram::DiagramCatalogService,
     pub sources: diagram::SourceExcerptService,
+    pub walkthrough_note_catalog: diagram::WalkthroughNoteCatalogService,
     pub section_catalog: section::ProjectSectionCatalogService,
     pub coordinates: section::CoordinateService,
     pub knowledge_changes: knowledge::KnowledgeChangeService,
@@ -226,6 +228,7 @@ impl ApiState {
             skill_assignments: skill::SkillAssignmentService::new(ctx.clone()),
             diagram_catalog: diagram::DiagramCatalogService::new(ctx.clone()),
             sources: diagram::SourceExcerptService::new(ctx.clone()),
+            walkthrough_note_catalog: diagram::WalkthroughNoteCatalogService::new(ctx.clone()),
             section_catalog: section::ProjectSectionCatalogService::new(ctx.clone()),
             coordinates: section::CoordinateService::new(ctx.clone()),
             knowledge_decisions: knowledge::KnowledgeDecisionService::new(ctx.clone(), knowledge_changes.clone(), knowledge_writers.clone()),
@@ -278,6 +281,7 @@ impl ApiState {
             search: services.search,
             diagrams: services.diagrams,
             diagram_drift: services.diagram_drift,
+            walkthrough_notes: services.walkthrough_notes,
             sections: services.sections,
             inventory: services.inventory,
             advisories: services.advisories,

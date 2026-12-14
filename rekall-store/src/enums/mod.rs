@@ -22,6 +22,7 @@ mod session_provider;
 mod task_kind;
 mod task_status;
 mod task_step_state;
+mod walkthrough_note_author;
 mod wrapup_author;
 
 pub use advisory_severity::AdvisorySeverity;
@@ -43,4 +44,5 @@ pub use session_provider::SessionProvider;
 pub use task_kind::TaskKind;
 pub use task_status::TaskStatus;
 pub use task_step_state::TaskStepState;
+pub use walkthrough_note_author::WalkthroughNoteAuthor;
 pub use wrapup_author::WrapupAuthor;

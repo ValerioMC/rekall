@@ -59,6 +59,7 @@ pub use check::{entity::done_check, entity::done_check_result};
 pub use commit::{entity::commit_reference, entity::step_snapshot, entity::step_snapshot_file};
 pub use component::entity::project_component;
 pub use connection::{entity::connection_access, entity::connection_company, entity::external_connection, entity::project_connection};
+pub use diagram::entity::walkthrough_note;
 pub use decision::{entity::task_decision, entity::task_decision_detail, entity::task_decision_line, entity::task_decision_option};
 pub use decision::enums::{DecisionSource, DecisionState, Speaker};
 pub use decision::DecisionRecord;
@@ -105,6 +106,7 @@ pub mod prelude {
     pub use super::developer_profile::{Entity as DeveloperProfile, Model as DeveloperProfileModel};
     pub use super::deployment_graph::{Entity as DeploymentGraph, Model as DeploymentGraphModel};
     pub use super::diagram::{Entity as Diagram, Model as DiagramModel};
+    pub use super::walkthrough_note::{Entity as WalkthroughNote, Model as WalkthroughNoteModel};
     pub use super::document::{Entity as Document, Model as DocumentModel};
     pub use super::external_connection::{Entity as ExternalConnection, Model as ExternalConnectionModel};
     pub use super::graph_route::{Entity as GraphRoute, Model as GraphRouteModel};
