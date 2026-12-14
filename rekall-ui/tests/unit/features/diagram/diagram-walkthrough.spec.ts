@@ -14,9 +14,10 @@ const ORDER = sequence(['C', 'S', 'place(order)'], ['S', 'S', 'validate'], ['S',
 
 const WORDS: Walkthrough = {
   external: ['DB'],
+  loops: {},
   messages: {
-    '#1': { explain: 'Hands the order on', input: '{ sku: "A-7" }', output: 'Order', opens: 1 },
-    '#3': { explain: null, input: 'order', output: 'id', opens: null }
+    '#1': { explain: 'Hands the order on', input: '{ sku: "A-7" }', output: 'Order', opens: 1, raisedAt: null },
+    '#3': { explain: null, input: 'order', output: 'id', opens: null, raisedAt: null }
   }
 }
 
@@ -37,7 +38,7 @@ describe('walkthroughBeats', () => {
   })
 
   it('keeps a reply the walkthrough explains as a step of its own', () => {
-    const refused: Walkthrough = { external: [], messages: { ...WORDS.messages, '#4': { explain: 'No row: the insert is refused', input: null, output: null, opens: null } } }
+    const refused: Walkthrough = { external: [], loops: {}, messages: { ...WORDS.messages, '#4': { explain: 'No row: the insert is refused', input: null, output: null, opens: null, raisedAt: null } } }
     const kept = walkthroughBeats(ORDER, callTreeOf(ORDER), refused)
     expect(kept.map((beat) => beat.key)).toEqual(['#1', '#2', '#3', '#4'])
     expect(kept[3]).toMatchObject({ motion: 'reply', answers: 3, explain: 'No row: the insert is refused' })
@@ -80,8 +81,8 @@ describe('walkthroughBeats', () => {
 
 describe('walkthroughChapters', () => {
   const beats = walkthroughBeats(ORDER, callTreeOf(ORDER), WORDS)
-  const TAKE: WalkthroughChapter = { title: 'Take the order', summary: 'The controller hands it on.', sheet: 0, fromMessage: 1, toMessage: 2 }
-  const STORE: WalkthroughChapter = { title: 'Store it', summary: 'One insert, one id.', sheet: 0, fromMessage: 3, toMessage: 5 }
+  const TAKE: WalkthroughChapter = { title: 'Take the order', summary: 'The controller hands it on.', sheet: 0, fromMessage: 1, toMessage: 2, kind: 'story', variants: [], differences: [] }
+  const STORE: WalkthroughChapter = { title: 'Store it', summary: 'One insert, one id.', sheet: 0, fromMessage: 3, toMessage: 5, kind: 'story', variants: [], differences: [] }
 
   it('groups the beats under the chapters of their sheet, in the order they play', () => {
     const chapters = walkthroughChapters(beats, [TAKE, STORE], 0)

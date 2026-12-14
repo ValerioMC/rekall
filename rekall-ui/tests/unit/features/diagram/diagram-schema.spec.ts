@@ -19,7 +19,7 @@ describe('the diagram schema', () => {
   it('reads the developer explanation, filling what the server leaves out', () => {
     const base = { ...summary('6f9c1f0e-9a51-4f0a-8f5e-3c1b2a4d5e6f', VEGA), projectId: '0b1c2d3e-4f50-4617-8899-aabbccddeeff', commitHash: 'c8bce30', sheets: [SHEET] }
     const diagram = DiagramSchema.parse({ ...base, explanation: { answer: 'A row and a keychain entry.', chapters: [{ title: 'Bind', summary: 'Labels it.', fromMessage: 1, toMessage: 3 }] } })
-    expect(diagram.explanation).toEqual({ answer: 'A row and a keychain entry.', invariants: [], chapters: [{ title: 'Bind', summary: 'Labels it.', sheet: 0, fromMessage: 1, toMessage: 3 }] })
+    expect(diagram.explanation).toEqual({ answer: 'A row and a keychain entry.', provenance: null, invariants: [], chapters: [{ title: 'Bind', summary: 'Labels it.', sheet: 0, fromMessage: 1, toMessage: 3, kind: 'story', variants: [], differences: [] }], terms: [], objects: [] })
     expect(diagram.commitHash).toBe('c8bce30')
     expect(DiagramSchema.parse(base).explanation).toBeNull()
   })

@@ -5,9 +5,13 @@ import {
   type DiagramExplanation,
   type DiagramScenario,
   type DiagramSheet,
+  type Invariant,
   type LinkDriftKind,
   type SourceLocation,
-  type Walkthrough
+  type Term,
+  type Walkthrough,
+  type WalkthroughChapter,
+  type WalkthroughObject
 } from '@/features/diagram/model/diagram'
 
 const kind = z.enum(DIAGRAM_KINDS)
@@ -31,10 +35,12 @@ const WalkthroughSchema: z.ZodType<Walkthrough, z.ZodTypeDef, unknown> = z.objec
         explain: optionalText,
         input: optionalText,
         output: optionalText,
-        opens: z.number().int().nullish().transform((value) => value ?? null)
+        opens: z.number().int().nullish().transform((value) => value ?? null),
+        raisedAt: optionalText
       })
     )
-    .default({})
+    .default({}),
+  loops: z.record(z.object({ passes: z.number().int(), note: z.string() })).default({})
 })
 
 const DiagramSheetSchema: z.ZodType<DiagramSheet, z.ZodTypeDef, unknown> = z.object({
@@ -51,20 +57,46 @@ const DiagramScenarioSchema: z.ZodType<DiagramScenario, z.ZodTypeDef, unknown> =
   outcome: z.string()
 })
 
+const steps = z.array(z.string()).default([])
+
+const InvariantSchema: z.ZodType<Invariant, z.ZodTypeDef, unknown> = z.union([
+  z.string().transform((text) => ({ text, steps: [] })),
+  z.object({ text: z.string(), steps })
+])
+
+const ChapterSchema: z.ZodType<WalkthroughChapter, z.ZodTypeDef, unknown> = z.object({
+  title: z.string(),
+  summary: z.string(),
+  sheet: z.number().int().default(0),
+  fromMessage: z.number().int(),
+  toMessage: z.number().int(),
+  kind: z.enum(['story', 'failure']).default('story'),
+  variants: z.array(z.object({ name: z.string(), fromMessage: z.number().int(), toMessage: z.number().int() })).default([]),
+  differences: z.array(z.object({ topic: z.string(), text: z.string(), steps })).default([])
+})
+
+const TermSchema: z.ZodType<Term, z.ZodTypeDef, unknown> = z.object({
+  term: z.string(),
+  aliases: z.array(z.string()).default([]),
+  definition: z.string()
+})
+
+const WalkthroughObjectSchema: z.ZodType<WalkthroughObject, z.ZodTypeDef, unknown> = z.object({
+  name: z.string(),
+  what: z.string(),
+  example: optionalText,
+  runtime: optionalText,
+  createdAt: optionalText,
+  usedAt: steps
+})
+
 const DiagramExplanationSchema: z.ZodType<DiagramExplanation, z.ZodTypeDef, unknown> = z.object({
   answer: z.string(),
-  invariants: z.array(z.string()).default([]),
-  chapters: z
-    .array(
-      z.object({
-        title: z.string(),
-        summary: z.string(),
-        sheet: z.number().int().default(0),
-        fromMessage: z.number().int(),
-        toMessage: z.number().int()
-      })
-    )
-    .default([])
+  provenance: optionalText,
+  invariants: z.array(InvariantSchema).default([]),
+  chapters: z.array(ChapterSchema).default([]),
+  terms: z.array(TermSchema).default([]),
+  objects: z.array(WalkthroughObjectSchema).default([])
 })
 
 const summaryShape = {

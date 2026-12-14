@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { codeRuns } from '@/features/diagram/lib/inline-code'
+import GlossaryTerm from './GlossaryTerm.vue'
+import { plainRuns, type ProseRun } from '@/features/diagram/lib/walkthrough/glossary'
 
-/** One line of an explanation, its `code` set in the code face. */
-const props = defineProps<{ text: string }>()
+/** One line of an explanation, its `code` set in the code face; given `runs`, the terms they mark open their definition. */
+const props = defineProps<{ text: string; runs?: readonly ProseRun[] }>()
 
-const runs = computed(() => codeRuns(props.text))
+const shown = computed(() => props.runs ?? plainRuns(props.text))
 </script>
 
 <template>
-  <template v-for="(run, index) in runs" :key="index"><code v-if="run.code" class="prose-code">{{ run.text }}</code><template v-else>{{ run.text }}</template></template>
+  <template v-for="(run, index) in shown" :key="index"><GlossaryTerm v-if="run.term" :term="run.term" :text="run.text" :code="run.code" /><code v-else-if="run.code" class="prose-code">{{ run.text }}</code><template v-else>{{ run.text }}</template></template>
 </template>
 
 <style scoped>

@@ -33,9 +33,10 @@ const SCENE: SequenceScene = {
 
 const WORDS: Walkthrough = {
   external: ['DB'],
+  loops: {},
   messages: {
-    '#1': { explain: 'The service owns the transaction.', input: '{ sku: "A-7" }', output: 'Order', opens: 1 },
-    '#2': { explain: null, input: 'Order', output: 'id', opens: null }
+    '#1': { explain: 'The service owns the transaction.', input: '{ sku: "A-7" }', output: 'Order', opens: 1, raisedAt: null },
+    '#2': { explain: null, input: 'Order', output: 'id', opens: null, raisedAt: null }
   }
 }
 
@@ -93,8 +94,8 @@ describe('useWalkthrough', () => {
   const INNER: SequenceScene = { ...SCENE, steps: [{ type: 'message', number: 1, from: 'S', to: 'S', text: 'validate', line: 'solid', head: 'arrow' }] }
 
   const CHAPTERS: readonly WalkthroughChapter[] = [
-    { title: 'Take the order', summary: 'The controller hands it on.', sheet: 0, fromMessage: 1, toMessage: 1 },
-    { title: 'Store it', summary: 'One insert.', sheet: 0, fromMessage: 2, toMessage: 4 }
+    { title: 'Take the order', summary: 'The controller hands it on.', sheet: 0, fromMessage: 1, toMessage: 1, kind: 'story', variants: [], differences: [] },
+    { title: 'Store it', summary: 'One insert.', sheet: 0, fromMessage: 2, toMessage: 4, kind: 'story', variants: [], differences: [] }
   ]
 
   function player(scenario: DiagramScenario | null = null, chapters: readonly WalkthroughChapter[] = []) {

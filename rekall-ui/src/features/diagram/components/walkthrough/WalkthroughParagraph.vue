@@ -4,6 +4,8 @@ import ProseRuns from './ProseRuns.vue'
 import WalkthroughEnds from './WalkthroughEnds.vue'
 import { baseOf, spanLabel } from '@/features/diagram/lib/source-label'
 import { DRIFT_LABEL, keyTone, linkDriftOf, liveSource, type SheetDrift } from '@/features/diagram/lib/link-drift'
+import type { BeatMark } from '@/features/diagram/lib/walkthrough/beat-marks'
+import type { ProseRun } from '@/features/diagram/lib/walkthrough/glossary'
 import type { WalkthroughBeat } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
 import type { SourceLocation } from '@/features/diagram/model/diagram'
 
@@ -23,7 +25,12 @@ const props = defineProps<{
   external: ReadonlySet<string>
   /** The title of the sheet this call opens, when it opens one. */
   opensTitle: string | null
+  /** The explanation with the terms it uses first marked. */
+  explainRuns?: readonly ProseRun[]
+  marks?: readonly BeatMark[]
 }>()
+
+const MARK_VERB: Record<BeatMark['kind'], string> = { makes: 'makes', uses: 'uses', enforces: 'enforces' }
 
 const emit = defineEmits<{ select: []; stepInto: [] }>()
 
@@ -53,7 +60,12 @@ const values = computed(() => {
       <span class="paragraph-call break-words">{{ beat.message.text || '(no text)' }}</span>
       <span v-if="tone" class="drift-mark" :class="`is-${tone}`" data-testid="paragraph-drift">{{ DRIFT_LABEL[tone] }}</span>
     </h3>
-    <p v-if="beat.explain" class="paragraph-explain col-start-2 leading-relaxed"><ProseRuns :text="beat.explain" /></p>
+    <p v-if="beat.explain" class="paragraph-explain col-start-2 leading-relaxed"><ProseRuns :text="beat.explain" :runs="explainRuns" /></p>
+    <p v-if="marks && marks.length > 0" class="col-start-2 flex flex-wrap gap-x-1.5 gap-y-1" data-testid="paragraph-marks">
+      <span v-for="mark in marks" :key="`${mark.kind}-${mark.label}`" class="mark" :class="`is-${mark.kind}`" :title="mark.detail">
+        {{ MARK_VERB[mark.kind] }} <b>{{ mark.label }}</b>
+      </span>
+    </p>
     <template v-if="active">
       <WalkthroughEnds class="col-start-2 mt-0.5" :message="beat.message" :labels="labels" :external="external" />
       <dl v-if="values.length > 0" class="col-start-2 grid gap-1.5" data-testid="paragraph-values">
@@ -131,6 +143,29 @@ const values = computed(() => {
   .paragraph:not(.is-active):hover {
     background: color-mix(in srgb, var(--color-surface) 60%, transparent);
   }
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-key);
+  font-size: var(--text-micro);
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+}
+
+.mark b {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.mark.is-enforces b {
+  font-family: var(--font-sans);
 }
 
 .drift-mark {

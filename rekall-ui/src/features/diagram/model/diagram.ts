@@ -47,12 +47,21 @@ export interface WalkthroughMessage {
   readonly input: string | null
   readonly output: string | null
   readonly opens: number | null
+  /** On a failure, the step that raises it, written `#n` or `s#n`. */
+  readonly raisedAt: string | null
 }
 
-/** How a sequence sheet plays step by step: the participants outside the code, and words per `#n`. */
+/** How often the scenario runs a loop, and what changes between its passes. */
+export interface LoopCount {
+  readonly passes: number
+  readonly note: string
+}
+
+/** How a sequence sheet plays step by step: the participants outside the code, words per `#n`, and the passes of its loops keyed by their first message. */
 export interface Walkthrough {
   readonly external: readonly string[]
   readonly messages: Readonly<Record<string, WalkthroughMessage>>
+  readonly loops: Readonly<Record<string, LoopCount>>
 }
 
 export interface DiagramSheet {
@@ -86,6 +95,22 @@ export interface DiagramScenario {
   readonly outcome: string
 }
 
+export type ChapterKind = 'story' | 'failure'
+
+/** One of several branches a chapter tells once: the messages `#fromMessage..#toMessage` of its sheet. */
+export interface ChapterVariant {
+  readonly name: string
+  readonly fromMessage: number
+  readonly toMessage: number
+}
+
+/** What really differs between a chapter's variants, with the steps that show it. */
+export interface ChapterDifference {
+  readonly topic: string
+  readonly text: string
+  readonly steps: readonly string[]
+}
+
 /** One stage of a walkthrough: the messages `#fromMessage..#toMessage` of sequence sheet `sheet`, read together. */
 export interface WalkthroughChapter {
   readonly title: string
@@ -93,13 +118,42 @@ export interface WalkthroughChapter {
   readonly sheet: number
   readonly fromMessage: number
   readonly toMessage: number
+  readonly kind: ChapterKind
+  readonly variants: readonly ChapterVariant[]
+  readonly differences: readonly ChapterDifference[]
 }
 
-/** What a walkthrough tells a developer before any arrow: the answer, the rules that always hold, and its chapters. */
+/** A rule that always holds, with the steps that enforce it (`#n`, `s#n`); none when no single step does. */
+export interface Invariant {
+  readonly text: string
+  readonly steps: readonly string[]
+}
+
+/** A domain word a newcomer would look up, with the other spellings it appears in. */
+export interface Term {
+  readonly term: string
+  readonly aliases: readonly string[]
+  readonly definition: string
+}
+
+/** A value the request creates and carries: where it lives, the step that makes it and the steps that use it. */
+export interface WalkthroughObject {
+  readonly name: string
+  readonly what: string
+  readonly example: string | null
+  readonly runtime: string | null
+  readonly createdAt: string | null
+  readonly usedAt: readonly string[]
+}
+
+/** What a walkthrough tells a developer before any arrow: the answer, its history, the rules that always hold, its chapters, terms and objects. */
 export interface DiagramExplanation {
   readonly answer: string
-  readonly invariants: readonly string[]
+  readonly provenance: string | null
+  readonly invariants: readonly Invariant[]
   readonly chapters: readonly WalkthroughChapter[]
+  readonly terms: readonly Term[]
+  readonly objects: readonly WalkthroughObject[]
 }
 
 export interface Diagram extends DiagramSummary {

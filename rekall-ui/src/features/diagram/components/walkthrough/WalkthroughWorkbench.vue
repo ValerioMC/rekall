@@ -203,6 +203,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       <div class="workbench-article flex min-h-0 flex-col border-r border-border" data-pane="article">
         <WalkthroughSpine
           :diagram="diagram"
+          :sheet-index="sheetIndex"
           :beats="walk.beats.value"
           :chapters="walk.chapters.value"
           :position="walk.position.value"

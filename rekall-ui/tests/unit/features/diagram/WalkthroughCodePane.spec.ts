@@ -29,7 +29,7 @@ const SCENE: SequenceScene = {
   ]
 }
 
-const BEATS = walkthroughBeats(SCENE, callTreeOf(SCENE), { external: ['DB'], messages: { '#1': { explain: 'The service owns the transaction.', input: null, output: null, opens: null } } })
+const BEATS = walkthroughBeats(SCENE, callTreeOf(SCENE), { external: ['DB'], loops: {}, messages: { '#1': { explain: 'The service owns the transaction.', input: null, output: null, opens: null, raisedAt: null } } })
 
 const LINKS: CodeLinks = {
   '#1': [{ file: 'src/service.rs', startLine: 3, endLine: 5, symbol: 'OrderService::place' }],

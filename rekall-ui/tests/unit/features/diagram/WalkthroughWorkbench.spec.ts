@@ -34,18 +34,22 @@ const SCENE: SequenceScene = {
 
 const WORDS: Walkthrough = {
   external: ['K'],
+  loops: {},
   messages: {
-    '#1': { explain: 'The project names the connection under a label.', input: null, output: 'Binding', opens: null },
-    '#3': { explain: 'A terminal gets a token, never the secret.', input: null, output: null, opens: null }
+    '#1': { explain: 'The project names the connection under a label.', input: null, output: 'Binding', opens: null, raisedAt: null },
+    '#3': { explain: 'A terminal gets a token, never the secret.', input: null, output: null, opens: null, raisedAt: null }
   }
 }
 
 const EXPLANATION: DiagramExplanation = {
   answer: 'A connection is two things kept apart.\n\nIts credential lives only in the `SecretStore`.',
-  invariants: ['No database column holds a credential.'],
+  provenance: null,
+  invariants: [{ text: 'No database column holds a credential.', steps: [] }],
+  terms: [],
+  objects: [],
   chapters: [
-    { title: 'Bind a shared connection', summary: 'Binding hands nothing to a session.', sheet: 0, fromMessage: 1, toMessage: 2 },
-    { title: 'Open a broker session', summary: 'A token per terminal.', sheet: 0, fromMessage: 3, toMessage: 4 }
+    { title: 'Bind a shared connection', summary: 'Binding hands nothing to a session.', sheet: 0, fromMessage: 1, toMessage: 2, kind: 'story', variants: [], differences: [] },
+    { title: 'Open a broker session', summary: 'A token per terminal.', sheet: 0, fromMessage: 3, toMessage: 4, kind: 'story', variants: [], differences: [] }
   ]
 }
 
@@ -79,6 +83,7 @@ function spine(explanation: DiagramExplanation | null, drift: DiagramDrift | nul
   return mount(WalkthroughSpine, {
     props: {
       diagram: walkthrough(explanation),
+      sheetIndex: 0,
       beats: BEATS,
       chapters: walkthroughChapters(BEATS, explanation?.chapters ?? [], 0),
       position,
@@ -94,6 +99,52 @@ function spine(explanation: DiagramExplanation | null, drift: DiagramDrift | nul
 }
 
 describe('the explanation spine', () => {
+  const RICHER: DiagramExplanation = {
+    ...EXPLANATION,
+    answer: 'A connection is bound once. [[chapter:1]]\n\nA terminal reads it through a `broker`. [[chapter:2]]',
+    provenance: 'RV-120 · RV-258',
+    invariants: [{ text: 'No database column holds a credential.', steps: ['#3'] }],
+    terms: [{ term: 'broker', aliases: [], definition: 'Hands out short-lived sessions.' }],
+    objects: [{ name: 'Binding', what: 'The label a project gives a connection.', example: 'gitub', runtime: 'module', createdAt: '#1', usedAt: [] }]
+  }
+
+  it('shows the history and links each answer paragraph to the chapter that expands it', async () => {
+    const wrapper = spine(RICHER)
+    expect(wrapper.find('[data-testid="spine-provenance"]').text()).toContain('RV-120 · RV-258')
+    const links = wrapper.findAll('[data-testid="spine-chapter-link"]')
+    expect(links.map((link) => link.text())).toEqual(['§1', '§2'])
+    await links[1]!.trigger('click')
+    expect(wrapper.emitted('go')).toEqual([[1]])
+  })
+
+  it('folds objects, linked rules and terms on a shelf, and plays the step a row names', async () => {
+    const wrapper = spine(RICHER)
+    expect(wrapper.find('[data-testid="spine-invariants"]').exists()).toBe(false)
+    await wrapper.find('[data-testid="shelf-objects"]').trigger('click')
+    await wrapper.find('[data-testid="walkthrough-object"]').trigger('click')
+    await wrapper.find('[data-testid="shelf-rules"]').trigger('click')
+    await wrapper.find('[data-testid="shelf-rules-list"] [data-testid="step-chip"]').trigger('click')
+    expect(wrapper.emitted('go')).toEqual([[0], [1]])
+    await wrapper.find('[data-testid="shelf-terms"]').trigger('click')
+    expect(wrapper.find('[data-testid="shelf-terms-list"]').text()).toContain('Hands out short-lived sessions.')
+  })
+
+  it('marks what each step makes and enforces, and the first use of a term only', () => {
+    const wrapper = spine(RICHER)
+    const paragraphs = wrapper.findAll('[data-testid="walkthrough-paragraph"]')
+    expect(paragraphs[0]!.find('[data-testid="paragraph-marks"]').text()).toContain('makes Binding')
+    expect(paragraphs[1]!.find('[data-testid="paragraph-marks"]').text()).toContain('enforces rule 1')
+    expect(wrapper.findAll('[data-testid="glossary-term"]').map((term) => term.text())).toEqual(['broker'])
+  })
+
+  it('shows an older walkthrough as before: plain rules, no shelf, no links', () => {
+    const wrapper = spine(EXPLANATION)
+    expect(wrapper.find('[data-testid="walkthrough-shelf"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="spine-provenance"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid="spine-chapter-link"]')).toHaveLength(0)
+    expect(wrapper.find('[data-testid="paragraph-marks"]').exists()).toBe(false)
+  })
+
   it('answers the question first, then the rules, the scenario and each chapter with its steps', () => {
     const wrapper = spine(EXPLANATION)
     expect(wrapper.find('[data-testid="spine-question"]').text()).toBe('How do connections work in Rekall?')
