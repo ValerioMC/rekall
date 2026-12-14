@@ -353,20 +353,25 @@ Passing `diagram` replaces that diagram in place, keeping its id and creation ti
 ## Notes on steps
 
 A walkthrough step can carry notes, kept in `walkthrough_note` beside the diagram rather than in its
-document, so a reconcile that rewrites the document keeps them. Each names its step as a sheet index
-and a message `#n` on that sheet, checked against the document when it is written: the sheet must
-exist and be a sequence, and the message must be one it draws. A later rewrite that drops the step
-leaves the note in place.
+document, so a reconcile that rewrites the document keeps them. Each names its step as `s#n` (`#n` on
+sheet 0) and stores the sheet index and the message `#n`, checked against the document when it is
+written: the sheet must exist and be a sequence, and the message must be one it draws. A later
+rewrite that drops the step leaves the note in place.
 
 | Author | Written by | Text |
 |---|---|---|
-| `PERSON` | `POST /api/diagrams/{id}/notes` (`sheet`, `message`, `body`); `PUT …/notes/{noteId}` rewrites its body | up to 2,000 characters |
+| `PERSON` | `POST /api/diagrams/{id}/notes` (`step`, `body`); `PUT …/notes/{noteId}` rewrites its body | up to 2,000 characters |
 | `SESSION` | `WalkthroughNoteService::answer`, the answer to a question a person asked about the step | the question up to 500 characters, the answer up to 8,000 |
 
 A session's answer is never rewritten: `PUT` on one answers `409`. A person may delete any note with
 `DELETE /api/diagrams/{id}/notes/{noteId}`. `GET /api/diagrams/{id}/notes` lists them in the order
 they were written, and every write sends a `walkthroughNote` frame naming the diagram. The notes go
 with their diagram.
+
+A person asks about a step through a terminal opened with `mode: ASK_STEP`, `diagramId`,
+`walkthroughStep` (`s#n`) and the question as `request` (up to 500 characters). The session runs
+`/rk <anchors> ask diagram:<id> at:<s#n> "<question>"` (`.claude/rk/asking.md`), reads the code the
+step cites and stores its answer with `rekall_walkthrough_answer`, which writes nothing else.
 
 ## Drift
 

@@ -10,19 +10,19 @@ pub struct WalkthroughStep {
 }
 
 impl WalkthroughStep {
-    /// Refuses a sheet the document does not have, a sheet that is not a sequence, and a message
-    /// that is not `#n` or that the sheet does not draw.
-    pub fn in_document(document: &DiagramDocument, sheet: usize, message: &str) -> Result<Self> {
+    /// The step `reference` (`#n` or `s#n`) names; refused when the document has no such sheet, the
+    /// sheet is not a sequence, or it draws no message n.
+    pub fn at(document: &DiagramDocument, reference: &str) -> Result<Self> {
+        let StepReference { sheet, message } = StepReference::parse(reference.trim()).map_err(RekallError::illegal)?;
         let drawn = document.sheets.get(sheet).ok_or_else(|| RekallError::illegal(format!("The diagram has no sheet {sheet}: its sheets are counted from 0.")))?;
         if drawn.kind() != Some(DiagramKind::Sequence) {
             return Err(RekallError::illegal(format!("Sheet {sheet} is not a sequence, so it has no steps to note.")));
         }
-        let number = parse_message(message)?;
         let count = MermaidText::new(&drawn.mermaid).message_count();
-        if number > count {
-            return Err(RekallError::illegal(format!("Sheet {sheet} has {count} messages, so it has no step #{number}.")));
+        if message > count {
+            return Err(RekallError::illegal(format!("Sheet {sheet} has {count} messages, so it has no step #{message}.")));
         }
-        Ok(Self { sheet, message: number })
+        Ok(Self { sheet, message })
     }
 
     pub fn key(&self) -> String {
@@ -33,12 +33,4 @@ impl WalkthroughStep {
     pub fn sheet_column(&self) -> i32 {
         i32::try_from(self.sheet).expect("a checked sheet index is below the document's sheet cap")
     }
-}
-
-fn parse_message(message: &str) -> Result<u32> {
-    let reference = StepReference::parse(message.trim()).map_err(RekallError::illegal)?;
-    if reference.sheet != 0 {
-        return Err(RekallError::illegal("Write the message as `#n`; the sheet is given on its own."));
-    }
-    Ok(reference.message)
 }

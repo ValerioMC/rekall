@@ -15,6 +15,7 @@ pub const REQUEST_MAX_CHARACTERS: usize = 2000;
 /// `Discuss` has it talk the task over as the person leads, writing only what they agree and executing nothing; `Generate` has it draw `request`
 /// as Mermaid sheets of the `kinds` asked for; `Explain` has it write a walkthrough of `request`;
 /// `ReconcileDiagram` has it bring the stored diagram `diagram_id` back in line with the code;
+/// `AskStep` has it answer `question` about walkthrough step `step` (`s#n`) of diagram `diagram_id`;
 /// `Inventory` has it record the project's dependencies; `Assess` has it judge whether `advisory`
 /// really reaches the project, `AssessAll` every advisory not judged yet; `Autoconfigure` has it
 /// learn from the project's repository how to contribute and store that as the project's sections;
@@ -42,6 +43,7 @@ pub enum TerminalMode {
     Generate { request: String, kinds: Vec<DiagramKind> },
     Explain { request: String },
     ReconcileDiagram { diagram_id: Id },
+    AskStep { diagram_id: Id, step: String, question: String },
     Inventory,
     Assess { advisory: String },
     AssessAll,
@@ -73,6 +75,9 @@ impl TerminalMode {
             }
             TerminalMode::Explain { request } => format!("/rk {anchors} explain \"{}\"", one_line(request)),
             TerminalMode::ReconcileDiagram { diagram_id } => format!("/rk {anchors} reconcile diagram:{diagram_id}"),
+            TerminalMode::AskStep { diagram_id, step, question } => {
+                format!("/rk {anchors} ask diagram:{diagram_id} at:{} \"{}\"", step.split_whitespace().collect::<String>(), one_line(question))
+            }
             TerminalMode::Inventory => format!("/rk {anchors} inventory"),
             TerminalMode::Assess { advisory } => format!("/rk {anchors} assess advisory:{advisory}"),
             TerminalMode::AssessAll => format!("/rk {anchors} assess"),
@@ -108,7 +113,7 @@ impl TerminalMode {
     pub fn works_on_a_project(&self) -> bool {
         matches!(
             self,
-            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::ReconcileDiagram { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Blueprint | TerminalMode::Harvest | TerminalMode::ScanComponents | TerminalMode::DiscussPage { .. }
+            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::ReconcileDiagram { .. } | TerminalMode::AskStep { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Blueprint | TerminalMode::Harvest | TerminalMode::ScanComponents | TerminalMode::DiscussPage { .. }
         )
     }
 
@@ -117,7 +122,7 @@ impl TerminalMode {
     }
 
     pub fn marks_running_in_terminal(&self) -> bool {
-        !matches!(self, TerminalMode::Discuss | TerminalMode::DiscussPage { .. } | TerminalMode::Refine | TerminalMode::Enrich { .. })
+        !matches!(self, TerminalMode::Discuss | TerminalMode::DiscussPage { .. } | TerminalMode::Refine | TerminalMode::Enrich { .. } | TerminalMode::AskStep { .. })
     }
 
     pub fn page_discussion(&self) -> Option<PageDiscussionTarget> {
@@ -164,6 +169,7 @@ impl std::fmt::Display for TerminalMode {
             TerminalMode::Generate { .. } => "GENERATE",
             TerminalMode::Explain { .. } => "EXPLAIN",
             TerminalMode::ReconcileDiagram { .. } => "RECONCILE_DIAGRAM",
+            TerminalMode::AskStep { .. } => "ASK_STEP",
             TerminalMode::Inventory => "INVENTORY",
             TerminalMode::Assess { .. } => "ASSESS",
             TerminalMode::AssessAll => "ASSESS_ALL",

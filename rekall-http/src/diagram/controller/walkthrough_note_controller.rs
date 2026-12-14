@@ -24,11 +24,10 @@ async fn list(State(state): State<ApiState>, Path(id): Path<String>) -> ApiResul
 async fn add(State(state): State<ApiState>, Path(id): Path<String>, JsonBody(request): JsonBody<WalkthroughNoteRequest>) -> ApiResult<Response> {
     let diagram_id = uuid("id", &id)?;
     Validator::new()
-        .not_null("sheet", &request.sheet)
-        .not_blank("message", request.message.as_deref())
+        .not_blank("step", request.step.as_deref())
         .not_blank("body", request.body.as_deref())
         .finish()?;
-    let note = AddWalkthroughNote { sheet: present("sheet", request.sheet)?, message: present("message", request.message)?, body: present("body", request.body)? };
+    let note = AddWalkthroughNote { step: present("step", request.step)?, body: present("body", request.body)? };
     Ok(created(state.walkthrough_note_catalog.add(diagram_id, note).await?))
 }
 

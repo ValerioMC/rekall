@@ -20,7 +20,7 @@ export const TerminalSchema = z.object({
   projectLabel: z.string(),
   taskCode: z.string().nullable(),
   taskTitle: z.string().nullable(),
-  mode: z.preprocess(planFlowAsPlan, z.enum(['WORK', 'PLAN', 'REPLAN', 'REVISE', 'REFINE', 'DISCUSS', 'REWRITE_FIX', 'REWRITE_RESTRUCTURE', 'GENERATE', 'EXPLAIN', 'RECONCILE_DIAGRAM', 'INVENTORY', 'ASSESS', 'ASSESS_ALL', 'AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'MERGE', 'ENRICH', 'HARVEST', 'DISCUSS_PAGE'])),
+  mode: z.preprocess(planFlowAsPlan, z.enum(['WORK', 'PLAN', 'REPLAN', 'REVISE', 'REFINE', 'DISCUSS', 'REWRITE_FIX', 'REWRITE_RESTRUCTURE', 'GENERATE', 'EXPLAIN', 'RECONCILE_DIAGRAM', 'ASK_STEP', 'INVENTORY', 'ASSESS', 'ASSESS_ALL', 'AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'MERGE', 'ENRICH', 'HARVEST', 'DISCUSS_PAGE'])),
   discussion: z
     .discriminatedUnion('kind', [
       z.object({ kind: z.literal('page'), id: z.string().uuid().transform(asProjectSectionId) }),

@@ -24,7 +24,8 @@ const MODES_DIRECTORY: &str = "rk";
 /// The slash command this build ships: the repository's own `.claude/commands/rk.md`.
 pub const PACKAGED_COMMAND: &str = include_str!("../../../.claude/commands/rk.md");
 /// The mode files `rk.md` sends a session to, from the repository's `.claude/rk/`, as name and text.
-pub const PACKAGED_MODES: [(&str, &str); 24] = [
+pub const PACKAGED_MODES: [(&str, &str); 25] = [
+    ("asking.md", include_str!("../../../.claude/rk/asking.md")),
     ("assessing.md", include_str!("../../../.claude/rk/assessing.md")),
     ("autoconfiguring.md", include_str!("../../../.claude/rk/autoconfiguring.md")),
     ("blueprinting.md", include_str!("../../../.claude/rk/blueprinting.md")),

@@ -25,6 +25,7 @@ export type HelpToolName =
   | 'rekall_project_section'
   | 'rekall_feedback'
   | 'rekall_diagram'
+  | 'rekall_walkthrough_answer'
   | 'rekall_inventory'
   | 'rekall_vulnerabilities'
   | 'rekall_assess_vulnerability'
@@ -110,6 +111,7 @@ export const HELP_TOOLS: Readonly<Record<HelpToolName, HelpTool>> = {
   rekall_project_section: { name: 'rekall_project_section', access: 'write', effect: 'Writes a titled functional page on the project (principles, behaviour and high-level design), or rewrites one by its title. A project may keep it for your review.' },
   rekall_feedback: { name: 'rekall_feedback', access: 'write', effect: 'Replies to the open revisions of a task’s thread; each moves to applied.' },
   rekall_diagram: { name: 'rekall_diagram', access: 'write', effect: 'Stores Mermaid sheets for a project or a task, or replaces one by id.' },
+  rekall_walkthrough_answer: { name: 'rekall_walkthrough_answer', access: 'write', effect: 'Stores the answer to a question asked about one walkthrough step, under that step.' },
   rekall_inventory: { name: 'rekall_inventory', access: 'write', effect: 'Replaces a project’s dependency inventory whole.' },
   rekall_vulnerabilities: { name: 'rekall_vulnerabilities', access: 'read', effect: 'Lists the advisories that reach a project, or reads one whole.' },
   rekall_assess_vulnerability: { name: 'rekall_assess_vulnerability', access: 'write', effect: 'Records whether an advisory really reaches the project: affected or not affected.' }
@@ -245,7 +247,8 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     commandsHeading: 'Commands',
     commands: [
       { line: '/rk project:{project} generate kinds:sequence,state "how checkout decides what to charge"', does: 'One sheet per kind, linked to the code. With a task anchor it is stored on the task too.', calls: ['rekall_diagram'] },
-      { line: '/rk project:{project} explain "how an order is placed"', does: 'A walkthrough the console plays one call at a time.', calls: ['rekall_diagram'] }
+      { line: '/rk project:{project} explain "how an order is placed"', does: 'A walkthrough the console plays one call at a time.', calls: ['rekall_diagram'] },
+      { line: '/rk project:{project} ask diagram:<id> at:1#3 "why is the lock taken here?"', does: 'Answers a question about one walkthrough step; the answer shows under that step.', calls: ['rekall_context', 'rekall_walkthrough_answer'] }
     ],
     directTools: [],
     examples: []

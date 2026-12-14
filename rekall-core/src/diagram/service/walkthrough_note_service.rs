@@ -39,7 +39,7 @@ impl WalkthroughNoteService {
         let question = walkthrough_note_text(&answer.question, QUESTION_MAX_CHARACTERS, "A question")?;
         let body = walkthrough_note_text(&answer.answer, ANSWER_MAX_CHARACTERS, "An answer")?;
         let diagram = repo::diagram::require(tx.db(), answer.diagram_id).await?;
-        let step = WalkthroughStep::in_document(&stored_document(&diagram)?, answer.sheet, &answer.message)?;
+        let step = WalkthroughStep::at(&stored_document(&diagram)?, &answer.step)?;
         let row = walkthrough_note::Model::new(diagram.id, step.sheet_column(), step.key(), WalkthroughNoteAuthor::Session, Some(question), body, self.ctx.now());
         row.validate()?;
         row.clone().into_active_model().insert(tx.db()).await?;

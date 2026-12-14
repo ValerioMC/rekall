@@ -34,3 +34,4 @@ pub use model::walkthrough_step::WalkthroughStep;
 pub use event::walkthrough_note_stream_event::WalkthroughNoteStreamEvent;
 pub use service::walkthrough_note_service::{WalkthroughNoteService, ANSWER_MAX_CHARACTERS, QUESTION_MAX_CHARACTERS};
 pub use view::walkthrough_note_view::WalkthroughNoteView;
+pub use rekall_store::WalkthroughNoteAuthor;

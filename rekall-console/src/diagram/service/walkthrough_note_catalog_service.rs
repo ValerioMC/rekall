@@ -27,7 +27,7 @@ impl WalkthroughNoteCatalogService {
         in_write!(&self.ctx, |tx| {
             let diagram = repo::diagram::require(tx.db(), diagram_id).await?;
             let document = stored_document(&diagram)?;
-            let step = WalkthroughStep::in_document(&document, note.sheet, &note.message)?;
+            let step = WalkthroughStep::at(&document, &note.step)?;
             let row = walkthrough_note::Model::new(diagram.id, step.sheet_column(), step.key(), WalkthroughNoteAuthor::Person, None, body, self.ctx.now());
             row.validate()?;
             row.clone().into_active_model().insert(tx.db()).await?;

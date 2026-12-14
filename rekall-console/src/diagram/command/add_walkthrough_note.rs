@@ -1,7 +1,6 @@
-/// What a person pins on one step of a walkthrough: message `message` (`#n`) of sheet `sheet`.
+/// What a person pins on one step of a walkthrough, named `#n` or `s#n`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AddWalkthroughNote {
-    pub sheet: usize,
-    pub message: String,
+    pub step: String,
     pub body: String,
 }

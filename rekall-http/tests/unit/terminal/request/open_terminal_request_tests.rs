@@ -107,6 +107,22 @@ fn a_reconcile_request_names_a_diagram_by_its_id() {
 }
 
 #[test]
+fn an_ask_step_names_the_diagram_the_step_and_the_question() {
+    let id = rekall_kernel::Id::random();
+    let request = parsed(&format!(r##"{{"mode":"ASK_STEP","diagramId":"{id}","walkthroughStep":" 1#3 ","request":" Why here? "}}"##));
+    assert_eq!(request.mode().unwrap(), TerminalMode::AskStep { diagram_id: id, step: "1#3".into(), question: "Why here?".into() });
+    for refused in [
+        format!(r##"{{"mode":"ASK_STEP","diagramId":"{id}","request":"Why?"}}"##),
+        format!(r##"{{"mode":"ASK_STEP","diagramId":"{id}","walkthroughStep":"step 3","request":"Why?"}}"##),
+        format!(r##"{{"mode":"ASK_STEP","diagramId":"{id}","walkthroughStep":"#3","request":"  "}}"##),
+        format!(r##"{{"mode":"ASK_STEP","diagramId":"{id}","walkthroughStep":"#3","request":"{}"}}"##, "x".repeat(501)),
+        r##"{"mode":"ASK_STEP","walkthroughStep":"#3","request":"Why?"}"##.to_string(),
+    ] {
+        assert!(matches!(parsed(&refused).mode(), Err(RekallError::IllegalArgument(_))), "{refused}");
+    }
+}
+
+#[test]
 fn an_inventory_request_opens_an_inventory_terminal() {
     assert_eq!(parsed(r#"{"mode":"INVENTORY"}"#).mode().unwrap(), TerminalMode::Inventory);
 }

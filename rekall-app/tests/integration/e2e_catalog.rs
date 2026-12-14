@@ -357,6 +357,7 @@ async fn the_mcp_endpoint_exposes_exactly_these_tools() {
             "rekall_search",
             "rekall_step",
             "rekall_vulnerabilities",
+            "rekall_walkthrough_answer",
             "rekall_wrapup"
         ]
     );

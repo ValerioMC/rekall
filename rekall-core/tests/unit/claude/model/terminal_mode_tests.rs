@@ -100,6 +100,15 @@ fn a_reconcile_terminal_names_the_diagram_it_brings_back_in_line_with_the_code()
 }
 
 #[test]
+fn an_ask_terminal_names_the_diagram_the_step_and_the_question_on_one_line() {
+    let diagram_id = rekall_kernel::Id::random();
+    let mode = TerminalMode::AskStep { diagram_id, step: "1#3".into(), question: "Why is\nthe \"lock\" taken here?".into() };
+    assert_eq!(mode.first_line("project:vega"), format!("/rk project:vega ask diagram:{diagram_id} at:1#3 \"Why is the 'lock' taken here?\""));
+    assert!(mode.works_on_a_project() && !mode.follows_steps() && !mode.marks_running_in_terminal());
+    assert_eq!(mode.to_string(), "ASK_STEP");
+}
+
+#[test]
 fn an_inventory_terminal_asks_the_session_to_record_the_projects_dependencies() {
     let mode = TerminalMode::Inventory;
     assert_eq!(mode.first_line("project:vega"), "/rk project:vega inventory");

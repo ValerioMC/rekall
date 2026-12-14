@@ -16,8 +16,10 @@ export interface OpenTerminalInput {
   /** What a `GENERATE` terminal asks the session to draw, and as which diagram types. */
   request?: string
   kinds?: readonly DiagramKind[]
-  /** The stored diagram a `RECONCILE_DIAGRAM` terminal asks the session to bring up to date. */
+  /** The stored diagram a `RECONCILE_DIAGRAM` terminal asks the session to bring up to date, or an `ASK_STEP` one asks about. */
   diagramId?: DiagramId
+  /** The walkthrough step (`s#n`) an `ASK_STEP` terminal asks `request` about. */
+  walkthroughStep?: string
   /** The GHSA id an `ASSESS` terminal asks the session to judge. */
   advisory?: string
   /** The checklist number of the one step an `ENRICH` terminal asks about; without it, the whole task. */
@@ -50,6 +52,7 @@ export async function openTerminal(target: TerminalTarget, input: OpenTerminalIn
           request: input.request ?? null,
           kinds: input.kinds ?? null,
           diagramId: input.diagramId ?? null,
+          walkthroughStep: input.walkthroughStep ?? null,
           advisory: input.advisory ?? null,
           step: input.step ?? null,
           ...(input.discussion ? { discussion: input.discussion } : {})

@@ -9,7 +9,7 @@ use crate::component::{ComponentReadTool, ComponentTool};
 use crate::context::ContextTool;
 use crate::decision::DecisionTool;
 use crate::deviation::DeviationTool;
-use crate::diagram::DiagramTool;
+use crate::diagram::{DiagramTool, WalkthroughAnswerTool};
 use crate::feedback::FeedbackTool;
 use crate::flow::{FlowProposalTool, ReplanTool};
 use crate::inventory::InventoryTool;
@@ -43,6 +43,7 @@ pub fn all(services: &Services) -> Vec<Arc<dyn McpTool>> {
         Arc::new(StepStateTool::new(services.check_execution.clone(), services.auto_commit.clone(), services.step_snapshots.clone(), services.steps.clone(), services.flow.clone())),
         Arc::new(WrapupTool::new(services.check_execution.clone(), services.auto_commit.clone(), services.wrapups.clone())),
         Arc::new(DiagramTool::new(services.diagrams.clone())),
+        Arc::new(WalkthroughAnswerTool::new(services.walkthrough_notes.clone())),
         Arc::new(ProjectSectionTool::new(services.session_writes.clone())),
         Arc::new(SectionReadTool::new(services.sections.clone(), services.session_pictures.clone())),
         Arc::new(ReadKnowledgeTool::new(services.knowledge_sources.clone(), services.session_pictures.clone())),

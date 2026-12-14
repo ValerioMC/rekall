@@ -2,7 +2,8 @@ use rekall_console::terminal::OpenTerminalCommand;
 use rekall_core::claude::{RewriteStyle, SessionKind, SessionProvider, TerminalMode, TerminalTarget};
 use rekall_core::knowledge::PageDiscussionTarget;
 use rekall_core::vulnerability::rule::rules;
-use rekall_diagram::DiagramKind;
+use rekall_core::diagram::QUESTION_MAX_CHARACTERS;
+use rekall_diagram::{DiagramKind, StepReference};
 use rekall_kernel::{jstr, Id, RekallError};
 use serde::Deserialize;
 
@@ -13,7 +14,8 @@ use crate::terminal::TerminalModeName;
 /// [`TerminalMode::Work`], and a missing `kind` is a terminal session.
 /// `REPLAN` asks for the task's draft and open steps to be redesigned, with the `request` as what the plan missed when there is one; `REVISE` for the pending entries of the task's thread to be evaluated; `REFINE` for the task to be gone through with the person and its decisions recorded; `DISCUSS` for the task to be talked over, nothing executed; `GENERATE` and
 /// `EXPLAIN` need a `request`, and `kinds` names the diagram types a generation draws;
-/// `RECONCILE_DIAGRAM` needs the `diagramId` of the stored diagram to bring back in line with the code; `ASSESS`
+/// `RECONCILE_DIAGRAM` needs the `diagramId` of the stored diagram to bring back in line with the code; `ASK_STEP`
+/// needs that `diagramId`, the walkthrough `walkthroughStep` (`s#n`) and the question as `request`; `ASSESS`
 /// needs the GHSA id of the `advisory` to judge, and `ASSESS_ALL` judges every one not judged yet;
 /// `AUTOCONFIGURE` has a project's session learn how to contribute to it; `CONSOLIDATE` has it propose how to restructure what the project already says; `BLUEPRINT` has it propose the project's blueprint; `SCAN_COMPONENTS` has it record the project's components; `ENRICH` has a task's session propose what the task, or its `step` (its number on the checklist), adds to the knowledge base; `HARVEST` has a project's session build it from the executed tasks; `REWRITE_FIX` and
 /// `REWRITE_RESTRUCTURE` have a task's session replace its description, whatever else the request carries; `DISCUSS_PAGE` has a project's
@@ -32,6 +34,7 @@ pub struct OpenTerminalRequest {
     pub advisory: Option<String>,
     pub step: Option<i32>,
     pub diagram_id: Option<String>,
+    pub walkthrough_step: Option<String>,
     pub discussion: Option<PageDiscussionTarget>,
 }
 
@@ -61,6 +64,7 @@ impl OpenTerminalRequest {
             Some(TerminalModeName::Generate) => Ok(TerminalMode::Generate { request: self.diagram_request()?, kinds: self.diagram_kinds()? }),
             Some(TerminalModeName::Explain) => Ok(TerminalMode::Explain { request: self.diagram_request()? }),
             Some(TerminalModeName::ReconcileDiagram) => Ok(TerminalMode::ReconcileDiagram { diagram_id: self.reconciled_diagram()? }),
+            Some(TerminalModeName::AskStep) => Ok(TerminalMode::AskStep { diagram_id: self.reconciled_diagram()?, step: self.asked_step()?, question: self.step_question()? }),
             Some(TerminalModeName::Inventory) => Ok(TerminalMode::Inventory),
             Some(TerminalModeName::Assess) => Ok(TerminalMode::Assess { advisory: rules::ghsa_id(self.advisory.as_deref())? }),
             Some(TerminalModeName::AssessAll) => Ok(TerminalMode::AssessAll),
@@ -101,6 +105,21 @@ impl OpenTerminalRequest {
     fn reconciled_diagram(&self) -> Result<Id, RekallError> {
         let text = self.diagram_id.as_deref().filter(|id| !jstr::is_blank(id)).ok_or_else(|| RekallError::illegal("Say which diagram to reconcile: `diagramId`."))?;
         text.trim().parse::<Id>().map_err(|_| RekallError::illegal(format!("'{text}' is not a diagram id.")))
+    }
+
+    fn asked_step(&self) -> Result<String, RekallError> {
+        let text = self.walkthrough_step.as_deref().filter(|step| !jstr::is_blank(step)).ok_or_else(|| RekallError::illegal("Say which step to ask about: `walkthroughStep`, like `#4` or `1#3`."))?;
+        StepReference::parse(text.trim()).map_err(RekallError::illegal)?;
+        Ok(text.trim().to_string())
+    }
+
+    fn step_question(&self) -> Result<String, RekallError> {
+        let question = self.request.as_deref().filter(|request| !jstr::is_blank(request)).ok_or_else(|| RekallError::illegal("Say what to ask about the step: `request`."))?;
+        let length = jstr::len(question.trim());
+        if length > QUESTION_MAX_CHARACTERS {
+            return Err(RekallError::illegal(format!("A question holds at most {QUESTION_MAX_CHARACTERS} characters; this one has {length}.")));
+        }
+        Ok(question.trim().to_string())
     }
 
     /// The types asked for, in order and without repeats.

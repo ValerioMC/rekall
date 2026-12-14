@@ -31,8 +31,8 @@ async fn world() -> World {
     World { service: WalkthroughNoteCatalogService::new(ctx), services, diagram_id: diagram.id }
 }
 
-fn pin(message: &str, body: &str) -> AddWalkthroughNote {
-    AddWalkthroughNote { sheet: 0, message: message.into(), body: body.into() }
+fn pin(step: &str, body: &str) -> AddWalkthroughNote {
+    AddWalkthroughNote { step: step.into(), body: body.into() }
 }
 
 #[tokio::test]
@@ -64,7 +64,7 @@ async fn a_note_on_a_missing_step_or_too_long_is_refused() {
 #[tokio::test]
 async fn a_session_answer_is_never_rewritten_but_can_be_removed() {
     let world = world().await;
-    let answer = WalkthroughAnswer { diagram_id: world.diagram_id, sheet: 0, message: "#1".into(), question: "Why?".into(), answer: "Because.".into() };
+    let answer = WalkthroughAnswer { diagram_id: world.diagram_id, step: "#1".into(), question: "Why?".into(), answer: "Because.".into() };
     let answered = world.services.walkthrough_notes.answer(answer).await.unwrap();
 
     let refused = world.service.edit(world.diagram_id, answered.id, "Rewritten.").await.unwrap_err();

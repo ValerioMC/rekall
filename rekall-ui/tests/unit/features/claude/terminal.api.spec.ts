@@ -31,6 +31,18 @@ describe('opening a terminal', () => {
     )
   })
 
+  it('sends the diagram, the step and the question when asking about a walkthrough step', async () => {
+    await openTerminal(
+      { projectId: 'p1' as ProjectId },
+      { skipPermissions: false, mode: 'ASK_STEP', diagramId: 'd1' as DiagramId, walkthroughStep: '1#3', request: 'Why here?' }
+    ).catch(() => undefined)
+
+    expect(apiClient).toHaveBeenLastCalledWith(
+      '/api/projects/p1/terminals',
+      expect.objectContaining({ body: expect.objectContaining({ mode: 'ASK_STEP', diagramId: 'd1', walkthroughStep: '1#3', request: 'Why here?' }) })
+    )
+  })
+
   it.each([
     ['a saved page', { kind: 'page', id: asProjectSectionId('s-1') }],
     ['a waiting proposal', { kind: 'change', id: asKnowledgeChangeId('c-1') }]
