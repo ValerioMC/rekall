@@ -10,6 +10,7 @@ import PlanBar from '@/features/steps/components/PlanBar.vue'
 import PlanOverview from '@/features/steps/components/PlanOverview.vue'
 import PlanSessionList from '@/features/steps/components/PlanSessionList.vue'
 import StepAddForm from '@/features/steps/components/StepAddForm.vue'
+import StepDecisionKeys from '@/features/steps/components/StepDecisionKeys.vue'
 import StepDecisionPanel from '@/features/steps/components/StepDecisionPanel.vue'
 import StepDraftPanel from '@/features/steps/components/StepDraftPanel.vue'
 import StepDraftShelf from '@/features/steps/components/StepDraftShelf.vue'
@@ -60,6 +61,8 @@ const {
   hideDone,
   view,
   reopenArmed,
+  recentlyAccepted,
+  reopeningAccepted,
   justAddedId,
   promoting,
   deleting,
@@ -112,6 +115,11 @@ const listHidden = computed(() => {
 })
 const showsAside = computed(() => showsPanel.value && !(narrow.value && hasChecklist.value && !hasOpenStep.value))
 const splitsTab = computed(() => showsAside.value && !listHidden.value)
+const decisionStep = computed(() => (showsAside.value ? selectedStep.value : null))
+const acceptance = computed(() => {
+  const step = recentlyAccepted.value
+  return step ? { number: numberOf(step), title: step.title } : null
+})
 const neighbours = computed(() =>
   selectedDraft.value
     ? neighboursOf(draftSteps.value, selectedDraft.value.id)
@@ -127,6 +135,14 @@ function numberOf(step: TaskStep): number {
 function select(step: TaskStep): void {
   editor.flush()
   editor.open(step)
+}
+
+function markDecisionStep(): void {
+  if (decisionStep.value) void plan.markForward(decisionStep.value)
+}
+
+function sendDecisionStepBack(): void {
+  if (decisionStep.value) void plan.sendBack(decisionStep.value)
 }
 
 function revealRow(id: TaskStepId, behavior: ScrollBehavior, block: ScrollLogicalPosition = 'center'): void {
@@ -282,10 +298,13 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
       @review-next="reviewNext"
     />
 
-    <div class="flex min-h-0 flex-1">
+    <div
+      class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto]"
+      :class="splitsTab ? 'grid-cols-[calc(var(--spacing)*105)_minmax(0,1fr)]' : 'grid-cols-1'"
+    >
       <section
-        class="flex min-h-0 min-w-0 flex-col"
-        :class="[splitsTab ? 'w-105 shrink-0 border-r border-border' : 'flex-1', listHidden && 'hidden']"
+        class="col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col"
+        :class="[splitsTab && 'row-span-2 border-r border-border', listHidden && 'hidden']"
         aria-label="Steps"
       >
         <Transition name="route-pane" @leave="(_element, done) => done()">
@@ -374,7 +393,12 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
         />
       </section>
 
-      <aside v-if="showsAside" class="flex min-h-0 min-w-0 flex-1 flex-col bg-surface" data-testid="plan-decision">
+      <aside
+        v-if="showsAside"
+        class="row-start-1 flex min-h-0 min-w-0 flex-col bg-surface"
+        :class="splitsTab ? 'col-start-2' : 'col-start-1'"
+        data-testid="plan-decision"
+      >
         <StepDecisionPanel
           v-if="selectedStep"
           class="route-pane-in"
@@ -388,10 +412,7 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
           :return-to="readingFromCanvas ? 'canvas' : 'overview'"
           :neighbours="neighbours"
           :max-width="columnMaxWidth(preferences.taskWidth)"
-          @accept="plan.markForward(selectedStep)"
-          @send-back="plan.sendBack(selectedStep)"
           @reopen="plan.reopen(selectedStep)"
-          @mark-done="plan.markForward(selectedStep)"
           @select="stepTo"
           @overview="showOverview"
           @toggle-focus="toggleFocus"
@@ -439,6 +460,20 @@ async function nudge(step: TaskStep, by: number): Promise<void> {
           <TaskHandedInPanel :task="task" />
         </div>
       </aside>
+
+      <StepDecisionKeys
+        class="row-start-2 min-w-0"
+        :class="splitsTab ? 'col-start-2' : 'col-start-1'"
+        :step="decisionStep"
+        :acceptance="acceptance"
+        :reopening="reopeningAccepted"
+        :max-width="columnMaxWidth(preferences.taskWidth)"
+        @accept="markDecisionStep"
+        @mark-done="markDecisionStep"
+        @send-back="sendDecisionStepBack"
+        @reopen="plan.reopenAccepted"
+        @dismiss="plan.dismissAcceptance"
+      />
     </div>
 
     <Transition name="dialog">

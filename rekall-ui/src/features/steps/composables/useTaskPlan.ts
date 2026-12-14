@@ -36,6 +36,8 @@ export interface TaskPlan {
   /** The canvas by default for any plan with steps; the list once the person picks it. */
   readonly view: WritableComputedRef<'list' | 'flow'>
   readonly reopenArmed: Ref<TaskStepId | null>
+  readonly recentlyAccepted: ComputedRef<TaskStep | null>
+  readonly reopeningAccepted: Ref<boolean>
   /** The draft just added, whose detail takes the caret as its pane opens; cleared once another step is opened. */
   readonly justAddedId: Ref<TaskStepId | null>
   readonly promoting: Ref<TaskStepId | null>
@@ -50,6 +52,8 @@ export interface TaskPlan {
   chooseSessionProvider: (session: StepSession, provider: SessionProvider) => Promise<void>
   sendBack: (step: TaskStep) => Promise<void>
   reopen: (step: TaskStep) => Promise<void>
+  reopenAccepted: () => Promise<void>
+  dismissAcceptance: () => void
   move: (step: TaskStep, by: number) => Promise<void>
   /** What is held while a step, a draft or a session is dragged, and where a drop lands. */
   readonly drag: StepDrag
@@ -68,6 +72,7 @@ export function useTaskPlan(): TaskPlan {
   const store = useConsoleStore()
   const { selectedTask, selectedTaskSteps } = storeToRefs(store)
   const { run } = useAsyncAction()
+  const { run: runReopenAccepted, isRunning: reopeningAccepted } = useAsyncAction()
   const checks = useChecksStore()
   const toast = useToastStore()
   const sendBackGuard = useSendBackGuardStore()
@@ -85,6 +90,18 @@ export function useTaskPlan(): TaskPlan {
   const currentId = computed(() => checklistSteps.value.find((step) => step.state === 'OPEN')?.id ?? null)
   const running = computed(() => checklistSteps.value.some((step) => step.state === 'RUNNING'))
   const firstClaimed = computed(() => checklistSteps.value.find((step) => step.state === 'CLAIMED') ?? null)
+  const recentAcceptanceId = ref<TaskStepId | null>(null)
+  const recentlyAccepted = computed(
+    () => checklistSteps.value.find((step) => step.id === recentAcceptanceId.value && step.state === 'DONE') ?? null
+  )
+
+  function dismissAcceptance(): void {
+    recentAcceptanceId.value = null
+  }
+
+  watch(recentlyAccepted, (step) => {
+    if (!step) dismissAcceptance()
+  })
 
   const hideDone = ref(false)
   const visibleSteps = computed(() =>
@@ -122,6 +139,7 @@ export function useTaskPlan(): TaskPlan {
       editor.flush()
       hideDone.value = false
       chosenView.value = null
+      dismissAcceptance()
       editor.close()
     },
     { immediate: true }
@@ -164,11 +182,10 @@ export function useTaskPlan(): TaskPlan {
     if (openId !== justAddedId.value) justAddedId.value = null
   })
 
-  function offerToReopenAccepted(step: TaskStep): void {
-    toast.notify(`Accepted ${step.title}`, {
-      label: 'Reopen',
-      run: () => void run(() => store.reopenStep(step.id))
-    })
+  async function reopenAccepted(): Promise<void> {
+    const step = recentlyAccepted.value
+    if (!step || reopeningAccepted.value) return
+    await runReopenAccepted(() => store.reopenStep(step.id))
   }
 
   function offerToUndoTick(step: TaskStep): void {
@@ -186,8 +203,12 @@ export function useTaskPlan(): TaskPlan {
     editor.flush()
     const outcome = await run(() => (wasClaimed ? store.acceptStep(step.id) : store.toggleStep(step.id)))
     if (outcome === null) return
-    if (wasClaimed) offerToReopenAccepted(step)
-    else offerToUndoTick(step)
+    if (wasClaimed) {
+      if (selectedTask.value?.id !== step.taskId) return
+      recentAcceptanceId.value = step.id
+    } else {
+      offerToUndoTick(step)
+    }
     if (!wasOpenHere || editor.expandedId.value !== step.id) return
     editor.flush()
     const next = stepAwaitingDecision(step.id) ?? nextUnfinishedStep(step.id)
@@ -334,6 +355,8 @@ export function useTaskPlan(): TaskPlan {
     hideDone,
     view,
     reopenArmed,
+    recentlyAccepted,
+    reopeningAccepted,
     justAddedId,
     promoting,
     deleting,
@@ -347,6 +370,8 @@ export function useTaskPlan(): TaskPlan {
     chooseSessionProvider,
     sendBack,
     reopen,
+    reopenAccepted,
+    dismissAcceptance,
     move,
     drag,
     moves,

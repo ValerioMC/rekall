@@ -252,6 +252,8 @@ The launch dialog sets provider, model and effort for one entry. Use a labelled 
 ### Plan Tube and Step Seal
 The plan tube is a glossy gold fill in a sunk trough, green when complete, with a sheen while a session works. The step seal is a ring that stays open on a claimed step and closes on hover, ripples and pops once on acceptance, and shows a comet and ticks while running. Only a person marks a step done.
 
+The Plan footer puts the latest acceptance on the left and the current step’s decision controls on the right. A green check identifies the confirmation. Reopen is a quiet action. Long titles truncate, and the decision controls wrap together onto a second line when the pane runs out of room. The footer stays in the layout when the last acceptance returns the reader to the overview or canvas.
+
 ### Task thread and composer
 
 The timeline and composer share a centered lane up to 62rem wide. The timestamps share its right edge, and prose caps at 68ch. Below 60rem of pane width, the Plan rail becomes the Plan strip at the current text scale. Expanded commands pair the outcome with a trimmed description or “Shell command.” The message field, Stop and Send are 2rem high for a single line. The field grows up to eight lines, then scrolls. The actions stay on its bottom edge and wrap together when space runs out.

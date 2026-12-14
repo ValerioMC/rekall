@@ -6,7 +6,6 @@ import StatusPill, { type StatusPillTone } from '@/components/ui/StatusPill.vue'
 import LogCommitButton from '@/features/commits/components/LogCommitButton.vue'
 import AddToKnowledgeKey from '@/features/knowledge/components/AddToKnowledgeKey.vue'
 import DossierFrame from '@/features/steps/components/DossierFrame.vue'
-import StepDecisionKeys from '@/features/steps/components/StepDecisionKeys.vue'
 import StepDetailBody from '@/features/steps/components/StepDetailBody.vue'
 import StepEvidence from '@/features/steps/components/StepEvidence.vue'
 import StepHistory from '@/features/steps/components/StepHistory.vue'
@@ -25,8 +24,7 @@ import type { TaskStep, TaskStepState } from '@/features/steps/model/task-step'
  * The selected step as a decision: a header that names the step (the title is renamed in place),
  * switches the detail between Write and Read and says what was found on it; the detail taking the
  * width of the pane; the evidence in a drawer the facts open, or in a rail when the list is hidden
- * on a wide pane; and a dock with the keys a person decides with, only while a decision is still
- * to be made. Only a person marks a step done.
+ * on a wide pane.
  */
 const props = defineProps<{
   step: TaskStep
@@ -47,10 +45,7 @@ const props = defineProps<{
 }>()
 
 defineEmits<{
-  accept: []
-  'send-back': []
   reopen: []
-  'mark-done': []
   select: [step: TaskStep]
   overview: []
   'toggle-focus': []
@@ -65,7 +60,6 @@ const hasDeviation = computed(() => deviations.value.some((deviation) => deviati
 const commitCount = computed(() => store.stepCommitReferences(props.step.id).length)
 const hasEvidence = computed(() => runs.value.length > 0 || commitCount.value > 0)
 const passNumber = computed(() => props.step.passes.length + 1)
-const awaitsDecision = computed(() => props.step.state !== 'DONE' && props.step.state !== 'DRAFT')
 const canLogCommit = computed(() => props.step.state === 'RUNNING' || props.step.state === 'CLAIMED')
 
 const evidenceOpen = ref(false)
@@ -318,15 +312,6 @@ const FACT_BUTTON =
       <StepHistory :step="step" />
       <StepEvidence :step="step" />
       <StepSetup :step="step" :task="task" stacked />
-    </template>
-
-    <template v-if="awaitsDecision" #dock>
-      <StepDecisionKeys
-        :step="step"
-        @accept="$emit('accept')"
-        @send-back="$emit('send-back')"
-        @mark-done="$emit('mark-done')"
-      />
     </template>
   </DossierFrame>
 </template>

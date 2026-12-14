@@ -112,7 +112,9 @@ function seed(steps: TaskStep[], task: Task = makeTask()) {
   store.selectedTaskId = taskId
   store.steps = steps
   store.isLoading = false
-  store.acceptStep = vi.fn().mockResolvedValue(undefined)
+  store.acceptStep = vi.fn(async (id: TaskStepId) => {
+    store.steps = store.steps.map((step) => (step.id === id ? { ...step, state: 'DONE', done: true } : step))
+  })
   store.acceptTask = vi.fn().mockResolvedValue(undefined)
   store.sendBackTask = vi.fn().mockResolvedValue(undefined)
   store.toggleStep = vi.fn().mockResolvedValue(undefined)
@@ -220,11 +222,13 @@ describe('TaskPlanTab', () => {
     expect(panel.get('[data-testid="decision-state"]').text()).toBe('Claimed')
     expect(panel.get('[data-testid="decision-position"]').text()).toBe('Step 2 of 3')
 
-    await panel.get('[data-testid="step-accept"]').trigger('click')
+    await tab.get('[data-testid="step-accept"]').trigger('click')
     await flushPromises()
 
     expect(store.acceptStep).toHaveBeenCalledWith('s2')
-    expect(useToastStore().toasts.some((toast) => toast.action?.label === 'Reopen')).toBe(true)
+    expect(tab.get('[role="status"]').text()).toContain('Step 2 accepted')
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s3')
+    expect(useToastStore().toasts).toHaveLength(0)
   })
 
   it('sends a claim back from the decision panel', async () => {
@@ -249,14 +253,17 @@ describe('TaskPlanTab', () => {
 
     expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s1')
     expect(tab.find('[data-testid="step-accept"]').exists()).toBe(true)
+    expect(tab.get('[role="status"]').text()).toBe('')
     expect(useToastStore().toasts.some((toast) => toast.message === 'Could not accept step')).toBe(true)
   })
 
   it('keeps a different step selected when the prior acceptance finishes', async () => {
     const store = seed([makeStep('s1', 0, 'CLAIMED'), makeStep('s2', 1, 'OPEN'), makeStep('s3', 2, 'OPEN')])
     const tab = await render()
-    store.acceptStep = vi.fn(async () => {
+    const accept = store.acceptStep
+    store.acceptStep = vi.fn(async (id: TaskStepId) => {
       await tab.findAll('[data-testid="plan-step-title"]')[2]!.trigger('click')
+      await accept(id)
     })
     await tab.get('[data-testid="plan-review-next"]').trigger('click')
 
@@ -264,7 +271,47 @@ describe('TaskPlanTab', () => {
     await flushPromises()
 
     expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s3')
-    expect(useToastStore().toasts.some((toast) => toast.message === 'Accepted Step s1')).toBe(true)
+    expect(tab.get('[role="status"]').text()).toContain('Step 1 accepted')
+  })
+
+  it('keeps acceptance and the next claim controls together, and reopens the step named by the confirmation', async () => {
+    const first = makeStep('s1', 0, 'CLAIMED')
+    const store = seed([first, makeStep('s2', 1, 'CLAIMED')])
+    store.reopenStep = vi.fn(async () => {
+      store.steps = [{ ...first, state: 'OPEN', claimedAt: null }, ...store.steps.slice(1)]
+    })
+    const tab = await render()
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
+    await tab.get('[data-testid="step-accept"]').trigger('click')
+    await flushPromises()
+
+    const footer = tab.get('[data-testid="decision-actions"]')
+    expect(footer.get('[role="status"]').text()).toContain('Step 1 accepted')
+    expect(footer.get('[data-testid="step-accept"]').isVisible()).toBe(true)
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s2')
+
+    await footer.get('[data-testid="reopen-accepted-step"]').trigger('click')
+    await flushPromises()
+
+    expect(store.reopenStep).toHaveBeenCalledWith(first.id)
+    expect(tab.get('[role="status"]').text()).toBe('')
+    expect(tab.get('[data-testid="decision-title"]').text()).toBe('Step s2')
+  })
+
+  it('keeps the final acceptance visible on the canvas until dismissed', async () => {
+    seed([makeStep('s1', 0, 'CLAIMED')])
+    const tab = await render('canvas')
+    await tab.get('[data-testid="plan-review-next"]').trigger('click')
+    await tab.get('[data-testid="step-accept"]').trigger('click')
+    await flushPromises()
+
+    expect(tab.find('[data-testid="decision-panel"]').exists()).toBe(false)
+    expect(tab.get('[role="status"]').text()).toContain('Step 1 accepted')
+
+    await tab.get('[data-testid="dismiss-step-acceptance"]').trigger('click')
+
+    expect(tab.get('[role="status"]').text()).toBe('')
+    expect(tab.find('[data-testid="step-accept"]').exists()).toBe(false)
   })
 
   it('shows the pressed step in the panel', async () => {

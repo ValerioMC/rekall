@@ -97,6 +97,8 @@ After every checklist step is claimed or done, **Run revision** defaults to **Au
 
 The Plan tab opens either kind on the canvas: a checklist is drawn as one forward path from Start to End, a routed flow as its saved routes. Selecting a step shows what it is for, where it leads and what the work did there; **Open full step** reads that step alone, with its guide and its brief, and Esc returns to the canvas with the step still selected. List stays one click away for reordering, drafts and sessions.
 
+After you accept a step from Plan, its footer identifies the accepted step and offers **Reopen** while you continue reviewing.
+
 The other modes (`replan`, `refine`, `discuss`, `generate`, `enrich`, `harvest`, `components`...) are one file each in `.claude/rk/`.
 
 ## Test

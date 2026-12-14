@@ -449,6 +449,11 @@ editor and the same claim decisions. Esc returns to the canvas with the last ste
 selected; reading changes no review state. Review next opens the first claim the same way, and
 a search or review request for a step opens it in List.
 
+Single-step acceptance belongs to the open Plan tab. After the write succeeds, the Plan footer
+names the accepted step and offers Reopen while the panel advances to the next claim or open step.
+The footer also follows the reader back to the overview or canvas at the end of the plan. It shows
+the latest acceptance until dismissed, the step leaves Done, or the reader leaves the plan.
+
 `QueueLaunchDialog` seeds a local draft with the next plan session's provider or the header's
 provider, then uses that provider's saved model and effort. It shares the header's catalog and
 effort rules. A failed catalog read keeps the last choices and offers Retry. Confirming saves the
