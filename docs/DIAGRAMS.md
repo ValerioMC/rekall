@@ -78,20 +78,53 @@ plays its range of messages.
 
 ```json
 {
-  "answer": "A connection is bound to a project once, and its secret never leaves the credential broker except to a short-lived session a terminal is opened with.",
-  "invariants": ["No column or prompt ever holds a raw credential: only the broker hands one out, to a session token."],
+  "answer": "The Events tab asks the timeline module for one period; the module checks XMM access and turns the dates into a half-open UTC window [[chapter:1]]. It reads each source through the Data Connector a page at a time [[chapter:2]] and merges the events by time [[chapter:3]]. A source that fails leaves its lanes `unavailable` while the others load [[chapter:4]].",
+  "provenance": "SA-53 · SA-57 · SA-59",
+  "invariants": [
+    "Events are returned ordered by (time, id).",
+    { "text": "The module checks the caller's XMM access before it reads any timeline source.", "steps": ["#2"] }
+  ],
   "chapters": [
-    { "title": "Bind a shared connection", "summary": "The project page binds a company connection; only its id is stored.", "sheet": 0, "fromMessage": 1, "toMessage": 4 },
-    { "title": "Open a broker session for the terminal", "summary": "Launching a terminal mints a token the helpers trade for the secret.", "sheet": 0, "fromMessage": 5, "toMessage": 9 }
+    { "title": "Accept the query", "summary": "The API checks access and builds the period.", "sheet": 0, "fromMessage": 1, "toMessage": 3 },
+    {
+      "title": "Read each source",
+      "summary": "One paging loop per source; each page becomes timeline events.",
+      "sheet": 0, "fromMessage": 4, "toMessage": 39,
+      "variants": [
+        { "name": "Überlog", "fromMessage": 4, "toMessage": 15 },
+        { "name": "Telecommands", "fromMessage": 16, "toMessage": 27 },
+        { "name": "Event log", "fromMessage": 28, "toMessage": 39 }
+      ],
+      "differences": [
+        { "topic": "Paging", "text": "Überlog pages by keyset (last event time and entry id); telecommands and the event log page by OFFSET.", "steps": ["#6", "#18", "#30"] }
+      ]
+    },
+    { "title": "Merge the lanes", "summary": "Events from every source are sorted and each lane gets a status.", "sheet": 0, "fromMessage": 40, "toMessage": 44 },
+    { "title": "When it goes wrong", "summary": "Refusals and a failing source, each raised at its own step.", "sheet": 0, "fromMessage": 45, "toMessage": 49, "kind": "failure" }
+  ],
+  "terms": [{ "term": "DFP", "aliases": ["data platform"], "definition": "The data platform the connector services query through Trino." }],
+  "objects": [
+    { "name": "TimelineQuery", "what": "The period and lanes the Events tab asks for.", "example": "from 2026-04-25, to 2026-04-25, every lane", "runtime": "timeline module", "createdAt": "#2", "usedAt": ["#3"] },
+    { "name": "Period", "what": "The half-open UTC window every source is read over.", "createdAt": "#4", "usedAt": ["#6", "#18", "#30"] }
   ]
 }
 ```
 
+Every field below other than `answer` and `chapters` is optional and is left out of the stored form
+when empty. A document written before any of them existed stays valid and is written back unchanged.
+
 | Field | Required | Meaning |
 |---|---|---|
-| `answer` | yes | The direct answer to the question, in prose: what the mechanism does, which part owns which decision, and why it is split that way. Not blank, at most 4 000 characters |
-| `invariants` | no | Up to 8 rules that hold across the feature, each not blank and at most 400 characters |
+| `answer` | yes | The direct answer to the question, in prose: what the mechanism does, which part owns which decision, and why it is split that way. Not blank, at most 4 000 characters. It may link a paragraph to its chapter with `[[chapter:N]]`, N counted from 1; each has to name an existing chapter |
+| `provenance` | no | One line of task history (`SA-53 · SA-57 · SA-59`), shown under the question rather than in the answer. Not blank, at most 300 characters |
+| `invariants` | no | Up to 8 rules that hold across the feature. A rule is a string, or `{ "text", "steps" }` naming 1 to 6 step references where it is enforced. The text is not blank and at most 400 characters |
 | `chapters` | yes, from a session | Up to 12 stages, in reading order, each as below |
+| `terms` | no | Up to 40 domain words, each as below |
+| `objects` | no | Up to 20 values the request creates or carries, each as below |
+
+A **step reference** points at one message of a walkthrough: `#n` for message n of sheet 0, `s#n` for
+message n of sheet s (`2#3`). Both numbers are decimal, n counts from 1, and sheet s has to be a
+sequence that sends at least n messages.
 
 A chapter:
 
@@ -101,6 +134,30 @@ A chapter:
 | `summary` | What this stage decides and why, not blank and at most 1 000 characters |
 | `sheet` | The index in `sheets` (counted from 0) of the sequence sheet it plays on. Default 0 |
 | `fromMessage`, `toMessage` | The contiguous range of messages it groups, numbered as `#n` links are: from 1, `toMessage` not before `fromMessage` and not past the sheet's last message |
+| `kind` | `"failure"` for a chapter that plays what goes wrong (refusals, a failing source). Left out, the chapter tells the story. A failure chapter comes after every story chapter of the same sheet |
+| `variants` | None, or 2 to 6 ranges of the chapter that follow one pattern (one per data source), so the chapter is told once with a switch between them. Each is `{ "name", "fromMessage", "toMessage" }`: the name not blank and at most 60 characters, the range inside the chapter's own range. Ranges do not overlap and all have the same length, so the k-th message of each is the same step |
+| `differences` | Only beside `variants`: up to 8 `{ "topic", "text", "steps" }` saying what sets the variants apart. The topic is not blank and at most 60 characters, the text not blank and at most 400, and `steps` holds up to 6 step references |
+
+A term:
+
+| Field | Meaning |
+|---|---|
+| `term` | The word as the walkthrough uses it. Not blank, at most 60 characters |
+| `aliases` | Other spellings it goes by, each at most 60 characters |
+| `definition` | One line saying what it means. Not blank, at most 300 characters |
+
+A term and its aliases are unique across all terms, ignoring case.
+
+An object:
+
+| Field | Meaning |
+|---|---|
+| `name` | The type or value, as the code names it. Not blank, at most 80 characters |
+| `what` | What it is for. Not blank, at most 300 characters |
+| `example` | Its value in the scenario, at most 400 characters |
+| `runtime` | Where it lives (the browser, a module, a connector), at most 60 characters |
+| `createdAt` | The step reference that creates it |
+| `usedAt` | Up to 12 step references that use it |
 
 - A diagram a session writes through `rekall_diagram` that carries a `walkthrough` has to carry an
   `explanation` with at least one chapter: one without it is refused at `explanation`, one without
@@ -194,6 +251,13 @@ forth, play the walkthrough, or step into a call that has a sheet of its own.
 |---|---|
 | `external` | Ids of the participants that live outside the project's code (a client, a database, an HTTP API). Each has to be a participant of the sheet |
 | `messages` | `#n` to what the reader is told at that message. Only messages, by number, never participant ids |
+| `loops` | `#n` to how often the scenario runs the `loop` block message n sits in: `{ "passes", "note" }`, `passes` at least 1 and `note` (what changes between passes) not blank and at most 300 characters. The key has to be a message inside a `loop` … `end` block of this sheet |
+
+The SA-53 telecommand source fetches 2,624 rows 1,000 at a time, so its paging loop says so:
+
+```json
+"loops": { "#18": { "passes": 3, "note": "1,000 + 1,000 + 624 rows; offset 0, 1,000, 2,000" } }
+```
 
 A dashed reply that only carries a value back needs no entry: its value belongs in the call's
 `output`, and the console does not stop on it. A reply gets an entry when it explains a branch or a
@@ -207,6 +271,7 @@ A message entry holds at least one of:
 | `input` | What the call receives, at most 2 000 characters |
 | `output` | What comes back, or the error raised, at most 2 000 characters |
 | `opens` | The index in `sheets` (counted from 0, as `sheets[n]` in a refusal) of another sequence sheet that walks through this call. Never the sheet itself |
+| `raisedAt` | On a failure branch: the step reference where the failure is raised, such as `"#2"` for a 403 the access check returns |
 
 The console starts on the first sheet with a walkthrough, or the first sequence sheet when none
 carries one. It shows the scenario first when present, then plays the steps in message order.
@@ -251,6 +316,22 @@ The diagram breaks 2 rule(s):
 sheets[0].links["#7"]: there is no message #7: the sequence sends 5
 sheets[1].mermaid: the first line has to declare a Mermaid diagram type, such as `sequenceDiagram`, …
 ```
+
+The walkthrough fields report at their own path in the same way, for example:
+
+```
+explanation.answer: [[chapter:9]] names no chapter: the explanation has 6, counted from 1
+explanation.objects[3].createdAt: there is no step #99: sheet 0 sends 44 messages
+explanation.invariants[1].steps: a rule names 1 to 6 steps that enforce it, found 7; without any, write it as plain text
+explanation.chapters[2].variants[1]: covers 10 messages and variants[0] covers 12: variants are one pattern, so they are equally long
+explanation.chapters[2].variants[2]: overlaps variants[1]: each message belongs to one variant
+explanation.chapters[3].differences: differences set variants apart, so a chapter without `variants` has none
+explanation.chapters[4].kind: a failure chapter comes after every story chapter of sheet 0, but chapters[5] tells the story after it
+explanation.terms[4].term: "ool" is already named by terms[1]: terms and aliases are unique, ignoring case
+sheets[0].walkthrough.loops["#3"]: message #3 is not inside a `loop` … `end` block, so it has no passes to count
+```
+
+A step reference that is not `#n` or `s#n` is refused with the expected form.
 
 The spans are checked only once the document itself passes, and report the same way
 (`sheets[0].links["S"][0].endLine: line 312 is past the end of src/order.rs (240 lines)`).

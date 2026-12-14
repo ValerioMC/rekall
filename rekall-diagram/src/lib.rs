@@ -11,8 +11,8 @@ pub mod mermaid;
 pub mod validation;
 
 pub use document::{
-    DiagramDocument, DiagramExplanation, DiagramKind, DiagramSheet, Scenario, SourceLocation, Walkthrough, WalkthroughChapter,
-    WalkthroughMessage,
+    ChapterKind, ChapterVariant, DiagramDocument, DiagramExplanation, DiagramKind, DiagramSheet, Difference, Invariant, LoopCount,
+    Scenario, SourceLocation, StepReference, Term, Walkthrough, WalkthroughChapter, WalkthroughMessage, WalkthroughObject,
 };
 pub use format::{DocumentCodec, DocumentFormatError};
 pub use mermaid::{ElementKey, MermaidText};

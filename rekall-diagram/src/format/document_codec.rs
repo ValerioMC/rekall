@@ -1,12 +1,15 @@
 use std::collections::BTreeMap;
 
-use crate::document::{DiagramDocument, DiagramExplanation, DiagramSheet, Scenario, Walkthrough, WalkthroughChapter, WalkthroughMessage};
+use crate::document::{
+    ChapterVariant, DiagramDocument, DiagramExplanation, DiagramSheet, Difference, Invariant, LoopCount, Scenario, Term, Walkthrough,
+    WalkthroughChapter, WalkthroughMessage, WalkthroughObject,
+};
 
 use super::DocumentFormatError;
 
-/// Reads and writes the JSON form. Reading also normalises: titles, keys, scenario, explanation and
-/// walkthrough texts are trimmed, a blank optional one is none, and the Mermaid loses the blank lines
-/// around it.
+/// Reads and writes the JSON form. Reading also normalises: titles, keys, step references, scenario,
+/// explanation and walkthrough texts are trimmed, a blank optional one or a blank alias is dropped,
+/// and the Mermaid loses the blank lines around it.
 pub struct DocumentCodec;
 
 impl DocumentCodec {
@@ -44,13 +47,52 @@ impl DocumentCodec {
     fn normalise_explanation(explanation: DiagramExplanation) -> DiagramExplanation {
         DiagramExplanation {
             answer: explanation.answer.trim().to_string(),
-            invariants: explanation.invariants.iter().map(|invariant| invariant.trim().to_string()).collect(),
+            provenance: present(explanation.provenance),
+            invariants: explanation.invariants.into_iter().map(Self::normalise_invariant).collect(),
             chapters: explanation.chapters.into_iter().map(Self::normalise_chapter).collect(),
+            terms: explanation.terms.into_iter().map(Self::normalise_term).collect(),
+            objects: explanation.objects.into_iter().map(Self::normalise_object).collect(),
+        }
+    }
+
+    fn normalise_invariant(invariant: Invariant) -> Invariant {
+        match invariant {
+            Invariant::Text(text) => Invariant::Text(text.trim().to_string()),
+            Invariant::Linked { text, steps } => Invariant::Linked { text: text.trim().to_string(), steps: trimmed(steps) },
+        }
+    }
+
+    fn normalise_term(term: Term) -> Term {
+        Term {
+            term: term.term.trim().to_string(),
+            aliases: trimmed(term.aliases).into_iter().filter(|alias| !alias.is_empty()).collect(),
+            definition: term.definition.trim().to_string(),
+        }
+    }
+
+    fn normalise_object(object: WalkthroughObject) -> WalkthroughObject {
+        WalkthroughObject {
+            name: object.name.trim().to_string(),
+            what: object.what.trim().to_string(),
+            example: present(object.example),
+            runtime: present(object.runtime),
+            created_at: present(object.created_at),
+            used_at: trimmed(object.used_at),
         }
     }
 
     fn normalise_chapter(chapter: WalkthroughChapter) -> WalkthroughChapter {
-        WalkthroughChapter { title: chapter.title.trim().to_string(), summary: chapter.summary.trim().to_string(), ..chapter }
+        WalkthroughChapter {
+            title: chapter.title.trim().to_string(),
+            summary: chapter.summary.trim().to_string(),
+            variants: chapter.variants.into_iter().map(|variant| ChapterVariant { name: variant.name.trim().to_string(), ..variant }).collect(),
+            differences: chapter.differences.into_iter().map(Self::normalise_difference).collect(),
+            ..chapter
+        }
+    }
+
+    fn normalise_difference(difference: Difference) -> Difference {
+        Difference { topic: difference.topic.trim().to_string(), text: difference.text.trim().to_string(), steps: trimmed(difference.steps) }
     }
 
     fn normalise_sheet(sheet: DiagramSheet) -> DiagramSheet {
@@ -73,12 +115,22 @@ impl DocumentCodec {
                     input: present(message.input),
                     output: present(message.output),
                     opens: message.opens,
+                    raised_at: present(message.raised_at),
                 };
                 (key.trim().to_string(), normalised)
             })
             .collect();
-        Walkthrough { external: walkthrough.external.iter().map(|id| id.trim().to_string()).collect(), messages }
+        let loops = walkthrough
+            .loops
+            .into_iter()
+            .map(|(key, count)| (key.trim().to_string(), LoopCount { note: count.note.trim().to_string(), ..count }))
+            .collect();
+        Walkthrough { external: walkthrough.external.iter().map(|id| id.trim().to_string()).collect(), messages, loops }
     }
+}
+
+fn trimmed(texts: Vec<String>) -> Vec<String> {
+    texts.iter().map(|text| text.trim().to_string()).collect()
 }
 
 /// Trimmed, and none when nothing is left.

@@ -286,3 +286,182 @@ fn an_explanation_has_at_most_twelve_chapters() {
     let broken = walked(json!({ "answer": CONNECTIONS_ANSWER, "chapters": chapters }));
     assert_eq!(paths(DocumentValidator::validate_generated(&broken)), vec!["explanation.chapters"]);
 }
+
+const TIMELINE: &str = "sequenceDiagram
+  participant U as EventsTab
+  participant A as TimelineApi
+  participant S as EventsService
+  participant C as ConnectorClient
+  U->>A: GET /timeline
+  A->>S: load(query)
+  S->>C: fetch(logbook page)
+  C-->>S: LogEntryPage
+  S->>C: fetch(telecommand page)
+  C-->>S: TelecommandPage
+  loop every page
+    S->>C: fetch(event log page)
+    C-->>S: EventLogPage
+  end
+  S-->>A: TimelineResponse
+  alt connector down
+    C--xS: 503 connector.not_configured
+  end";
+
+fn timeline_explanation() -> Value {
+    json!({
+        "answer": "The service reads every source in turn [[chapter:2]] and a failing source only empties its lanes [[chapter:3]].",
+        "provenance": "SA-53 · SA-57 · SA-59",
+        "invariants": [
+            "Events are ordered by (time, id).",
+            { "text": "The caller's XMM access is checked before any source is read.", "steps": ["#2"] }
+        ],
+        "chapters": [
+            { "title": "Accept the query", "summary": "The API turns the dates into a period.", "fromMessage": 1, "toMessage": 2 },
+            {
+                "title": "Read each source",
+                "summary": "One page loop per source.",
+                "fromMessage": 3,
+                "toMessage": 8,
+                "variants": [
+                    { "name": "Überlog", "fromMessage": 3, "toMessage": 4 },
+                    { "name": "Telecommands", "fromMessage": 5, "toMessage": 6 },
+                    { "name": "Event log", "fromMessage": 7, "toMessage": 8 }
+                ],
+                "differences": [{ "topic": "Paging", "text": "Überlog pages by keyset, the others by OFFSET.", "steps": ["#3", "#5"] }]
+            },
+            { "title": "When it goes wrong", "summary": "A source that fails leaves its lanes unavailable.", "fromMessage": 10, "toMessage": 10, "kind": "failure" }
+        ],
+        "terms": [{ "term": "DFP", "aliases": ["data platform"], "definition": "The data platform the connectors read through Trino." }],
+        "objects": [
+            { "name": "TimelineQuery", "what": "The dates and lanes asked for.", "example": "25 April 2026, all lanes", "runtime": "browser", "createdAt": "#1", "usedAt": ["#2"] },
+            { "name": "Period", "what": "A half-open UTC window.", "createdAt": "#2", "usedAt": ["#3", "#5", "#7", "1#1"] }
+        ]
+    })
+}
+
+fn timeline_walkthrough() -> Value {
+    json!({
+        "messages": {
+            "#1": { "explain": "The engineer picks 25 April 2026." },
+            "#10": { "explain": "The connector is not configured.", "raisedAt": "#3" }
+        },
+        "loops": { "#7": { "passes": 3, "note": "1,000 + 1,000 + 624 rows; offset 0, 1,000, 2,000" } }
+    })
+}
+
+fn timeline(explanation: Value, walkthrough: Value) -> DiagramDocument {
+    DocumentCodec::from_value(json!({
+        "scenario": { "situation": "An XMM engineer opens the timeline", "example": "25 April 2026", "outcome": "3,289 events" },
+        "explanation": explanation,
+        "sheets": [
+            { "mermaid": TIMELINE, "walkthrough": walkthrough },
+            { "mermaid": "sequenceDiagram\n  S->>S: validate(period)" }
+        ]
+    }))
+    .unwrap()
+}
+
+fn explained(explanation: Value) -> DiagramDocument {
+    timeline(explanation, timeline_walkthrough())
+}
+
+#[test]
+fn a_walkthrough_with_every_new_field_passes() {
+    assert_eq!(DocumentValidator::validate_generated(&explained(timeline_explanation())), Ok(()));
+}
+
+#[test]
+fn a_step_reference_names_a_message_of_an_existing_sequence() {
+    let mut explanation = timeline_explanation();
+    explanation["objects"][0]["createdAt"] = json!("#99");
+    explanation["objects"][1]["usedAt"] = json!(["7#1", "1#2", "3"]);
+    assert_eq!(
+        paths(DocumentValidator::validate_generated(&explained(explanation))),
+        vec![
+            "explanation.objects[0].createdAt",
+            "explanation.objects[1].usedAt[0]",
+            "explanation.objects[1].usedAt[1]",
+            "explanation.objects[1].usedAt[2]"
+        ]
+    );
+}
+
+#[test]
+fn a_raised_at_names_an_existing_step() {
+    let mut walkthrough = timeline_walkthrough();
+    walkthrough["messages"]["#10"]["raisedAt"] = json!("#11");
+    assert_eq!(
+        paths(DocumentValidator::validate_generated(&timeline(timeline_explanation(), walkthrough))),
+        vec![r##"sheets[0].walkthrough.messages["#10"].raisedAt"##]
+    );
+}
+
+#[test]
+fn variants_are_equally_long() {
+    let mut explanation = timeline_explanation();
+    explanation["chapters"][1]["variants"][2]["toMessage"] = json!(7);
+    assert_eq!(paths(DocumentValidator::validate_generated(&explained(explanation))), vec!["explanation.chapters[1].variants[2]"]);
+}
+
+#[test]
+fn variants_do_not_overlap() {
+    let mut explanation = timeline_explanation();
+    explanation["chapters"][1]["variants"][1] = json!({ "name": "Telecommands", "fromMessage": 4, "toMessage": 5 });
+    assert_eq!(paths(DocumentValidator::validate_generated(&explained(explanation))), vec!["explanation.chapters[1].variants[1]"]);
+}
+
+#[test]
+fn variants_lie_inside_their_chapter_two_to_six_of_them() {
+    let mut explanation = timeline_explanation();
+    explanation["chapters"][0]["variants"] = json!([{ "name": "Only", "fromMessage": 2, "toMessage": 3 }]);
+    assert_eq!(
+        paths(DocumentValidator::validate_generated(&explained(explanation))),
+        vec!["explanation.chapters[0].variants", "explanation.chapters[0].variants[0]"]
+    );
+}
+
+#[test]
+fn differences_need_variants() {
+    let mut explanation = timeline_explanation();
+    explanation["chapters"][1].as_object_mut().unwrap().remove("variants");
+    assert_eq!(paths(DocumentValidator::validate_generated(&explained(explanation))), vec!["explanation.chapters[1].differences"]);
+}
+
+#[test]
+fn a_failure_chapter_comes_after_every_story_chapter_of_its_sheet() {
+    let mut explanation = timeline_explanation();
+    let chapters = explanation["chapters"].as_array_mut().unwrap();
+    chapters.rotate_right(1);
+    assert_eq!(paths(DocumentValidator::validate_generated(&explained(explanation))), vec!["explanation.chapters[0].kind"]);
+}
+
+#[test]
+fn a_term_or_alias_is_unique_ignoring_case() {
+    let mut explanation = timeline_explanation();
+    explanation["terms"].as_array_mut().unwrap().push(json!({ "term": "Data Platform", "definition": "Said twice." }));
+    assert_eq!(paths(DocumentValidator::validate_generated(&explained(explanation))), vec!["explanation.terms[1].term"]);
+}
+
+#[test]
+fn a_chapter_link_in_the_answer_names_an_existing_chapter() {
+    let mut explanation = timeline_explanation();
+    explanation["answer"] = json!("Read the sources [[chapter:9]].");
+    assert_eq!(paths(DocumentValidator::validate_generated(&explained(explanation))), vec!["explanation.answer"]);
+}
+
+#[test]
+fn a_loop_count_is_keyed_by_a_message_inside_a_loop() {
+    let mut walkthrough = timeline_walkthrough();
+    walkthrough["loops"]["#3"] = json!({ "passes": 1, "note": "one page" });
+    assert_eq!(
+        paths(DocumentValidator::validate_generated(&timeline(timeline_explanation(), walkthrough))),
+        vec![r##"sheets[0].walkthrough.loops["#3"]"##]
+    );
+}
+
+#[test]
+fn a_linked_rule_names_one_to_six_steps() {
+    let mut explanation = timeline_explanation();
+    explanation["invariants"][1]["steps"] = json!(["#1", "#2", "#3", "#4", "#5", "#6", "#7"]);
+    assert_eq!(paths(DocumentValidator::validate_generated(&explained(explanation))), vec!["explanation.invariants[1].steps"]);
+}

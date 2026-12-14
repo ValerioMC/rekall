@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use super::*;
+use crate::document::Invariant;
 
 #[test]
 fn reading_trims_titles_keys_and_the_blank_lines_around_the_mermaid() {
@@ -80,7 +81,7 @@ fn an_explanation_is_trimmed_and_reads_back_the_same() {
     .unwrap();
     let explanation = document.explanation.as_ref().unwrap();
     assert_eq!(explanation.answer, "Bound once, brokered per terminal.");
-    assert_eq!(explanation.invariants, vec!["No column holds a raw credential."]);
+    assert_eq!(explanation.invariants, vec![Invariant::Text("No column holds a raw credential.".into())]);
     assert_eq!((explanation.chapters[0].title.as_str(), explanation.chapters[0].summary.as_str()), ("Bind", "Binds it."));
     assert_eq!(explanation.chapters[0].sheet, 0);
     assert_eq!(DocumentCodec::parse(&DocumentCodec::write(&document)).unwrap(), document);
@@ -100,4 +101,68 @@ fn a_chapter_field_the_format_does_not_define_is_refused() {
         "sheets": [{ "mermaid": "pie" }]
     }));
     assert!(refused.unwrap_err().to_string().contains("unknown field `beats`"));
+}
+
+#[test]
+fn both_invariant_shapes_read_back_the_same() {
+    let document = DocumentCodec::from_value(json!({
+        "explanation": {
+            "answer": "a",
+            "invariants": [" Plain rule. ", { "text": " Linked rule. ", "steps": [" #2 "] }]
+        },
+        "sheets": [{ "mermaid": "sequenceDiagram\n  A->>B: hi\n  B->>A: ho" }]
+    }))
+    .unwrap();
+    let invariants = &document.explanation.as_ref().unwrap().invariants;
+    assert_eq!(
+        invariants,
+        &vec![Invariant::Text("Plain rule.".into()), Invariant::Linked { text: "Linked rule.".into(), steps: vec!["#2".into()] }]
+    );
+    assert_eq!(DocumentCodec::parse(&DocumentCodec::write(&document)).unwrap(), document);
+}
+
+#[test]
+fn a_document_without_the_new_fields_is_written_back_unchanged() {
+    let stored = r##"{"explanation":{"answer":"a","invariants":["holds"],"chapters":[{"title":"t","summary":"s","sheet":0,"fromMessage":1,"toMessage":1}]},"sheets":[{"mermaid":"sequenceDiagram\n  A->>B: hi","walkthrough":{"messages":{"#1":{"explain":"e"}}}}]}"##;
+    assert_eq!(DocumentCodec::write(&DocumentCodec::parse(stored).unwrap()), stored);
+}
+
+#[test]
+fn the_new_fields_read_back_the_same() {
+    let document = DocumentCodec::from_value(json!({
+        "explanation": {
+            "answer": "a",
+            "provenance": " SA-53 · SA-57 · SA-59 ",
+            "chapters": [{
+                "title": "Read each source", "summary": "s", "fromMessage": 1, "toMessage": 2, "kind": "failure",
+                "variants": [{ "name": " Überlog ", "fromMessage": 1, "toMessage": 1 }, { "name": "Telecommands", "fromMessage": 2, "toMessage": 2 }],
+                "differences": [{ "topic": "Paging", "text": "keyset vs OFFSET", "steps": ["#1"] }]
+            }],
+            "terms": [{ "term": "DFP", "aliases": [" ", "data platform"], "definition": "d" }],
+            "objects": [{ "name": "Period", "what": "w", "example": " ", "createdAt": "#1", "usedAt": ["#2"] }]
+        },
+        "sheets": [{
+            "mermaid": "sequenceDiagram\n  loop pages\n    A->>B: hi\n  end\n  B->>A: ho",
+            "walkthrough": { "messages": { "#2": { "raisedAt": " #1 " } }, "loops": { " #1 ": { "passes": 3, "note": " three pages " } } }
+        }]
+    }))
+    .unwrap();
+    let explanation = document.explanation.as_ref().unwrap();
+    assert_eq!(explanation.provenance.as_deref(), Some("SA-53 · SA-57 · SA-59"));
+    assert_eq!(explanation.terms[0].aliases, vec!["data platform"]);
+    assert_eq!(explanation.objects[0].example, None);
+    assert_eq!(explanation.chapters[0].variants[0].name, "Überlog");
+    let walkthrough = document.sheets[0].walkthrough.as_ref().unwrap();
+    assert_eq!(walkthrough.messages["#2"].raised_at.as_deref(), Some("#1"));
+    assert_eq!(walkthrough.loops["#1"].note, "three pages");
+    assert_eq!(DocumentCodec::parse(&DocumentCodec::write(&document)).unwrap(), document);
+}
+
+#[test]
+fn a_linked_invariant_field_the_format_does_not_define_is_refused() {
+    let refused = DocumentCodec::from_value(json!({
+        "explanation": { "answer": "a", "invariants": [{ "text": "t", "steps": ["#1"], "weight": 2 }] },
+        "sheets": [{ "mermaid": "pie" }]
+    }));
+    assert!(refused.is_err());
 }

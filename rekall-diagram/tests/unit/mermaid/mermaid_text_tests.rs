@@ -42,3 +42,30 @@ fn an_id_is_mentioned_only_as_a_whole_token_after_the_declaration() {
     assert!(!text.mentions("valid"));
     assert!(!text.mentions("flowchart"));
 }
+
+const PAGING: &str = "sequenceDiagram
+  U->>S: load
+  loop every page
+    S->>C: fetch(page)
+    alt page is full
+      C-->>S: 1,000 rows
+    else last page
+      C-->>S: the rest
+    end
+  end
+  S-->>U: events";
+
+#[test]
+fn a_message_is_in_a_loop_only_between_loop_and_its_end_at_any_depth() {
+    let text = MermaidText::new(PAGING);
+    let in_loop: Vec<bool> = (1..=5).map(|number| text.message_in_loop(number)).collect();
+    assert_eq!(in_loop, vec![false, true, true, true, false]);
+    assert!(!text.message_in_loop(9));
+}
+
+#[test]
+fn a_message_in_another_block_is_not_in_a_loop() {
+    let text = MermaidText::new("sequenceDiagram\n  alt ok\n    A->>B: go\n  end\n  opt retry\n    A->>B: again\n  end");
+    assert!(!text.message_in_loop(1));
+    assert!(!text.message_in_loop(2));
+}

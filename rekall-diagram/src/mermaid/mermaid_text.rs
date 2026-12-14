@@ -6,6 +6,9 @@ const SEQUENCE_STATEMENTS: [&str; 22] = [
     "option", "break", "rect", "end", "activate", "deactivate", "autonumber", "link", "links",
 ];
 
+/// Sequence statements that open a block closed by `end`.
+const SEQUENCE_BLOCKS: [&str; 8] = ["box", "loop", "alt", "opt", "par", "critical", "break", "rect"];
+
 /// Every sequence arrow holds one of these: `->` also covers `->>`, `-->>` and `<<->>`.
 const SEQUENCE_ARROWS: [&str; 3] = ["->", "-x", "-)"];
 
@@ -30,6 +33,26 @@ impl<'a> MermaidText<'a> {
     pub fn message_count(&self) -> u32 {
         let count = self.statements().filter(|line| is_message(line)).count();
         u32::try_from(count).unwrap_or(u32::MAX)
+    }
+
+    /// Whether message `number` sits inside a `loop` … `end` block, at any depth of nesting.
+    pub fn message_in_loop(&self, number: u32) -> bool {
+        let mut open_blocks: Vec<&str> = Vec::new();
+        let mut sent = 0;
+        for line in self.statements() {
+            let keyword = first_word(line);
+            if keyword == "end" {
+                open_blocks.pop();
+            } else if let Some(block) = SEQUENCE_BLOCKS.iter().find(|block| **block == keyword) {
+                open_blocks.push(block);
+            } else if is_message(line) {
+                sent += 1;
+                if sent == number {
+                    return open_blocks.contains(&"loop");
+                }
+            }
+        }
+        false
     }
 
     /// Whether `id` appears as a whole token after the declaration, which is where every element
@@ -64,9 +87,12 @@ impl<'a> MermaidText<'a> {
     }
 }
 
+fn first_word(line: &str) -> String {
+    line.split(|c: char| c.is_whitespace() || c == ':').next().unwrap_or("").to_ascii_lowercase()
+}
+
 fn is_message(line: &str) -> bool {
-    let first_word = line.split(|c: char| c.is_whitespace() || c == ':').next().unwrap_or("").to_ascii_lowercase();
-    if SEQUENCE_STATEMENTS.contains(&first_word.as_str()) {
+    if SEQUENCE_STATEMENTS.contains(&first_word(line).as_str()) {
         return false;
     }
     let before_text = line.split(':').next().unwrap_or(line);
