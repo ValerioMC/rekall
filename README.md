@@ -86,7 +86,10 @@ mkdir -p ~/.claude/rk && cp .claude/rk/*.md ~/.claude/rk/
 /rk task:VG-12 revise               work the waiting description changes
 /rk task:VG-12 step:3 start         move a step to running
 /rk task:VG-12 wrapup               write the wrapup
+/rk task:VG-12 ask diagram:<id> at:0#3 "Why is this checked here?"
 ```
+
+In a walkthrough, use **Ask about this step** to get an answer based on the cited code, or **Add a note** to pin a reminder. Both appear under the step. The [walkthrough format](docs/DIAGRAMS.md#explanation) defines chapter links, parallel branches, failure paths and other details the article can show.
 
 The planning session chooses a checklist for a fixed sequence, including a final check. It uses routes only when a result changes the next action, such as a totals mismatch that requires repair and another import. Replacing open steps or drafts requires an explicit `replan`.
 

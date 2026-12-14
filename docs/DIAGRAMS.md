@@ -356,7 +356,9 @@ A walkthrough step can carry notes, kept in `walkthrough_note` beside the diagra
 document, so a reconcile that rewrites the document keeps them. Each names its step as `s#n` (`#n` on
 sheet 0) and stores the sheet index and the message `#n`, checked against the document when it is
 written: the sheet must exist and be a sequence, and the message must be one it draws. A later
-rewrite that drops the step leaves the note in place, and the console lists it under "Notes on steps no longer drawn".
+rewrite leaves the sheet index and message number intact. If the address points to a different step
+after renumbering, the note appears there. If the address is absent, the console lists the note
+under "Notes on steps no longer drawn".
 
 | Author | Written by | Text |
 |---|---|---|

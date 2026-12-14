@@ -199,7 +199,7 @@ const HTTP: LayeredCrate = LayeredCrate {
         ("stream", &[]),
         ("tag", &[]),
         ("telemetry", &[]),
-        ("terminal", &["claude", "knowledge", "vulnerability"]),
+        ("terminal", &["claude", "diagram", "knowledge", "vulnerability"]),
         ("timeentry", &[]),
         ("token", &[]),
         ("version", &[]),

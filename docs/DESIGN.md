@@ -286,7 +286,7 @@ because SeaORM declares a relation from both ends. A dash means the crate has no
 | `tag` | `task` | - | nothing | nothing | - |
 | `task` | `catalog`, `note`, `step`, `tag`, `wrapup` | `flow`, `step` | - | - | `flow` |
 | `telemetry` | - | `claude`, `connection` | - | nothing | - |
-| `terminal` | - | - | `claude`, `knowledge`, `worktree` | `claude`, `knowledge`, `vulnerability` | - |
+| `terminal` | - | - | `claude`, `knowledge`, `worktree` | `claude`, `diagram`, `knowledge`, `vulnerability` | - |
 | `timeentry` | `task` | `catalog`, `task` | - | nothing | - |
 | `token` | `step`, `task` | nothing | - | nothing | - |
 | `tracker` | `task` | - | - | - | - |
@@ -622,11 +622,19 @@ unique per project: two companies routinely have a project called `website`. A b
 `rekall-core` carries it down to `load::resolve_project`. A task is named by its globally unique code,
 so a task anchor never needs the company.
 
-`rekall_context` also accepts `diagram:<id>` for reconciliation. The `context` domain loads the
-stored document through `diagram` and renders its drift report and, for an older walkthrough,
-whether it needs a developer explanation. See [the diagram format](DIAGRAMS.md#drift).
+`rekall_context` also accepts `diagram:<id>` for reconciliation or for a question about a walkthrough
+step. The `context` domain loads the stored document through `diagram` and renders its drift report
+and, for an older walkthrough, whether it needs a developer explanation. See [diagram drift](DIAGRAMS.md#drift).
 
-A note belongs to **exactly one task** and is deleted with it. Cluster access, a naming
+A walkthrough can link its answer to chapters and show provenance, objects, terms, rules tied to
+steps, parallel variants, failure paths and loop counts. See [the diagram format](DIAGRAMS.md#explanation).
+The `ASK_STEP` terminal mode opens `/rk <anchors> ask diagram:<id> at:<s#n> "<question>"`. The terminal
+request uses the diagram domain's question length limit. The session reads the cited code and stores
+its answer through `rekall_walkthrough_answer`. A developer's own notes and the session's answers
+share storage outside the diagram document, so reconciliation keeps them. See
+[notes on steps](DIAGRAMS.md#notes-on-steps).
+
+A task note belongs to **exactly one task** and is deleted with it. Cluster access, a naming
 convention and an onboarding step are all notes of that kind, written on the task that needs them.
 
 `task_id` is a foreign key with `ON DELETE CASCADE`, so a note cannot outlive its task or point at
