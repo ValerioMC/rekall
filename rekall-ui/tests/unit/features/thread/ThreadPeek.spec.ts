@@ -135,7 +135,7 @@ describe('the peek', () => {
 
     expect(wrapper.find('[data-testid=chat-input]').exists()).toBe(false)
     expect(wrapper.find('[data-testid=thread-open-terminal]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid=thread-peek-actions] [data-testid=thread-peek-full]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid=thread-peek-actions] [data-testid=thread-peek-full]').exists()).toBe(true)
 
     await wrapper.get('[data-testid=thread-peek-open-terminal]').trigger('click')
 

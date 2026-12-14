@@ -6,7 +6,10 @@ import ThreadPeekActions from '@/features/thread/components/ThreadPeekActions.vu
 import type { TaskStatus } from '@/features/thread/lib/status-of-task'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import type { Terminal } from '@/features/claude/model/terminal'
-import type { TaskId } from '@/model/branded'
+import { useConsoleStore } from '@/stores/console.store'
+import type { TaskId, TaskStepId } from '@/model/branded'
+import type { TaskStep } from '@/features/steps/model/task-step'
+import { installStorage } from '../../support/memoryStorage'
 import { chatSession } from '../chat/support'
 
 const TASK = 't-1' as TaskId
@@ -14,6 +17,10 @@ const TASK = 't-1' as TaskId
 let pinia: Pinia
 let router: Router
 let view: VueWrapper | null = null
+
+function openStep(): TaskStep {
+  return { id: 's1' as TaskStepId, taskId: TASK, title: 'Build it', state: 'OPEN', done: false, position: 1 } as unknown as TaskStep
+}
 
 function status(session: Terminal, taskId: TaskId | null = TASK): TaskStatus {
   return { key: taskId ?? session.id, taskId, session, state: 'working', action: null, code: 'RV-231', place: null, stepStates: [], renewedFrom: null }
@@ -28,6 +35,7 @@ describe('the actions of a peek', () => {
   beforeEach(async () => {
     pinia = createPinia()
     setActivePinia(pinia)
+    installStorage()
     router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }, { path: '/task/:id', component: { render: () => null } }] })
     await router.push('/')
   })
@@ -95,6 +103,32 @@ describe('the actions of a peek', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-testid=thread-peek-close-session]').attributes('aria-busy')).toBeUndefined()
+  })
+
+  it('starts the whole task in the live plan session, with its provider and kind and no step', async () => {
+    const session = chatSession({ mode: 'PLAN', kind: 'TERMINAL', provider: 'CODEX' })
+    useConsoleStore().steps = [openStep()]
+    vi.spyOn(useConsoleStore(), 'releaseOnRun').mockResolvedValue(null)
+    const openForTask = vi.spyOn(useTerminalStore(), 'openForTask').mockResolvedValue(session)
+    const wrapper = mountActions(status(session))
+
+    await wrapper.get('[data-testid=thread-peek-start-steps]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid=thread-peek-handoff]').text()).toContain('/rk task:RV-231')
+    expect(openForTask).toHaveBeenCalledTimes(1)
+    const [taskId, input] = openForTask.mock.calls[0]!
+    expect(taskId).toBe(TASK)
+    expect(input).toMatchObject({ provider: 'CODEX', kind: 'TERMINAL' })
+    expect(input.mode).toBeUndefined()
+    expect(input.request).toBeUndefined()
+  })
+
+  it('shows no Start steps on a session that is not a plan', () => {
+    useConsoleStore().steps = [openStep()]
+    const wrapper = mountActions(status(chatSession({ mode: 'WORK' })))
+
+    expect(wrapper.find('[data-testid=thread-peek-start-steps]').exists()).toBe(false)
   })
 
   it('keeps only Full thread and Open task once the session has ended', () => {
