@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import DiagramDriftBar from '@/features/diagram/components/drift/DiagramDriftBar.vue'
 import DriftChip from '@/features/diagram/components/drift/DriftChip.vue'
@@ -13,6 +13,11 @@ import { walkthroughBeats, walkthroughChapters } from '@/features/diagram/lib/wa
 import type { SequenceScene } from '@/features/diagram/lib/scene/sequence-scene'
 import type { CodeLinks, DiagramDrift, Walkthrough, WalkthroughChapter } from '@/features/diagram/model/diagram'
 import type { DiagramId } from '@/model/branded'
+import { createPinia, setActivePinia } from 'pinia'
+
+vi.mock('@/features/diagram/api/walkthrough-notes.api', () => ({ fetchWalkthroughNotes: () => Promise.resolve([]) }))
+beforeEach(() => setActivePinia(createPinia()))
+
 
 const SCENE: SequenceScene = {
   participants: [

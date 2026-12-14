@@ -16,6 +16,10 @@ import type { SequenceScene } from '@/features/diagram/lib/scene/sequence-scene'
 import type { CodeLinks, Diagram, DiagramDrift, DiagramExplanation, LinkDrift, Walkthrough } from '@/features/diagram/model/diagram'
 import type { DiagramId } from '@/model/branded'
 
+vi.mock('@/features/diagram/api/walkthrough-notes.api', () => ({ fetchWalkthroughNotes: () => Promise.resolve([]) }))
+beforeEach(() => setActivePinia(createPinia()))
+
+
 const SCENE: SequenceScene = {
   participants: [
     { id: 'P', label: 'ProjectController', isActor: false },

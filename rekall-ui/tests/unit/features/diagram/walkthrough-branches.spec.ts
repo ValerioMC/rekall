@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import WalkthroughChapterSection from '@/features/diagram/components/walkthrough/WalkthroughChapterSection.vue'
 import { callTreeOf } from '@/features/diagram/lib/call-tree'
@@ -8,6 +8,11 @@ import { replaceSheet, startAt, enter } from '@/features/diagram/lib/walkthrough
 import { siblingNumbers, variantOfBeat, walkthroughBeats, walkthroughChapters, type BeatChapter } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
 import type { SequenceMessage, SequenceScene } from '@/features/diagram/lib/scene/sequence-scene'
 import type { DiagramExplanation, DiagramSheet, Walkthrough, WalkthroughChapter } from '@/features/diagram/model/diagram'
+import { createPinia, setActivePinia } from 'pinia'
+
+vi.mock('@/features/diagram/api/walkthrough-notes.api', () => ({ fetchWalkthroughNotes: () => Promise.resolve([]) }))
+beforeEach(() => setActivePinia(createPinia()))
+
 
 function call(number: number, to: string, text: string): SequenceMessage {
   return { type: 'message', number, from: 'S', to, text, line: 'solid', head: 'arrow' }

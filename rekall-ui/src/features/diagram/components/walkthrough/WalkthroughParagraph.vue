@@ -4,6 +4,9 @@ import ProseRuns from './ProseRuns.vue'
 import StepChip from './StepChip.vue'
 import StepValues from './StepValues.vue'
 import WalkthroughEnds from './WalkthroughEnds.vue'
+import WalkthroughStepNotes from './WalkthroughStepNotes.vue'
+import { injectStepNotes } from '@/features/diagram/composables/useStepNotes'
+import { notesAtBeat } from '@/features/diagram/lib/walkthrough/step-notes'
 import { baseOf, spanLabel } from '@/features/diagram/lib/source-label'
 import { DRIFT_LABEL, keyTone, linkDriftOf, liveSource, type SheetDrift } from '@/features/diagram/lib/link-drift'
 import type { BeatMark, VariantNote } from '@/features/diagram/lib/walkthrough/beat-marks'
@@ -42,7 +45,9 @@ const MARK_VERB: Record<BeatMark['kind'], string> = { makes: 'makes', uses: 'use
 
 const emit = defineEmits<{ select: []; stepInto: []; go: [index: number]; openFile: [file: string] }>()
 
-const hasMarks = computed(() => (props.marks?.length ?? 0) > 0 || props.variantNote || props.beat.loop)
+const stepNotes = injectStepNotes()
+const noteCount = computed(() => (stepNotes ? notesAtBeat(stepNotes.notes.value, stepNotes.sheetIndex.value, props.beat).length : 0))
+const hasMarks = computed(() => (props.marks?.length ?? 0) > 0 || props.variantNote || props.beat.loop || (!props.active && noteCount.value > 0))
 
 const tone = computed(() => keyTone(props.drift, props.beat.key))
 const where = computed(() =>
@@ -78,6 +83,7 @@ const where = computed(() =>
         <svg viewBox="0 0 16 16" class="size-3 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 6.5A5 5 0 0 0 3.6 5M3.5 9.5a5 5 0 0 0 8.9 1.5M3.5 2.5V5h2.5M12.5 13.5V11H10" /></svg>
         {{ beat.loop.passes }} {{ beat.loop.passes === 1 ? 'pass' : 'passes' }}<template v-if="beat.loop.note"> · {{ beat.loop.note }}</template>
       </span>
+      <span v-if="!active && noteCount > 0" class="mark" data-testid="paragraph-note-count">{{ noteCount }} {{ noteCount === 1 ? 'note' : 'notes' }}</span>
     </p>
     <template v-if="active">
       <WalkthroughEnds class="col-start-2 mt-0.5" :message="beat.message" :labels="labels" :external="external" />
@@ -96,6 +102,7 @@ const where = computed(() =>
         <kbd>↵</kbd>
       </button>
     </template>
+    <WalkthroughStepNotes v-if="active" class="col-start-2 mt-1" :beat="beat" />
     <p v-if="where.length > 0" class="where col-start-2" data-testid="paragraph-where">
       <template v-for="source in where" :key="source.label">
         <button v-if="active" type="button" class="focus-ring" :title="`Open ${source.file}`" @click.stop="emit('openFile', source.file)">{{ source.label }}</button>

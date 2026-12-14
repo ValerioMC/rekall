@@ -13,6 +13,7 @@ export type TimeEntryId = Brand<string, 'TimeEntryId'>
 export type TerminalId = Brand<string, 'TerminalId'>
 export type TagId = Brand<string, 'TagId'>
 export type DiagramId = Brand<string, 'DiagramId'>
+export type WalkthroughNoteId = Brand<string, 'WalkthroughNoteId'>
 export type ProjectSectionId = Brand<string, 'ProjectSectionId'>
 export type SectionContextId = Brand<string, 'SectionContextId'>
 export type ProjectComponentId = Brand<string, 'ProjectComponentId'>
@@ -46,6 +47,7 @@ export const asTimeEntryId = (value: string): TimeEntryId => value as TimeEntryI
 export const asTerminalId = (value: string): TerminalId => value as TerminalId
 export const asTagId = (value: string): TagId => value as TagId
 export const asDiagramId = (value: string): DiagramId => value as DiagramId
+export const asWalkthroughNoteId = (value: string): WalkthroughNoteId => value as WalkthroughNoteId
 export const asProjectSectionId = (value: string): ProjectSectionId => value as ProjectSectionId
 export const asSectionContextId = (value: string): SectionContextId => value as SectionContextId
 export const asProjectExportId = (value: string): ProjectExportId => value as ProjectExportId

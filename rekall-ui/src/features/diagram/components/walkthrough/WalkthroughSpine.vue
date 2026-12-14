@@ -3,17 +3,23 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ProseRuns from './ProseRuns.vue'
 import WalkthroughChapterSection from './WalkthroughChapterSection.vue'
+import WalkthroughNoteCard from './WalkthroughNoteCard.vue'
 import WalkthroughShelf from './WalkthroughShelf.vue'
 import { revealScrollBehavior } from '@/common/config/motion'
 import { relativeTime } from '@/common/format/relative-time'
+import { provideStepNotes } from '@/features/diagram/composables/useStepNotes'
+import { useWalkthroughNoteStore } from '@/features/diagram/store/walkthrough-note.store'
+import { useToastStore } from '@/stores/toast.store'
 import { paragraphsOf } from '@/features/diagram/lib/inline-code'
 import type { SheetDrift } from '@/features/diagram/lib/link-drift'
 import { answerRuns, type AnswerRun } from '@/features/diagram/lib/walkthrough/answer-links'
 import { beatMarks } from '@/features/diagram/lib/walkthrough/beat-marks'
+import { stepOf, strandedNotes } from '@/features/diagram/lib/walkthrough/step-notes'
 import { glossedBlocks, type ProseBlock, type ProseRun } from '@/features/diagram/lib/walkthrough/glossary'
 import type { SiblingSheet } from '@/features/diagram/lib/walkthrough/sibling-sheets'
 import { variantOfBeat, type BeatChapter, type WalkthroughBeat } from '@/features/diagram/lib/walkthrough/walkthrough-beats'
 import type { CodeLinks, Diagram, WalkthroughChapter } from '@/features/diagram/model/diagram'
+import type { WalkthroughNote } from '@/features/diagram/model/walkthrough-note'
 
 /**
  * The walkthrough read as an article: the question and its history, the answer with links to its
@@ -63,10 +69,16 @@ const previousInputs = computed(() => {
 })
 const words = computed(() => props.diagram.sheets[props.sheetIndex]?.walkthrough?.messages ?? {})
 const marks = computed(() => props.beats.map((beat) => beatMarks(beat, explanation.value, props.sheetIndex)))
+const stepNotes = provideStepNotes(() => props.diagram, () => props.sheetIndex)
+const stranded = computed(() => strandedNotes(stepNotes.notes.value, props.sheetIndex, props.beats, props.diagram.sheets.length))
 
 let observer: IntersectionObserver | null = null
 let settleTimer: ReturnType<typeof setTimeout> | null = null
 let lastRead: number | null = null
+
+function removeStranded(note: WalkthroughNote): void {
+  useWalkthroughNoteStore().remove(note).catch(useToastStore().notifyError)
+}
 
 function chapterNumber(chapter: BeatChapter): number {
   return numbered.value.indexOf(chapter) + 1
@@ -265,6 +277,14 @@ onBeforeUnmount(() => {
         @step-into="emit('stepInto')"
         @open-file="emit('openFile', $event)"
       />
+
+      <section v-if="stranded.length > 0" aria-labelledby="spine-stranded" data-testid="spine-stranded">
+        <h2 id="spine-stranded" class="section-label mb-1">Notes on steps no longer drawn</h2>
+        <p class="mb-2 text-caption text-text-subtle">The walkthrough was rewritten after these were written; each keeps the step it was on.</p>
+        <div class="grid gap-2">
+          <WalkthroughNoteCard v-for="note in stranded" :key="note.id" :note="note" :step-label="stepOf(note.sheet, note.message)" @remove="removeStranded(note)" />
+        </div>
+      </section>
     </div>
   </div>
 </template>
