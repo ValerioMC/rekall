@@ -182,6 +182,24 @@ async function mountDock(open: Terminal[], entries: TimeEntry[] = []) {
   return { wrapper, console, terminals }
 }
 
+function threeTasks(): Terminal[] {
+  return [
+    terminal(),
+    terminal({ id: 'term-2' as TerminalId, taskId: 't-2' as TaskId, taskCode: 'VG-2' }),
+    terminal({ id: 'term-3' as TerminalId, taskId: 't-3' as TaskId, taskCode: 'VG-3' })
+  ]
+}
+
+function giveTheBarRoom(room: number): void {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const width = this.hasAttribute('data-dock-track-segment') ? 200 : this.hasAttribute('data-dock-track-more') ? 48 : 0
+    return { width } as DOMRect
+  })
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.getAttribute('data-testid') === 'shell-dock-controls' ? room : 0
+  })
+}
+
 async function openSessions(wrapper: VueWrapper): Promise<void> {
   await wrapper.get('[data-testid="terminal-dock-toggle"]').trigger('click')
   const allSessions = wrapper.find('[data-testid="thread-peek-all"]')
@@ -300,17 +318,32 @@ describe('ShellDock', () => {
       expect(wrapper.find('[data-testid="dock-status-more"]').exists()).toBe(false)
     })
 
-    it('shows the next task as a piece of the same bar and counts the rest', async () => {
-      const { wrapper } = await mountDock([
-        terminal(),
-        terminal({ id: 'term-2' as TerminalId, taskId: 't-2' as TaskId, taskCode: 'VG-2' }),
-        terminal({ id: 'term-3' as TerminalId, taskId: 't-3' as TaskId, taskCode: 'VG-3' })
-      ])
+    it('shows every session when the bar has room for them all', async () => {
+      giveTheBarRoom(700)
+      const { wrapper } = await mountDock(threeTasks())
+      const bar = wrapper.get('[data-testid="shell-dock-bar"]')
+
+      expect(bar.findAll('[data-testid="dock-status"]')).toHaveLength(1)
+      expect(bar.findAll('[data-testid="dock-status-next"]')).toHaveLength(2)
+      expect(bar.find('[data-testid="dock-status-more"]').exists()).toBe(false)
+    })
+
+    it('shows the next task as a piece of the same bar and counts the rest when the bar is narrower', async () => {
+      giveTheBarRoom(500)
+      const { wrapper } = await mountDock(threeTasks())
       const bar = wrapper.get('[data-testid="shell-dock-bar"]')
 
       expect(bar.findAll('[data-testid="dock-status"]')).toHaveLength(1)
       expect(bar.findAll('[data-testid="dock-status-next"]')).toHaveLength(1)
       expect(bar.get('[data-testid="dock-status-others"]').text()).toBe('+1')
+    })
+
+    it('measures the invisible track without a second set of test ids', async () => {
+      giveTheBarRoom(500)
+      const { wrapper } = await mountDock(threeTasks())
+
+      expect(wrapper.findAll('[data-testid="dock-status-code"]')).toHaveLength(2)
+      expect(wrapper.findAll('[data-dock-track-segment]')).toHaveLength(3)
     })
 
     it('gives the whole row one height, set on the bar and on no piece', async () => {

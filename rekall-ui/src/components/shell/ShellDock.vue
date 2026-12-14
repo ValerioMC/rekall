@@ -14,6 +14,7 @@ import DockStatus from '@/features/thread/components/DockStatus.vue'
 import DockStatusMore from '@/features/thread/components/DockStatusMore.vue'
 import ThreadPeek from '@/features/thread/components/ThreadPeek.vue'
 import { useOpenFullThread } from '@/features/thread/composables/useOpenFullThread'
+import { DOCK_FIXED_SEGMENT, DOCK_TRACK_MORE, DOCK_TRACK_SEGMENT, useDockFit } from '@/features/thread/composables/useDockFit'
 import { useStatuses } from '@/features/thread/composables/useStatuses'
 import RunningTasksPanel from './RunningTasksPanel.vue'
 import TerminalFloat from './TerminalFloat.vue'
@@ -47,11 +48,11 @@ const onSessionPane = computed(() => terminalShown.value || chatShown.value)
 
 const shownKey = computed<string | null>(() => (onSessionPane.value ? (store.selectedTaskId ?? store.projectChatId) : null))
 const { statuses, now } = useStatuses(shownKey)
-const shownStatuses = computed(() => statuses.value.slice(0, 2))
 const primary = computed(() => statuses.value[0] ?? null)
-const others = computed(() => Math.max(0, statuses.value.length - 2))
 
 const showsRunning = computed(() => runningEntries.value.length > 0)
+const fixedSegments = computed(() => Number(updatingCommands.value) + Number(showsRunning.value))
+const { row, bar, track, shown: shownStatuses, others } = useDockFit(statuses, fixedSegments)
 const showsSessions = computed(() => primary.value !== null)
 const showsBar = computed(() => updatingCommands.value || showsRunning.value)
 const visible = computed(() => showsBar.value || showsSessions.value || floating.value !== null)
@@ -168,8 +169,9 @@ onUnmounted(() => {
         <TerminalFloat v-if="floating" :terminal="floating" />
       </Transition>
     </div>
-    <div v-if="showsBar || showsSessions" class="pointer-events-auto flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-1.5" data-testid="shell-dock-controls">
+    <div v-if="showsBar || showsSessions" ref="row" class="pointer-events-auto relative flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-1.5" data-testid="shell-dock-controls">
       <div
+        ref="bar"
         class="dock-bar flex h-row max-w-full items-stretch overflow-hidden rounded-full border border-border-strong bg-surface shadow-lift"
         role="toolbar"
         aria-label="Live work"
@@ -177,6 +179,7 @@ onUnmounted(() => {
       >
         <span
           v-if="updatingCommands"
+          v-bind="{ [DOCK_FIXED_SEGMENT]: '' }"
           class="relative flex items-center pl-3 pr-3.5 text-small font-medium text-text"
           role="status"
           data-testid="command-update-dock"
@@ -186,6 +189,7 @@ onUnmounted(() => {
 
         <button
           v-if="showsRunning"
+          v-bind="{ [DOCK_FIXED_SEGMENT]: '' }"
           class="dock-segment dock-segment-time"
           :aria-expanded="open === 'running'"
           aria-controls="dock-panel-running"
@@ -210,6 +214,21 @@ onUnmounted(() => {
         </TransitionGroup>
 
         <DockStatusMore v-if="others > 0" :others="others" :open="open === 'sessions'" controls="dock-panel-sessions" @press="toggle('sessions', $event)" />
+      </div>
+      <div class="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden" inert aria-hidden="true">
+        <div ref="track" class="flex w-max">
+          <DockStatus
+            v-for="(each, index) in statuses"
+            :key="each.key"
+            v-bind="{ [DOCK_TRACK_SEGMENT]: '' }"
+            :status="each"
+            :first="index === 0"
+            :open="false"
+            controls="dock-panel-sessions"
+            measuring
+          />
+          <DockStatusMore v-if="statuses.length > 1" v-bind="{ [DOCK_TRACK_MORE]: '' }" :others="statuses.length" :open="false" controls="dock-panel-sessions" measuring />
+        </div>
       </div>
     </div>
   </div>

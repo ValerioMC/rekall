@@ -1,8 +1,12 @@
 <script setup lang="ts">
 /** The count of live sessions the bar does not show; it opens the list of every session. */
-defineProps<{ others: number; open: boolean; controls: string }>()
+const props = defineProps<{ others: number; open: boolean; controls: string; measuring?: boolean }>()
 
 const emit = defineEmits<{ press: [fromKeyboard: boolean] }>()
+
+function testId(name: string): string | undefined {
+  return props.measuring ? undefined : name
+}
 </script>
 
 <template>
@@ -12,9 +16,9 @@ const emit = defineEmits<{ press: [fromKeyboard: boolean] }>()
     :aria-expanded="open"
     :aria-controls="controls"
     :aria-label="`All sessions, ${others} more`"
-    data-testid="dock-status-more"
+    :data-testid="testId('dock-status-more')"
     @click="emit('press', $event.detail === 0)"
   >
-    <span data-testid="dock-status-others">+{{ others }}</span>
+    <span :data-testid="testId('dock-status-others')">+{{ others }}</span>
   </button>
 </template>
