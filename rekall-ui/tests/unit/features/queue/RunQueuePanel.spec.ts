@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { setPreferredEffort, setPreferredModel } from '@/common/config/claude-launch'
-import { preferredProvider, setCodexBypass, setPreferredProvider } from '@/common/config/session-launch'
+import { preferredProvider, setCodexBypass, setCodexEffort, setCodexModel, setPreferredProvider } from '@/common/config/session-launch'
 import { useCodexStore } from '@/features/codex/store/codex.store'
 import { installStorage } from '../../support/memoryStorage'
 import RunQueuePanel from '@/features/queue/components/RunQueuePanel.vue'
@@ -35,6 +35,7 @@ const api = vi.hoisted(() => ({
 vi.mock('@/features/queue/api/runQueue.api', () => api)
 
 vi.mock('@/features/claude/api/claude.api', () => ({
+  fetchClaudeModels: vi.fn().mockRejectedValue(new Error('CLI catalog unavailable')),
   fetchClaudeUsage: vi.fn(async () => ({
     status: 'OK',
     limits: [{ key: 'session', label: 'Session', percent: 40, severity: 'NORMAL', resetsAt: null }],
@@ -195,15 +196,35 @@ describe('the run queue panel', () => {
     wrapper.unmount()
   })
 
+  it('saves the switch independently of the ceiling and reads it on reopening', async () => {
+    vi.useFakeTimers()
+    const current = queue({})
+    const saved = queue({ autoSwitchProvider: true })
+    api.saveRunQueueSettings.mockResolvedValue(saved)
+    const wrapper = await mountPanel(current)
+
+    await wrapper.get('[data-testid="run-queue-auto-switch"] input').setValue(true)
+    await vi.advanceTimersByTimeAsync(400)
+
+    expect(api.saveRunQueueSettings).toHaveBeenCalledWith(expect.objectContaining({ ceilingPercent: null, autoSwitchProvider: true }))
+    wrapper.unmount()
+    const reopened = await mountPanel(saved)
+    expect(reopened.get<HTMLInputElement>('[data-testid="run-queue-auto-switch"] input').element.checked).toBe(true)
+    expect(reopened.get<HTMLInputElement>('[data-testid="run-queue-ceiling-on"] input').element.checked).toBe(false)
+    reopened.unmount()
+    vi.useRealTimers()
+  })
+
   it('asks before stopping a session mid-run, and names what it closes', async () => {
     const current = queue({ state: 'RUNNING', items: [item('a', 'RUNNING')] })
     api.stopRunQueue.mockResolvedValue(queue({ ...current, state: 'IDLE', items: [item('a', 'QUEUED')] }))
     const wrapper = await mountPanel(current)
+    useTerminalStore().terminals = [{ taskId: asTaskId('t-a'), live: true, provider: 'CODEX' } as Terminal]
 
     await wrapper.find('[data-testid="run-queue-stop"]').trigger('click')
     await flushPromises()
 
-    expect(document.body.textContent).toContain('Closes the Claude Code session working on Report a')
+    expect(document.body.textContent).toContain('The queue is running Report a in Codex.')
     expect(api.stopRunQueue).not.toHaveBeenCalled()
 
     const confirm = Array.from(document.body.querySelectorAll('button')).find(
@@ -240,6 +261,7 @@ describe('the run queue panel', () => {
     expect(api.enqueueTask).not.toHaveBeenCalled()
     const dialog = launchDialog()
     await dialog.get('input[value="CLAUDE"]').setValue(true)
+    await flushPromises()
     await dialog.get('[data-testid="queue-launch-model"] select').setValue('sonnet')
     await dialog.get('[data-testid="queue-launch-effort"] select').setValue('high')
     await dialog.get('form').trigger('submit')
@@ -296,6 +318,8 @@ describe('the run queue panel', () => {
   it('retries a failed Codex catalog and limits effort to the chosen model', async () => {
     setPreferredProvider('CODEX')
     setCodexBypass(true)
+    setCodexModel('saved-codex')
+    setCodexEffort('high')
     const wrapper = await mountPanel(queue({}))
     const codex = useCodexStore()
     const load = vi.spyOn(codex, 'loadModels').mockRejectedValueOnce(new Error('Catalog unavailable'))
@@ -309,15 +333,19 @@ describe('the run queue panel', () => {
     const dialog = launchDialog()
     const confirm = dialog.get('[data-testid="queue-launch-confirm"]')
     expect(dialog.text()).toContain('Could not load Codex models.')
-    expect(confirm.attributes('disabled')).toBeDefined()
-    const retry = dialog.findAll('button').find((button) => button.text() === 'Retry')!
+    expect(confirm.attributes('disabled')).toBeUndefined()
+    const model = dialog.get<HTMLSelectElement>('[data-testid="queue-launch-model"] select')
+    const effort = dialog.get<HTMLSelectElement>('[data-testid="queue-launch-effort"] select')
+    expect(model.element.value).toBe('saved-codex')
+    expect(effort.element.value).toBe('high')
+    const retry = dialog.findAll<HTMLButtonElement>('button').find((button) => button.text() === 'Retry')!
+    retry.element.focus()
     await retry.trigger('click')
     await flushPromises()
     expect(load).toHaveBeenCalledTimes(2)
 
-    const model = dialog.get<HTMLSelectElement>('[data-testid="queue-launch-model"] select')
-    const effort = dialog.get<HTMLSelectElement>('[data-testid="queue-launch-effort"] select')
     expect(document.activeElement).toBe(model.element)
+    await model.setValue('default')
     expect(effort.attributes('disabled')).toBeDefined()
     await model.setValue('gpt-first')
     await effort.setValue('high')
@@ -337,6 +365,28 @@ describe('the run queue panel', () => {
       taskId: 't-queue', provider: 'CODEX', codexOptions: { model: 'gpt-second', effort: 'low', skipPermissions: true }
     })
     expect(api.enqueueTask).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+
+  it('keeps an edited Claude Code draft when the previous Codex catalog responds', async () => {
+    setPreferredProvider('CODEX')
+    const wrapper = await mountPanel(queue({}))
+    const codex = useCodexStore()
+    const catalog = Promise.withResolvers<void>()
+    vi.spyOn(codex, 'loadModels').mockReturnValue(catalog.promise)
+    await selectTask(wrapper)
+    const dialog = launchDialog()
+    expect(dialog.text()).toContain('Loading Codex models')
+
+    await dialog.get('input[value="CLAUDE"]').setValue(true)
+    await flushPromises()
+    const model = dialog.get<HTMLSelectElement>('[data-testid="queue-launch-model"] select')
+    await model.setValue('sonnet')
+    catalog.resolve()
+    await flushPromises()
+
+    expect(model.element.value).toBe('sonnet')
+    expect(dialog.get<HTMLInputElement>('input:checked').element.value).toBe('CLAUDE')
     wrapper.unmount()
   })
 

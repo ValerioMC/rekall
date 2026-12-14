@@ -24,6 +24,7 @@ const when = defineModel<'now' | 'later'>('when', { required: true })
 const startLocal = defineModel<string>('startLocal', { required: true })
 const ceilingOn = defineModel<boolean>('ceilingOn', { required: true })
 const ceiling = defineModel<number>('ceiling', { required: true })
+const autoSwitchProvider = defineModel<boolean>('autoSwitchProvider', { required: true })
 const model = defineModel<string>('model', { required: true })
 const effort = defineModel<string>('effort', { required: true })
 const skipPermissions = defineModel<boolean>('skipPermissions', { required: true })
@@ -71,7 +72,7 @@ onMounted(() => void loadUsage())
 </script>
 
 <template>
-  <aside class="flex min-h-0 flex-col gap-6 overflow-y-auto border-t border-border px-5 py-4 md:border-l md:border-t-0">
+  <aside class="flex min-h-0 flex-col gap-6 border-t border-border px-5 py-4 @min-[44rem]/queue:overflow-y-auto @min-[44rem]/queue:border-l @min-[44rem]/queue:border-t-0">
     <section aria-labelledby="queue-when-heading">
       <h3 id="queue-when-heading" class="section-label mb-2">When</h3>
       <div class="relative flex gap-0.5 rounded-control border border-border bg-canvas p-0.5" role="radiogroup" aria-label="When the queue starts">
@@ -111,15 +112,24 @@ onMounted(() => void loadUsage())
         <h3 id="queue-ceiling-heading" class="section-label">Usage ceiling</h3>
         <AppCheckbox v-model="ceilingOn" label="On" data-testid="run-queue-ceiling-on" />
       </div>
-      <p class="mb-2 text-caption leading-relaxed text-text-muted">
-        <template v-if="ceilingOn">
-          No new task or step starts once a window reaches the line. The queue waits for that
-          window to reset, then carries on.
-        </template>
-        <template v-else>Off: the queue runs until it is empty, whatever the usage.</template>
-      </p>
+      <p class="mb-2 text-caption leading-relaxed text-text-muted">The ceiling is checked at launch and after completed steps.</p>
       <p v-if="ceilingOn && watchedWindows.length" class="mb-1 text-caption text-text-subtle">Claude Code account windows</p>
       <CeilingGauge v-if="ceilingOn" v-model="ceiling" :windows="watchedWindows" :now="now" />
+      <div class="mt-3 border-t border-border pt-3">
+        <AppCheckbox
+          v-model="autoSwitchProvider"
+          label="Switch providers at quota limits"
+          described-by="queue-auto-switch-help queue-auto-switch-permissions"
+          data-testid="run-queue-auto-switch"
+        />
+        <p id="queue-auto-switch-help" class="mt-1.5 text-caption leading-relaxed text-text-muted">
+          The queue can switch to a provider with verified capacity. A confirmed hard quota can restart the unfinished
+          step or task in the same folder, even with the ceiling off. The queue waits when it cannot verify capacity on any alternative.
+        </p>
+        <p id="queue-auto-switch-permissions" class="mt-1.5 text-caption leading-relaxed text-text-muted">
+          Terminal sessions that ask for permission switch at checkpoints. Chat waits for a pending approval to resolve or the turn to end.
+        </p>
+      </div>
     </section>
 
     <section aria-labelledby="queue-shared-heading" class="flex flex-col gap-3" data-testid="run-queue-shared">
@@ -142,14 +152,14 @@ onMounted(() => void loadUsage())
     </section>
 
     <section aria-labelledby="queue-claude-heading" class="flex flex-col gap-3" data-testid="run-queue-claude">
-      <h3 id="queue-claude-heading" class="section-label">Claude Code</h3>
+      <h3 id="queue-claude-heading" class="section-label">Claude Code settings</h3>
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <label for="queue-model" class="mb-1 block text-caption text-text-subtle">Model</label>
+          <label for="queue-model" class="mb-1 block text-caption text-text-subtle">Fallback model</label>
           <AppSelect id="queue-model" v-model="model" :options="MODEL_OPTIONS" />
         </div>
         <div>
-          <label for="queue-effort" class="mb-1 block text-caption text-text-subtle">Effort</label>
+          <label for="queue-effort" class="mb-1 block text-caption text-text-subtle">Fallback effort</label>
           <AppSelect id="queue-effort" v-model="effort" :options="EFFORT_OPTIONS" />
         </div>
       </div>
@@ -165,11 +175,5 @@ onMounted(() => void loadUsage())
       </div>
     </section>
 
-    <section aria-labelledby="queue-codex-heading" data-testid="run-queue-codex">
-      <h3 id="queue-codex-heading" class="section-label mb-1">Codex</h3>
-      <p class="text-caption leading-relaxed text-text-muted">
-        Each task keeps the model and effort you confirm and the bypass setting in effect when you add it.
-      </p>
-    </section>
   </aside>
 </template>

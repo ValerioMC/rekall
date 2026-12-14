@@ -7,7 +7,7 @@
  * check, so they can be adjusted while a queue runs. The start, the schedule and the stop are
  * the only things that wait for a button.
  */
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -55,8 +55,8 @@ const queueTask = ref<Task | null>(null)
 
 // ---------------------------------------------------------------- settings
 
-const { ceilingOn, ceiling, skipPermissions, model, effort, sessionKind, parallelSessions, settle } = useQueueSettingsDraft(
-  queue.value,
+const { ceilingOn, ceiling, autoSwitchProvider, skipPermissions, model, effort, sessionKind, parallelSessions, settle } = useQueueSettingsDraft(
+  queue,
   (settings) => store.saveSettings(settings),
   (error) => toast.notifyError(error)
 )
@@ -171,25 +171,27 @@ function confirmStop(): void {
 }
 
 const stopBlast = computed(() => {
-  const item = progress.value.running
-  return item
-    ? `Closes the ${SESSION_PROVIDER_LABEL[item.provider]} session working on ${item.taskTitle}. Claimed steps stay claimed; the one it was on goes back to open.`
-    : ''
+  const active = queue.value.items.filter((item) => item.state === 'RUNNING')
+  if (!active.length) return ''
+  const sessions = active.map((item) => {
+    const provider = terminals.terminalForTask(item.taskId)?.provider
+    return provider ? `${item.taskTitle} in ${SESSION_PROVIDER_LABEL[provider]}` : item.taskTitle
+  })
+  return `The queue is running ${sessions.join(', ')}. Claimed steps stay claimed. Unfinished steps reopen.`
 })
 
 // ---------------------------------------------------------------- dialog
 
-onMounted(async () => {
-  await store.load().catch((error: unknown) => toast.notifyError(error))
-  await nextTick()
+onMounted(() => {
   closeButton.value?.focus()
+  void store.load().catch((error: unknown) => toast.notifyError(error))
 })
 </script>
 
 <template>
   <AppDialog
     label="Run queue"
-    panel-class="flex flex-col max-h-[min(88vh,48rem)] max-w-[920px]"
+    panel-class="@container/queue flex flex-col max-h-[min(88vh,48rem)] max-w-[57.5rem]"
     panel-testid="run-queue-panel"
     return-focus
     @dismiss="emit('close')"
@@ -201,7 +203,7 @@ onMounted(async () => {
 
     <QueueStatusLine :queue="queue" :progress="progress" :now="now" />
 
-    <div class="grid min-h-0 flex-1 grid-cols-1 max-md:auto-rows-max max-md:overflow-y-auto md:grid-cols-[minmax(0,1fr)_300px]">
+    <div class="grid min-h-0 flex-1 auto-rows-max grid-cols-1 overflow-y-auto @min-[44rem]/queue:auto-rows-fr @min-[44rem]/queue:grid-cols-[minmax(0,1fr)_18.75rem] @min-[44rem]/queue:overflow-hidden">
       <QueueOrderSection
         :queue="queue"
         :progress="progress"
@@ -219,6 +221,7 @@ onMounted(async () => {
         v-model:start-local="startLocal"
         v-model:ceiling-on="ceilingOn"
         v-model:ceiling="ceiling"
+        v-model:auto-switch-provider="autoSwitchProvider"
         v-model:model="model"
         v-model:effort="effort"
         v-model:skip-permissions="skipPermissions"
@@ -271,7 +274,7 @@ onMounted(async () => {
         <AppConfirm
           v-if="confirmingStop"
           title="Stop the queue?"
-          body="The queue stops starting tasks, and the session it has open is closed now rather than at the end of its step."
+          body="The queue stops starting tasks and closes its active sessions immediately."
           :blast="stopBlast"
           confirm-label="Stop the queue"
           @cancel="confirmingStop = false"

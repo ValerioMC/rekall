@@ -73,7 +73,7 @@ function moveBy(item: RunQueueItem, delta: number): void {
       <QueueTaskPicker :excluded="excluded" :disabled="busy" @pick="emit('add', $event)" />
     </div>
 
-    <div class="min-h-[140px] flex-1 overflow-y-auto px-6 pb-3">
+    <div class="@container/queue-order flex-1 px-6 pb-3 @min-[44rem]/queue:min-h-[140px] @min-[44rem]/queue:overflow-y-auto">
       <div
         v-if="items.length === 0"
         class="flex flex-col items-start gap-1.5 rounded-card border border-dashed border-border px-5 py-8"
@@ -91,6 +91,7 @@ function moveBy(item: RunQueueItem, delta: number): void {
           :key="item.id"
           :item="item"
           :position="index + 1"
+          :active-provider="item.state === 'RUNNING' ? terminals.terminalForTask(item.taskId)?.provider : undefined"
           :blocking-session="blockingSession(item)"
           :last="index === items.length - 1"
           :live="queue.state === 'RUNNING'"

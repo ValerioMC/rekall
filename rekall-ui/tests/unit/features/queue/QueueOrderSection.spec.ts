@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import QueueOrderRow from '@/features/queue/components/QueueOrderRow.vue'
 import QueueOrderSection from '@/features/queue/components/QueueOrderSection.vue'
+import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import type { Terminal } from '@/features/claude/model/terminal'
 import {
   EMPTY_RUN_QUEUE,
   asRunQueueItemId,
@@ -94,5 +96,33 @@ describe('the order of the run queue', () => {
     expect(rowsAfter[0]!.attributes('data-state')).toBe('RUNNING')
     expect(rowsAfter[1]!.element).toBe(firstRowBefore)
     expect(rowsAfter[2]!.attributes('data-state')).toBe('FAILED')
+  })
+
+  it('distinguishes the saved launch from the active provider resuming the same step', async () => {
+    const running = {
+      ...item('a', 'RUNNING'),
+      provider: 'CODEX' as const,
+      codexOptions: { model: 'gpt-fixture', effort: 'high', skipPermissions: true },
+      detail: 'Switched from Codex to Claude Code. Codex reached hard quota. Resuming step 3 in the same working directory.'
+    }
+    const section = mountSection(running)
+    useTerminalStore().terminals = [{ taskId: running.taskId, provider: 'CLAUDE', live: true } as Terminal]
+    await section.vm.$nextTick()
+
+    expect(section.get('[aria-label="Saved launch settings"]').text()).toContain('Codex')
+    expect(section.get('[data-testid="run-queue-effort"]').text()).toBe('High')
+    expect(section.get('[data-testid="run-queue-active-provider"]').text()).toContain('Claude Code')
+    expect(section.get('[data-testid="run-queue-reason"]').text()).toContain('Resuming step 3 in the same working directory.')
+  })
+
+  it('shows the interrupted step and recheck time while no alternative is available', () => {
+    const section = mountSection({
+      ...item('a', 'QUEUED'),
+      detail: 'Waiting to resume step 3. Codex reached hard quota. Recheck at 2026-09-23T12:00:00Z.'
+    })
+
+    expect(section.get('[data-testid="run-queue-reason"]').text()).toContain('Waiting to resume step 3')
+    expect(section.get('[data-testid="run-queue-reason"]').text()).toContain('Recheck at 2026-09-23T12:00:00Z')
+    expect(section.find('[data-testid="run-queue-watch"]').exists()).toBe(false)
   })
 })

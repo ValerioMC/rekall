@@ -81,4 +81,28 @@ describe('useQueueSessionSync', () => {
 
     expect(fetchTerminals).not.toHaveBeenCalled()
   })
+
+  it('refreshes the live session on a handoff while the same step remains current', async () => {
+    mountSync()
+    const running = {
+      ...item('RUNNING'),
+      steps: [{ title: 'Release the report', state: 'RUNNING', current: true }] as const
+    }
+    const replacement = { id: 'term-10', taskId: 'task-1', live: true, provider: 'CODEX' }
+    const queue = useRunQueueStore()
+    queue.apply({ ...EMPTY_RUN_QUEUE, items: [running], updatedAt: '2026-09-23T10:00:05Z' })
+    await nextTick()
+    vi.mocked(fetchTerminals).mockClear().mockResolvedValue([replacement] as never)
+
+    queue.apply({
+      ...EMPTY_RUN_QUEUE,
+      items: [{ ...running, detail: 'Switched from Claude Code to Codex. Resuming step 1 in the same working directory.' }],
+      updatedAt: '2026-09-23T10:00:06Z'
+    })
+    await nextTick()
+    await Promise.resolve()
+
+    expect(fetchTerminals).toHaveBeenCalledTimes(1)
+    expect(useTerminalStore().terminalForTask(running.taskId)).toEqual(replacement)
+  })
 })

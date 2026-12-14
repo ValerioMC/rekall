@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { enqueueTask, fetchRunQueue, runTaskInQueue } from '@/features/queue/api/runQueue.api'
+import { enqueueTask, fetchRunQueue, runTaskInQueue, saveRunQueueSettings } from '@/features/queue/api/runQueue.api'
 import { EMPTY_RUN_QUEUE } from '@/features/queue/model/runQueue'
 import { asTaskId } from '@/model/branded'
 
@@ -62,11 +62,22 @@ describe('the run queue API', () => {
     expect(run.items[0]?.claudeOptions).toEqual(claudeOptions)
   })
 
-  it('reads a queue response without provider fields as Claude Code', async () => {
-    client.mockResolvedValue({ ...EMPTY_RUN_QUEUE, items: [item] })
+  it('reads an old queue response with switching off and Claude Code entries', async () => {
+    const { autoSwitchProvider, ...legacy } = EMPTY_RUN_QUEUE
+    expect(autoSwitchProvider).toBe(false)
+    client.mockResolvedValue({ ...legacy, items: [item] })
 
     const queue = await fetchRunQueue()
 
     expect(queue.items[0]).toMatchObject({ provider: 'CLAUDE', codexOptions: null, claudeOptions: null })
+    expect(queue.autoSwitchProvider).toBe(false)
+  })
+
+  it.each([true, false])('sends and reads the saved switch setting (%s)', async (autoSwitchProvider) => {
+    const settings = { ceilingPercent: null, autoSwitchProvider, skipPermissions: false, model: null, effort: null, sessionKind: 'CHAT', parallelSessions: 1 } as const
+    client.mockResolvedValue({ ...EMPTY_RUN_QUEUE, ...settings })
+
+    expect((await saveRunQueueSettings(settings)).autoSwitchProvider).toBe(autoSwitchProvider)
+    expect(client).toHaveBeenCalledWith('/api/run-queue/settings', { method: 'PUT', body: settings })
   })
 })

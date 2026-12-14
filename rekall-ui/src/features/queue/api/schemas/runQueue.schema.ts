@@ -57,6 +57,7 @@ export const RunQueueSchema = z.object({
   state: z.enum(RUN_QUEUE_STATES),
   startAt: z.string().nullable(),
   ceilingPercent: z.number().int().nullable(),
+  autoSwitchProvider: z.boolean().default(false),
   skipPermissions: z.boolean(),
   model: z.string().nullable(),
   effort: z.string().nullable(),

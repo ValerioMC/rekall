@@ -83,6 +83,7 @@ export interface RunQueue {
   readonly startAt: string | null
   /** The usage percentage at which no new task or step starts; null is no ceiling. */
   readonly ceilingPercent: number | null
+  readonly autoSwitchProvider: boolean
   readonly skipPermissions: boolean
   readonly model: string | null
   readonly effort: string | null
@@ -97,6 +98,7 @@ export interface RunQueue {
 
 export interface RunQueueSettings {
   readonly ceilingPercent: number | null
+  readonly autoSwitchProvider: boolean
   readonly skipPermissions: boolean
   readonly model: string | null
   readonly effort: string | null
@@ -114,6 +116,7 @@ export const EMPTY_RUN_QUEUE: RunQueue = {
   state: 'IDLE',
   startAt: null,
   ceilingPercent: null,
+  autoSwitchProvider: false,
   skipPermissions: false,
   model: null,
   effort: null,
@@ -275,7 +278,7 @@ export function queuePlacement(queue: RunQueue, taskId: TaskId, provider: Sessio
   const item = [...queue.items].reverse().find((candidate) => candidate.taskId === taskId)
   const label = SESSION_PROVIDER_LABEL[item?.provider ?? provider]
   if (!item) return `Queued with ${label}`
-  if (item.state === 'RUNNING') return `Running with ${label}`
+  if (item.state === 'RUNNING') return 'Started in the run queue'
   const ahead = queue.items.filter(
     (candidate) =>
       candidate.position < item.position && (candidate.state === 'QUEUED' || candidate.state === 'RUNNING')

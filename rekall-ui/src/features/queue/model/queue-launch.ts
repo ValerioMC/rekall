@@ -1,17 +1,24 @@
-import { preferredModel } from '@/common/config/claude-launch'
 import { antigravityPreferences, codexPreferences, launchChoices } from '@/common/config/session-launch'
 import type { SelectOption } from '@/components/ui/AppSelect.vue'
 import type { AntigravityModel } from '@/features/antigravity/model/antigravity'
-import { claudeModelOptions } from '@/features/claude/lib/claude-model-choices'
+import {
+  claudeCatalogEntry,
+  claudeEffortOptions,
+  claudeEffortSupport,
+  claudeModelOptions,
+  offersClaudeEffort
+} from '@/features/claude/lib/claude-model-choices'
+import { listedModelOptions } from '@/features/claude/lib/session-model-choices'
 import {
   CLAUDE_EFFORT_CHOICES,
-  claudeEffortChoiceLabel,
   claudeEffortLabel,
-  claudeModelLabel
+  claudeModelLabel,
+  type ClaudeModel
 } from '@/features/claude/model/claude'
 import { SESSION_PROVIDER_LABEL, sessionViewLabel, type SessionProvider } from '@/features/claude/model/session-provider'
 import type { Terminal } from '@/features/claude/model/terminal'
 import { codexEffortLabel, type CodexModel } from '@/features/codex/model/codex'
+import { codexEffortOptions, codexModelTakesEffort } from '@/features/codex/lib/codex-model-choices'
 import type { QueueTaskRequest, RunQueueItem } from '@/features/queue/model/runQueue'
 import type { TaskId } from '@/model/branded'
 
@@ -22,7 +29,12 @@ export interface QueueLaunchDraft {
 }
 
 export const ACCOUNT_DEFAULT: SelectOption = { value: 'default', label: 'Account default' }
-const CLAUDE_EFFORTS = CLAUDE_EFFORT_CHOICES.map((value) => ({ value, label: claudeEffortChoiceLabel(value) }))
+
+export interface QueueLaunchCatalogs {
+  readonly CLAUDE: readonly ClaudeModel[] | null
+  readonly CODEX: readonly CodexModel[]
+  readonly ANTIGRAVITY: readonly AntigravityModel[]
+}
 
 export function queueLaunchDefaults(provider: SessionProvider): QueueLaunchDraft {
   const { model, effort } = launchChoices(provider)
@@ -30,22 +42,33 @@ export function queueLaunchDefaults(provider: SessionProvider): QueueLaunchDraft
 }
 
 export function queueModelOptions(
-  provider: SessionProvider,
-  codexModels: readonly CodexModel[],
-  antigravityModels: readonly AntigravityModel[] = []
+  draft: QueueLaunchDraft,
+  catalogs: QueueLaunchCatalogs
 ): readonly SelectOption[] {
-  if (provider === 'CLAUDE') return claudeModelOptions(null, preferredModel())
-  if (provider === 'ANTIGRAVITY') {
-    return [ACCOUNT_DEFAULT, ...antigravityModels.map(({ model, displayName }) => ({ value: model, label: displayName }))]
-  }
-  return [ACCOUNT_DEFAULT, ...codexModels.map(({ model, displayName }) => ({ value: model, label: displayName }))]
+  if (draft.provider === 'CLAUDE') return claudeModelOptions(catalogs.CLAUDE, draft.model)
+  return listedModelOptions(catalogs[draft.provider], draft.model)
 }
 
-export function queueEffortOptions(draft: QueueLaunchDraft, models: readonly CodexModel[]): readonly SelectOption[] {
-  if (draft.provider === 'CLAUDE') return CLAUDE_EFFORTS
-  if (draft.provider === 'ANTIGRAVITY') return [ACCOUNT_DEFAULT]
-  const supported = models.find(({ model }) => model === draft.model)?.supportedReasoningEfforts ?? []
-  return [ACCOUNT_DEFAULT, ...supported.map(({ reasoningEffort: value }) => ({ value, label: codexEffortLabel(value) }))]
+export function queueEffortOptions(draft: QueueLaunchDraft, catalogs: QueueLaunchCatalogs): readonly SelectOption[] {
+  if (draft.provider === 'CLAUDE') {
+    const support = claudeEffortSupport(claudeCatalogEntry(catalogs.CLAUDE, draft.model))
+    return claudeEffortOptions(support, 'default')
+  }
+  if (draft.provider === 'ANTIGRAVITY' || draft.model === 'default') return [ACCOUNT_DEFAULT]
+  return codexEffortOptions(catalogs.CODEX, draft.model, draft.effort)
+}
+
+export function queueModelEffort(draft: QueueLaunchDraft, catalogs: QueueLaunchCatalogs, changingModel: boolean): string {
+  if (draft.effort === 'default') return draft.effort
+  if (draft.provider === 'CLAUDE') {
+    const support = claudeEffortSupport(claudeCatalogEntry(catalogs.CLAUDE, draft.model))
+    const level = CLAUDE_EFFORT_CHOICES.find((candidate) => candidate === draft.effort)
+    return level && offersClaudeEffort(support, level) ? level : 'default'
+  }
+  if (draft.provider === 'ANTIGRAVITY' || draft.model === 'default') return 'default'
+  const known = catalogs.CODEX.some(({ model }) => model === draft.model)
+  if (!known && !changingModel) return draft.effort
+  return codexModelTakesEffort(catalogs.CODEX, draft.model, draft.effort) ? draft.effort : 'default'
 }
 
 export function queueLaunchRequest(taskId: TaskId, draft: QueueLaunchDraft): QueueTaskRequest {

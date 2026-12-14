@@ -7,7 +7,7 @@
  */
 import { computed, ref } from 'vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
-import { SESSION_PROVIDER_LABEL, sessionViewLabel } from '@/features/claude/model/session-provider'
+import { SESSION_PROVIDER_LABEL, sessionViewLabel, type SessionProvider } from '@/features/claude/model/session-provider'
 import type { Terminal } from '@/features/claude/model/terminal'
 import AppButton from '@/components/ui/AppButton.vue'
 import QueueBead from '@/features/queue/components/QueueBead.vue'
@@ -27,6 +27,7 @@ const props = defineProps<{
   item: RunQueueItem
   position: number
   blockingSession?: Terminal | null
+  activeProvider?: SessionProvider
   last: boolean
   live: boolean
   busy: boolean
@@ -40,7 +41,7 @@ const chosenOpen = ref<boolean | null>(null)
 const stepsOpen = computed(() => chosenOpen.value ?? props.item.state === 'RUNNING')
 const progress = computed(() => stepProgress(props.item))
 const stepListId = computed(() => `queue-steps-${props.item.id}`)
-const reason = computed(() => finishedNote(props.item) ?? waitingNote(props.item) ?? props.item.detail)
+const reason = computed(() => finishedNote(props.item) ?? props.item.detail ?? waitingNote(props.item))
 const launchLabels = computed(() => queueLaunchLabels(props.item))
 const TAG_CLASS = 'inline-flex max-w-full items-center gap-1 rounded-key border border-border bg-surface-raised px-1.5 text-caption leading-5 text-text-muted'
 const unqueued = computed(() => unqueuedDependencies(props.item))
@@ -71,14 +72,14 @@ const MOVE_BUTTON =
 
 <template>
   <li
-    class="group relative grid grid-cols-[22px_16px_minmax(0,1fr)_auto] items-start gap-x-2.5 rounded-control py-2 pr-1 transition-colors duration-(--motion-quick)"
+    class="group relative grid grid-cols-[22px_16px_minmax(0,1fr)] items-start gap-x-2.5 rounded-control py-2 pr-1 transition-colors duration-(--motion-quick) @min-[25rem]/queue-order:grid-cols-[22px_16px_minmax(0,1fr)_auto]"
     :class="item.state === 'RUNNING' ? 'bg-accent-soft' : ''"
     :data-state="item.state"
     data-testid="run-queue-item"
   >
     <span class="pt-0.5 text-right font-mono text-caption tabular-nums text-text-subtle">{{ position }}</span>
 
-    <span class="relative flex h-full justify-center pt-[5px]">
+    <span class="relative row-span-2 flex h-full justify-center pt-[5px] @min-[25rem]/queue-order:row-span-1">
       <QueueBead :state="item.state" size="md" :live="live" />
       <!-- The rail below a bead is solid once the run has passed it: that bead has had its turn. -->
       <span
@@ -103,7 +104,8 @@ const MOVE_BUTTON =
         <span class="max-w-full font-mono text-anchor [overflow-wrap:anywhere]">{{ item.anchor }}</span>
         <span class="shrink-0 transition-colors duration-(--motion-quick)" :class="STATE_TONE[item.state]">{{ STATE_WORD[item.state] }}</span>
       </span>
-      <span class="mt-1 flex min-w-0 flex-wrap gap-1" role="group" aria-label="Saved launch settings">
+      <span class="mt-1 flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label="Saved launch settings">
+        <span class="mr-1 text-caption text-text-muted">Saved launch</span>
         <span :class="TAG_CLASS" data-testid="run-queue-provider">
           <SessionProviderMark :provider="item.provider" :size="12" />
           {{ SESSION_PROVIDER_LABEL[item.provider] }}
@@ -114,7 +116,12 @@ const MOVE_BUTTON =
           <span :class="TAG_CLASS" data-testid="run-queue-effort" title="Effort">{{ launchLabels.effort }}</span>
         </template>
       </span>
-      <span v-if="reason" class="text-caption leading-snug text-text-muted [overflow-wrap:anywhere]" data-testid="run-queue-reason">{{ reason }}</span>
+      <span v-if="activeProvider && activeProvider !== item.provider" class="mt-1 flex flex-wrap items-center gap-1 text-caption" data-testid="run-queue-active-provider">
+        <span class="mr-1 font-medium text-text">Active</span>
+        <SessionProviderMark :provider="activeProvider" :size="12" />
+        {{ SESSION_PROVIDER_LABEL[activeProvider] }}
+      </span>
+      <span v-if="reason" class="mt-0.5 text-caption leading-snug text-text-muted [overflow-wrap:anywhere]" data-testid="run-queue-reason">{{ reason }}</span>
       <span
         v-for="wait in unqueued"
         :key="wait.anchor"
@@ -148,7 +155,7 @@ const MOVE_BUTTON =
       </Transition>
     </span>
 
-    <span class="flex items-center gap-0.5 self-center">
+    <span class="col-start-3 flex flex-wrap items-center gap-0.5 self-center @min-[25rem]/queue-order:col-start-4">
       <template v-if="item.state === 'QUEUED'">
         <button
           type="button"

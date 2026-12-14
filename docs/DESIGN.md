@@ -434,11 +434,14 @@ editor and the same claim decisions. Esc returns to the canvas with the last ste
 selected; reading changes no review state. Review next opens the first claim the same way, and
 a search or review request for a step opens it in List.
 
-`QueueLaunchDialog` starts with the global choice and the provider’s defaults. It limits Codex
-effort to the selected model’s catalog, offers the family aliases and the saved model for Claude
-Code, submits only on confirmation, and keeps the draft on a refusal. The run menu adds and arms the
-queue, and the queue picker adds an entry.
-`QueueOrderRow` reads the provider, model and effort tags from the saved queue item.
+`QueueLaunchDialog` seeds a local draft with the next plan session's provider or the header's
+provider, then uses that provider's saved model and effort. It shares the header's catalog and
+effort rules. A failed catalog read keeps the last choices and offers Retry. Confirming saves the
+draft on the entry and a refusal leaves it open. The run menu adds and arms the queue, while the
+queue picker adds an entry without arming it.
+`QueueOrderRow` shows the saved provider, model and effort, and shows the active provider when it
+differs. The row uses the worker's detail for a switch or quota wait. The session list refreshes on
+handoff even when the current step stays the same, so Watch and Stop use the replacement session.
 Both queue write routes accept optional per-entry launch settings. For Claude Code, a
 `claudeOptions` object saves each choice, with null values delegating to the account. When the
 object is omitted, the worker uses the queue-wide model and effort. Claude Code permissions and
@@ -448,7 +451,11 @@ item keeps the running session's launch settings.
 
 The queue settings endpoint (`PUT /api/run-queue/settings`) accepts an optional boolean
 `autoSwitchProvider`. Omission or null preserves the saved preference. Explicit false turns it
-off. Queue reads and `run-queue` events report the saved boolean.
+off. Queue reads and `run-queue` events report the saved boolean. The console treats an older frame
+without the field as false. The queue sidebar saves the setting beside the usage ceiling through
+the debounced settings route. The ceiling applies at launch and claim checkpoints, and confirmed
+hard quota can restart unfinished work even with no ceiling. Terminal sessions with permission
+prompts use the normal checkpoints.
 
 ### Adding a field or a capability
 

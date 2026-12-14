@@ -12,6 +12,7 @@ function aside(parallelSessions: string) {
       startLocal: '',
       ceilingOn: false,
       ceiling: 85,
+      autoSwitchProvider: false,
       model: 'default',
       effort: 'default',
       skipPermissions: false,
@@ -60,7 +61,12 @@ describe('the run queue settings', () => {
     expect(claude.find('[data-testid="run-queue-skip"]').exists()).toBe(true)
   })
 
-  it('says where a queued Codex task takes its settings from', () => {
-    expect(aside('1').get('[data-testid="run-queue-codex"]').text()).toContain('model and effort you confirm')
+  it('offers provider switching with the ceiling off and explains when work can restart', async () => {
+    const wrapper = aside('1')
+    await wrapper.get('[data-testid="run-queue-auto-switch"] input').setValue(true)
+
+    expect(wrapper.emitted('update:autoSwitchProvider')).toEqual([[true]])
+    expect(wrapper.get('#queue-auto-switch-help').text()).toContain('even with the ceiling off')
+    expect(wrapper.get('#queue-auto-switch-permissions').text()).toContain('Terminal sessions that ask for permission switch at checkpoints')
   })
 })

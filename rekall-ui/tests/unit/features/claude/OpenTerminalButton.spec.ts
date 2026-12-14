@@ -9,6 +9,7 @@ import { useChatStore } from '@/features/chat/store/chat.store'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import { setPreferredEffort, setPreferredModel, setPreferredSessionKind, setSkipsPermissions } from '@/common/config/claude-launch'
 import { setCodexEffort, setCodexModel, setPreferredProvider } from '@/common/config/session-launch'
+import { useAntigravityStore } from '@/features/antigravity/store/antigravity.store'
 import { useCodexStore } from '@/features/codex/store/codex.store'
 import { installStorage } from '../../support/memoryStorage'
 import { installBothSessionProviders } from '../../support/sessionProviders'
@@ -21,6 +22,11 @@ import type { ProjectId, TaskId, TaskStepId, TerminalId } from '@/model/branded'
 const openTerminal = vi.fn()
 const sendTerminalInput = vi.fn()
 const releaseOnRun = vi.fn()
+
+vi.mock('@/features/claude/api/claude.api', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/features/claude/api/claude.api')>(),
+  fetchClaudeModels: vi.fn().mockRejectedValue(new Error('CLI catalog unavailable'))
+}))
 
 vi.mock('@/features/claude/api/terminal.api', () => ({
   fetchTerminals: vi.fn(),
@@ -532,6 +538,7 @@ describe('the Run here button', () => {
     expect(dialog.text()).toContain('Codex CLI is not installed.')
     expect(runTaskInQueue).not.toHaveBeenCalled()
     await dialog.get('input[value="CLAUDE"]').setValue(true)
+    await flushPromises()
     await dialog.get('[data-testid="queue-launch-model"] select').setValue('sonnet')
     await dialog.get('[data-testid="queue-launch-effort"] select').setValue('high')
     const form = dialog.get('form')
@@ -541,7 +548,7 @@ describe('the Run here button', () => {
     expect(runTaskInQueue).toHaveBeenCalledTimes(1)
     expect(runTaskInQueue).toHaveBeenCalledWith({ taskId: TASK, provider: 'CLAUDE', claudeOptions: choice })
     expect(openTerminal).not.toHaveBeenCalled()
-    expect(toast.toasts[0]?.message).toBe('Running with Claude Code')
+    expect(toast.toasts[0]?.message).toBe('Started in the run queue')
     wrapper.unmount()
   })
 
@@ -556,6 +563,29 @@ describe('the Run here button', () => {
     expect(document.activeElement).toBe(wrapper.get('[data-testid="run-menu-arrow"]').element)
     expect(releaseOnRun).not.toHaveBeenCalled()
     expect(runTaskInQueue).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('adds and arms an Antigravity entry with the confirmed model and account effort', async () => {
+    const antigravity = useAntigravityStore()
+    antigravity.setup = { status: 'CONNECTED' }
+    vi.spyOn(antigravity, 'loadModels').mockImplementation(async () => {
+      antigravity.models = [{ model: 'gemini-fixture', displayName: 'Gemini fixture' }]
+    })
+    runTaskInQueue.mockResolvedValue(queueWith([]))
+    const wrapper = mountButton()
+    await openQueueLaunch(wrapper)
+
+    const dialog = queueDialog()
+    await dialog.get('input[value="ANTIGRAVITY"]').setValue(true)
+    await flushPromises()
+    await dialog.get('[data-testid="queue-launch-model"] select').setValue('gemini-fixture')
+    expect(dialog.get('[data-testid="queue-launch-effort-hint"]').text()).toContain('It has no effort setting.')
+    await confirmQueueLaunch()
+
+    expect(runTaskInQueue).toHaveBeenCalledWith({
+      taskId: TASK, provider: 'ANTIGRAVITY', antigravityOptions: { model: 'gemini-fixture', skipPermissions: false }
+    })
     wrapper.unmount()
   })
 

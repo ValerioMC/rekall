@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { defineComponent, nextTick } from 'vue'
+import { defineComponent, nextTick, ref } from 'vue'
 import QueueOrderRow from '@/features/queue/components/QueueOrderRow.vue'
 import QueueStatusLine from '@/features/queue/components/QueueStatusLine.vue'
 import { useQueueSettingsDraft, type QueueSettingsDraft } from '@/features/queue/composables/useQueueSettingsDraft'
@@ -140,7 +140,7 @@ describe('the run queue settings draft', () => {
     return mount(
       defineComponent({
         setup() {
-          draft = useQueueSettingsDraft(current, save, report)
+          draft = useQueueSettingsDraft(ref(current), save, report)
           return () => null
         }
       })
@@ -175,7 +175,7 @@ describe('the run queue settings draft', () => {
     vi.advanceTimersByTime(1)
 
     expect(save).toHaveBeenCalledTimes(1)
-    expect(save).toHaveBeenCalledWith({ ceilingPercent: 70, skipPermissions: false, model: null, effort: null, sessionKind: 'TERMINAL', parallelSessions: 1 })
+    expect(save).toHaveBeenCalledWith({ ceilingPercent: 70, autoSwitchProvider: false, skipPermissions: false, model: null, effort: null, sessionKind: 'TERMINAL', parallelSessions: 1 })
   })
 
   it('sends the queue\'s session view with its settings', async () => {

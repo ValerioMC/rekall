@@ -245,6 +245,10 @@ Each account usage meter is a 40px segment with a provider mark inside a 32px di
 ### Provider Keycap
 The session provider selector is a 36px square beside the status capsule: an icon-only key with an 18px mark, 8px corners and a 3px bottom edge. Its fill and edge are tinted with the colour of the provider it holds (Claude coral, Codex the text tone, Antigravity blue), brighter on hover. An unavailable provider turns the edge yellow. On selection, the new mark settles into the key as its tint changes. Reduced motion applies both immediately.
 
+### Run queue
+
+The launch dialog sets provider, model and effort for one entry. Use a labelled radio group and the provider marks, with the plan's next provider visible beside the choice. Keep catalog status close to the fields and make confirmation the single amber key. Stack the providers and fields below 26rem of dialog content. The queue puts Order above Settings below 44rem of panel width. Below 25rem of row content, the row actions move beneath the title, saved launch and live provider. Titles and quota messages wrap at every scale. Use the shared dialog transition and focus restoration.
+
 ### Plan Tube and Step Seal
 The plan tube is a glossy gold fill in a sunk trough, green when complete, with a sheen while a session works. The step seal is a ring that stays open on a claimed step and closes on hover, ripples and pops once on acceptance, and shows a comet and ticks while running. Only a person marks a step done.
 

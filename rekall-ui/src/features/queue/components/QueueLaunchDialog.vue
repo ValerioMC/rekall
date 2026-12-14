@@ -10,6 +10,7 @@ import { useNextSessionProvider } from '@/features/claude/composables/useNextSes
 import { useRunProvider } from '@/features/claude/composables/useRunProvider'
 import { useSessionProviderOptions } from '@/features/claude/composables/useSessionProviderOptions'
 import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
+import { useClaudeModelsStore } from '@/features/claude/store/claudeModels.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useAntigravityStore } from '@/features/antigravity/store/antigravity.store'
 import { useCodexStore } from '@/features/codex/store/codex.store'
@@ -17,8 +18,10 @@ import {
   queueEffortOptions,
   queueLaunchDefaults,
   queueLaunchRequest,
+  queueModelEffort,
   queueModelOptions,
-  queueSessionBlocker
+  queueSessionBlocker,
+  type QueueLaunchDraft
 } from '@/features/queue/model/queue-launch'
 import { isQueued, type QueueTaskRequest } from '@/features/queue/model/runQueue'
 import { useRunQueueStore } from '@/features/queue/store/runQueue.store'
@@ -30,6 +33,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; complete: []; setup: [] }>()
 
+const claude = useClaudeModelsStore()
 const codex = useCodexStore()
 const antigravity = useAntigravityStore()
 const queue = useRunQueueStore()
@@ -45,31 +49,32 @@ const confirmLabel = computed(() => {
 
 const runProvider = useRunProvider(() => props.task.id)
 const plannedProvider = useNextSessionProvider(() => props.task.id)
-const draft = ref(queueLaunchDefaults(runProvider.value))
+const catalogs = computed(() => ({ CLAUDE: claude.models, CODEX: codex.models, ANTIGRAVITY: antigravity.models }))
+const draft = ref(seedProvider(runProvider.value))
+let edited = false
 const saving = ref(false)
 const error = ref<string | null>(null)
-const codexCatalog = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
-const antigravityCatalog = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle')
+type CatalogState = 'idle' | 'loading' | 'retrying' | 'ready' | 'failed'
+const catalogStates = ref<Record<SessionProvider, CatalogState>>({ CLAUDE: 'idle', CODEX: 'idle', ANTIGRAVITY: 'idle' })
 const providerMissing = computed(() => missing(draft.value.provider))
+const missingOptions = computed(() => options().some((option) => option.unavailable))
 const sessionBlocker = computed(() => queueSessionBlocker(terminals.terminalForTask(props.task.id)))
 const alreadyQueued = computed(() => isQueued(queue.queue, props.task.id))
 const blocked = computed(() => sessionBlocker.value || alreadyQueued.value || providerMissing.value)
-const catalogProvider = computed<'CODEX' | 'ANTIGRAVITY' | null>(() => {
-  if (blocked.value) return null
-  if (draft.value.provider === 'CODEX') return 'CODEX'
-  if (draft.value.provider === 'ANTIGRAVITY') return 'ANTIGRAVITY'
+const catalogProvider = computed(() => blocked.value ? null : draft.value.provider)
+const catalog = computed(() => catalogStates.value[draft.value.provider])
+const catalogLoading = computed(() => catalogProvider.value !== null && catalog.value !== 'ready' && catalog.value !== 'failed')
+const fieldsDisabled = computed(() => Boolean(blocked.value) || catalogLoading.value || saving.value)
+const modelOptions = computed(() => queueModelOptions(draft.value, catalogs.value))
+const effortOptions = computed(() => queueEffortOptions(draft.value, catalogs.value))
+const effortHint = computed(() => {
+  if (draft.value.provider === 'ANTIGRAVITY') return 'Antigravity starts with the selected model. It has no effort setting.'
+  if (draft.value.provider === 'CODEX' && draft.value.model === 'default') {
+    return 'Choose a model to set its effort. The account default picks both.'
+  }
+  if (catalog.value === 'ready' && effortOptions.value.length < 2) return 'This model takes no effort level.'
   return null
 })
-const catalog = computed(() => {
-  if (catalogProvider.value === 'CODEX') return codexCatalog.value
-  if (catalogProvider.value === 'ANTIGRAVITY') return antigravityCatalog.value
-  return 'ready'
-})
-const catalogPending = computed(() => catalogProvider.value !== null && catalog.value !== 'ready')
-const choicesUnavailable = computed(() => Boolean(blocked.value) || catalogPending.value)
-const fieldsDisabled = computed(() => choicesUnavailable.value || saving.value)
-const modelOptions = computed(() => queueModelOptions(draft.value.provider, codex.models, antigravity.models))
-const effortOptions = computed(() => queueEffortOptions(draft.value, codex.models))
 const modelId = useId()
 const effortId = useId()
 const providerName = useId()
@@ -77,52 +82,66 @@ const fieldset = ref<HTMLFieldSetElement | null>(null)
 const blockedMessage = ref<HTMLElement | null>(null)
 const refusal = ref<HTMLElement | null>(null)
 
+function seedProvider(provider: SessionProvider): QueueLaunchDraft {
+  const seeded = queueLaunchDefaults(provider)
+  return { ...seeded, effort: queueModelEffort(seeded, catalogs.value, false) }
+}
+
 function chooseModel(model: string): void {
-  draft.value = { ...draft.value, model }
-  if (!effortOptions.value.some(({ value }) => value === draft.value.effort)) {
-    draft.value = { ...draft.value, effort: 'default' }
-  }
+  edited = true
+  const next = { ...draft.value, model }
+  draft.value = { ...next, effort: queueModelEffort(next, catalogs.value, true) }
+}
+
+function chooseEffort(effort: string): void {
+  edited = true
+  draft.value = { ...draft.value, effort }
 }
 
 function chooseProvider(provider: SessionProvider): void {
-  draft.value = queueLaunchDefaults(provider)
+  edited = true
+  draft.value = seedProvider(provider)
   error.value = null
-  if ((provider === 'CODEX' && codexCatalog.value === 'ready') || (provider === 'ANTIGRAVITY' && antigravityCatalog.value === 'ready')) {
-    normalizeModel()
-  }
 }
 
-function normalizeModel(): void {
-  const current = draft.value.model
-  chooseModel(modelOptions.value.some(({ value }) => value === current) ? current : 'default')
+async function readModels(provider: SessionProvider): Promise<boolean> {
+  if (provider === 'CLAUDE') {
+    await claude.load()
+    return !claude.failed
+  }
+  const store = provider === 'CODEX' ? codex : antigravity
+  await store.loadModels()
+  return true
 }
 
 async function loadCatalog(retry = false): Promise<void> {
   const target = catalogProvider.value
-  if (!target) return
-  const state = target === 'CODEX' ? codexCatalog : antigravityCatalog
-  if (state.value === 'loading') return
-  state.value = 'loading'
+  if (!target || catalogStates.value[target] === 'loading' || catalogStates.value[target] === 'retrying') return
+  const invoker = document.activeElement
+  catalogStates.value[target] = retry ? 'retrying' : 'loading'
   try {
-    if (target === 'CODEX') await codex.loadModels()
-    else await antigravity.loadModels()
-    state.value = 'ready'
-    if (draft.value.provider !== target) return
-    normalizeModel()
-    if (retry) {
-      await nextTick()
+    catalogStates.value[target] = await readModels(target) ? 'ready' : 'failed'
+  } catch {
+    catalogStates.value[target] = 'failed'
+  }
+  if (draft.value.provider !== target) return
+  if (catalogStates.value[target] === 'ready') {
+    draft.value = { ...draft.value, effort: queueModelEffort(draft.value, catalogs.value, false) }
+  }
+  if (retry && catalogStates.value[target] === 'ready') {
+    await nextTick()
+    if ((document.activeElement === document.body || document.activeElement === invoker) && draft.value.provider === target) {
       document.getElementById(modelId)?.focus()
     }
-  } catch {
-    state.value = 'failed'
   }
 }
 
 watch(catalogProvider, (target) => {
-  if (!target) return
-  const state = target === 'CODEX' ? codexCatalog : antigravityCatalog
-  if (state.value === 'idle') void loadCatalog()
+  if (target && catalogStates.value[target] === 'idle') void loadCatalog()
 }, { immediate: true })
+watch(runProvider, (provider) => {
+  if (!edited && !saving.value) draft.value = seedProvider(provider)
+})
 
 function dismiss(): void {
   if (saving.value) return
@@ -180,10 +199,10 @@ onMounted(() => {
         <DialogCloseKey label="Close queue configuration" :disabled="saving" @click="dismiss" />
       </header>
 
-      <div class="grid gap-3.5 p-4">
+      <div class="@container grid gap-3.5 p-4">
         <fieldset ref="fieldset" :disabled="saving" class="min-w-0">
           <legend class="mb-1 text-small font-medium text-text">Provider</legend>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div class="grid grid-cols-1 gap-2 @min-[26rem]:grid-cols-3">
             <label
               v-for="option in options()"
               :key="option.provider"
@@ -198,27 +217,34 @@ onMounted(() => {
                 class="size-3.5 accent-(--color-accent) focus-visible:outline-none"
                 @change="chooseProvider(option.provider)"
               />
-              <span class="flex items-center gap-1.5">
+              <span class="flex min-w-0 items-center gap-1.5 [overflow-wrap:anywhere]">
                 <SessionProviderMark :provider="option.provider" />
                 {{ SESSION_PROVIDER_LABEL[option.provider] }}
               </span>
               <span v-if="option.unavailable" class="col-start-2 text-caption">CLI is not installed</span>
             </label>
           </div>
-          <p v-if="plannedProvider && draft.provider === plannedProvider" class="mt-1.5 text-caption leading-snug text-text-muted" data-testid="queue-launch-planned">
-            <b class="font-medium text-text">The plan sets the next session to {{ SESSION_PROVIDER_LABEL[plannedProvider] }},</b>
-            so the queue starts there. You can change it for this entry; later sessions follow the plan.
+          <p v-if="plannedProvider" class="mt-2 text-small leading-snug text-text-muted" data-testid="queue-launch-planned">
+            <b class="font-medium text-text">The plan sets the next session to {{ SESSION_PROVIDER_LABEL[plannedProvider] }}.</b>
+            Your choice here applies to the first queue session.
           </p>
+          <RouterLink
+            v-if="missingOptions"
+            to="/settings/sessions"
+            class="focus-ring mt-2 inline-block rounded-key text-small text-text underline underline-offset-2"
+            @click="emit('setup')"
+          >
+            Agent setup in Settings
+          </RouterLink>
         </fieldset>
 
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 gap-2.5 border-t border-border pt-3 @min-[26rem]:grid-cols-2">
           <div class="min-w-0">
             <label :for="modelId" class="mb-1 block text-small font-medium text-text">Model</label>
             <AppSelect
               :id="modelId"
-              :model-value="choicesUnavailable ? null : draft.model"
-              :options="choicesUnavailable ? [] : modelOptions"
-              :placeholder="choicesUnavailable ? '—' : undefined"
+              :model-value="draft.model"
+              :options="modelOptions"
               :disabled="fieldsDisabled"
               data-testid="queue-launch-model"
               @update:model-value="chooseModel"
@@ -228,18 +254,18 @@ onMounted(() => {
             <label :for="effortId" class="mb-1 block text-small font-medium text-text">Effort</label>
             <AppSelect
               :id="effortId"
-              :model-value="choicesUnavailable ? null : draft.effort"
-              :options="choicesUnavailable ? [] : effortOptions"
-              :placeholder="choicesUnavailable ? '—' : undefined"
+              :model-value="draft.effort"
+              :options="effortOptions"
               :disabled="fieldsDisabled || effortOptions.length < 2"
               data-testid="queue-launch-effort"
-              @update:model-value="draft = { ...draft, effort: $event }"
+              @update:model-value="chooseEffort"
             />
+            <p v-if="effortHint && !blocked" class="mt-1.5 text-caption text-text-muted" data-testid="queue-launch-effort-hint">{{ effortHint }}</p>
           </div>
         </div>
 
         <div
-          v-if="choicesUnavailable"
+          v-if="blocked || catalogLoading || catalog === 'failed'"
           ref="blockedMessage"
           role="status"
           tabindex="-1"
@@ -247,28 +273,22 @@ onMounted(() => {
         >
           <template v-if="sessionBlocker">{{ sessionBlocker }}</template>
           <template v-else-if="alreadyQueued">This task is already in the run queue.</template>
-          <template v-else-if="providerMissing">
-            <span>{{ providerMissing }}</span>
-            <RouterLink
-              to="/settings/sessions"
-              class="focus-ring rounded-key text-accent-strong hover:underline"
-              @click="emit('setup')"
-            >
-              Agent setup in Settings
-            </RouterLink>
+          <template v-else-if="providerMissing">{{ providerMissing }}</template>
+          <template v-else-if="catalog === 'failed' || catalog === 'retrying'">
+            <span v-if="catalog === 'retrying'">Loading {{ SESSION_PROVIDER_LABEL[draft.provider] }} models…</span>
+            <span v-else>Could not load {{ SESSION_PROVIDER_LABEL[draft.provider] }} models.</span>
+            <AppButton size="sm" :aria-disabled="catalog === 'retrying'" @click="loadCatalog(true)">Retry</AppButton>
           </template>
-          <template v-else-if="catalog === 'failed'">
-            <span>Could not load {{ SESSION_PROVIDER_LABEL[draft.provider] }} models.</span>
-            <AppButton size="sm" @click="loadCatalog(true)">Retry</AppButton>
+          <template v-else>
+            <span class="h-1 w-12 rounded-full bg-border-strong" aria-hidden="true" />
+            Loading {{ SESSION_PROVIDER_LABEL[draft.provider] }} models…
           </template>
-          <template v-else>Loading {{ SESSION_PROVIDER_LABEL[draft.provider] }} models…</template>
         </div>
 
         <p v-if="error" ref="refusal" class="text-small text-danger" role="alert" tabindex="-1">{{ error }}</p>
-        <p v-if="mode !== 'add'" class="text-small text-text-muted">Confirming starts the queue if it is idle.</p>
       </div>
 
-      <footer class="flex justify-end gap-2 border-t border-border px-4 py-3">
+      <footer class="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">
         <AppButton :disabled="saving" @click="dismiss">Cancel</AppButton>
         <AppButton
           type="submit"

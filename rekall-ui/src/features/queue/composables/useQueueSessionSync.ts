@@ -6,7 +6,7 @@ import { useTerminalStore } from '@/features/claude/store/terminal.store'
 
 /**
  * The queue opens its sessions on the server, so the console never asked for them: it reads the
- * session list again whenever the item in hand, or the step it works, changes.
+ * session list again when the item, step or handoff detail changes.
  */
 export function useQueueSessionSync(): void {
   const { queue } = storeToRefs(useRunQueueStore())
@@ -20,8 +20,7 @@ export function useQueueSessionSync(): void {
 }
 
 function runningSignature(queue: RunQueue): string {
-  return queue.items
+  return JSON.stringify(queue.items
     .filter((item) => item.state === 'RUNNING')
-    .map((item) => `${item.id}:${item.steps.findIndex((step) => step.current)}`)
-    .join('|')
+    .map((item) => [item.id, item.steps.findIndex((step) => step.current), item.detail]))
 }
