@@ -3,6 +3,7 @@ import TerminalConnectionChips from '@/features/connection/components/TerminalCo
 import { computed, onMounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import CopyAnchorButton from '@/components/console/CopyAnchorButton.vue'
+import RunHereProviderMark from '@/features/claude/components/RunHereProviderMark.vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import SessionSwitcher from '@/features/claude/components/SessionSwitcher.vue'
 import { AsyncTerminalScreen as TerminalScreen } from '@/features/claude/components/AsyncTerminalScreen'
@@ -133,7 +134,18 @@ watch(
                 {{ status === 'Ended' ? 'Close output' : 'Close session' }}
               </AppButton>
             </template>
-            <AppButton v-else variant="primary" size="sm" :disabled="isRunning || !folder" data-testid="terminal-open" @click="openHere">Run here</AppButton>
+            <AppButton
+              v-else
+              variant="primary"
+              size="sm"
+              :disabled="isRunning || !folder"
+              :aria-label="`Run here in ${SESSION_PROVIDER_LABEL[launchProvider]}`"
+              data-testid="terminal-open"
+              @click="openHere"
+            >
+              Run here
+              <RunHereProviderMark :provider="launchProvider" />
+            </AppButton>
           </div>
         </div>
         <div v-if="activeTerminal" class="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2 text-small text-text-muted">

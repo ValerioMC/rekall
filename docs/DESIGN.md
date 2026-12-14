@@ -408,8 +408,10 @@ either view follows a save made in the other; the provider alone keeps a visit f
 refuses writes. `useRunProvider` serves the actions that type into a live session (Discuss, Plan, Replan,
 Refine and the like) and resolves them to that session's provider or the global choice for a new
 one. `useWorkProvider` serves the actions that start the work (Run here, the chat and terminal
-panes' open): it takes a live session's provider only when that session works steps, so a planning
-session never decides which provider runs the plan. The session store handles launch conflicts and view fallback.
+panes' open). It uses the provider of a live session that works steps, then the provider set for
+the next planned session, then the header selection. The task actions, project task preview, chat
+and terminal show that same provider's mark inside **Run here**. The session store handles launch
+conflicts and view fallback.
 
 Planning sessions open with `/rk <anchors> plan`, report `PLAN` and never follow steps.
 HTTP accepts `PLAN_FLOW` as an alias for `PLAN`, and the console reads a stored `PLAN_FLOW`

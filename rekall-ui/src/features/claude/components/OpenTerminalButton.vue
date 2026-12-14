@@ -10,12 +10,12 @@ import { useToastStore } from '@/stores/toast.store'
 import { sessionAtWork } from '@/model/session-at-work'
 import { NOTHING_TO_RUN_MESSAGE, nothingToRun } from '@/model/nothing-to-run'
 import StepSeal from '@/features/steps/components/StepSeal.vue'
+import RunHereProviderMark from '@/features/claude/components/RunHereProviderMark.vue'
 import RunMenuArrow from '@/features/claude/components/RunMenuArrow.vue'
 import ReplanConfirm from '@/features/claude/components/ReplanConfirm.vue'
 import { usePlanTask } from '@/features/claude/composables/usePlanTask'
 import { useNextSessionProvider } from '@/features/claude/composables/useNextSessionProvider'
 import { useWorkProvider } from '@/features/claude/composables/useWorkProvider'
-import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
 import type { RunMenuAction } from '@/features/claude/model/runMenu'
@@ -97,6 +97,11 @@ const chatExecuting = computed(() => chat.executionRunning(props.taskId))
 const phase = computed<ButtonPhase>(() => {
   if (launchPhase.value !== 'idle') return launchPhase.value
   return atWork.value || chatExecuting.value || handingOff.value ? 'working' : 'idle'
+})
+const runLabel = computed(() => {
+  if (phase.value === 'working') return 'Working'
+  const providerName = SESSION_PROVIDER_LABEL[provider.value]
+  return plannedForNextSession.value ? `Run here: opens the next session in ${providerName}` : `Run here in ${providerName}`
 })
 const busy = computed(() => preparing.value || planTask.isRunning.value || phase.value !== 'idle')
 /** The key sits pressed in while the seal stamps and for as long as Claude works. */
@@ -225,7 +230,7 @@ onBeforeUnmount(() => {
         type="button"
         class="focus-ring relative inline-flex h-7 shrink-0 items-center gap-1.5 overflow-hidden rounded-key rounded-r-none px-2.5 text-small font-medium"
         :class="[keyClass, busy && 'cursor-default']"
-        :aria-label="phase === 'working' ? 'Working' : plannedForNextSession ? `Run here: opens the next session in ${SESSION_PROVIDER_LABEL[provider]}` : 'Run here'"
+        :aria-label="runLabel"
         :aria-busy="busy"
         :aria-disabled="busy"
         :title="
@@ -272,10 +277,7 @@ onBeforeUnmount(() => {
           >
           <span :class="phase === 'working' ? 'run-label-in' : 'invisible'" aria-hidden="true">Working</span>
         </span>
-        <template v-if="plannedForNextSession && phase === 'idle'">
-          <span class="my-1.5 w-px self-stretch bg-current opacity-25" aria-hidden="true" />
-          <SessionProviderMark :provider="provider" :size="14" class="text-current!" data-testid="run-planned-provider" />
-        </template>
+        <RunHereProviderMark v-if="phase === 'idle'" :provider="provider" />
 
         <span
           v-if="phase === 'waiting' || phase === 'done'"

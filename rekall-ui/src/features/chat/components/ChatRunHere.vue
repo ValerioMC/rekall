@@ -2,6 +2,7 @@
 import AppButton from '@/components/ui/AppButton.vue'
 import ChatGlyph from './ChatGlyph.vue'
 import { useRunHere } from '@/features/chat/composables/useRunHere'
+import RunHereProviderMark from '@/features/claude/components/RunHereProviderMark.vue'
 import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import type { Terminal } from '@/features/claude/model/terminal'
 
@@ -32,10 +33,12 @@ const { selectedTask, provider, folder, isRunning, openHere } = useRunHere((sess
         variant="primary"
         class="h-9 px-4"
         :loading="isRunning"
+        :aria-label="`Run here in ${SESSION_PROVIDER_LABEL[provider]}`"
         data-testid="chat-open"
         @click="openHere"
       >
         Run here
+        <RunHereProviderMark :provider="provider" />
       </AppButton>
       <RouterLink
         v-else-if="selectedTask"

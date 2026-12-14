@@ -61,6 +61,8 @@ powershell -ExecutionPolicy Bypass -File scripts\windows-installer.ps1
 
 ## Connect a session provider
 
+**Run here** displays the provider that will run the task. If the next planned session specifies a provider, its mark takes precedence over the header selection.
+
 **Settings > Sessions and run queue** registers the MCP endpoint and installs `/rk` for Claude Code, `$rekall` for Codex and `/rekall` for Antigravity. At startup, Rekall refreshes outdated workflow files. For Codex and Antigravity, this applies when their CLI is available and the enabled registration points to this Rekall endpoint.
 
 For Claude Code by hand, run the following commands.

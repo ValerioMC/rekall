@@ -358,7 +358,7 @@ describe('the Run here button', () => {
     useConsoleStore().steps = [{ ...step('OPEN'), startsSession: true, position: 0, sessionProvider: 'CLAUDE' } as TaskStep]
     const wrapper = mountButton()
 
-    expect(wrapper.get('[data-testid="run-planned-provider"]').attributes('data-provider')).toBe('CLAUDE')
+    expect(wrapper.get('[data-testid="open-terminal"] svg[data-provider]').attributes('data-provider')).toBe('CLAUDE')
     expect(wrapper.get('[data-testid="open-terminal"]').attributes('aria-label')).toBe('Run here: opens the next session in Claude Code')
     await wrapper.get('[data-testid="run-menu-arrow"]').trigger('click')
 
@@ -408,13 +408,20 @@ describe('the Run here button', () => {
     wrapper.unmount()
   })
 
-  it('keeps the top bar when the plan stores no provider, and shows no mark on the key', () => {
+  it('updates the Run here mark with the top bar when the plan stores no provider', async () => {
     setPreferredProvider('CODEX')
     useConsoleStore().steps = [{ ...step('OPEN'), startsSession: true, position: 0, sessionProvider: null } as TaskStep]
     const wrapper = mountButton()
 
-    expect(wrapper.find('[data-testid="run-planned-provider"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="open-terminal"]').attributes('aria-label')).toBe('Run here')
+    const button = wrapper.get('[data-testid="open-terminal"]')
+    expect(button.get('svg[data-provider]').attributes('data-provider')).toBe('CODEX')
+
+    setPreferredProvider('ANTIGRAVITY')
+    await flushPromises()
+
+    expect(button.get('svg[data-provider]').attributes('data-provider')).toBe('ANTIGRAVITY')
+    expect(button.attributes('aria-label')).toBe('Run here in Antigravity')
+    wrapper.unmount()
   })
 
   it('keeps the menu on the provider of a live session that works steps', async () => {

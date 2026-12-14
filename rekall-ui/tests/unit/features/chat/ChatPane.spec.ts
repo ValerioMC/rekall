@@ -254,16 +254,23 @@ describe('the full-size chat', () => {
     expect(view.find('[data-testid=chat-stop-session]').exists()).toBe(false)
   })
 
-  it('shows the chat that Run here opens', async () => {
+  it('updates the Run here mark and opens a chat with that provider', async () => {
     sessions()
     showChatOf(TASK)
+    setPreferredProvider('CLAUDE')
     const view = await mountPane()
-    terminalApi.openTerminal.mockResolvedValue(chatSession())
+    const button = view.get('[data-testid=chat-open]')
+    expect(button.get('svg[data-provider]').attributes('data-provider')).toBe('CLAUDE')
 
-    await view.get('[data-testid=chat-open]').trigger('click')
+    setPreferredProvider('CODEX')
+    await flushPromises()
+    expect(button.get('svg[data-provider]').attributes('data-provider')).toBe('CODEX')
+    terminalApi.openTerminal.mockResolvedValue(chatSession({ provider: 'CODEX' }))
+
+    await button.trigger('click')
     await flushPromises()
 
-    expect(terminalApi.openTerminal).toHaveBeenCalledWith({ taskId: TASK }, expect.objectContaining({ kind: 'CHAT' }))
+    expect(terminalApi.openTerminal).toHaveBeenCalledWith({ taskId: TASK }, expect.objectContaining({ kind: 'CHAT', provider: 'CODEX' }))
     expect(view.find('[data-testid=chat-input]').exists()).toBe(true)
   })
 
