@@ -29,6 +29,12 @@ it, survive. A `task:` anchor may stand in for the project.
      says. Write one when it was missing. Revise it when the change alters what the answer, a rule
      or a chapter says. Re-check every chapter's `fromMessage`–`toMessage` range against the messages
      as they are now numbered.
+   - Bring a walkthrough up to the current rules of `explaining.md` while you rewrite it: a short
+     answer with chapter links and the history in `provenance`, rules linked to the steps that
+     enforce them, `terms`, `objects`, parallel branches folded into one chapter with `variants` and
+     `differences`, a failure chapter with `raisedAt`, `loops` with their passes, values written as
+     `name=value` and participants grouped in `box` blocks. Add only what the code you read shows;
+     never invent one to fill a field.
 5. Call `rekall_diagram` with the anchors you were given (not `diagram:`), the stored `title` (or a
    better one if the subject changed), the stored `question`, the `scenario`, the `explanation` when it
    is a walkthrough, every sheet, and `diagram` set to the diagram's full id. That replaces it in place.

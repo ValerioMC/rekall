@@ -28,6 +28,7 @@ coverage/
 .eslintcache
 .vite/
 /.impeccable/mocks/
+/.impeccable/surfaces/
 
 # IntelliJ.
 .idea/

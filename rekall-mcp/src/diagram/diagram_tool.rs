@@ -48,7 +48,7 @@ impl McpTool for DiagramTool {
             )
             .optional_object(
                 "explanation",
-                "Required on a walkthrough: the developer's answer before any arrow, `{\"answer\":\"A connection is bound once and its secret only reaches a terminal through a short-lived broker session…\",\"invariants\":[\"No column or prompt ever holds a raw credential.\"],\"chapters\":[{\"title\":\"Bind a shared connection\",\"summary\":\"…\",\"sheet\":0,\"fromMessage\":1,\"toMessage\":4}]}`.",
+                "Required on a walkthrough: the developer's answer before any arrow, `{\"answer\":\"A connection is bound once and its secret only reaches a terminal through a short-lived broker session…\",\"invariants\":[\"No column or prompt ever holds a raw credential.\"],\"chapters\":[{\"title\":\"Bind a shared connection\",\"summary\":\"…\",\"sheet\":0,\"fromMessage\":1,\"toMessage\":4}]}`. It may also carry `provenance`, `terms`, `objects`, rules as `{\"text\",\"steps\"}`, and chapters with `kind`, `variants` and `differences`, as the format below says.",
             )
             .required_object_array(
                 "sheets",
