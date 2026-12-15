@@ -4,9 +4,11 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import ThreadPeekActions from '@/features/thread/components/ThreadPeekActions.vue'
 import type { TaskStatus } from '@/features/thread/lib/status-of-task'
+import * as terminalApi from '@/features/claude/api/terminal.api'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import type { Terminal } from '@/features/claude/model/terminal'
 import { useConsoleStore } from '@/stores/console.store'
+import { useToastStore } from '@/stores/toast.store'
 import type { TaskId, TaskStepId } from '@/model/branded'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import { installStorage } from '../../support/memoryStorage'
@@ -43,6 +45,7 @@ describe('the actions of a peek', () => {
   afterEach(() => {
     view?.unmount()
     view = null
+    vi.restoreAllMocks()
   })
 
   it('asks for the full thread', async () => {
@@ -105,23 +108,60 @@ describe('the actions of a peek', () => {
     expect(wrapper.get('[data-testid=thread-peek-close-session]').attributes('aria-busy')).toBeUndefined()
   })
 
-  it('starts the whole task in the live plan session, with its provider and kind and no step', async () => {
+  it('keeps Start steps busy across peeks until dispatch, then removes it before the first step update', async () => {
     const session = chatSession({ mode: 'PLAN', kind: 'TERMINAL', provider: 'CODEX' })
     useConsoleStore().steps = [openStep()]
-    vi.spyOn(useConsoleStore(), 'releaseOnRun').mockResolvedValue(null)
-    const openForTask = vi.spyOn(useTerminalStore(), 'openForTask').mockResolvedValue(session)
+    const release = Promise.withResolvers<string | null>()
+    vi.spyOn(useConsoleStore(), 'releaseOnRun').mockReturnValue(release.promise)
+    const accepted = Promise.withResolvers<Terminal>()
+    const openTerminal = vi.spyOn(terminalApi, 'openTerminal').mockReturnValue(accepted.promise)
+    const terminals = useTerminalStore()
+    terminals.upsert(session)
     const wrapper = mountActions(status(session))
 
-    await wrapper.get('[data-testid=thread-peek-start-steps]').trigger('click')
-    await flushPromises()
-
     expect(wrapper.get('[data-testid=thread-peek-handoff]').text()).toContain('/rk task:RV-231')
-    expect(openForTask).toHaveBeenCalledTimes(1)
-    const [taskId, input] = openForTask.mock.calls[0]!
-    expect(taskId).toBe(TASK)
+    const start = wrapper.get<HTMLButtonElement>('[data-testid=thread-peek-start-steps]')
+    await start.trigger('click')
+    expect(start.element.disabled).toBe(true)
+    expect(start.attributes('aria-busy')).toBe('true')
+    expect(openTerminal).not.toHaveBeenCalled()
+
+    release.resolve(null)
+    await flushPromises()
+    wrapper.unmount()
+    const reopened = mountActions(status(session))
+    const reopenedStart = reopened.get<HTMLButtonElement>('[data-testid=thread-peek-start-steps]')
+    expect(reopenedStart.element.disabled).toBe(true)
+    await reopenedStart.trigger('click')
+    expect(openTerminal).toHaveBeenCalledTimes(1)
+    const [target, input] = openTerminal.mock.calls[0]!
+    expect(target).toEqual({ taskId: TASK })
     expect(input).toMatchObject({ provider: 'CODEX', kind: 'TERMINAL' })
     expect(input.mode).toBeUndefined()
     expect(input.request).toBeUndefined()
+
+    accepted.resolve({ ...session, worksSteps: true })
+    await flushPromises()
+    await reopened.setProps({ status: status(terminals.terminalForTask(TASK)!) })
+
+    expect(reopened.find('[data-testid=thread-peek-handoff]').exists()).toBe(false)
+  })
+
+  it('restores Start steps and reports the error when dispatch fails', async () => {
+    const session = chatSession({ mode: 'PLAN', kind: 'TERMINAL' })
+    useConsoleStore().steps = [openStep()]
+    vi.spyOn(useConsoleStore(), 'releaseOnRun').mockResolvedValue(null)
+    const failure = new Error('Could not send work to the session.')
+    vi.spyOn(terminalApi, 'openTerminal').mockRejectedValue(failure)
+    const notifyError = vi.spyOn(useToastStore(), 'notifyError')
+    const wrapper = mountActions(status(session))
+    const start = wrapper.get<HTMLButtonElement>('[data-testid=thread-peek-start-steps]')
+
+    await start.trigger('click')
+    await flushPromises()
+
+    expect(start.element.disabled).toBe(false)
+    expect(notifyError).toHaveBeenCalledWith(failure)
   })
 
   it('shows no Start steps on a session that is not a plan', () => {

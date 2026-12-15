@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useOpenSession } from '@/features/claude/composables/useOpenSession'
-import { useStartSteps } from '@/features/claude/composables/useStartSteps'
+import { useStartStepsStore } from '@/features/claude/store/startSteps.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { useStatuses } from '../composables/useStatuses'
@@ -25,12 +25,13 @@ const terminals = useTerminalStore()
 const openSession = useOpenSession()
 const store = useConsoleStore()
 const { run } = useAsyncAction()
-const { starting, startSteps } = useStartSteps()
+const handoff = useStartStepsStore()
 const { statuses } = useStatuses(null)
 
 const stopping = ref(false)
 
 const session = computed(() => props.status.session)
+const starting = computed(() => session.value.taskId !== null && handoff.startingTasks.has(session.value.taskId))
 const opensTerminal = computed(() => session.value.live && session.value.kind === 'TERMINAL')
 const taskSteps = computed(() => store.steps.filter((step) => step.taskId === props.status.taskId))
 const offersSteps = computed(() => offersStartSteps(session.value, taskSteps.value))
@@ -85,6 +86,13 @@ async function closeSession(): Promise<void> {
         Start steps runs <code class="font-mono text-anchor">/rk task:{{ status.code }}</code> in this session: the whole task, from the first step.
       </span>
     </p>
-    <AppButton :variant="amberHeldInBar ? 'secondary' : 'primary'" :loading="starting" data-testid="thread-peek-start-steps" @click="startSteps(session)">Start steps</AppButton>
+    <AppButton
+      class="min-w-28 shrink-0"
+      :variant="amberHeldInBar ? 'secondary' : 'primary'"
+      :loading="starting"
+      data-testid="thread-peek-start-steps"
+      @click="handoff.startSteps(session)"
+    >{{ starting ? 'Starting…' : 'Start steps' }}</AppButton>
+    <span class="sr-only" role="status">{{ starting ? 'Starting steps…' : '' }}</span>
   </div>
 </template>

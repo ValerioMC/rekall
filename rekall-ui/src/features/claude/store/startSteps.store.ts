@@ -1,4 +1,5 @@
-import { ref, type Ref } from 'vue'
+import { defineStore } from 'pinia'
+import { reactive } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { launchChoices } from '@/common/config/session-launch'
 import { NOTHING_TO_RUN_MESSAGE, nothingToRun } from '@/model/nothing-to-run'
@@ -7,14 +8,11 @@ import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessi
 import type { Terminal } from '@/features/claude/model/terminal'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useReleaseOnRun } from '@/features/graph/composables/useReleaseOnRun'
+import type { TaskId } from '@/model/branded'
 import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
 
-/**
- * Runs the whole task, with no step named, in the session that planned it. The provider and kind
- * are the live session's own, or the server refuses a second session on the task.
- */
-export function useStartSteps(): { starting: Ref<boolean>; startSteps: (session: Terminal) => Promise<void> } {
+export const useStartStepsStore = defineStore('startSteps', () => {
   const store = useConsoleStore()
   const terminals = useTerminalStore()
   const chat = useChatStore()
@@ -22,12 +20,12 @@ export function useStartSteps(): { starting: Ref<boolean>; startSteps: (session:
   const openInPane = useOpenSessionInPane()
   const { releaseBeforeRun } = useReleaseOnRun()
   const { run } = useAsyncAction()
-  const starting = ref(false)
+  const startingTasks = reactive(new Set<TaskId>())
 
   async function startSteps(session: Terminal): Promise<void> {
     const taskId = session.taskId
-    if (!taskId || starting.value) return
-    starting.value = true
+    if (!taskId || session.worksSteps || startingTasks.has(taskId)) return
+    startingTasks.add(taskId)
     try {
       await releaseBeforeRun(taskId)
       const task = store.tasks.find((candidate) => candidate.id === taskId) ?? null
@@ -40,9 +38,9 @@ export function useStartSteps(): { starting: Ref<boolean>; startSteps: (session:
       openInPane(opened)
       chat.beginExecution(opened.id)
     } finally {
-      starting.value = false
+      startingTasks.delete(taskId)
     }
   }
 
-  return { starting, startSteps }
-}
+  return { startingTasks, startSteps }
+})

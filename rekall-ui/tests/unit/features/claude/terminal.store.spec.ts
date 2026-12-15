@@ -94,6 +94,22 @@ describe('the terminal store', () => {
     expect(store.activeTerminalId).toBe('term-1')
   })
 
+  it('keeps a confirmed dispatch when an earlier session refresh finishes late', async () => {
+    const store = useTerminalStore()
+    const planning = terminal({ mode: 'PLAN' })
+    store.upsert(planning)
+    const snapshot = Promise.withResolvers<Terminal[]>()
+    api.fetchTerminals.mockReturnValue(snapshot.promise)
+    api.openTerminal.mockResolvedValue({ ...planning, worksSteps: true })
+
+    const refresh = store.load()
+    await store.openForTask(TASK, { skipPermissions: true })
+    snapshot.resolve([planning])
+    await refresh
+
+    expect(store.terminalForTask(TASK)?.worksSteps).toBe(true)
+  })
+
   it.each(['PLAN', 'REPLAN', 'REVISE', 'REFINE', 'DISCUSS', 'REWRITE_RESTRUCTURE', 'REWRITE_FIX'] as const)(
     'routes %s through the open endpoint even with a matching live session',
     async (mode) => {

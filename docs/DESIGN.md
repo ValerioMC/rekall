@@ -105,9 +105,11 @@ that did not fit, and the status of the task whose full thread is on screen step
 segment opens the peek of that session over the page: the task title and newest line, a row of actions
 (Full thread, Open task, Open terminal on a live terminal session, Close session), the newest lines of the
 thread (milestones, words and the approval, never tool work), the field to answer and a key to the list of
-every session. A finished plan session whose task has open steps adds Start steps, which runs
-`/rk task:CODE` with no step in that session. `+N`, that key and a project session with no task open the
-list. The page
+every session. A plan session with open steps offers Start steps until it is given work. The button
+shows Starting and is disabled while Rekall dispatches `/rk task:CODE` in the same session. The
+server's dispatch confirmation removes the offer even if the checklist still shows the first step
+as open. If dispatch fails, the console reports the error and the peek offers a retry. `+N`, that key
+and a project session with no task open the list. The page
 keeps its scroll and nothing locks; Escape and the close key return focus to the segment that opened the peek, a pointer press
 elsewhere closes it without moving focus, and a keyboard action opens and closes it with no animation. The
 approval card takes focus, not its Allow key, so an Enter cannot answer a command that was not read. A chat the

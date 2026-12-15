@@ -66,7 +66,11 @@ export const useTerminalStore = defineStore('terminal', () => {
   }
 
   async function load(): Promise<void> {
-    terminals.value = await fetchTerminals()
+    const snapshot = await fetchTerminals()
+    const sessionsGivenWork = new Set(terminals.value.filter((session) => session.worksSteps).map((session) => session.id))
+    terminals.value = snapshot.map((session) =>
+      !session.worksSteps && sessionsGivenWork.has(session.id) ? { ...session, worksSteps: true } : session
+    )
   }
 
   async function openForTask(taskId: TaskId, input: OpenTerminalInput): Promise<Terminal> {

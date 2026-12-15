@@ -36,6 +36,10 @@ describe('when a plan session offers to start its steps', () => {
     expect(offersStartSteps(plan(), stepsIn('OPEN', 'RUNNING'))).toBe(false)
   })
 
+  it('does not offer them once the plan session has been given work, even before a step runs', () => {
+    expect(offersStartSteps(plan({ worksSteps: true }), stepsIn('OPEN'))).toBe(false)
+  })
+
   it('does not offer them when the plan left only drafts', () => {
     expect(offersStartSteps(plan(), stepsIn('DRAFT', 'DRAFT'))).toBe(false)
   })
