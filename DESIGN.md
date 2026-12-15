@@ -237,6 +237,10 @@ Flat: a 1px Field Edge border over the canvas tone. Focus swaps the edge for amb
 ### Dialog Close Key
 A 28px ghost key with the drawn cross, the last item of the header of every dialog, sheet and panel that is not an alert, named Close and disabled while the dialog must finish first. An alert dialog (confirm, leave, send back) has no cross: its choices are its buttons.
 
+### Project Export
+
+The export dialog is centered in the window. Its title, format selector, selection count and actions frame a single scrolling checklist. The primary key names the selected format. Component names and their folder paths share one row, with the name taking priority and the full values available on hover.
+
 ### Header Capsule
 A 36px surface capsule with a hairline, grouping segments or keys. The status capsule holds the account usage, the run queue and the review count, parted by hairlines; review is the only amber segment. A screen with no status draws no status capsule.
 
