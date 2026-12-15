@@ -48,8 +48,9 @@ the code open and has never worked in this repository: the behaviour, the reason
 not define what any experienced engineer knows (a transaction, a migration, a component).
 
 Either way, a Rekall word the reader cannot guess (session, opener, draft, claimed, route, run queue)
-and a word of the project's own domain are defined in a clause where they first appear, unless
-`familiar-with` names them.
+and a word of the project's own domain are defined once per plan, in a clause where they first
+appear, unless `familiar-with` names them. A text that stands alone (a note, a wrapup) defines them
+once in itself.
 
 The profile shapes every text written for the developer: the guide, notes, the question of a decision,
 deviations, the wrapup, a diagram's scenario and its walkthrough. It does not trim the detail: the
@@ -57,7 +58,9 @@ session needs the same instructions whoever reviews the step.
 
 ### The order
 
-Every text written for the developer follows this order.
+Every text written for the developer follows this order, each part only where the text needs it: a
+part the overview or an earlier guide of the plan already gave is not given again (see **Say it
+once, idea first**).
 
 1. **Scenario.** Who does what, where, with one concrete example: the screen or the command, the
    record, the values. *"In the Plan tab of RK-12 you drag step 4 above step 2; step 4 opens
@@ -69,8 +72,10 @@ Every text written for the developer follows this order.
    more than it shows.
 3. **The map.** The parts the scenario passes through, in the order it reaches them, one line each:
    what the part does in plain words, then its name in the code. *"the drag handler that turns a
-   drop into requests (`usePlanMoves`) → the step API → ..."*. Only the parts the text needs.
-4. **Terms.** The words defined as **The developer** says, where they first appear.
+   drop into requests (`usePlanMoves`) → the step API → ..."*. Only the parts the text needs. When
+   the text has a diagram, the diagram is the map: no list of the same parts beside it.
+4. **Terms.** The words defined as **The developer** says, only if the reader cannot guess them and
+   no earlier text of the plan defined them.
 5. **The work.** What to build or what was built, where, and how to tell it is done.
 
 Parts 1 to 4 are what a reader without the code is missing; part 5 is what you would have written
@@ -83,16 +88,33 @@ scenario, a change that crosses four layers gets a paragraph and a map.
   follow and the ones the done-when checks.
 - The scenario is what the code does, not what it probably does. Read the code before you write
   it; if you did not see a request, a refusal or a screen, it is not in the text.
-- Each text stands on its own. A step points to its note for the whole picture, and still says its
-  own scenario in a sentence.
+- Each text stands on its own for its slice: a step names the plan's overview for the whole
+  picture instead of retelling it, and says in a sentence what it adds.
+
+### Say it once, idea first
+
+A plan is read in minutes, so no sentence may cost the reader time for nothing.
+
+- **Idea first.** A guide opens with one sentence: the idea the reviewer should hold, in behaviour,
+  naming no type. A plan overview opens with the feature's idea in two or three sentences, then a
+  table `step | what it adds`, before the use cases.
+- **One owner per fact.** The overview owns the use case, the glossary and the shared map. A guide
+  gives only the slice this step adds to that use case, with the same example values, and uses a term
+  the overview or an earlier guide defined without defining it again. The detail owns files,
+  contracts and tests and never retells the why. The diagram owns the map.
+- **A budget.** A guide is about 150 words, up to 250 for a step crossing layers, not counting its
+  diagram and its checks. A sentence that changes nothing the reader decides or checks is cut. A step
+  with nothing to explain gets two lines.
+- **Checks are not done-when.** "What to check" lists only what a person can open and see. Criteria a
+  session verifies itself (a test command, a lint run) belong to the detail.
 
 ### A step's two texts
 
 | The guide (for the developer) | The detail (for the session) |
 |---|---|
-| **Scenario.** Parts 1 and 2 of the order: who does what, where, what they see today and after the step. | One sentence: what the step builds, so a person who opens **For session** knows where they are. |
-| **How and why.** The map in plain words, the design and the trade-off it makes, the bridge for an `explain-more` area it meets. A `mermaid` diagram when the step crosses layers, with one line saying which scenario it plays. | **Files and layers.** The exact paths, the layer and domain each belongs to, the dependencies it may and may not take. |
-| **What to check.** Two to four checks before accepting: what to open or run, what to do, what to see. | **Contracts.** Types and signatures, state transitions, validation and the status of each refusal, edge cases, and the rules from project pages and settled decisions that apply here. |
+| **The idea.** One sentence, then the slice of the scenario this step adds and what the person sees today and after it. | One sentence: what the step builds, so a person who opens **For session** knows where they are. |
+| **How and why.** Only where the design is not obvious: the trade-off, the bridge for an `explain-more` area it meets. A `mermaid` diagram when the step crosses layers, with one line saying which scenario it plays. | **Files and layers.** The exact paths, the layer and domain each belongs to, the dependencies it may and may not take. |
+| **What to check.** Two to four checks a person can open and see before accepting: what to open, what to do, what to see. | **Contracts.** Types and signatures, state transitions, validation and the status of each refusal, edge cases, and the rules from project pages and settled decisions that apply here. |
 | | **Tests and done when.** The tests to add or change, the one command that runs only those, and done-when criteria a session can check without asking. |
 
 A diagram goes in the guide. The detail carries one too when the session has to build that exact
@@ -102,7 +124,7 @@ shape (a lifecycle, an order of calls). A step whose piece is one function gets 
 
 | Text | How it follows the order |
 |---|---|
-| A step's guide | As **A step's two texts** says: scenario, how and why, what to check. |
+| A step's guide | As **A step's two texts** says: the idea, the slice of the scenario, how and why where not obvious, what to check. |
 | A step's detail | As **A step's two texts** says: what it builds, files and layers, contracts, tests and done when. |
 | A plan or analysis note | Opens with the use cases the task touches, each a short scenario, and the terms it uses. A **finding** is the steps that reproduce it (where you are, what you do, what you see), then its consequence for the person, then the code that causes it. |
 | A deviation | Opens with the situation where the plan and the code differ, then what was planned, what was built and why. |
@@ -117,7 +139,8 @@ Before you save a text for the developer, read its first paragraph as the person
 describes, or, without one, as an experienced engineer who has never opened this repository. They
 can say what situation it is about (who, where, what they did) without meeting a type name. Read on
 to the first code name: they know by then what goes wrong or what changes. If not, rewrite the
-opening, not the end. Then check the depth: nothing they are `familiar-with` is explained, and every
+opening, not the end. After the first sentence they can state the idea; if not, the idea is missing
+or buried. Then check the depth: nothing they are `familiar-with` is explained, and every
 `explain-more` area the text meets is.
 
 Before you save a detail, read it as a session that never saw yours: it can build the step, run its
@@ -143,6 +166,9 @@ wrong with it today? The same step's guide, under the contract:
 >
 > **What changes.** The same drag sends one request, saved whole or not at all, and its Undo is one
 > request too.
+
+Opened idea-first, the same guide starts: *"One drag becomes one request, saved whole or not at
+all."* The reader holds the point before the first value.
 
 Then the map (the drag handler, the step API, the controller, the service) and what to check. The
 detail of that step says none of this: it names `step-order.ts`, the placement command and its
