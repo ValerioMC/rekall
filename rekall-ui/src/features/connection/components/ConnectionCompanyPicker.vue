@@ -79,6 +79,7 @@ function lockedProjects(companyId: CompanyId): ConnectionProject[] {
         </div>
         <AppCheckbox
           v-else
+          data-testid="company-check"
           :model-value="modelValue.includes(company.id)"
           :label="company.name"
           @update:model-value="toggle(company.id, $event)"

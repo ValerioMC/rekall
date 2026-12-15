@@ -15,6 +15,7 @@ const emit = defineEmits<{ 'update:modelValue': [kind: ConnectionKind] }>()
       <label
         v-for="kind in KIND_ORDER"
         :key="kind"
+        :data-testid="`kind-option-${kind}`"
         class="has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-3 text-small transition-colors"
         :class="modelValue === kind ? 'border-accent bg-accent-soft text-accent' : 'border-border-strong bg-canvas text-text-muted hover:text-text'"
       >
