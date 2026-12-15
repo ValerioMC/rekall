@@ -16,6 +16,14 @@ fn every_tool_that_writes_steps_tells_the_guide_for_the_developer_from_the_detai
 }
 
 #[test]
+fn the_reader_contract_asks_for_the_idea_first_each_fact_once_and_a_short_guide() {
+    let contract = reader!();
+    assert!(contract.contains("Say the idea first"));
+    assert!(contract.contains("Say each fact once"));
+    assert!(contract.contains("about 150 words, 250 for a step across layers"));
+}
+
+#[test]
 fn every_knowledge_writing_tool_ends_on_the_knowledge_contract() {
     for text in [PROPOSE_KNOWLEDGE, PROJECT_SECTION, PROPOSE_PAGE_DISCUSSION] {
         assert!(text.ends_with(knowledge!()), "{}", &text[..60]);
