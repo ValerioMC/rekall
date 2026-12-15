@@ -827,6 +827,9 @@ picker offers only what exists and a skill that later vanishes stays assigned an
 console. The writes are `SkillAssignmentService` in `rekall-console`, each replacing one owner's whole
 list; `rekall-mcp` can read the skills through the context and never write them.
 
+The knowledge page editor uses the project's connection bindings for completion and renders
+`[[connection:label]]` against those same bindings in Read mode.
+
 A project's connections arrive as a `<connections>` block after its components, one line per
 binding: the binding's own label, the connection's title and how to reach it. A cluster is `kubectl --context <label>` with the
 binding's namespace; a GitLab instance is its URL and project path, pushed to over HTTPS through the

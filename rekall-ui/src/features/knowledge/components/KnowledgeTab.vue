@@ -179,8 +179,11 @@ const holdsAmber = computed(
 )
 const pageEntries = computed(() => (page.value ? entriesStore.entriesOnPage(props.project.id, page.value.id) : []))
 const pageOptions = computed<readonly SelectOption[]>(() => sections.value.map((section) => ({ value: section.id, label: section.title })))
+const projectConnections = computed(() =>
+  connectionsStore.isProjectLoaded(props.project.id) ? connectionsStore.projectConnectionsOf(props.project.id) : null
+)
 const connectionOptions = computed<readonly SelectOption[]>(() =>
-  connectionsStore.projectConnectionsOf(props.project.id).map((binding) => ({ value: binding.id, label: binding.label }))
+  (projectConnections.value ?? []).map((binding) => ({ value: binding.id, label: binding.label }))
 )
 const historyState = computed<RecordState | null>(() => (component.value ? componentState() : page.value ? pageState(page.value) : null))
 const historyName = computed(() => component.value?.name ?? page.value?.title ?? '')
@@ -407,6 +410,7 @@ watch(
           :section="page"
           :contexts="contexts"
           :pages="referencePages"
+          :connections="projectConnections"
           :can-move-up="pageActions.canMove(page.id, 'up')"
           :can-move-down="pageActions.canMove(page.id, 'down')"
           :entry-count="pageEntries.length"

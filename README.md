@@ -99,6 +99,8 @@ The Plan tab opens either kind on the canvas: a checklist is drawn as one forwar
 
 After you accept a step from Plan, its footer identifies the accepted step and offers **Reopen** while you continue reviewing.
 
+In a knowledge page, use `[[connection:label]]` to reference one of the project's connections.
+
 The other modes (`replan`, `refine`, `discuss`, `generate`, `enrich`, `harvest`, `components`...) are one file each in `.claude/rk/`.
 
 ## Test

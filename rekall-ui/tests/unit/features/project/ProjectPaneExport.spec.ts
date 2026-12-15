@@ -8,16 +8,24 @@ import ProjectSectionPane from '@/features/project/components/ProjectSectionPane
 import { useConsoleStore } from '@/stores/console.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import type { Project } from '@/features/catalog/model/catalog'
+import type { ProjectConnection } from '@/features/connection/model/connection'
 import type { ProjectComponent } from '@/features/project/model/project-component'
 import type { ProjectSection } from '@/features/project/model/project-section'
-import { asProjectComponentId, asProjectId, asProjectSectionId, asSectionContextId } from '@/model/branded'
+import { asConnectionId, asProjectComponentId, asProjectConnectionId, asProjectId, asProjectSectionId, asSectionContextId } from '@/model/branded'
 
 const PROJECT_ID = asProjectId('p-1')
 const SECTION = { id: asProjectSectionId('s-1'), projectId: PROJECT_ID, contextId: asSectionContextId('c-1'), title: 'Layers', bodyMarkdown: 'Text', position: 0, updatedAt: '2026-10-08T10:00:00Z' } as ProjectSection
 const COMPONENT = { id: asProjectComponentId('k-1'), projectId: PROJECT_ID, name: 'api', folder: '/work/api', summary: 'About', description: 'Text', position: 0, updatedAt: '2026-10-08T10:00:00Z' } as ProjectComponent
 
+vi.mock('@/components/ui/AsyncMarkdownEditor', () => ({
+  AsyncMarkdownEditor: {
+    props: ['modelValue', 'connections'],
+    emits: ['update:modelValue'],
+    template: '<div data-testid="markdown" :data-connection="connections?.[0]?.label" />'
+  }
+}))
+
 const stubs = {
-  AppMarkdownEditor: { props: ['modelValue'], emits: ['update:modelValue'], template: '<div data-testid="markdown" />' },
   ExportDialog: { props: ['project', 'initial'], template: '<div data-testid="export-dialog" :data-initial="JSON.stringify(initial)" />' },
   ProjectComponentOutline: true,
   HistoryKey: true,
@@ -46,7 +54,7 @@ async function pickExport(pane: VueWrapper, menu: string): Promise<void> {
 }
 
 const SHEET_PROPS = { project: projectWith(null), canMoveUp: false, canMoveDown: false, versionCount: 0 }
-const SECTION_PROPS = { ...SHEET_PROPS, section: SECTION, contexts: [], pages: [], entryCount: 0 }
+const SECTION_PROPS = { ...SHEET_PROPS, section: SECTION, contexts: [], pages: [], connections: null, entryCount: 0 }
 const COMPONENT_PROPS = { ...SHEET_PROPS, component: COMPONENT }
 
 beforeEach(() => {
@@ -79,6 +87,30 @@ describe('the blueprint pane', () => {
 })
 
 describe('the page pane', () => {
+  it('passes project connections to the editor in both modes', async () => {
+    const staging: ProjectConnection = {
+      id: asProjectConnectionId('binding-1'),
+      connectionId: asConnectionId('connection-1'),
+      projectId: PROJECT_ID,
+      kind: 'KUBERNETES',
+      title: 'Staging cluster',
+      label: 'staging-cluster',
+      baseUrl: null,
+      kubeContext: 'staging',
+      target: 'checkout',
+      taskManager: false,
+      credentialSetAt: null
+    }
+    const pane = mountPane(ProjectSectionPane, { ...SECTION_PROPS, connections: [staging] })
+
+    await flushPromises()
+    expect(pane.get('[data-testid="section-page"] [data-testid="markdown"]').attributes('data-connection')).toBe(staging.label)
+
+    await pane.get('[data-testid="section-mode-write"]').trigger('click')
+    await flushPromises()
+    expect(pane.get('[data-testid="markdown"]').attributes('data-connection')).toBe(staging.label)
+  })
+
   it('opens the export dialog with this page ticked', async () => {
     const pane = mountPane(ProjectSectionPane, SECTION_PROPS)
 

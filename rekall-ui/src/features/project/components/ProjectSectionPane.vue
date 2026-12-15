@@ -22,6 +22,7 @@ import { outlineOf } from '@/features/project/lib/markdown-outline'
 import { SECTION_BODY_MAX_CHARACTERS } from '@/features/project/lib/section-size'
 import type { PopoverMenuEntry } from '@/components/ui/PopoverMenu.vue'
 import type { Project } from '@/features/catalog/model/catalog'
+import type { ProjectConnection } from '@/features/connection/model/connection'
 import type { ExportSelection } from '@/features/export/model/project-export'
 import type { ReferencePage } from '@/common/markdown/page-reference'
 import type { Direction } from '@/features/project/lib/section-order'
@@ -39,6 +40,7 @@ const props = defineProps<{
   section: ProjectSection
   contexts: readonly SectionContext[]
   pages: readonly ReferencePage[]
+  connections: readonly ProjectConnection[] | null
   canMoveUp: boolean
   canMoveDown: boolean
   entryCount: number
@@ -240,6 +242,7 @@ onUnmounted(() => {
                   :path-root="project.repoFolder"
                   :picture-owner="{ kind: 'PAGE', id: section.id }"
                   :pages="pages"
+                  :connections="connections"
                   placeholder="What a developer needs again. Link another page with [[page:Title]]."
                   @update:model-value="schedule"
                 />
@@ -252,6 +255,7 @@ onUnmounted(() => {
                   :path-root="project.repoFolder"
                   :picture-owner="{ kind: 'PAGE', id: section.id }"
                   :pages="pages"
+                  :connections="connections"
                   @open-page="emit('openPage', $event)"
                 />
               </article>
