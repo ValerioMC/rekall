@@ -70,6 +70,24 @@ describe('the note a step carries in the overview', () => {
     expect(queueNote({ ...planned, guideMarkdown: '**What changes.**\n- Rows read clean.' } as TaskStep, { checks: null, commits: 0 })).toBe('Rows read clean.')
   })
 
+  it('shows the idea of a guide that has one, even when it is not the first paragraph', () => {
+    const planned = {
+      ...step(1, 'OPEN'),
+      guideMarkdown: '**Scenario.** You open the Plan tab.\n\n**The idea.** One drag, one request.\n\n**What to check.**\n- Drag it.'
+    } as TaskStep
+
+    expect(queueNote(planned, { checks: null, commits: 0 })).toBe('One drag, one request.')
+  })
+
+  it('shows the idea as plain text, without its code ticks, bold or link syntax', () => {
+    const planned = {
+      ...step(1, 'OPEN'),
+      guideMarkdown: '**The idea.** Press `Sign off` and **Dana** [signs](https://x.test) it.'
+    } as TaskStep
+
+    expect(queueNote(planned, { checks: null, commits: 0 })).toBe('Press Sign off and Dana signs it.')
+  })
+
   it('says when a step was accepted', () => {
     const done = { ...step(1, 'DONE'), doneAt: new Date(Date.now() - 2 * 3_600_000).toISOString() } as TaskStep
 

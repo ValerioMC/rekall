@@ -24,6 +24,7 @@ const editor = useStepEditor()
       v-if="editor.audience.value === 'developer'"
       key="guide"
       bare
+      lead-ins
       :step-title="step.title"
       testid-prefix="step-guide"
       editor-height="24rem"

@@ -1,4 +1,5 @@
 import { relativeTime } from '@/common/format/relative-time'
+import { splitGuide } from '@/features/steps/lib/split-guide'
 import type { TaskStep } from '@/features/steps/model/task-step'
 
 export interface PlanGroups {
@@ -46,6 +47,18 @@ function firstLineOf(markdown: string | null): string | null {
   return prose ?? null
 }
 
+function withoutInlineMarkup(text: string): string {
+  return text
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__)(.+?)\1/g, '$2')
+    .replace(/`([^`]+)`/g, '$1')
+}
+
+function ideaOf(markdown: string | null): string | null {
+  const idea = markdown ? splitGuide(markdown).idea : null
+  return idea === null ? null : withoutInlineMarkup(idea)
+}
+
 /** The one line a step's row in the overview says under its title, from what the step holds. */
 export function queueNote(step: TaskStep, facts: QueueFacts): string {
   const commits = facts.commits ? plural(facts.commits, 'commit') : null
@@ -64,6 +77,6 @@ export function queueNote(step: TaskStep, facts: QueueFacts): string {
     case 'DONE':
       return step.doneAt ? `Done ${relativeTime(step.doneAt)}` : 'Done'
     default:
-      return firstLineOf(step.guideMarkdown) ?? firstLineOf(step.bodyMarkdown) ?? 'No detail written yet'
+      return ideaOf(step.guideMarkdown) ?? firstLineOf(step.guideMarkdown) ?? firstLineOf(step.bodyMarkdown) ?? 'No detail written yet'
   }
 }

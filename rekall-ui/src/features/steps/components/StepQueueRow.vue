@@ -30,7 +30,7 @@ const note = computed(() => queueNote(props.step, { checks: checksLine(runs.valu
       <span class="size-5.5" aria-hidden="true"><StepSeal :state="step.state" :complete="complete" /></span>
       <span class="min-w-0">
         <span class="block text-body text-text">{{ number }}. {{ step.title }}</span>
-        <span class="mt-0.5 block truncate text-small text-text-subtle" data-testid="queue-note">{{ note }}</span>
+        <span class="mt-0.5 block text-small text-text-subtle" :class="step.state === 'OPEN' ? 'line-clamp-2' : 'truncate'" data-testid="queue-note">{{ note }}</span>
       </span>
       <span class="flex items-center gap-3 text-text-subtle">
         <StepPassBars :step="step" />

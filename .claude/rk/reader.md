@@ -107,6 +107,9 @@ A plan is read in minutes, so no sentence may cost the reader time for nothing.
   with nothing to explain gets two lines.
 - **Checks are not done-when.** "What to check" lists only what a person can open and see. Criteria a
   session verifies itself (a test command, a lint run) belong to the detail.
+- **Lead-ins.** A guide's first paragraph starts with the bold `**The idea.**` and its checks with the
+  bold `**What to check.**`, spelled exactly so: the console reads these two to show the idea first
+  and the checks as a list, and a guide without them shows as plain markdown.
 
 ### A step's two texts
 

@@ -2,6 +2,7 @@
 import AppInput from '@/components/ui/AppInput.vue'
 import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncMarkdownEditor'
 import AppModeToggle from '@/components/ui/AppModeToggle.vue'
+import StepGuideReading from '@/features/steps/components/StepGuideReading.vue'
 import { useProjectPageReferences } from '@/features/project/composables/useProjectPageReferences'
 import { useSelectedProjectComponents } from '@/features/project/composables/useSelectedProjectComponents'
 import { useSelectedProjectConnections } from '@/features/connection/composables/useSelectedProjectConnections'
@@ -22,6 +23,8 @@ defineProps<{
   stepTitle: string
   /** `step` or `draft`: the prefix of each field's test id. */
   testidPrefix: string
+  /** The text is a guide: read it by its idea and checks when it has them. */
+  leadIns?: boolean
   /** Puts the caret in the detail as it opens: a step just added is written at once. */
   autofocus?: boolean
   /** Names the text above it; a bare editor shows no header without one. */
@@ -80,7 +83,12 @@ const { projectPages, openProjectPage } = useProjectPageReferences(() => store.s
       </div>
 
       <div v-else-if="text.trim()" key="read" class="min-w-0 overflow-x-auto" :class="compact ? 'step-detail' : 'step-reading'">
-        <AppMarkdownEditor :model-value="text" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" :pages="projectPages" readonly :compact="compact" :read-settings="false" :data-testid="`${testidPrefix}-detail-read`" @open-page="openProjectPage" />
+        <StepGuideReading v-if="leadIns" :markdown="text" :test-id="`${testidPrefix}-detail-read`">
+          <template #default="{ text: part, testId }">
+            <AppMarkdownEditor :model-value="part" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" :pages="projectPages" readonly :compact="compact" :read-settings="false" :data-testid="testId" @open-page="openProjectPage" />
+          </template>
+        </StepGuideReading>
+        <AppMarkdownEditor v-else :model-value="text" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" :pages="projectPages" readonly :compact="compact" :read-settings="false" :data-testid="`${testidPrefix}-detail-read`" @open-page="openProjectPage" />
       </div>
 
       <p v-else key="empty" class="py-1 text-small text-text-subtle">
