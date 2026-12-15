@@ -46,8 +46,9 @@ impl McpTool for WrapupTool {
             )
             .required_string(
                 "body",
-                "The complete wrapup, in markdown. Replaces what was there. Describes the implementation as it stands, \
-                 not what changed in this session.",
+                "The complete wrapup, in markdown. Replaces what was there. A concise developer handoff describing the \
+                 current state—how to run or use it, exact repo- or component-relative paths for outputs and key files, \
+                 non-obvious constraints and open items—not what changed in this session.",
             )
             .optional_string(
                 "commit_message",

@@ -60,3 +60,23 @@ fn knowledge_and_component_prompts_enforce_functional_over_implementation_detail
 
     assert!(CONTEXT.contains("knowledge pages"));
 }
+
+#[test]
+fn wrapup_prompt_enforces_developer_handoff_over_pieces_and_trivia() {
+    let wrapup = WRAPUP.to_ascii_lowercase();
+    assert!(wrapup.contains("developer handoff"));
+    assert!(wrapup.contains("`<developer>`"));
+    assert!(wrapup.contains("### how to run"));
+    assert!(wrapup.contains("### outputs and key files"));
+    assert!(wrapup.contains("### constraints and gotchas"));
+    assert!(wrapup.contains("bare filename"));
+    assert!(wrapup.contains("### pieces"));
+    assert!(wrapup.contains("vanity metrics"));
+    assert!(wrapup.contains("durations"));
+    assert!(wrapup.contains("file sizes"));
+    assert!(wrapup.contains("test-pass counts"));
+    assert!(!wrapup.contains("several pieces of implementation are a table"));
+    assert!(!wrapup.contains("results of something checked or tested are a table"));
+    assert!(wrapup.contains("write the state, never the story of getting there"));
+    assert!(wrapup.contains("auto-commit"));
+}

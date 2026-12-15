@@ -41,7 +41,7 @@ loaded in one call, including its notes.
 | D5 | The model is fixed at compile time | There is no runtime meta-model and no DDL engine. Company, project, task and document are fixed SeaORM entities; adding a new kind of record is a model and a migration, not a screen. The status, state and kind columns of `project`, `task`, `task_step`, `run_queue`, `run_queue_item`, `external_connection` and `task_feedback` carry a `CHECK` of the stored names of their enum (migration `078-enum-and-scope-checks`): a new variant of one of those enums needs a migration that rebuilds its table. |
 | D6 | Modular monolith, single process, embedded database | Single user, localhost. The application has to be reachable with one command or it will not get used. Localhost is enforced, not assumed: `LocalAccessFilter` refuses a peer that is not loopback, a `Host` that is not this machine and an `Origin` from another site, since nothing here authenticates and the API can open a terminal. |
 | D7 | What a record is called and what an anchor resolves are two columns | One column serving both jobs would mean a rename breaks anchors written down elsewhere, and makes every name a compromise between readable and typeable. `label` is a slug and is the identity; `title` is prose and is free. See §4. |
-| D8 | A task carries one wrapup, and it is a state and not a log | The thing that costs a session its first twenty minutes is reconstructing what the code already does. A note cannot answer that: notes accumulate, and the reader has to synthesise the current state out of them. A wrapup is that synthesis, written once and overwritten thereafter. Its own table, because notes accumulate on a task by construction and "one answer per task" has to be a constraint rather than a convention. See §4.1. |
+| D8 | A task carries one wrapup, and it is a state-based developer handoff, not a log | The thing that costs a developer or session its first twenty minutes is reconstructing how to run what was built, where its outputs and entry files live, and what state it is in. A note cannot answer that: notes accumulate, and the reader has to synthesise the current state out of them. A wrapup is that synthesis, written once and overwritten thereafter. Its own table, because notes accumulate on a task by construction and "one answer per task" has to be a constraint rather than a convention. See §4.1. |
 | D9 | An export's diagrams are drawn by the console and sent with the request, and its file is stored and downloaded by link | The server has no browser, and the console already draws Mermaid: it draws each fence again on a light palette (`diagram-palette.ts`), takes a PNG and posts `{ source, png }` pairs beside the choice, so `rekall-export` only places pictures it is handed and a fence with none becomes an error paragraph, never a failed export. A finished file is stored in `project_export_file` and the person downloads it from `GET /api/exports/{id}/file`, a plain attachment link, as the desktop shell already saves a backup, so the console handles no blob and an export can be fetched again until it is deleted. |
 | D10 | Every text a session saves is read by a person first, and a step explains apart from instructing | A session writes with the code loaded, so a step, note or deviation can be accurate and still unreadable to the person who reviews it in the console without the code. `.claude/rk/reader.md` opens on that rule and sets one order for every text written for the developer (scenario, what changes, the parts involved in plain words then code names, terms, the work), each part only where the text needs it. Three rules keep a plan short: a guide opens with its idea in one sentence and the overview opens with the idea and a table of what each step adds; each fact has one owner (the overview holds the use case, glossary and shared map, a guide only its slice and its checks, the detail the instructions, and a term is defined once per plan); and a guide is about 150 words, 250 for a step across layers, and a guide's first paragraph and its checks start with the bold lead-ins `**The idea.**` and `**What to check.**`, which the console's For you pane reads to show the idea first and the checks as a numbered list (a guide without them reads as plain markdown); the modes that write such text point to it, and the MCP tools that write a task, a step, a note, a deviation or a decision end their descriptions with its short form (`reader!` in `rekall-mcp/src/texts.rs`), so a client that never reads the modes gets it too. Project knowledge carries its own contract beside it: `.claude/rk/knowledge.md` keeps knowledge pages on durable application principles, domain behaviour, rules and high-level design (plus operational addresses and external interfaces) rather than source file names, enum types or code wiring; every knowledge `/rk` mode points to it, `knowledge!` in `rekall-mcp/src/texts.rs` appends its short form to `rekall_propose_knowledge`, `rekall_project_section` and `rekall_propose_page_discussion`, `task_sources_text` frames raw task records as material to distil, and `<developer>` applies to knowledge pages too. Explaining and instructing have opposite needs, so a step carries two texts: a guide that explains it to the developer and a detail that instructs the session, the only one `<steps>` renders. The developer profile tunes the depth of what is written for the developer and never replaces the rule; without one, sessions write for an experienced engineer new to the repository. A diagram carries the same thing as data: a `Scenario` on `DiagramDocument`, required on every diagram a session writes (`DocumentValidator::validate_generated`) and optional on an imported or older one, and the console opens a walkthrough on it. A walkthrough a session writes also carries a `DiagramExplanation` (the direct answer, the invariants and `WalkthroughChapter`s over message ranges), so it answers the developer's question before it draws a call trace. |
 | D11 | Pictures are files beside the database, addressed by URL in the markdown | The database stays text. A picture is copied to `images/<company>/<project>/...` beside the database file and the markdown holds its address, `/api/images/...`. The address is the picture's identity: renaming or moving a record moves no file, so no link breaks, and the eight characters of the content's hash in the name keep two pictures from overwriting each other. Only a `PicturePath` names a file there, the format is read from the content and never from the extension, and a picture is at most 10 MB. A database that is not a file keeps no pictures. Every backup zip holds them under `images/`, so it restores on its own; the price is that each kept backup repeats every picture, a download reads the zip into memory and an uploaded restore stops at 1 GB. A restore only adds and overwrites pictures, and takes no entry that is not a `PicturePath`. |
@@ -669,15 +669,19 @@ project's tasks from 1 in the order they were created.
 
 ### 4.1 The wrapup
 
-A wrapup is what a task's implementation looks like **now**. Claude writes one at the end of a
-session with `/rk task:VG-12 wrapup`, and reads it back at the start of the
-next one, where it arrives with the task like everything else.
+A wrapup is a concise developer handoff describing what a task's implementation looks like **now**:
+what exists and where it lives, how to run or use it, exact repo- or component-relative paths for
+outputs and editable entry points, non-obvious constraints, and what remains open. Claude writes one
+at the end of a session with `/rk task:VG-12 wrapup`, and reads it back at the start of the next
+one, where it arrives with the task like everything else.
 
-It is defined by what it is not. It is not a changelog: no "added", no "before/after", nothing
-dated, nothing phrased as a step someone took. A sentence that only makes sense to a reader who
-watched the change happen belongs in a note. The reason is the failure it replaces — twenty
-minutes at the start of every session spent reading the code back to find out what it already
-does, because the notes describe how things were decided and never what they became.
+It is defined by what it is not. It is not a changelog (no "added", no "before/after", nothing
+dated, nothing phrased as a step someone took), not a generic `Pieces` inventory of bare internal
+filenames, and not a build report of vanity metrics (durations, byte sizes, resolutions, test-pass
+counts). A sentence that only makes sense to a reader who watched the change happen belongs in a
+note. The reason is the failure it replaces — twenty minutes spent hunting through a repository for
+how to invoke a script, where generated files land, or what the code already does, because notes
+describe how things were decided and never what they became.
 
 | Decision | Why |
 |---|---|
@@ -688,11 +692,13 @@ does, because the notes describe how things were decided and never what they bec
 | `written_by` is `CLAUDE` or `HAND`, stamped by the transport | The console cannot claim to be Claude and the tool cannot claim to be you: the API stamps `HAND` on anything arriving over HTTP and the tool stamps `CLAUDE` on anything arriving over MCP. A field a client could set is a field that says nothing |
 | `ON DELETE CASCADE` on the task | A wrapup describes one task and has no meaning anywhere else |
 
-What is **not** enforced is the rule that matters most: that the text describes the state and not
-the process. It is not checkable, and a heuristic that rejected the word "added" would be wrong
-more often than right. It is stated in the three places it can be read — the tool description, the
-slash command, and the empty state in the console — and the cap catches the failure mode it
-produces.
+What is **not** enforced is the rule that matters most: that the text is a practical state handoff
+rather than a changelog, a file inventory or a metric dump. It is not checkable, and a heuristic
+that rejected the word "added" or a number would be wrong more often than right. It is stated in
+the places sessions and readers see — the `rekall_wrapup` tool description (`rekall-mcp/src/texts.rs`),
+the packaged `/rk` contract (`.claude/rk/wrapping-up.md` and `.claude/rk/reader.md`), and the empty
+state in the console — pinned by unit tests, and the 600-word nudge and 20,000-character cap catch
+the failure mode it produces.
 
 A task carries two more columns for the wrapup: `auto_wrapup`, a boolean, and `wrapup_directive`,
 an optional short instruction in the console's own words. They are the standing form of the
