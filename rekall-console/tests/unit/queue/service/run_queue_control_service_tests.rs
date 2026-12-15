@@ -102,3 +102,22 @@ async fn running_in_the_queue_starts_an_idle_queue_and_wakes_the_worker() {
     assert_eq!(started.items.len(), 1);
     assert_eq!(world.runner.nudges.load(Ordering::SeqCst), 1);
 }
+
+#[tokio::test]
+async fn updating_settings_wakes_the_worker() {
+    let world = world().await;
+
+    let updated = world.service.update_settings(RunQueueSettingsCommand { parallel_sessions: Some(3), ..Default::default() }).await.unwrap();
+
+    assert_eq!(updated.parallel_sessions, 3);
+    assert_eq!(world.runner.nudges.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn a_refused_settings_update_leaves_the_worker_asleep() {
+    let world = world().await;
+
+    assert!(world.service.update_settings(RunQueueSettingsCommand { parallel_sessions: Some(99), ..Default::default() }).await.is_err());
+
+    assert_eq!(world.runner.nudges.load(Ordering::SeqCst), 0);
+}

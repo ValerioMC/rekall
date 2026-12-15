@@ -7,8 +7,9 @@
  * up, when a schedule starts, which task is running and how far along the run is, or when a hold
  * lifts. It shares the bar with the anchor field, which has to keep room for its placeholder, so
  * by default it is the dial and a figure; the words and the running task's step come in once the
- * header's right cell is 43rem wide, the task's title at 53rem, and the strand clips before it
- * overflows. The full sentence is always the label and the tooltip.
+ * header's right cell is 43rem wide, the task's title at 53rem, and the strand drops whole beads
+ * (never half a ring, which reads as a letter) before it overflows. The full sentence is always
+ * the label and the tooltip.
  */
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
@@ -108,10 +109,10 @@ const label = computed(() => {
     <span class="flex min-w-0 items-baseline gap-1.5 @max-[30rem]:hidden" data-testid="queue-beacon-line">
       <template v-if="queue.state === 'SCHEDULED'">
         <span class="sr-only">Starts</span>
-        <span class="font-mono tabular-nums text-accent">{{ clockLabel(queue.startAt, now) }}</span>
+        <span class="shrink-0 font-mono tabular-nums text-accent">{{ clockLabel(queue.startAt, now) }}</span>
       </template>
       <template v-else-if="queue.state === 'RUNNING'">
-        <span class="font-mono tabular-nums text-accent">{{ ordinal }}/{{ progress.total }}</span>
+        <span class="shrink-0 font-mono tabular-nums text-accent" data-testid="queue-beacon-count">{{ ordinal }}/{{ progress.total }}</span>
         <span
           v-if="runningStep"
           class="hidden font-mono tabular-nums text-text-muted @min-[43rem]:inline"
@@ -140,7 +141,7 @@ const label = computed(() => {
 
     <span
       v-if="beads.length"
-      class="flex min-w-0 shrink-[1000] items-center gap-[3px] overflow-hidden @max-[30rem]:hidden"
+      class="flex h-[15px] min-w-[15px] shrink-[1000] flex-wrap content-start items-start gap-x-[3px] gap-y-2 overflow-hidden p-1 @max-[30rem]:hidden"
       data-testid="queue-beacon-strand"
     >
       <QueueBead
@@ -149,7 +150,7 @@ const label = computed(() => {
         :state="item.state"
         :live="queue.state === 'RUNNING'"
       />
-      <span v-if="overflow" class="ml-0.5 font-mono text-micro text-text-subtle">+{{ overflow }}</span>
+      <span v-if="overflow" class="ml-0.5 font-mono text-micro leading-[7px] text-text-subtle" data-testid="queue-beacon-overflow">+{{ overflow }}</span>
     </span>
   </button>
 </template>

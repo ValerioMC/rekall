@@ -73,6 +73,23 @@ describe('the run queue beacon', () => {
     ])
   })
 
+  it('lets the strand drop whole beads instead of clipping one into a letter', () => {
+    useRunQueueStore().apply({
+      ...EMPTY_RUN_QUEUE,
+      state: 'RUNNING',
+      items: Array.from({ length: 10 }, (_, index) => item(`t${index}`, index === 0 ? 'RUNNING' : 'QUEUED')),
+      updatedAt: '2026-09-23T10:00:00Z'
+    })
+
+    const wrapper = mount(QueueBeacon)
+    const strand = wrapper.find('[data-testid="queue-beacon-strand"]')
+
+    expect(strand.classes()).toEqual(expect.arrayContaining(['flex-wrap', 'overflow-hidden', 'h-[15px]']))
+    expect(wrapper.find('[data-testid="queue-beacon-count"]').classes()).toContain('shrink-0')
+    expect(wrapper.find('[data-testid="queue-beacon-overflow"]').text()).toBe('+2')
+    expect(wrapper.find('[data-testid="queue-beacon-overflow"]').classes()).toContain('leading-[7px]')
+  })
+
   it('says when a hold lifts, in the warning colour', () => {
     const store = useRunQueueStore()
     store.apply({

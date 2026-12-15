@@ -23,7 +23,7 @@ impl RunQueueControlService {
     }
 
     pub async fn update_settings(&self, command: RunQueueSettingsCommand) -> Result<RunQueueView> {
-        self.queue.update_settings(RunQueueSettings {
+        let updated = self.queue.update_settings(RunQueueSettings {
             ceiling_percent: command.ceiling_percent,
             auto_switch_provider: command.auto_switch_provider,
             skip_permissions: command.skip_permissions,
@@ -31,7 +31,9 @@ impl RunQueueControlService {
             effort: command.effort.as_deref(),
             session_kind: command.session_kind,
             parallel_sessions: command.parallel_sessions.unwrap_or(PARALLEL_SESSIONS_MIN),
-        }).await
+        }).await?;
+        self.runner.nudge();
+        Ok(updated)
     }
 
     pub async fn add(&self, command: QueueTaskCommand) -> Result<RunQueueView> {
