@@ -132,7 +132,7 @@ shape (a lifecycle, an order of calls). A step whose piece is one function gets 
 | A plan or analysis note | Opens with the use cases the task touches, each a short scenario, and the terms it uses. A **finding** is the steps that reproduce it (where you are, what you do, what you see), then its consequence for the person, then the code that causes it. |
 | A deviation | Opens with the situation where the plan and the code differ, then what was planned, what was built and why. |
 | The question of a decision | Says the situation the choice changes and what the person would see with each answer, before the answers. |
-| The wrapup | Opens with what a person can now do, in the scenario's terms. Its table of pieces says each piece's job in plain words before its name. The state only, as `wrapping-up.md` says: no before and after. |
+| The wrapup | A developer handoff: opens with what exists and where it lives, gives how to run or use it and exact repo- or component-relative paths for outputs and editable entry points, states only non-obvious constraints and open items, cuts trivia and `Pieces` inventories, and writes the state only (`wrapping-up.md`). |
 | A diagram's scenario | `situation` is who does what and where, `example` the concrete values, `outcome` what they see or get at the end. |
 | A walkthrough message | Its first message is the trigger the scenario names. `explain` says what happens to the example at this call; `input` and `output` carry the example's values as they are at that call, not the type's shape, wherever the code makes them concrete. |
 

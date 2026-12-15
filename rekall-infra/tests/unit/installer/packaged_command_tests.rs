@@ -108,3 +108,24 @@ fn packaged_consolidating_rewrites_implementation_heavy_pages() {
     assert!(text.contains("file names"));
     assert!(text.contains("enum"));
 }
+
+#[test]
+fn packaged_wrapup_contract_enforces_developer_handoff_over_pieces_and_trivia() {
+    let wrapup = packaged_mode("wrapping-up.md").to_ascii_lowercase();
+    assert!(wrapup.contains("developer handoff"));
+    assert!(wrapup.contains("### how to run"));
+    assert!(wrapup.contains("### outputs and key files"));
+    assert!(wrapup.contains("### constraints and gotchas"));
+    assert!(wrapup.contains("bare filename"));
+    assert!(wrapup.contains("### pieces"));
+    assert!(wrapup.contains("vanity metrics"));
+    assert!(wrapup.contains("durations"));
+    assert!(wrapup.contains("file sizes"));
+    assert!(wrapup.contains("test-pass counts"));
+    assert!(!wrapup.contains("the pieces of the implementation"));
+    assert!(!wrapup.contains("results of something checked or tested"));
+
+    let reader = packaged_mode("reader.md").to_ascii_lowercase();
+    assert!(!reader.contains("its table of pieces"));
+    assert!(reader.contains("developer handoff"));
+}

@@ -83,37 +83,41 @@ was not here and does not care what it looked like before.
 If a sentence only makes sense to someone who watched the change happen, it does not belong in the
 wrapup. That is what the notes are for.
 
-**Name the code, do not transcribe it.** It is read next to the repository, so it has to say where
-things are: the class, the file, the endpoint, the table, the component, by the name they have.
-A line or two on each piece, what it is there for and what it decides.
+**Write a developer handoff, not a code tour or build report.** A wrapup is read by the developer
+returning to run, inspect, edit or deploy the feature, and by the next session resuming it. Follow
+`reader.md` and pitch depth and vocabulary to `<developer>` when the context carries one.
 
-- Yes: `WrapupService` is the whole write path and the only thing that touches the wrapup row.
-- No: the fields of an object, the columns of a table, method signatures, parameter lists, a
-  directory tree. That is in the code, it is longer than the wrapup, and it is wrong a week later.
-- Where there is a rule, the rule is the point. What it decides, on what, what happens at the edges,
-  what is refused and why. A class name says there is a service; only the wrapup says that
-  overwriting a wrapup edited by hand is announced, because only a person can read the text it
-  replaced, from the Versions panel in the console.
+- **Show how to run or use it.** Whenever the task produces scripts, CLIs, pipelines or jobs, give
+  exact, copy-pasteable commands from the repo or component root with the subcommands, key flags,
+  prerequisites and environment variables needed to run them. For a UI or API feature, name the
+  route, screen, setting or endpoint that exercises it.
+- **Give real paths for outputs and editable entry points.** Say where generated files or artefacts
+  land and which few entry or config files a developer edits for common changes, always as paths
+  from the repo or named component root. Never cite a bare filename without its path (never
+  `record.py` alone), and never write a generic `### Pieces` table listing internal helper files.
+- **Keep only non-obvious constraints and gotchas.** State invariants, edge cases, environment or
+  path traps, and external dependencies that would trip someone running or modifying the feature.
+- **Cut trivia and vanity metrics.** Never include runtime durations, output file sizes, dimensions,
+  test-pass counts or internal UI micro-details (such as `aria-current`) unless an active limit or
+  failure makes them a real constraint. Never write a `### Checked` metrics table.
+- **Do not transcribe code.** Never list object fields, database columns, method signatures,
+  parameter lists or a directory tree: that belongs in the code and rots within a week.
 
-**Write it for a reader.** The whole wrapup follows `reader.md`. It opens with what a person can now
-do, in the terms of a concrete scenario, before any code name. Each piece in its table says its job in
-plain words before its name, and a Rekall term is defined where it first appears. Its depth follows
-`<developer>` when the context carries one.
+**Shape it to be scanned.** Use `###` headings only for the blocks below that carry real information
+and omit any that would be empty:
 
-**Shape it to be scanned.** The kind of information chooses the form:
-
-| Information | Form |
+| Block | What goes in it |
 |---|---|
-| What the task delivers, as what a person can now do, and where it stands | One or two sentences, first |
-| The pieces of the implementation | A table: the name in the code, what it is for or decides |
-| A rule | One bullet: what it decides, on what, the edges, what is refused |
-| Results of something checked or tested | A table, one row per check, its outcome and what was seen |
-| A flow or a lifecycle | A numbered list |
-| What is open or fragile | Bullets under their own heading, last; left out when nothing is |
+| Opening (no heading) | One or two sentences: what exists now and which repo or component owns it |
+| `### How to run` (or `### How to use`) | Copy-pasteable commands from the repo/component root, key flags, env vars and prerequisites — or the UI route, setting or endpoint to exercise it |
+| `### Outputs and key files` | Exact repo/component-relative paths where generated outputs land and the few entry or config files edited for common changes |
+| `### Constraints and gotchas` | Bullets for non-obvious rules, invariants, traps or external dependencies; omit when none |
+| `### Flow failures` | Only when a routed flow hit failures: a table of one row per failure, what fixed it and where the fix lives |
+| `### Open` | Bullets for unfinished work, uncommitted/undeployed changes or remaining checks, last; omit when nothing is open |
 
-`###` headings separate those blocks and nothing else. Prose is only for what connects the parts.
-It fits on one screen: about 300 words suits most tasks. Past 600 the tool says so, because the
-text is carrying history or detail that belongs in a note.
+Prose is only for what connects the parts. It fits on one screen: about 200–400 words suits most
+tasks. Past 600 the tool says so, because the text is carrying history or detail that belongs in a
+note.
 
 If the tool answers that the version you replaced had been edited by hand, tell me: those were my
 words, and only the Versions panel in the console still holds them.
