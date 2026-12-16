@@ -92,11 +92,12 @@ describe('TaskRail', () => {
     vi.mocked(fetchTaskBranch).mockReset().mockResolvedValue(null)
   })
 
-  it('groups status and anchor, labels and context, and hides Git while the task has no branch or commit', async () => {
+  it('groups prerequisites with the task anchor and hides Git while the task has no branch or commit', async () => {
     const wrapper = await render()
 
     expect(wrapper.find('[data-testid="rail-identity"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="rail-labels"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="rail-identity"]').find('[data-testid="task-dependencies"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="rail-labels"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="rail-context"]').exists()).toBe(true)
     expect(hidden(wrapper.get('[data-testid="rail-git"]').element)).toBe(true)
   })
@@ -155,7 +156,7 @@ describe('TaskRail', () => {
     expect(usePreferencesStore().taskRailCollapsed).toBe(true)
     expect(wrapper.get('[data-testid="task-rail"]').attributes('data-collapsed')).toBe('true')
     expect(wrapper.find('[data-testid="rail-identity"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="task-rail-icons"]').text()).toContain('Labels')
+    expect(wrapper.get('[data-testid="task-rail-icons"]').text()).toContain('Context')
 
     await wrapper.get('[data-testid="task-rail-icons"] button').trigger('click')
 

@@ -67,8 +67,8 @@ describe('the Depends on field of a task', () => {
     const wrapper = await render()
 
     expect(wrapper.findAll('[data-testid="task-dependency"]').map((chip) => chip.text())).toEqual([
-      'ReportAccepted',
-      'ArchiveClaimed, waiting for your review'
+      'ReportreportAccepted',
+      'ArchivearchiveClaimed, waiting for your review'
     ])
     await wrapper.get('[data-testid="task-dependency-add"]').trigger('click')
 

@@ -22,6 +22,7 @@ const picking = ref(false)
 const addButton = ref<HTMLElement | null>(null)
 
 const dependencies = computed(() => store.of(props.task.id))
+const taskCodes = computed(() => new Map(tasks.value.map((task) => [task.id, task.code])))
 
 const candidates = computed<Task[]>(() => {
   const chosen = new Set<TaskId>(dependencies.value.map((dependency) => dependency.taskId))
@@ -81,7 +82,7 @@ function remove(dependsOn: TaskId): void {
       <span class="grid min-w-0">
         <span class="wrap-anywhere">{{ dependency.title }}</span>
         <span class="flex flex-wrap gap-x-1.5 text-text-subtle">
-          <span class="font-mono">{{ dependency.anchor.replace(/^task:/, '') }}</span>
+          <span v-if="taskCodes.get(dependency.taskId)" class="font-mono">{{ taskCodes.get(dependency.taskId) }}</span>
           <span>{{ dependencyStateText(dependency) }}</span>
         </span>
       </span>
