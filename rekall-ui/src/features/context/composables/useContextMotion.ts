@@ -20,12 +20,18 @@ interface CueTiming {
 
 type PlayCue = (element: HTMLElement | null, frames: Keyframe[], duration: number, easing: string) => void
 
+/** The built stylesheet is minified and writes `140ms` as `.14s`. */
+function milliseconds(tempo: string): number {
+  const value = tempo.trim()
+  return value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000
+}
+
 function timingFrom(element: HTMLElement): CueTiming {
   const style = getComputedStyle(element)
   return {
-    quick: parseFloat(style.getPropertyValue('--motion-quick')),
-    move: parseFloat(style.getPropertyValue('--motion-move')),
-    slow: parseFloat(style.getPropertyValue('--motion-slow')),
+    quick: milliseconds(style.getPropertyValue('--motion-quick')),
+    move: milliseconds(style.getPropertyValue('--motion-move')),
+    slow: milliseconds(style.getPropertyValue('--motion-slow')),
     enter: style.getPropertyValue('--ease-enter').trim(),
     travel: style.getPropertyValue('--ease-move').trim()
   }

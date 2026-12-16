@@ -33,12 +33,12 @@ const descriptionChanged: ContextSize = {
   parts: noteAdded.parts.map((part) => part.label === 'Wrapup' ? { ...part, characters: 9100 } : part)
 }
 
-const play = vi.fn<(element: HTMLElement, frames: Keyframe[]) => void>()
+const play = vi.fn<(element: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) => void>()
 const cancel = vi.fn()
 const originalAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')
 
-function animate(this: HTMLElement, frames: Keyframe[]): Animation {
-  play(this, frames)
+function animate(this: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions): Animation {
+  play(this, frames, options)
   return { cancel } as unknown as Animation
 }
 
@@ -122,6 +122,26 @@ describe('the context group of the properties bar', () => {
     expect(wrapper.get('[data-testid="context-size"]').text()).toBe('≈ 13.1k tokens')
     expect(outputRows().map((row) => row.textContent)).toEqual([expect.stringContaining('Note: Motion notes')])
     expect(play.mock.calls.some(([element]) => element.hasAttribute('data-context-figure'))).toBe(true)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['the development stylesheet', '140ms', '220ms', '320ms'],
+    ['the built stylesheet', '.14s', '.22s', '.32s']
+  ])('times each cue by the shared tempos as %s writes them', async (_, quick, move, slow) => {
+    const wrapper = mount(ContextSizeGroup, { props: { task }, attachTo: document.body })
+    await settle()
+    const style = (wrapper.element as HTMLElement).style
+    style.setProperty('--motion-quick', quick)
+    style.setProperty('--motion-move', move)
+    style.setProperty('--motion-slow', slow)
+
+    fetchContextSize.mockResolvedValue(noteAdded)
+    invalidateMeasurement()
+    await settle()
+
+    const durations = new Set(play.mock.calls.map(([, , options]) => options.duration))
+    expect([...durations].sort()).toEqual([140, 220, 320])
     wrapper.unmount()
   })
 
