@@ -147,7 +147,7 @@ async fn create_project(db: &sea_orm::DatabaseConnection, company_id: Id, label:
         pull_request_flow: false,
         knowledge_proposals: true,
         review_session_writes: false,
-        auto_approve_steps: false,
+        auto_approve_steps: false, live_preview: false,
         task_key: task_key.into(),
         company_id,
         created_at: now,

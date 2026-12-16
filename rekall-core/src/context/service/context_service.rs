@@ -254,6 +254,16 @@ impl ContextService {
                     .into(),
             ));
         }
+        if project.live_preview {
+            fields.push((
+                "live-preview".into(),
+                "on. When this task changes frontend code, start the project's dev server and call `rekall_preview` with the \
+                 task anchor and local dev server URL (for example `http://localhost:5173`) so the user can inspect changes live \
+                 in an external browser and send element comments directly to this session. Keep the dev server running while \
+                 applying incoming preview comments."
+                    .into(),
+            ));
+        }
         let company = company_of(tx, project).await?;
         let tasks = repo::task::list_of_project(tx.db(), project.id).await?;
         let components = repo::project_component::list_of_project(tx.db(), project.id).await?;

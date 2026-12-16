@@ -201,7 +201,7 @@ async fn a_plain_checklist_moves_without_recording_visits() {
 }
 
 async fn approve_claims_of(world: &World, project: project::Model) {
-    project::Model { auto_approve_steps: true, ..project }.into_active_model().reset_all().update(world.db()).await.unwrap();
+    project::Model { auto_approve_steps: true, live_preview: false, ..project }.into_active_model().reset_all().update(world.db()).await.unwrap();
 }
 
 #[tokio::test]

@@ -63,6 +63,7 @@ impl ProjectService {
                 knowledge_proposals: true,
                 review_session_writes: false,
                 auto_approve_steps: false,
+                live_preview: false,
                 company_id: company.id,
                 created_at: now,
                 updated_at: now,
@@ -138,6 +139,7 @@ impl ProjectService {
         project.knowledge_proposals = command.knowledge_proposals.unwrap_or(project.knowledge_proposals);
         project.review_session_writes = command.review_session_writes.unwrap_or(project.review_session_writes);
         project.auto_approve_steps = command.auto_approve_steps.unwrap_or(project.auto_approve_steps);
+        project.live_preview = command.live_preview.unwrap_or(project.live_preview);
         project.status = command.status.unwrap_or(ProjectStatus::Active);
         project.icon = match command.icon.as_deref() {
             Some(icon) if !jstr::is_blank(icon) => jstr::trim(icon).to_string(),

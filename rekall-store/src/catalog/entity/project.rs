@@ -42,6 +42,8 @@ pub struct Model {
     pub review_session_writes: bool,
     /// Whether a step a session claims is approved at once instead of waiting for a person.
     pub auto_approve_steps: bool,
+    /// Whether frontend changes on this project use the external browser live preview flow.
+    pub live_preview: bool,
     pub company_id: Id,
     pub created_at: Instant,
     pub updated_at: Instant,

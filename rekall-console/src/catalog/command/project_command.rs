@@ -17,5 +17,6 @@ pub struct ProjectCommand {
     pub knowledge_proposals: Option<bool>,
     pub review_session_writes: Option<bool>,
     pub auto_approve_steps: Option<bool>,
+    pub live_preview: Option<bool>,
     pub company_id: Option<Id>,
 }

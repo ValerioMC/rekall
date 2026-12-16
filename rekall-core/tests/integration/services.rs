@@ -825,7 +825,7 @@ async fn wrapup_then_commit(world: &support::World, task: &str, author: rekall_s
 
 async fn approving_claims(world: &support::World) -> rekall_store::project::Model {
     let project = world.project("vega", None, false).await;
-    let approving = rekall_store::project::Model { auto_approve_steps: true, ..project };
+    let approving = rekall_store::project::Model { auto_approve_steps: true, live_preview: false, ..project };
     approving.clone().into_active_model().reset_all().update(world.db()).await.unwrap();
     approving
 }

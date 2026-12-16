@@ -260,6 +260,25 @@ mod task_key {
         assert_eq!(rekall_store::repository::task::require(&world.db, one.id).await.unwrap().code, "VEGA-1");
     }
 
+    #[tokio::test]
+    async fn live_preview_defaults_off_updates_and_is_kept_when_omitted() {
+        let world = world().await;
+        let created = world.projects.create(world.command("vega", Some("VG"))).await.unwrap();
+        assert!(!created.live_preview);
+
+        let enabled = world.projects.update(created.id, ProjectCommand { live_preview: Some(true), ..world.command("vega", None) }).await.unwrap();
+        assert!(enabled.live_preview);
+
+        let kept = world.projects.update(created.id, world.command("vega", None)).await.unwrap();
+        assert!(kept.live_preview);
+
+        let mut one = task::Model::new("one".into(), "One".into(), created.id, world_now());
+        one.assign_code("VG", 1);
+        one.clone().into_active_model().insert(&world.db).await.unwrap();
+        let snapshot = crate::catalog::Snapshot::for_task(&world.db, &one).await.unwrap();
+        assert!(snapshot.task_response(&one).unwrap().project_live_preview);
+    }
+
     fn world_now() -> rekall_kernel::Instant {
         rekall_kernel::Instant::now()
     }
