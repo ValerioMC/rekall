@@ -117,7 +117,7 @@ async function stop(): Promise<void> {
         <span>Open preview</span>
         <span
           v-if="preview.commentsSent > 0"
-          class="inline-flex min-w-4 items-center justify-center rounded-full bg-surface-raised px-1.5 font-mono text-[11px] leading-4 text-text-muted"
+          class="inline-flex min-w-4 items-center justify-center rounded-full bg-surface-raised px-1.5 font-mono text-micro leading-4 text-text-muted"
           data-testid="preview-comment-count"
         >
           {{ preview.commentsSent }}

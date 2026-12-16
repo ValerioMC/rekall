@@ -342,6 +342,7 @@ async fn the_mcp_endpoint_exposes_exactly_these_tools() {
             "rekall_inventory",
             "rekall_join_epic",
             "rekall_note",
+            "rekall_preview",
             "rekall_project_section",
             "rekall_propose_flow",
             "rekall_propose_knowledge",
