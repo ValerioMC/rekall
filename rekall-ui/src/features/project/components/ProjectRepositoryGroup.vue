@@ -2,6 +2,7 @@
 import { onUnmounted, ref, watch } from 'vue'
 import AutoCommitSwitch from '@/features/catalog/components/AutoCommitSwitch.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import SavedSwitch from '@/components/ui/SavedSwitch.vue'
 import PullRequestFlowSwitch from '@/features/project/components/PullRequestFlowSwitch.vue'
 import { fetchProjectRepository } from '@/features/catalog/api/catalog.api'
 import { desktopHost, pickFolder } from '@/common/native/desktop'
@@ -164,6 +165,17 @@ onUnmounted(() => {
         :saving="autoCommitSaving"
         @update:model-value="setAutoCommit"
       />
+    </div>
+    <div class="mt-4">
+      <SavedSwitch
+        :model-value="project.livePreview"
+        label="Live frontend preview"
+        :save="(enabled) => store.saveProjectLivePreview(project.id, enabled)"
+        data-testid="live-preview-switch"
+      >
+        Frontend changes open a live preview in an external browser where you can pick elements and send comments
+        straight into the active session.
+      </SavedSwitch>
     </div>
   </section>
 </template>

@@ -19,7 +19,7 @@ function task(overrides: Partial<Task> = {}): Task {
     projectLabel: 'vega',
     projectTitle: 'Vega',
     companyName: 'acme',
-    projectRepoFolder: null,
+    projectRepoFolder: null, projectLivePreview: false,
     documentCount: 0,
     stepCount: 0,
     stepsDone: 0,

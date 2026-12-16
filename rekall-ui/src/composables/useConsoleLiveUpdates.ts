@@ -3,6 +3,7 @@ import { useClaimNotifications } from '@/composables/useClaimNotifications'
 import { useChatSessionStream } from '@/features/chat/composables/useChatSessionStream'
 import { useContextFillStream } from '@/features/context-fill/composables/useContextFillStream'
 import { useDeviationsStore } from '@/features/deviations/store/deviations.store'
+import { usePreviewStream } from '@/features/preview/composables/usePreviewStream'
 import { useQueueSessionSync } from '@/features/queue/composables/useQueueSessionSync'
 import { useRunQueueStore } from '@/features/queue/store/runQueue.store'
 import { useStepStream } from '@/features/steps/composables/useStepStream'
@@ -28,6 +29,7 @@ export function useConsoleLiveUpdates(): void {
     (taskId) => void store.loadDecisions(taskId).catch(() => undefined)
   )
   useChatSessionStream()
+  usePreviewStream()
   useContextFillStream((event) => store.applyContextFillEvent(event))
   useQueueSessionSync()
   useClaimNotifications(reviewQueue, isLoading)

@@ -31,7 +31,7 @@ function taskStub(id: TaskId, projectId: ProjectId): Task {
     projectLabel: 'vega',
     projectTitle: 'Vega',
     companyName: 'Acme',
-    projectRepoFolder: null,
+    projectRepoFolder: null, projectLivePreview: false,
     documentCount: 0,
     stepCount: 0,
     stepsDone: 0, draftStepCount: 0,

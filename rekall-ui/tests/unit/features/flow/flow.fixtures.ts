@@ -121,7 +121,7 @@ export function releaseTask(): Task {
     projectLabel: 'vega',
     projectTitle: 'Vega',
     companyName: 'acme',
-    projectRepoFolder: '/work/vega',
+    projectRepoFolder: '/work/vega', projectLivePreview: false,
     documentCount: 0,
     stepCount: 5,
     stepsDone: 0,

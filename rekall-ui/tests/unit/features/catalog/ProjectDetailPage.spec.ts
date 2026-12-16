@@ -60,7 +60,7 @@ const project: Project = {
   pullRequestFlow: false,
   knowledgeProposals: false,
   reviewSessionWrites: false,
-  autoApproveSteps: false,
+  autoApproveSteps: false, livePreview: false,
   updatedAt: '2026-10-05T10:00:00Z'
 }
 

@@ -15,14 +15,17 @@ const project = (
   repoFolder: string | null,
   autoCommit = false,
   mainBranch: string | null = null,
-  pullRequestFlow = false
-): Project => ({ id: id as ProjectId, title: id, repoFolder, autoCommit, mainBranch, pullRequestFlow }) as unknown as Project
+  pullRequestFlow = false,
+  livePreview = false
+): Project =>
+  ({ id: id as ProjectId, title: id, repoFolder, autoCommit, mainBranch, pullRequestFlow, livePreview }) as unknown as Project
 
 let wrapper: VueWrapper | null = null
 let saveFolder: ReturnType<typeof vi.fn>
 let saveAutoCommit: ReturnType<typeof vi.fn>
 let saveMainBranch: ReturnType<typeof vi.fn>
 let savePullRequestFlow: ReturnType<typeof vi.fn>
+let saveLivePreview: ReturnType<typeof vi.fn>
 
 function render(initial: Project): VueWrapper {
   wrapper = mount(ProjectRepositoryGroup, { props: { project: initial } })
@@ -42,6 +45,8 @@ beforeEach(() => {
   store.saveProjectMainBranch = saveMainBranch as never
   savePullRequestFlow = vi.fn().mockResolvedValue(undefined)
   store.saveProjectPullRequestFlow = savePullRequestFlow as never
+  saveLivePreview = vi.fn().mockResolvedValue(undefined)
+  store.saveProjectLivePreview = saveLivePreview as never
 })
 
 afterEach(() => {
@@ -135,5 +140,17 @@ describe('the repository group', () => {
     await flushPromises()
 
     expect(useToastStore().toasts.map((toast) => toast.message)).toEqual([expect.stringContaining('task manager')])
+  })
+
+  it('toggles live frontend preview and calls saveProjectLivePreview', async () => {
+    const group = render(project('p-1', '/work/vega', false, 'main', false, false))
+    await flushPromises()
+    const toggle = group.get('[data-testid="live-preview-switch"] button[role="switch"]')
+    expect(toggle.attributes('aria-checked')).toBe('false')
+
+    await toggle.trigger('click')
+    await flushPromises()
+
+    expect(saveLivePreview).toHaveBeenCalledWith('p-1', true)
   })
 })

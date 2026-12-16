@@ -43,7 +43,7 @@ const stub = { template: '<div />' }
 function makeTask(id: string, overrides: Partial<Task> = {}): Task {
   return {
     id: id as TaskId, code: id.toUpperCase(), label: id, title: `Task ${id}`, status: 'IN_PROGRESS', description: null,
-    projectId: 'p1' as ProjectId, projectLabel: 'vega', projectTitle: 'Vega', companyName: 'Acme', projectRepoFolder: '/work/vega',
+    projectId: 'p1' as ProjectId, projectLabel: 'vega', projectTitle: 'Vega', companyName: 'Acme', projectRepoFolder: '/work/vega', projectLivePreview: false,
     documentCount: 0, stepCount: 1, stepsDone: 0, draftStepCount: 0, hasWrapup: false, reviewState: 'OPEN', reviewActive: false,
     claimedAt: null, acceptedAt: null, tagId: null, tagName: null, tagIcon: null, tagColor: null, graphLaidAt: '2026-10-01T08:00:00Z',
     releaseSkipped: false, kind: 'TASK', epicId: null, quick: false, autoAccepted: false, dependsOn: [], trackerIssueKey: null,

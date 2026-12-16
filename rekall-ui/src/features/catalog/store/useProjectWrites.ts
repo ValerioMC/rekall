@@ -16,7 +16,7 @@ import { blankToNull, replaceById, trackSave } from '../../../stores/console/row
 type ProjectPagePatch = Partial<
   Pick<
     ProjectInput,
-    'blueprintMarkdown' | 'repoFolder' | 'autoCommit' | 'mainBranch' | 'pullRequestFlow' | 'knowledgeProposals' | 'reviewSessionWrites' | 'autoApproveSteps'
+    'blueprintMarkdown' | 'repoFolder' | 'autoCommit' | 'mainBranch' | 'pullRequestFlow' | 'knowledgeProposals' | 'reviewSessionWrites' | 'autoApproveSteps' | 'livePreview'
   >
 >
 
@@ -86,11 +86,14 @@ export function useProjectWrites(
         pullRequestFlow: 'pullRequestFlow' in patch ? patch.pullRequestFlow! : current.pullRequestFlow,
         knowledgeProposals: patch.knowledgeProposals,
         reviewSessionWrites: patch.reviewSessionWrites,
-        autoApproveSteps: patch.autoApproveSteps
+        autoApproveSteps: patch.autoApproveSteps,
+        livePreview: patch.livePreview
       })
       projects.value = replaceById(projects.value, saved)
       tasks.value = tasks.value.map((task) =>
-        task.projectId === id ? { ...task, projectRepoFolder: saved.repoFolder } : task
+        task.projectId === id
+          ? { ...task, projectRepoFolder: saved.repoFolder, projectLivePreview: saved.livePreview }
+          : task
       )
     })
   }
@@ -128,6 +131,10 @@ export function useProjectWrites(
     return patchProject(id, { autoApproveSteps })
   }
 
+  function saveProjectLivePreview(id: ProjectId, livePreview: boolean): Promise<void> {
+    return patchProject(id, { livePreview })
+  }
+
   return {
     createProject,
     updateProject,
@@ -140,6 +147,7 @@ export function useProjectWrites(
     saveProjectPullRequestFlow,
     saveProjectKnowledgeProposals,
     saveProjectReviewSessionWrites,
-    saveProjectAutoApproveSteps
+    saveProjectAutoApproveSteps,
+    saveProjectLivePreview
   }
 }

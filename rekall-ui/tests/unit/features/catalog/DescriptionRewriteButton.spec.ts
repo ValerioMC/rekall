@@ -43,7 +43,7 @@ function task(description: string | null): Task {
     projectLabel: 'vega',
     projectTitle: 'Vega',
     companyName: 'vforge',
-    projectRepoFolder: '/code/vega',
+    projectRepoFolder: '/code/vega', projectLivePreview: false,
     documentCount: 0,
     stepCount: 0,
     stepsDone: 0,

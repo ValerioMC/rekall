@@ -27,7 +27,7 @@ const task = (id: TaskId, label: string, title: string, status: TaskStatus): Tas
   projectLabel: 'rekall',
   projectTitle: 'Rekall',
   companyName: 'vforge',
-  projectRepoFolder: null,
+  projectRepoFolder: null, projectLivePreview: false,
   documentCount: 0,
   stepCount: 0,
   stepsDone: 0, draftStepCount: 0,

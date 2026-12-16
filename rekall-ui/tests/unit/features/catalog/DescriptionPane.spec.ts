@@ -46,7 +46,7 @@ function makeTask(reviewState: TaskStepState, wrapup: Partial<Task> = {}): Task 
     projectLabel: 'rekall',
     projectTitle: 'Rekall',
     companyName: 'vforge',
-    projectRepoFolder: null,
+    projectRepoFolder: null, projectLivePreview: false,
     documentCount: 0,
     stepCount: 0,
     stepsDone: 0, draftStepCount: 0,

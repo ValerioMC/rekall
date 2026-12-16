@@ -36,7 +36,7 @@ function task(id: TaskId, title: string, projectId: ProjectId, companyName: stri
     projectLabel: projectId === vega ? 'vega' : 'beacon',
     projectTitle: projectId === vega ? 'Vega Platform' : 'Beacon',
     companyName,
-    projectRepoFolder: null,
+    projectRepoFolder: null, projectLivePreview: false,
     documentCount: 0,
     stepCount: 0,
     stepsDone: 0, draftStepCount: 0,

@@ -41,7 +41,7 @@ function makeTask(id: string, overrides: Partial<Task> = {}): Task {
     projectLabel: 'vega',
     projectTitle: 'Vega',
     companyName: 'Acme',
-    projectRepoFolder: '/work/vega',
+    projectRepoFolder: '/work/vega', projectLivePreview: false,
     documentCount: 2,
     stepCount: 0,
     stepsDone: 0,

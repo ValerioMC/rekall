@@ -24,7 +24,7 @@ function task(id: string, title: string, review: Partial<Pick<Task, 'reviewState
     projectLabel: 'vega',
     projectTitle: 'Vega',
     companyName: 'acme',
-    projectRepoFolder: null,
+    projectRepoFolder: null, projectLivePreview: false,
     documentCount: 0,
     stepCount: 0,
     stepsDone: 0,

@@ -44,6 +44,8 @@ export interface Project {
   readonly reviewSessionWrites: boolean
   /** A step a session claims is approved at once instead of waiting for a person. */
   readonly autoApproveSteps: boolean
+  /** Frontend changes open a live preview in an external browser with interactive element comments. */
+  readonly livePreview: boolean
   readonly companyId: CompanyId
   readonly companyName: string
   readonly taskCount: number
@@ -76,6 +78,7 @@ export interface Task {
   readonly projectTitle: string
   readonly companyName: string
   readonly projectRepoFolder: string | null
+  readonly projectLivePreview: boolean
   readonly documentCount: number
   readonly stepCount: number
   readonly stepsDone: number

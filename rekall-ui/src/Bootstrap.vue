@@ -18,6 +18,7 @@ import AppLogo from '@/components/ui/AppLogo.vue'
 import AppToaster from '@/components/ui/AppToaster.vue'
 import SessionLaunchConflict from '@/features/claude/components/SessionLaunchConflict.vue'
 import { usePictureCleanupStore } from '@/features/picture/store/pictureCleanup.store'
+import { usePreviewStore } from '@/features/preview/store/usePreviewStore'
 import { fetchDatabaseStatus } from '@/features/settings/api/settings.api'
 import { useConsoleStore } from '@/stores/console.store'
 import { useClaudeConnectionStore } from '@/features/claude/store/claudeConnection.store'
@@ -57,7 +58,12 @@ async function refreshWhatChangedElsewhere(): Promise<void> {
   if (document.visibilityState !== 'visible' || store.saveState !== 'saved') return
   refreshing = true
   try {
-    await Promise.all([store.refreshEverything(), terminals.load(), useTokenUsageStore().load()])
+    await Promise.all([
+      store.refreshEverything(),
+      terminals.load(),
+      useTokenUsageStore().load(),
+      usePreviewStore().loadAll().catch(() => undefined)
+    ])
   } catch (caught) {
     toast.notifyError(caught)
   } finally {
@@ -84,6 +90,7 @@ onMounted(async () => {
       void useVulnerabilityStore().load().catch((caught: unknown) => toast.notifyError(caught))
       void useWorkingSetStore().load().catch((caught: unknown) => toast.notifyError(caught))
       void usePictureCleanupStore().load().catch((caught: unknown) => toast.notifyError(caught))
+      void usePreviewStore().loadAll().catch(() => undefined)
       void update.checkAtStartup()
     }
   } catch {

@@ -48,6 +48,8 @@ export interface ProjectInput {
   reviewSessionWrites?: boolean
   /** Left out, an update keeps the stored choice. */
   autoApproveSteps?: boolean
+  /** Left out, an update keeps the stored choice. */
+  livePreview?: boolean
   companyId: CompanyId
 }
 
