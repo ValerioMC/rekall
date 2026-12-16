@@ -156,6 +156,18 @@ describe('TaskPage', () => {
     expect(page.get('[data-testid="task-review-line"]').text()).toBe('1 to review')
   })
 
+  it('puts tag and skills in the title header and prerequisites under the task anchor', async () => {
+    seed()
+    const page = await mountAt('/task/rk-1/description')
+
+    const header = page.get('[data-testid="task-header"]')
+    const identity = page.get('[data-testid="rail-identity"]')
+    expect(header.find('[data-testid="task-tag-trigger"]').exists()).toBe(true)
+    expect(header.find('[data-testid="skill-add"]').exists()).toBe(true)
+    expect(identity.get('[data-testid="task-anchor"]').element.parentElement?.nextElementSibling)
+      .toBe(identity.get('[data-testid="task-dependencies"]').element)
+  })
+
   it('lists the eight tabs as links, with Plan counting its steps and turning amber while one waits', async () => {
     seed()
     const page = await mountAt('/task/rk-1/plan')

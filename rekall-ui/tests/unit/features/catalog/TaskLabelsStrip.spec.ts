@@ -51,16 +51,10 @@ describe('TaskLabelsStrip', () => {
     expect(wrapper.get('[data-testid="skill-add"]').text()).toBe('Add a skill')
   })
 
-  it('lays the tag, the skills and the dependencies out as labelled fields when stacked', () => {
-    const wrapper = mount(TaskLabelsStrip, { props: { task: taskWith(), stacked: true } })
-
-    const labels = wrapper.findAll('span.text-caption').map((label) => label.text())
-    expect(labels).toEqual(expect.arrayContaining(['Tag', 'Skills', 'Depends on']))
-  })
-
-  it('leaves the context size chip to the title row', () => {
+  it('keeps task dependencies and Context outside the header labels', () => {
     const wrapper = mount(TaskLabelsStrip, { props: { task: taskWith() } })
 
+    expect(wrapper.find('[data-testid="task-dependencies"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="context-size"]').exists()).toBe(false)
   })
 

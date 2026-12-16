@@ -1,9 +1,12 @@
 import { onBeforeUnmount, watch, type Ref } from 'vue'
 
 /** Closes `open` when the pointer goes down outside `host` or Escape is pressed, for as long as it is open. */
-export function useDismissable(host: Ref<HTMLElement | null>, open: Ref<boolean>): void {
+export function useDismissable(host: Ref<HTMLElement | null>, open: Ref<boolean>, containsPortal?: (target: Node) => boolean): void {
   function onPointerDown(event: PointerEvent): void {
-    if (host.value && event.target instanceof Node && !host.value.contains(event.target)) open.value = false
+    const target = event.target
+    if (host.value && target instanceof Node && !host.value.contains(target) && !containsPortal?.(target)) {
+      open.value = false
+    }
   }
 
   function onKeydown(event: KeyboardEvent): void {

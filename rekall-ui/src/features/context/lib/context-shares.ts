@@ -1,6 +1,8 @@
 import { tokensOf, type ContextSize } from '@/features/context/model/context'
 
 export interface ContextShare {
+  readonly key: string
+  readonly characters: number
   readonly label: string
   readonly tokens: number
   readonly percent: number
@@ -13,21 +15,21 @@ const OTHERS_LABEL = 'Others'
 export function contextShares(size: ContextSize, limit: number): readonly ContextShare[] {
   const total = size.parts.reduce((sum, part) => sum + part.characters, 0)
   if (total === 0) return []
-  const heaviest = [...size.parts].sort((left, right) => right.characters - left.characters)
-  const shown = heaviest.length > limit ? heaviest.slice(0, limit - 1) : heaviest
-  const rest = heaviest.slice(shown.length)
-  const rows = shown.map((part) => ({
-    label: part.label,
-    characters: part.characters,
-    reference: part.reference
-  }))
+  const occurrences = new Map<string, number>()
+  const rows = size.parts.map((part) => {
+    const occurrence = occurrences.get(part.label) ?? 0
+    occurrences.set(part.label, occurrence + 1)
+    return { ...part, key: JSON.stringify([part.label, occurrence]) }
+  })
+  rows.sort((left, right) => right.characters - left.characters)
+  const shown = rows.length > limit ? rows.slice(0, limit - 1) : rows
+  const rest = rows.slice(shown.length)
   if (rest.length) {
-    rows.push({ label: OTHERS_LABEL, characters: rest.reduce((sum, part) => sum + part.characters, 0), reference: false })
+    shown.push({ key: 'others', label: OTHERS_LABEL, characters: rest.reduce((sum, part) => sum + part.characters, 0), reference: false })
   }
-  return rows.map((row) => ({
-    label: row.label,
+  return shown.map((row) => ({
+    ...row,
     tokens: tokensOf(row.characters),
-    percent: (row.characters / total) * 100,
-    reference: row.reference
+    percent: (row.characters / total) * 100
   }))
 }

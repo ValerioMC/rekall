@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import CopyAnchorButton from '@/components/console/CopyAnchorButton.vue'
+import TaskDependenciesField from '@/features/dependency/components/TaskDependenciesField.vue'
 import TaskStatusMenu from '@/features/task/components/TaskStatusMenu.vue'
 import TaskWorkLines from '@/features/task/components/TaskWorkLines.vue'
 import type { TaskRow } from '@/features/task/model/task-row'
 import { rkCommand } from '@/common/format/rk-command'
 
-/** The top of the properties bar: the task's status, what its sessions do, and the copyable `/rk` anchor. */
+/** The top of the properties bar: the task's status, what its sessions do, the copyable `/rk` anchor and its prerequisites. */
 const props = defineProps<{ row: TaskRow }>()
 
 const task = computed(() => props.row.task)
@@ -23,5 +24,6 @@ const task = computed(() => props.row.task)
       <span class="anchor-chip min-w-0 truncate px-1.5 py-px font-mono text-caption" data-testid="task-anchor">{{ rkCommand(task.anchor) }}</span>
       <CopyAnchorButton :anchor="task.anchor" />
     </div>
+    <TaskDependenciesField :task="task" class="w-full" />
   </div>
 </template>

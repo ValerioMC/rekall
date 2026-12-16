@@ -97,6 +97,7 @@ onUnmounted(() => {
 <template>
   <Teleport to="body">
     <div
+      id="task-dependency-picker"
       ref="panel"
       class="fixed z-(--z-popover) flex max-h-[min(340px,calc(100vh-24px))] flex-col overflow-hidden rounded-card border border-border-strong bg-surface shadow-lift"
       :style="{

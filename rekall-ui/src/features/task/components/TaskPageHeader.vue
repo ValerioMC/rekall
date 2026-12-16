@@ -6,12 +6,13 @@ import { RouterLink } from 'vue-router'
 import EpicGlyph from '@/features/catalog/components/epic/EpicGlyph.vue'
 import PullRequestMark from '@/features/catalog/components/PullRequestMark.vue'
 import TaskTrackerMark from '@/features/catalog/components/TaskTrackerMark.vue'
+import TaskLabelsStrip from '@/features/catalog/components/TaskLabelsStrip.vue'
 import TaskActions from '@/features/task/components/TaskActions.vue'
 import { TASK_WITHOUT_FOLDER } from '@/features/knowledge/lib/task-session-refusal'
 
 /**
  * The two lines above the tabs: where the task sits with what to do to it on the same line, and
- * its title beneath, with the task manager issue and the pull request beside it. Status and anchor live in the properties bar, width on the tab strip.
+ * its title beneath, with the tracker references, tag and skills. Status and anchor live in the properties bar, width on the tab strip.
  */
 const props = defineProps<{ task: Task }>()
 const epic = computed(() => isEpic(props.task))
@@ -35,13 +36,16 @@ const epic = computed(() => isEpic(props.task))
       {{ TASK_WITHOUT_FOLDER }}
     </p>
 
-    <div class="mt-0.5 flex min-w-0 items-center gap-2">
-      <EpicGlyph v-if="epic" :size="22" />
-      <h1 class="min-w-0 truncate tracking-[-0.015em] text-text" :class="epic ? 'text-display font-medium' : 'text-heading font-semibold'" data-testid="task-title" :title="codedTitle(task)">
-        <span v-if="epic" class="sr-only">Epic </span>{{ epic ? task.title : codedTitle(task) }}
-      </h1>
-      <TaskTrackerMark :task="task" />
-      <PullRequestMark :task="task" />
+    <div class="mt-0.5 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+      <div class="flex min-w-0 flex-[1_1_18rem] items-center gap-2">
+        <EpicGlyph v-if="epic" :size="22" />
+        <h1 class="min-w-0 wrap-anywhere tracking-[-0.015em] text-text" :class="epic ? 'text-display font-medium' : 'text-heading font-semibold'" data-testid="task-title" :title="codedTitle(task)">
+          <span v-if="epic" class="sr-only">Epic </span>{{ epic ? task.title : codedTitle(task) }}
+        </h1>
+        <TaskTrackerMark :task="task" />
+        <PullRequestMark :task="task" />
+      </div>
+      <TaskLabelsStrip :task="task" class="max-w-full" />
     </div>
   </header>
 </template>

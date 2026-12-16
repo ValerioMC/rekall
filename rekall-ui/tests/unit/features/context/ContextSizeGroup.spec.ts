@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
+import { useConsoleStore } from '@/stores/console.store'
 import ContextSizeGroup from '@/features/context/components/ContextSizeGroup.vue'
 import type { ContextSize } from '@/features/context/model/context'
 import type { Task } from '@/features/catalog/model/catalog'
@@ -19,7 +20,39 @@ const measured: ContextSize = {
   ]
 }
 
-const task = { id: 't1' as TaskId, projectId: 'p1' } as Task
+const task = { id: 't1' as TaskId, projectId: 'p1', updatedAt: '2026-12-01T10:00:00Z' } as Task
+const noteAdded: ContextSize = {
+  characters: 45_850,
+  estimatedTokens: 13_100,
+  parts: [...measured.parts, { label: 'Note: Motion notes', characters: 2450, reference: false }]
+}
+const descriptionChanged: ContextSize = {
+  ...noteAdded,
+  characters: 47_950,
+  estimatedTokens: 13_700,
+  parts: noteAdded.parts.map((part) => part.label === 'Wrapup' ? { ...part, characters: 9100 } : part)
+}
+
+const play = vi.fn<(element: HTMLElement, frames: Keyframe[]) => void>()
+const cancel = vi.fn()
+const originalAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')
+
+function animate(this: HTMLElement, frames: Keyframe[]): Animation {
+  play(this, frames)
+  return { cancel } as unknown as Animation
+}
+
+function invalidateMeasurement(): void {
+  const store = useConsoleStore()
+  store.tasks = store.tasks.map((item) => ({
+    ...item, updatedAt: new Date(Date.parse(item.updatedAt) + 1000).toISOString()
+  }))
+}
+
+function outputRows(): HTMLElement[] {
+  return play.mock.calls.filter(([element]) => element.hasAttribute('data-context-wash'))
+    .map(([element]) => element.parentElement!)
+}
 
 async function settle(): Promise<void> {
   await vi.advanceTimersByTimeAsync(450)
@@ -31,10 +64,19 @@ describe('the context group of the properties bar', () => {
     vi.useFakeTimers()
     setActivePinia(createPinia())
     fetchContextSize.mockReset().mockResolvedValue(measured)
+    play.mockClear()
+    cancel.mockClear()
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate })
+    const store = useConsoleStore()
+    store.tasks = [task]
+    store.selectedTaskId = task.id
   })
 
   afterEach(() => {
     vi.useRealTimers()
+    delete document.documentElement.dataset.motion
+    if (originalAnimate) Object.defineProperty(HTMLElement.prototype, 'animate', originalAnimate)
+    else Reflect.deleteProperty(HTMLElement.prototype, 'animate')
   })
 
   it('says it is measuring, then gives the estimate with one row per part, the heaviest first', async () => {
@@ -66,5 +108,111 @@ describe('the context group of the properties bar', () => {
     await settle()
 
     expect(wrapper.get('[data-testid="context-size"]').text()).toBe('size unknown')
+  })
+
+  it('cues the newly displayed note when the estimate changes in place', async () => {
+    const wrapper = mount(ContextSizeGroup, { props: { task } })
+    await settle()
+    expect(play).not.toHaveBeenCalled()
+
+    fetchContextSize.mockResolvedValue(noteAdded)
+    invalidateMeasurement()
+    await settle()
+
+    expect(wrapper.get('[data-testid="context-size"]').text()).toBe('≈ 13.1k tokens')
+    expect(outputRows().map((row) => row.textContent)).toEqual([expect.stringContaining('Note: Motion notes')])
+    expect(play.mock.calls.some(([element]) => element.hasAttribute('data-context-figure'))).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('cues only the changed contributor on a same-task edit and ignores an unchanged refresh', async () => {
+    fetchContextSize.mockResolvedValueOnce(noteAdded)
+    const wrapper = mount(ContextSizeGroup, { props: { task } })
+    await settle()
+
+    fetchContextSize.mockResolvedValue(descriptionChanged)
+    invalidateMeasurement()
+    await settle()
+    expect(wrapper.get('[data-testid="context-size"]').text()).toBe('≈ 13.7k tokens')
+    expect(outputRows().map((row) => row.textContent)).toEqual([expect.stringContaining('Wrapup')])
+    expect(play.mock.calls.some(([element]) => element.hasAttribute('data-context-value'))).toBe(true)
+
+    play.mockClear()
+    fetchContextSize.mockResolvedValue(structuredClone(descriptionChanged))
+    invalidateMeasurement()
+    await settle()
+    expect(play).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('keeps the newest measurement when successive requests resolve out of order', async () => {
+    const wrapper = mount(ContextSizeGroup, { props: { task } })
+    await settle()
+    let respond: (value: ContextSize) => void = () => undefined
+    fetchContextSize.mockImplementationOnce(() => new Promise((resolve) => { respond = resolve }))
+    invalidateMeasurement()
+    await settle()
+
+    fetchContextSize.mockResolvedValue(descriptionChanged)
+    invalidateMeasurement()
+    await settle()
+    respond(noteAdded)
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="context-size"]').text()).toBe('≈ 13.7k tokens')
+    wrapper.unmount()
+  })
+
+  it('cancels moving elements when a newer measurement arrives before they finish', async () => {
+    const wrapper = mount(ContextSizeGroup, { props: { task } })
+    await settle()
+    fetchContextSize.mockResolvedValue(noteAdded)
+    invalidateMeasurement()
+    await settle()
+
+    fetchContextSize.mockResolvedValue(descriptionChanged)
+    invalidateMeasurement()
+    await settle()
+
+    expect(cancel).toHaveBeenCalled()
+    expect(wrapper.get('[data-testid="context-size"]').text()).toBe('≈ 13.7k tokens')
+    wrapper.unmount()
+  })
+
+  it('treats a different task and the first result after a failure as quiet baselines', async () => {
+    const wrapper = mount(ContextSizeGroup, { props: { task } })
+    await settle()
+    fetchContextSize.mockResolvedValue(noteAdded)
+    await wrapper.setProps({ task: { ...task, id: 't2' as TaskId } })
+    await settle()
+    expect(wrapper.get('[data-testid="context-size"]').text()).toBe('≈ 13.1k tokens')
+    expect(play).not.toHaveBeenCalled()
+
+    fetchContextSize.mockRejectedValue(new Error('down'))
+    invalidateMeasurement()
+    await settle()
+    expect(wrapper.get('[data-testid="context-size"]').text()).toBe('size unknown')
+    fetchContextSize.mockResolvedValue(descriptionChanged)
+    invalidateMeasurement()
+    await settle()
+    expect(wrapper.get('[data-testid="context-size"]').text()).toBe('≈ 13.7k tokens')
+    expect(play).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('renders the new estimate, bars and rows immediately in Reduced motion', async () => {
+    const wrapper = mount(ContextSizeGroup, { props: { task } })
+    await settle()
+
+    document.documentElement.dataset.motion = 'reduced'
+    fetchContextSize.mockResolvedValue(noteAdded)
+    invalidateMeasurement()
+    await settle()
+
+    expect(wrapper.get('[data-testid="context-size"]').text()).toBe('≈ 13.1k tokens')
+    expect(wrapper.get('[data-testid="context-size-parts"]').text()).toContain('Note: Motion notes')
+    expect(wrapper.findAll('[data-context-fill]')).toHaveLength(4)
+    expect(play).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 })

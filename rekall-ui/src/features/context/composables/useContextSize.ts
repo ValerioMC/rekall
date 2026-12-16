@@ -55,9 +55,11 @@ export function useContextSize(taskId: () => TaskId): { size: Ref<ContextSize | 
 
   watch(taskId, () => {
     size.value = null
+    failed.value = false
   })
 
   onUnmounted(() => {
+    sequence += 1
     if (timer) clearTimeout(timer)
   })
 

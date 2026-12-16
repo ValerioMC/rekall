@@ -72,6 +72,13 @@ The console serves Vite's hashed files under `/assets/` with `public, max-age=31
 It serves the HTML for client routes and every other static file with `no-cache`, so a reload can
 pick up the current HTML and its new asset URLs.
 
+**Task Properties shows what a session receives and what it generated.** The title header holds
+the tag and skills. Prerequisites sit below the copyable task anchor in Properties. Context gives
+the estimated handoff, ranks contributors and shows each share of the estimate. A fresh measurement
+on the same task cues the changed figures and contributors. Loading a task and recovering from a
+failed measurement establish a quiet baseline. Reduced motion applies the measurement immediately.
+Generated so far shows session output and expands to its cumulative history in the rail.
+
 **A task's chat is one thread.** The console reads a task's conversation as one list built from
 Rekall's own records (steps started, claimed, accepted and sent back, decisions, deviations, wrapup
 versions, commits), the sessions the console has listed, and the words of the one chat session it

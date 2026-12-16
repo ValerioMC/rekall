@@ -7,9 +7,11 @@ import { chartGeometry, niceCeiling, shortDay, type ChartBox, type TrendPoint } 
  * A task's running token total, one point per day. The readout above the plot names the day under
  * the pointer (or the arrow keys) and, with none, the latest day; the plot itself is decoration.
  */
-const props = defineProps<{ points: readonly TrendPoint[]; color: string }>()
+const props = defineProps<{ points: readonly TrendPoint[]; color: string; compact?: boolean }>()
 
 const BOX: ChartBox = { width: 340, height: 124, top: 8, right: 8, bottom: 20, left: 38 }
+const COMPACT_BOX: ChartBox = { width: 226, height: 98, top: 8, right: 3, bottom: 17, left: 30 }
+const box = computed(() => (props.compact ? COMPACT_BOX : BOX))
 const GRID_FRACTIONS = [0, 0.5, 1] as const
 const MIDDLE_LABEL_MIN_POINTS = 7
 
@@ -21,14 +23,14 @@ const activeIndex = computed(() => Math.min(hovered.value ?? lastIndex.value, la
 const active = computed(() => props.points[activeIndex.value] ?? null)
 const ceiling = computed(() => niceCeiling(props.points[lastIndex.value]?.cumulative ?? 0))
 const geometry = computed(() =>
-  chartGeometry(props.points.map((point) => point.cumulative), ceiling.value, BOX)
+  chartGeometry(props.points.map((point) => point.cumulative), ceiling.value, box.value)
 )
-const floor = BOX.height - BOX.bottom
+const floor = computed(() => box.value.height - box.value.bottom)
 
 const grid = computed(() =>
-  GRID_FRACTIONS.map((fraction) => ({
+  (props.compact ? [0, 1] : GRID_FRACTIONS).map((fraction) => ({
     label: formatTokens(ceiling.value * fraction),
-    y: floor - (floor - BOX.top) * fraction
+    y: floor.value - (floor.value - box.value.top) * fraction
   }))
 )
 
@@ -37,11 +39,11 @@ const edgeLabels = computed(() => {
   const last = props.points[lastIndex.value]
   if (!first || !last) return []
   const labels = [
-    { text: shortDay(first.day), x: geometry.value.xs[0] ?? BOX.left, anchor: 'start' },
-    { text: shortDay(last.day), x: geometry.value.xs[lastIndex.value] ?? BOX.width, anchor: 'end' }
+    { text: shortDay(first.day), x: geometry.value.xs[0] ?? box.value.left, anchor: 'start' },
+    { text: shortDay(last.day), x: geometry.value.xs[lastIndex.value] ?? box.value.width, anchor: 'end' }
   ]
   const middle = Math.floor(lastIndex.value / 2)
-  if (props.points.length >= MIDDLE_LABEL_MIN_POINTS) {
+  if (!props.compact && props.points.length >= MIDDLE_LABEL_MIN_POINTS) {
     labels.splice(1, 0, { text: shortDay(props.points[middle]!.day), x: geometry.value.xs[middle] ?? 0, anchor: 'middle' })
   }
   return labels
@@ -50,8 +52,8 @@ const edgeLabels = computed(() => {
 function indexAt(clientX: number): number {
   const rect = plot.value?.getBoundingClientRect()
   if (!rect || rect.width === 0 || lastIndex.value < 1) return lastIndex.value
-  const x = ((clientX - rect.left) / rect.width) * BOX.width
-  const share = (x - BOX.left) / (BOX.width - BOX.left - BOX.right)
+  const x = ((clientX - rect.left) / rect.width) * box.value.width
+  const share = (x - box.value.left) / (box.value.width - box.value.left - box.value.right)
   return Math.min(lastIndex.value, Math.max(0, Math.round(share * lastIndex.value)))
 }
 
@@ -90,13 +92,13 @@ function onKeydown(event: KeyboardEvent): void {
     <svg
       ref="plot"
       class="mt-1 block w-full touch-none select-none"
-      :viewBox="`0 0 ${BOX.width} ${BOX.height}`"
+      :viewBox="`0 0 ${box.width} ${box.height}`"
       aria-hidden="true"
       @pointermove="hovered = indexAt($event.clientX)"
       @pointerleave="hovered = null"
     >
       <g v-for="line in grid" :key="line.y">
-        <line :x1="BOX.left" :x2="BOX.width - BOX.right" :y1="line.y" :y2="line.y" stroke="var(--color-border)" stroke-width="1" />
+        <line :x1="box.left" :x2="box.width - box.right" :y1="line.y" :y2="line.y" stroke="var(--color-border)" stroke-width="1" />
         <text :x="BOX.left - 6" :y="line.y + 3" text-anchor="end" class="fill-text-subtle font-mono" font-size="9.5">{{ line.label }}</text>
       </g>
       <path :d="geometry.area" :fill="color" fill-opacity="0.14" />
@@ -105,7 +107,7 @@ function onKeydown(event: KeyboardEvent): void {
         <line
           :x1="geometry.xs[activeIndex]"
           :x2="geometry.xs[activeIndex]"
-          :y1="BOX.top"
+          :y1="box.top"
           :y2="floor"
           stroke="var(--color-border-strong)"
           stroke-dasharray="2 3"
@@ -116,7 +118,7 @@ function onKeydown(event: KeyboardEvent): void {
         v-for="label in edgeLabels"
         :key="label.x"
         :x="label.x"
-        :y="BOX.height - 5"
+        :y="box.height - 5"
         :text-anchor="label.anchor"
         class="fill-text-subtle"
         font-size="9.5"

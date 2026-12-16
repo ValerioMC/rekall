@@ -1,16 +1,12 @@
 <script setup lang="ts">
-export type TaskRailGlyphName = 'labels' | 'context' | 'git' | 'panel'
+export type TaskRailGlyphName = 'context' | 'git' | 'panel'
 
 defineProps<{ name: TaskRailGlyphName }>()
 </script>
 
 <template>
   <svg class="size-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <template v-if="name === 'labels'">
-      <path d="M8.6 2H13a1 1 0 0 1 1 1v4.4a1 1 0 0 1-.3.7l-5.6 5.6a1 1 0 0 1-1.4 0L2.3 9.3a1 1 0 0 1 0-1.4L7.9 2.3a1 1 0 0 1 .7-.3Z" />
-      <circle cx="11" cy="5" r=".8" fill="currentColor" stroke="none" />
-    </template>
-    <template v-else-if="name === 'context'">
+    <template v-if="name === 'context'">
       <path d="M2 11.5a6 6 0 1 1 12 0" />
       <path d="m8 11 2.4-3.4" />
     </template>

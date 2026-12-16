@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import CommitReferenceRail from '@/features/commits/components/CommitReferenceRail.vue'
 import { useDismissable } from '@/composables/useDismissable'
-import TaskLabelsStrip from '@/features/catalog/components/TaskLabelsStrip.vue'
 import ContextFillBadge from '@/features/context-fill/components/ContextFillBadge.vue'
 import ContextSizeGroup from '@/features/context/components/ContextSizeGroup.vue'
 import TaskRailGlyph, { type TaskRailGlyphName } from '@/features/task/components/TaskRailGlyph.vue'
@@ -18,7 +17,7 @@ import type { TaskRow } from '@/features/task/model/task-row'
 
 /**
  * The task's properties beside every tab, grouped so the tabs keep their height: status and
- * anchor, labels, the context a session gets, and the git work. It folds to an icon bar, and the
+ * anchor, dependencies, the context a session gets, and the git work. It folds to an icon bar, and the
  * choice is remembered per browser. The Plan tab remembers its own choice and starts folded, so the
  * steps and the step being read have the width. In a narrow column it stays an icon bar and opens
  * over the tab on request, so the tab keeps its width.
@@ -26,7 +25,6 @@ import type { TaskRow } from '@/features/task/model/task-row'
 const props = defineProps<{ row: TaskRow; onPlan?: boolean; overlay?: boolean }>()
 
 const FOLDED_GROUPS: readonly { readonly glyph: TaskRailGlyphName; readonly label: string }[] = [
-  { glyph: 'labels', label: 'Labels' },
   { glyph: 'context', label: 'Context' },
   { glyph: 'git', label: 'Git' }
 ]
@@ -57,7 +55,7 @@ watch(
   { immediate: true }
 )
 
-useDismissable(rail, peeking)
+useDismissable(rail, peeking, (target) => target instanceof Element && target.closest('#task-dependency-picker') !== null)
 
 watch(
   () => [props.overlay, task.value.id],
@@ -117,9 +115,6 @@ function toggle(): void {
 
     <div v-else class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-16">
       <TaskRailIdentity :row="row" />
-      <TaskRailGroup label="Labels" glyph="labels">
-        <TaskLabelsStrip :task="task" stacked />
-      </TaskRailGroup>
       <TaskRailGroup label="Context" glyph="context">
         <ContextSizeGroup :task="task" />
       </TaskRailGroup>

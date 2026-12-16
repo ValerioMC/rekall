@@ -15,6 +15,7 @@ const props = defineProps<{
   providers: readonly ProviderTokenTally[]
   color: string
   subject: 'task' | 'project'
+  compact?: boolean
 }>()
 
 const range = ref<TrendRange>('30d')
@@ -29,9 +30,10 @@ const readings = computed(() => [
 </script>
 
 <template>
-  <div class="px-3.5 pb-3 pt-3" data-testid="token-trend-panel">
-    <div class="mb-2.5 flex items-center justify-between gap-3">
-      <p class="eyebrow">Tokens generated</p>
+  <div :class="compact ? 'px-1.5 pt-2.5' : 'px-3.5 pb-3 pt-3'" data-testid="token-trend-panel">
+    <div class="mb-2.5 flex items-center justify-between" :class="compact ? 'flex-wrap gap-2' : 'gap-3'">
+      <p v-if="compact" class="text-caption text-text-muted">Cumulative output</p>
+      <p v-else class="eyebrow">Tokens generated</p>
       <div
         class="flex shrink-0 gap-0.5 rounded-control bg-canvas p-0.5"
         role="group"
@@ -47,16 +49,17 @@ const readings = computed(() => [
               ? 'bg-surface-raised text-text shadow-[0_1px_2px_rgb(0_0_0/0.4)]'
               : 'text-text-subtle hover:text-text'
           "
+          :aria-label="option.label"
           :aria-pressed="range === option.id"
           :data-testid="`token-trend-range-${option.id}`"
           @click="range = option.id"
         >
-          {{ option.label }}
+          {{ compact && option.days ? `${option.days}d` : option.label }}
         </button>
       </div>
     </div>
 
-    <TokenTrendChart v-if="points.length" :points="points" :color="color" />
+    <TokenTrendChart v-if="points.length" :points="points" :color="color" :compact="compact" />
     <p v-else class="py-6 text-center text-caption text-text-subtle" data-testid="token-trend-empty">
       {{ providers.length ? 'No output tokens in this period.' : `No token usage reported for this ${subject}.` }}
     </p>

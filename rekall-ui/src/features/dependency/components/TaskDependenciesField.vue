@@ -13,7 +13,7 @@ import type { TaskId } from '@/model/branded'
  * The tasks of the same project this one waits for. The run queue does not start the task until
  * every one is accepted. Only the person sets this: a session has no tool for it.
  */
-const props = defineProps<{ task: Task; stacked?: boolean }>()
+const props = defineProps<{ task: Task }>()
 
 const store = useDependenciesStore()
 const { tasks } = storeToRefs(useConsoleStore())
@@ -53,22 +53,41 @@ function remove(dependsOn: TaskId): void {
 </script>
 
 <template>
-  <div v-if="!isEpic(task)" class="flex min-w-0 flex-wrap items-center gap-1.5" data-testid="task-dependencies">
-    <span v-if="stacked" class="w-full text-caption font-medium text-text-subtle">Depends on</span>
-    <span v-else class="eyebrow">Depends on</span>
-    <span
+  <div v-if="!isEpic(task)" class="grid min-w-0 gap-1.5" data-testid="task-dependencies">
+    <div class="flex min-w-0 items-center justify-between gap-2">
+      <span class="text-small text-text-subtle">Depends on</span>
+      <button
+        ref="addButton"
+        type="button"
+        class="focus-ring inline-flex h-6 items-center gap-1 rounded-key border border-dashed border-border-strong px-2 text-caption text-text-muted transition-colors hover:border-anchor hover:text-anchor"
+        :aria-expanded="picking"
+        :aria-controls="picking ? 'task-dependency-picker' : undefined"
+        aria-haspopup="dialog"
+        aria-label="Add a task this one depends on"
+        data-testid="task-dependency-add"
+        @click="picking = !picking"
+      >
+        Add
+      </button>
+    </div>
+    <div
       v-for="dependency in dependencies"
       :key="dependency.taskId"
-      class="inline-flex min-w-0 items-center gap-1 rounded-control border border-border px-2 py-0.5 text-caption"
+      class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-1 rounded-control border border-border bg-surface-raised px-2 py-1 text-caption"
       :class="dependency.met ? 'text-text-muted' : 'text-text'"
       :title="`${dependency.anchor}: ${dependencyStateText(dependency)}`"
       data-testid="task-dependency"
     >
-      <span class="truncate">{{ dependency.title }}</span>
-      <span class="shrink-0 text-text-subtle">{{ dependencyStateText(dependency) }}</span>
+      <span class="grid min-w-0">
+        <span class="wrap-anywhere">{{ dependency.title }}</span>
+        <span class="flex flex-wrap gap-x-1.5 text-text-subtle">
+          <span class="font-mono">{{ dependency.anchor.replace(/^task:/, '') }}</span>
+          <span>{{ dependencyStateText(dependency) }}</span>
+        </span>
+      </span>
       <button
         type="button"
-        class="focus-ring grid size-4 shrink-0 place-items-center rounded-control text-text-subtle hover:text-text"
+        class="focus-ring grid size-5 shrink-0 place-items-center rounded-control text-text-subtle hover:text-text"
         :aria-label="`Stop depending on ${dependency.title}`"
         data-testid="task-dependency-remove"
         @click="remove(dependency.taskId)"
@@ -77,19 +96,7 @@ function remove(dependsOn: TaskId): void {
           <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
         </svg>
       </button>
-    </span>
-    <button
-      ref="addButton"
-      type="button"
-      class="focus-ring inline-flex h-6 items-center gap-1 rounded-key border border-dashed border-border-strong px-2 text-caption text-text-muted transition-colors hover:border-anchor hover:text-anchor"
-      :aria-expanded="picking"
-      aria-haspopup="dialog"
-      aria-label="Add a task this one depends on"
-      data-testid="task-dependency-add"
-      @click="picking = !picking"
-    >
-      Add
-    </button>
+    </div>
     <TaskDependencyPicker
       v-if="picking && addButton"
       :tasks="candidates"

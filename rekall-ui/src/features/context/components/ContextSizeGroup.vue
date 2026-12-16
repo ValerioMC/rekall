@@ -1,60 +1,114 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import TaskTokenChip from '@/features/tokens/components/TaskTokenChip.vue'
+import { computed, useTemplateRef } from 'vue'
+import TaskGeneratedOutput from '@/features/tokens/components/TaskGeneratedOutput.vue'
+import { useContextMotion } from '@/features/context/composables/useContextMotion'
 import { useContextSize } from '@/features/context/composables/useContextSize'
 import { contextShares } from '@/features/context/lib/context-shares'
 import { compactCount } from '@/features/context/model/context'
 import type { Task } from '@/features/catalog/model/catalog'
 
-/**
- * What `/rk` hands a session for the task, as a total and a bar of its heaviest parts, with the
- * tokens the task has generated beneath. The estimate is for comparing, not a bill.
- */
 const props = defineProps<{ task: Task }>()
 
 const MAX_ROWS = 5
-const SEGMENT_TONES = ['bg-text-muted', 'bg-text-subtle', 'bg-border-field', 'bg-border-strong', 'bg-border'] as const
+const SEGMENT_TONES = [
+  'var(--color-text-muted)', 'var(--color-text-subtle)', 'var(--color-border-field)',
+  'var(--color-border-strong)', 'var(--color-border)'
+] as const
 
+const group = useTemplateRef<HTMLElement>('group')
 const { size, failed } = useContextSize(() => props.task.id)
 const shares = computed(() => (size.value ? contextShares(size.value, MAX_ROWS) : []))
 const heaviestNote = computed(
   () => size.value?.parts.find((part) => part.label.startsWith('Note: ') && !part.reference) ?? null
 )
+
+useContextMotion(group, () => props.task.id, size, failed, MAX_ROWS)
+
+function segmentWidth(percent: number, index: number): string {
+  const adjustment = Number(index > 0) - (shares.value.length - 1) * percent / 100
+  return `calc(${percent}% + ${adjustment} * var(--segment-gap))`
+}
 </script>
 
 <template>
-  <div data-testid="context-group">
+  <div ref="group" data-testid="context-group">
     <p v-if="failed" class="text-small text-text-subtle" data-testid="context-size">size unknown</p>
     <p v-else-if="!size" class="text-small text-text-subtle" data-testid="context-size">measuring…</p>
     <template v-else>
-      <p class="flex items-baseline justify-between gap-2">
-        <span class="font-mono text-body tabular-nums text-text" data-testid="context-size">≈ {{ compactCount(size.estimatedTokens) }} tokens</span>
-        <span class="text-caption text-text-subtle">what /rk hands over</span>
-      </p>
-      <div class="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-canvas shadow-[var(--shadow-well)]" role="presentation">
-        <span
-          v-for="(share, index) in shares"
-          :key="share.label"
-          class="block h-full"
-          :class="SEGMENT_TONES[index]"
-          :style="{ width: `${share.percent}%` }"
-        />
+      <div class="rounded-control border border-border bg-surface-raised px-2.5 py-2">
+        <p class="flex flex-wrap items-baseline justify-between gap-x-1.5 gap-y-1">
+          <span class="text-caption text-text-muted">Estimated handoff</span>
+          <span class="inline-flex shrink-0 items-baseline gap-1 whitespace-nowrap" data-testid="context-size" aria-live="polite" aria-atomic="true">
+            <span class="inline-flex items-baseline gap-0.5 font-mono text-heading leading-tight font-medium tabular-nums text-text" data-context-figure>
+              <span class="text-caption text-text-muted">≈</span> {{ compactCount(size.estimatedTokens) }}
+            </span>{{ ' ' }}<span class="text-caption text-text-muted">tokens</span>
+          </span>
+        </p>
+        <div v-if="shares.length" class="context-measure mt-2 flex h-1.5 overflow-hidden rounded-key bg-canvas" aria-hidden="true">
+          <span
+            v-for="(share, index) in shares"
+            :key="share.key"
+            class="context-segment relative block h-full min-w-0 overflow-hidden"
+            :style="{ width: segmentWidth(share.percent, index), '--share-tone': SEGMENT_TONES[index] }"
+            :data-context-key="share.key"
+            data-context-segment
+          />
+        </div>
       </div>
-      <ul class="mt-2.5 grid grid-cols-[minmax(0,1fr)] gap-1.5" data-testid="context-size-parts">
-        <li v-for="(share, index) in shares" :key="share.label" class="flex items-center gap-2 text-caption text-text-muted">
-          <span class="size-2 shrink-0 rounded-key" :class="SEGMENT_TONES[index]" aria-hidden="true" />
-          <span class="min-w-0 flex-1 truncate" :title="share.label">{{ share.label }}</span>
-          <span v-if="share.reference" class="shrink-0 text-micro text-accent">reference</span>
-          <span class="shrink-0 font-mono tabular-nums">≈ {{ compactCount(share.tokens) }}</span>
+      <div v-if="shares.length" class="mt-3 flex items-baseline justify-between gap-2 border-b border-border pb-1 text-caption text-text-subtle" aria-hidden="true">
+        <span>Contributor</span>
+        <span>Est. tokens</span>
+      </div>
+      <ul class="grid" aria-label="Context contributors" data-testid="context-size-parts">
+        <li
+          v-for="(share, index) in shares"
+          :key="share.key"
+          class="relative isolate grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 border-b border-border pt-1.5 pb-2 text-caption text-text-muted"
+          :style="{ '--share-tone': SEGMENT_TONES[index] }"
+          :data-context-key="share.key"
+          data-context-row
+        >
+          <span class="pointer-events-none absolute inset-y-px inset-x-0 -z-10 rounded-control bg-surface-hover opacity-0" data-context-wash aria-hidden="true" />
+          <span class="min-w-0 wrap-anywhere" :title="share.label">
+            {{ share.label }}
+            <span v-if="share.reference" class="text-micro text-accent">reference</span>
+          </span>
+          <span class="justify-self-end whitespace-nowrap font-mono tabular-nums" data-context-value>≈ {{ compactCount(share.tokens) }}</span>
+          <span class="col-span-2 h-0.5 overflow-hidden rounded-key bg-canvas" aria-hidden="true">
+            <span
+              class="context-fill block size-full origin-left"
+              :style="{ transform: `scaleX(${share.percent / 100})` }"
+              :data-context-key="share.key"
+              data-context-fill
+            />
+          </span>
         </li>
       </ul>
       <p v-if="heaviestNote" class="mt-2.5 text-caption leading-relaxed text-text-subtle">
         A note most sessions do not need can go <span class="text-text">By reference</span> from its own pane.
       </p>
     </template>
-    <div class="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5 text-caption text-text-muted">
-      <span>Generated so far</span>
-      <TaskTokenChip :task="task" />
-    </div>
+    <TaskGeneratedOutput :task="task" />
   </div>
 </template>
+
+<style scoped>
+.context-measure {
+  --segment-gap: calc(var(--spacing) * 0.5);
+}
+
+.context-segment::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--share-tone);
+}
+
+.context-segment + .context-segment::before {
+  inset-inline-start: var(--segment-gap);
+}
+
+.context-fill {
+  background: color-mix(in srgb, var(--share-tone), var(--color-text-muted) 24%);
+}
+</style>
