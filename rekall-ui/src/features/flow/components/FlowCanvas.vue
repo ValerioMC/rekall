@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { preferredProvider } from '@/common/config/session-launch'
 import { useBackgroundPan } from '@/composables/useBackgroundPan'
+import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import type { SessionProvider } from '@/features/claude/model/session-provider'
 import { smoothPath } from '@/features/diagram/lib/edge-path'
 import type { Point } from '@/features/diagram/lib/viewport'
 import { layoutFlow, placeSteps, type FlowLayout, type PlacedRoute } from '@/features/flow/lib/flow-layout'
@@ -73,6 +76,11 @@ const drag = useFlowDrag<TaskStepId>({
   select: selectStep
 })
 
+const terminals = useTerminalStore()
+const fallbackProvider = computed<SessionProvider>(() => {
+  const taskId = props.flow.steps[0]?.taskId ?? null
+  return terminals.terminalForTask(taskId)?.provider ?? preferredProvider()
+})
 const layout = computed((): FlowLayout => placeSteps(base.value, new Map([...savedPlaces.value, ...drag.live.value])))
 const linkById = computed(() => {
   const all = new Map<StepLinkId, StepLink>()
@@ -83,7 +91,7 @@ const routeMarks = computed(() => {
   const marks = new Map<string, RouteSessionMark>()
   for (const placed of layout.value.routes) {
     const link = placed.linkId ? linkById.value.get(placed.linkId) : undefined
-    const mark = link ? routeSessionMark(link, props.flow) : null
+    const mark = link ? routeSessionMark(link, props.flow, fallbackProvider.value) : null
     if (mark) marks.set(placed.key, mark)
   }
   return marks
@@ -318,7 +326,7 @@ onMounted(revealCurrent)
               :d="routePaths.get(placed.key)"
               :marker-end="`url(#flow-arrow-${arrowKind(placed)})`"
             >
-              <title v-if="routeMarks.get(placed.key)?.kind === 'shared'">Same Claude session</title>
+              <title v-if="routeMarks.get(placed.key)?.kind === 'shared'">{{ routeMarks.get(placed.key)!.description }}</title>
             </path>
             <path v-if="isLive(placed)" class="flow-route-run" :d="routePaths.get(placed.key)" />
           </g>
@@ -395,7 +403,7 @@ onMounted(revealCurrent)
           :selected="step.id === selectedId"
           :aimed="drag.connecting.value?.over === step.id"
           :dragging="drag.live.value.has(step.id)"
-          :session="sessionMarkOf(flow, step.id)"
+          :session="sessionMarkOf(flow, step.id, fallbackProvider)"
           :dim="lit !== null && lit !== undefined && !lit.has(step.id)"
           :deviated="deviated?.has(step.id)"
           @select="selectStep(step.id)"

@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import StepSeal from '@/features/steps/components/StepSeal.vue'
 import ConnectionKindIcon from '@/features/connection/components/ConnectionKindIcon.vue'
+import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
+import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
 import type { Box } from '@/features/diagram/lib/viewport'
 import type { TaskStep, TaskStepState } from '@/features/steps/model/task-step'
@@ -24,7 +26,7 @@ const props = defineProps<{
   aimed?: boolean
   /** The step is being dragged, so it floats above the others. */
   dragging?: boolean
-  /** The Claude session the step runs in; null when the task has only one. */
+  /** The session the step runs in; null when the task has only one. */
   session?: StepSessionMark | null
   /** A departure is lit on the canvas and this step is not part of it. */
   dim?: boolean
@@ -144,20 +146,25 @@ const label = computed(() => {
     >
       <span
         v-if="session"
-        class="flow-session-stripe absolute inset-y-0 left-0 w-[3px]"
+        class="flow-session-stripe absolute inset-y-0 left-0 z-[1] w-[3px]"
         aria-hidden="true"
         data-testid="flow-node-stripe"
       />
       <span
         v-if="session?.opens"
-        class="flow-session-ribbon -mx-3 -mt-2.5 flex shrink-0 items-center gap-1.5 px-3 text-micro font-semibold"
+        class="flow-session-ribbon -mx-3 -mt-2.5 flex shrink-0 items-center justify-between gap-2 px-3 text-micro"
         data-testid="flow-node-ribbon"
       >
-        <svg viewBox="0 0 16 16" class="size-3 shrink-0" aria-hidden="true">
-          <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" />
-          <path d="M6.6 5.4 10.6 8l-4 2.6Z" fill="currentColor" />
-        </svg>
-        <span class="truncate">Session {{ session.number }} · new Claude session</span>
+        <span class="flow-session-ribbon-label shrink-0 font-semibold">Session {{ session.number }}</span>
+        <span
+          v-if="session.provider"
+          class="inline-flex min-w-0 items-center gap-1 font-medium text-text"
+          data-testid="flow-node-provider"
+        >
+          <SessionProviderMark :provider="session.provider" :size="12" />
+          <span class="truncate">{{ SESSION_PROVIDER_LABEL[session.provider] }}</span>
+        </span>
+        <span v-else class="truncate text-text-muted">new session</span>
       </span>
       <span class="flex min-w-0 items-start gap-2">
         <span class="mt-px shrink-0 font-mono text-micro font-semibold tabular-nums text-text-subtle">{{
@@ -178,10 +185,11 @@ const label = computed(() => {
       <span class="flex items-center gap-1.5 text-micro">
         <span
           v-if="session && !session.opens"
-          class="flow-session-chip font-mono font-semibold tabular-nums"
+          class="flow-session-chip inline-flex items-center gap-1 font-mono font-semibold tabular-nums"
           data-testid="flow-node-session"
         >
-          S{{ session.number }}
+          <SessionProviderMark v-if="session.provider" :provider="session.provider" :size="10" />
+          <span>S{{ session.number }}</span>
         </span>
         <span v-if="current" class="flow-tag text-accent" data-testid="flow-node-current">{{ currentTag }}</span>
         <span
@@ -336,9 +344,13 @@ const label = computed(() => {
 
 .flow-session-ribbon {
   height: 22px;
-  background: var(--session-accent);
-  color: var(--color-canvas);
+  background: color-mix(in srgb, var(--session-accent) 16%, var(--color-surface-raised));
+  border-bottom: 1px solid color-mix(in srgb, var(--session-accent) 34%, transparent);
   border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+}
+
+.flow-session-ribbon-label {
+  color: color-mix(in srgb, var(--session-accent) 45%, var(--color-text));
 }
 
 .flow-session-chip {

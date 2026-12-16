@@ -24,8 +24,27 @@ describe('the session gates on the flow routes', () => {
 
     expect(canvas.findAll('[data-testid="flow-gate"]').map((gate) => gate.text())).toEqual(['S2', 'S1'])
     expect(canvas.findAll('[data-testid="flow-gate"]').map((gate) => gate.attributes('aria-label'))).toEqual([
-      'Enters session 2, a new Claude session',
+      'Enters session 2, a new session',
       'Moves into session 1'
+    ])
+  })
+
+  it('names the configured provider in the gate aria-label and shared route title', () => {
+    const steps = releaseFlow().map((step) => {
+      if (step.id === 'build') return { ...step, sessionProvider: 'CODEX' as const }
+      if (step.id === 'test') return { ...step, startsSession: true, sessionProvider: 'ANTIGRAVITY' as const }
+      return step
+    })
+    const canvas = canvasOf(steps)
+
+    expect(canvas.findAll('[data-testid="flow-gate"]').map((gate) => gate.attributes('aria-label'))).toEqual([
+      'Enters session 2, a new Antigravity session',
+      'Moves into session 1'
+    ])
+    expect(canvas.findAll('g.flow-route-shared').map((route) => route.get('title').text())).toEqual([
+      'Same Codex session',
+      'Same Antigravity session',
+      'Same Antigravity session'
     ])
   })
 
@@ -39,7 +58,7 @@ describe('the session gates on the flow routes', () => {
     const gates = canvasOf(steps).findAll('[data-testid="flow-gate"]')
 
     expect(
-      gates.filter((gate) => gate.attributes('aria-label') === 'Enters session 2, a new Claude session')
+      gates.filter((gate) => gate.attributes('aria-label') === 'Enters session 2, a new session')
     ).toHaveLength(2)
   })
 
@@ -48,7 +67,7 @@ describe('the session gates on the flow routes', () => {
     const shared = canvas.findAll('g.flow-route-shared')
 
     expect(shared).toHaveLength(3)
-    expect(shared.every((route) => route.get('title').text() === 'Same Claude session')).toBe(true)
+    expect(shared.every((route) => route.get('title').text() === 'Same session')).toBe(true)
   })
 
   it('draws no gate and no tint when the task runs in one session', () => {

@@ -1,5 +1,5 @@
 import type { StepLink, StepVisit, TaskStep } from '@/features/steps/model/task-step'
-import { groupBySession } from '@/features/steps/lib/step-sessions'
+import { groupBySession, type StepSession } from '@/features/steps/lib/step-sessions'
 import type { StepLinkId, TaskStepId } from '@/model/branded'
 
 /** One move of the flow, in order: the step it entered, the route it left by and what it reported. */
@@ -39,7 +39,9 @@ export interface StepFlow {
   readonly returns: number
   /** The route the last move came in by, or the one that ended the flow: the one a live view animates. */
   readonly lastRouteId: StepLinkId | null
-  /** How many Claude sessions the checklist runs in; markers are drawn only when there is more than one. */
+  /** The sessions the checklist runs in, in order, with each session's provider and started state. */
+  readonly sessions: readonly StepSession[]
+  /** How many sessions the checklist runs in; markers are drawn only when there is more than one. */
   readonly sessionCount: number
   /** The session each step runs in, numbered from 1. */
   readonly sessionOf: ReadonlyMap<TaskStepId, number>
@@ -168,12 +170,12 @@ export function routeSessionRelation(link: StepLink, flow: StepFlow): RouteSessi
 
 function sessionFacts(
   steps: readonly TaskStep[]
-): Pick<StepFlow, 'sessionCount' | 'sessionOf' | 'sessionOpeners'> {
+): Pick<StepFlow, 'sessions' | 'sessionCount' | 'sessionOf' | 'sessionOpeners'> {
   const sessions = groupBySession(steps)
   const sessionOf = new Map<TaskStepId, number>()
   sessions.forEach((session) => session.steps.forEach((step) => sessionOf.set(step.id, session.number)))
   const sessionOpeners = new Set(sessions.slice(1).map((session) => session.steps[0]!.id))
-  return { sessionCount: sessions.length, sessionOf, sessionOpeners }
+  return { sessions, sessionCount: sessions.length, sessionOf, sessionOpeners }
 }
 
 function movesOf(steps: readonly TaskStep[]): FlowMove[] {
