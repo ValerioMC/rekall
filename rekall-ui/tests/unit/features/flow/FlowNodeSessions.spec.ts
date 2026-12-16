@@ -34,7 +34,7 @@ describe('the session marks on the flow nodes', () => {
     const canvas = canvasOf(releaseFlowWithSessionAtTest())
     const opener = nodeOf(canvas, 'test')
 
-    expect(opener.get('[data-testid="flow-node-ribbon"]').text()).toBe('Session 2new session')
+    expect(opener.get('[data-testid="flow-node-ribbon"]').text()).toBe('Session 2 · new session')
     expect(opener.find('[data-testid="flow-node-provider"]').exists()).toBe(false)
     expect(opener.find('[data-testid="flow-node-session"]').exists()).toBe(false)
     expect(canvas.findAll('[data-testid="flow-node-ribbon"]')).toHaveLength(1)
@@ -49,8 +49,8 @@ describe('the session marks on the flow nodes', () => {
     const canvas = canvasOf(steps)
 
     const opener = nodeOf(canvas, 'test')
-    expect(opener.get('[data-testid="flow-node-provider"]').text()).toBe('Antigravity')
-    expect(opener.get('[data-testid="flow-node-provider"] svg').attributes('data-provider')).toBe('ANTIGRAVITY')
+    expect(opener.get('[data-testid="flow-node-ribbon"]').text()).toBe('Session 2 · new Antigravity session')
+    expect(opener.get('[data-testid="flow-node-provider"]').attributes('data-provider')).toBe('ANTIGRAVITY')
     expect(opener.attributes('aria-label')).toContain('session 2, opens a new Antigravity session')
 
     const s1Chip = nodeOf(canvas, 'build').get('[data-testid="flow-node-session"]')
@@ -71,8 +71,8 @@ describe('the session marks on the flow nodes', () => {
     const canvas = canvasOf(steps)
 
     const opener = nodeOf(canvas, 'second')
-    expect(opener.get('[data-testid="flow-node-provider"]').text()).toBe('Codex')
-    expect(opener.get('[data-testid="flow-node-provider"] svg').attributes('data-provider')).toBe('CODEX')
+    expect(opener.get('[data-testid="flow-node-ribbon"]').text()).toBe('Session 2 · new Codex session')
+    expect(opener.get('[data-testid="flow-node-provider"]').attributes('data-provider')).toBe('CODEX')
   })
 
   it('gives every other step a chip with its session and a stripe in the session colour', () => {

@@ -103,6 +103,12 @@ const settledTag = computed(() => {
   return props.step.state === 'CLAIMED' ? 'claimed' : props.step.state === 'DONE' ? 'done' : null
 })
 
+const sessionRibbonText = computed(() => {
+  if (!props.session) return ''
+  const provider = props.session.provider ? `${SESSION_PROVIDER_LABEL[props.session.provider]} ` : ''
+  return `Session ${props.session.number} · new ${provider}session`
+})
+
 const label = computed(() => {
   const stateWords = props.sequential ? sequenceStateWords.value : props.step.state.toLowerCase()
   const parts = [`Step ${props.step.position + 1}, ${props.step.title}`, stateWords]
@@ -146,25 +152,27 @@ const label = computed(() => {
     >
       <span
         v-if="session"
-        class="flow-session-stripe absolute inset-y-0 left-0 z-[1] w-[3px]"
+        class="flow-session-stripe absolute inset-y-0 left-0 w-[3px]"
         aria-hidden="true"
         data-testid="flow-node-stripe"
       />
       <span
         v-if="session?.opens"
-        class="flow-session-ribbon -mx-3 -mt-2.5 flex shrink-0 items-center justify-between gap-2 px-3 text-micro"
+        class="flow-session-ribbon -mx-3 -mt-2.5 flex shrink-0 items-center gap-1.5 px-3 text-micro font-semibold"
         data-testid="flow-node-ribbon"
       >
-        <span class="flow-session-ribbon-label shrink-0 font-semibold">Session {{ session.number }}</span>
-        <span
+        <SessionProviderMark
           v-if="session.provider"
-          class="inline-flex min-w-0 items-center gap-1 font-medium text-text"
+          :provider="session.provider"
+          :size="12"
+          class="text-current!"
           data-testid="flow-node-provider"
-        >
-          <SessionProviderMark :provider="session.provider" :size="12" />
-          <span class="truncate">{{ SESSION_PROVIDER_LABEL[session.provider] }}</span>
-        </span>
-        <span v-else class="truncate text-text-muted">new session</span>
+        />
+        <svg v-else viewBox="0 0 16 16" class="size-3 shrink-0" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M6.6 5.4 10.6 8l-4 2.6Z" fill="currentColor" />
+        </svg>
+        <span class="truncate">{{ sessionRibbonText }}</span>
       </span>
       <span class="flex min-w-0 items-start gap-2">
         <span class="mt-px shrink-0 font-mono text-micro font-semibold tabular-nums text-text-subtle">{{
@@ -344,13 +352,9 @@ const label = computed(() => {
 
 .flow-session-ribbon {
   height: 22px;
-  background: color-mix(in srgb, var(--session-accent) 16%, var(--color-surface-raised));
-  border-bottom: 1px solid color-mix(in srgb, var(--session-accent) 34%, transparent);
+  background: var(--session-accent);
+  color: var(--color-canvas);
   border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
-}
-
-.flow-session-ribbon-label {
-  color: color-mix(in srgb, var(--session-accent) 45%, var(--color-text));
 }
 
 .flow-session-chip {
