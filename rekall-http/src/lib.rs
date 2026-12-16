@@ -36,6 +36,7 @@ pub mod knowledge;
 pub mod inventory;
 pub mod note;
 pub mod picture;
+pub mod preview;
 pub mod queue;
 pub mod quick;
 pub mod search;

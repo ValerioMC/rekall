@@ -21,6 +21,7 @@ use rekall_infra::codex::{CodexCli, CodexIntegration};
 use rekall_infra::installer::{ClaudeCodeInstaller, GuardHookInstaller};
 use rekall_infra::login_shell::LoginShellEnvironment;
 use rekall_infra::picture::FolderPictureStore;
+use rekall_infra::preview::LocalPreviewHost;
 use rekall_infra::pty::PtyTerminalManager;
 use rekall_infra::queue::{RunQueueRunner, RunQueueUsage};
 use rekall_infra::resources::ClaudeResourceService;
@@ -55,6 +56,7 @@ pub struct Instance {
     stream: Arc<StepEventStream>,
     terminals: Arc<PtyTerminalManager>,
     chats: Arc<ChatSessionManager>,
+    preview_host: Arc<LocalPreviewHost>,
     usage: Arc<dyn UsageReader>,
     runner: RunQueueRunner,
     backups: DatabaseBackupService,
@@ -105,7 +107,6 @@ impl Instance {
             services.exposures.clone(),
             scan_settings.clone(),
         );
-        let mcp = rekall_mcp::McpController::new(rekall_mcp::tool_registry::all(&services));
         let usage = usage_of(options, claude_config, &clock);
         let codex_cli = CodexCli::new(config.user_home.clone(), Arc::new(login_shell.clone()));
         let codex = Arc::new(CodexIntegration::new(codex_cli.clone(), config.mcp_endpoint(served_port)));
@@ -113,6 +114,15 @@ impl Instance {
         let antigravity = Arc::new(AntigravityIntegration::new(antigravity_cli.clone(), config.mcp_endpoint(served_port)));
         let guard_executable = guard_program();
         let sessions = open_sessions(config, &ctx, &services, &secrets, &login_shell, served_port, pictures.folder());
+        let preview_host = Arc::new(LocalPreviewHost::new(
+            sessions.hosts.clone(),
+            sessions.chats.clone(),
+            sessions.pty_terminals.clone(),
+            events.clone(),
+            clock.clone(),
+        ));
+        let services = services.with_preview_host(preview_host.clone());
+        let mcp = rekall_mcp::McpController::new(rekall_mcp::tool_registry::all(&services));
         let trackers = Trackers { issues: task_tracker.clone(), pictures: tracker_pictures };
         let queue_usage = RunQueueUsage { claude_cli: sessions.cli.clone(), claude: usage.clone(), codex: codex.clone(), antigravity: antigravity.clone() };
         let queue = start_queue(config, &ctx, &events, &services, trackers, &sessions.hosts, queue_usage);
@@ -174,6 +184,7 @@ impl Instance {
             stream,
             terminals,
             chats,
+            preview_host,
             usage,
             runner: queue.runner,
             backups,
@@ -262,6 +273,7 @@ impl Instance {
         self.stream.release_on_shutdown();
         self.terminals.shutdown().await;
         self.chats.shutdown().await;
+        self.preview_host.shutdown().await;
         self.backups.stop_schedule();
         if let Some(sweep) = self.idle_sweep.lock().expect("never poisoned").take() {
             sweep.abort();

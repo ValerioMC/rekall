@@ -23,6 +23,7 @@ pub mod guard;
 pub mod knowledge;
 pub mod note;
 pub mod picture;
+pub mod preview;
 pub mod queue;
 pub mod quick;
 pub mod section;
