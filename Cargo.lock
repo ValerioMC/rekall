@@ -4810,6 +4810,7 @@ dependencies = [
  "chrono",
  "dirs",
  "futures",
+ "hyper",
  "hyper-util",
  "keyring",
  "libc",

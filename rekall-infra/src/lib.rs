@@ -23,6 +23,7 @@ pub mod installer;
 pub mod jira;
 pub mod login_shell;
 pub mod picture;
+pub mod preview;
 pub mod probes;
 pub mod pty;
 pub mod queue;

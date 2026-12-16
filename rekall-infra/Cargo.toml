@@ -19,6 +19,9 @@ regex.workspace = true
 base64.workspace = true
 portable-pty.workspace = true
 reqwest.workspace = true
+axum.workspace = true
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "http1", "service"] }
 async-trait.workspace = true
 dirs.workspace = true
 tempfile.workspace = true
@@ -40,10 +43,8 @@ keyring = { workspace = true, features = ["linux-native"] }
 [dev-dependencies]
 rekall-core = { workspace = true, features = ["testing"] }
 rekall-diagram.workspace = true
-axum.workspace = true
 rustls-pki-types = "1"
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring"] }
-hyper-util = { version = "0.1", features = ["tokio", "http1", "service"] }
 
 # Integration suites live in tests/integration and unit tests in tests/unit, so Cargo discovers
 # neither by itself: each suite is declared here, and a suite left out of this list never runs.
@@ -79,3 +80,7 @@ path = "tests/integration/run_queue_parallel.rs"
 [[test]]
 name = "session_relay"
 path = "tests/integration/session_relay.rs"
+
+[[test]]
+name = "preview_proxy"
+path = "tests/integration/preview_proxy.rs"
