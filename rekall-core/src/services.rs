@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::{check, claude, commit, component, context, context_fill, decision, deviation, diagram, feedback, flow, inventory, knowledge, note, profile, review, search, section, step, task, timeentry, token, vulnerability, wrapup, Ctx};
+use crate::{check, claude, commit, component, context, context_fill, decision, deviation, diagram, feedback, flow, inventory, knowledge, note, preview, profile, review, search, section, step, task, timeentry, token, vulnerability, wrapup, Ctx};
 
 /// Every service, built once over one context: what a controller or a tool is handed.
 #[derive(Clone)]
@@ -33,6 +33,7 @@ pub struct Services {
     pub knowledge_sources: knowledge::KnowledgeSourceService,
     pub components: component::ProjectComponentService,
     pub developer_profile: profile::DeveloperProfileService,
+    pub preview: preview::PreviewService,
     pub time_entries: timeentry::TimeEntryService,
     pub token_usage: token::TokenUsageService,
     pub context_fills: context_fill::ContextFillService,
@@ -96,6 +97,7 @@ impl Services {
             knowledge_sources: knowledge::KnowledgeSourceService::new(ctx.clone()),
             components: component::ProjectComponentService::new(ctx.clone()),
             developer_profile: profile::DeveloperProfileService::new(ctx.clone()),
+            preview: preview::PreviewService::new(ctx.clone(), Arc::new(preview::UnavailablePreviewHost)),
             renderer: context::ContextRenderer,
             session_pictures: context::SessionPictures::default(),
             context_size: context::ContextSizeService::new(ctx.clone(), context.clone(), context::SessionPictures::default()),
@@ -125,6 +127,12 @@ impl Services {
     pub fn with_pictures_folder(mut self, folder: Option<PathBuf>) -> Self {
         self.session_pictures = context::SessionPictures::new(folder);
         self.context_size = context::ContextSizeService::new(self.ctx.clone(), self.context.clone(), self.session_pictures.clone());
+        self
+    }
+
+    /// Connects the live external-browser preview proxy host shared by MCP and HTTP.
+    pub fn with_preview_host(mut self, host: Arc<dyn preview::PreviewHost>) -> Self {
+        self.preview = preview::PreviewService::new(self.ctx.clone(), host);
         self
     }
 }
