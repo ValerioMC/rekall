@@ -67,6 +67,15 @@ impl AcpClient {
         Ok((client, version))
     }
 
+    pub(crate) fn from_initialized(
+        process: Child,
+        input: ChildStdin,
+        output: BufReader<ChildStdout>,
+        next_id: u32,
+    ) -> Self {
+        Self { process, input, output, next_id }
+    }
+
     pub(crate) fn into_parts(self) -> (Child, ChildStdin, BufReader<ChildStdout>, u32) {
         (self.process, self.input, self.output, self.next_id)
     }

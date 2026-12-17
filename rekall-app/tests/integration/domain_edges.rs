@@ -106,6 +106,7 @@ const CORE: LayeredCrate = LayeredCrate {
         ("timeentry", &["catalog", "task"]),
         ("token", &[]),
         ("version", &[]),
+        ("voice", &[]),
         ("vulnerability", &["catalog", "commit", "connection", "inventory"]),
         ("worktree", &["claude", "commit", "connection", "task", "tracker"]),
         ("wrapup", &["catalog", "commit", "review", "task"]),

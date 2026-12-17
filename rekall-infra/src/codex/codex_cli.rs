@@ -43,7 +43,7 @@ impl CodexCli {
             .unwrap_or_else(|| self.home.join(".codex"))
     }
 
-    pub(super) async fn command(&self, binary: &Path) -> Command {
+    pub(crate) async fn command(&self, binary: &Path) -> Command {
         let mut command = Command::new(binary);
         command.current_dir(&self.home).env_clear().envs(self.environment().await).kill_on_drop(true);
         command
