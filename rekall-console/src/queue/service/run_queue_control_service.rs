@@ -1,21 +1,25 @@
 use std::sync::Arc;
 
+use rekall_core::claude::TerminalHost;
 use rekall_core::queue::{QueueRunner, RunQueueService, RunQueueSettings, RunQueueView};
 use rekall_kernel::{Id, Instant, Result};
 use rekall_store::run_queue::PARALLEL_SESSIONS_MIN;
 
 use crate::queue::{QueueTaskCommand, RunQueueSettingsCommand};
 
+const PLANNING_HANDOFF_REASON: &str = "Closed planning session to queue the task.";
+
 /// Edits the queue, and wakes its worker when a change is one it would otherwise wait a tick for.
 #[derive(Clone)]
 pub struct RunQueueControlService {
     queue: RunQueueService,
     runner: Arc<dyn QueueRunner>,
+    terminals: Arc<dyn TerminalHost>,
 }
 
 impl RunQueueControlService {
-    pub fn new(queue: RunQueueService, runner: Arc<dyn QueueRunner>) -> Self {
-        Self { queue, runner }
+    pub fn new(queue: RunQueueService, runner: Arc<dyn QueueRunner>, terminals: Arc<dyn TerminalHost>) -> Self {
+        Self { queue, runner, terminals }
     }
 
     pub async fn view(&self) -> Result<RunQueueView> {
@@ -37,15 +41,27 @@ impl RunQueueControlService {
     }
 
     pub async fn add(&self, command: QueueTaskCommand) -> Result<RunQueueView> {
-        let added = self.queue.add(command.task_id, command.launch).await?;
-        self.runner.nudge();
-        Ok(added)
+        self.enqueue(command, false).await
     }
 
     pub async fn run_in_queue(&self, command: QueueTaskCommand) -> Result<RunQueueView> {
-        let armed = self.queue.add_and_arm(command.task_id, command.launch).await?;
+        self.enqueue(command, true).await
+    }
+
+    async fn enqueue(&self, command: QueueTaskCommand, arm: bool) -> Result<RunQueueView> {
+        if let Some(planning_session_id) = command.planning_session_id {
+            self.queue.validate_enqueue(command.task_id, &command.launch).await?;
+            self.terminals
+                .close_planning_session(command.task_id, planning_session_id, PLANNING_HANDOFF_REASON)
+                .await?;
+        }
+        let updated = if arm {
+            self.queue.add_and_arm(command.task_id, command.launch).await?
+        } else {
+            self.queue.add(command.task_id, command.launch).await?
+        };
         self.runner.nudge();
-        Ok(armed)
+        Ok(updated)
     }
 
     pub async fn remove(&self, item_id: Id) -> Result<RunQueueView> {

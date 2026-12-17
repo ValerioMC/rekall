@@ -688,3 +688,122 @@ async fn waiting_items_reorder_among_themselves_and_settled_ones_clear() {
     assert_eq!(cleared.get("items").as_array().unwrap().len(), 1);
     q.tear_down().await;
 }
+
+#[tokio::test]
+async fn planning_session_run_in_queue_closes_plan_and_launches_worker_with_saved_options() {
+    let stubs = tempfile::tempdir().unwrap();
+    let stub = stubs.path().join("fake-claude-handoff.sh");
+    std::fs::write(
+        &stub,
+        "#!/bin/sh\nprintf '%s\\n' \"$@\" > arguments.part\nmv arguments.part arguments.txt\nwhile IFS= read -r line; do :; done\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let app = app_with(
+        &[
+            ("rekall.claude.cli-path", stub.to_str().unwrap()),
+            ("rekall.terminal.sweep-minutes", "60"),
+            ("rekall.run-queue.tick-seconds", "1"),
+            ("rekall.run-queue.settle-grace-seconds", "0"),
+        ],
+        StartOptions { no_restart: true, ..StartOptions::default() },
+    )
+    .await;
+    let folder = tempfile::tempdir().unwrap();
+    let task = a_task_with_folder(&app, folder.path()).await;
+    app.a_step(&task, "Implement handoff", None).await;
+
+    let plan = app.post(&format!("/api/tasks/{task}/terminals"), json!({ "mode": "PLAN" })).await;
+    assert_eq!(plan.status, 201, "{}", plan.text);
+    let plan_id = plan.str("id");
+    assert_eq!(plan.get("mode"), &json!("PLAN"));
+    assert_eq!(plan.get("worksSteps"), &json!(false));
+
+    let stale = app
+        .post(
+            "/api/run-queue/runs",
+            json!({
+                "taskId": task,
+                "planningSessionId": rekall_kernel::Id::random().to_string(),
+                "claudeOptions": { "model": "claude-example-7[1m]", "effort": "High" }
+            }),
+        )
+        .await;
+    assert_eq!(stale.status, 409);
+    assert_eq!(app.get("/api/run-queue").await.body["items"], json!([]));
+    assert!(app.get(&format!("/api/terminals/{plan_id}")).await.status == 200);
+
+    let arguments = folder.path().join("arguments.txt");
+    let _ = std::fs::remove_file(&arguments);
+
+    let queued = app
+        .post(
+            "/api/run-queue/runs",
+            json!({
+                "taskId": task,
+                "planningSessionId": plan_id,
+                "claudeOptions": { "model": "claude-example-7[1m]", "effort": "High" }
+            }),
+        )
+        .await;
+    assert_eq!(queued.status, 200, "{}", queued.text);
+    assert_eq!(queued.str("state"), "RUNNING");
+    assert_eq!(queued.body["items"][0]["claudeOptions"], json!({ "model": "claude-example-7[1m]", "effort": "high" }));
+
+    await_until(15, || async {
+        let live = app.get("/api/terminals").await.list();
+        live.iter().any(|row| row["taskId"] == task && row["id"].as_str() != Some(plan_id.as_str()))
+    })
+    .await;
+    await_until(10, || async {
+        arguments.exists() && std::fs::read_to_string(&arguments).is_ok_and(|text| text.contains("claude-example-7[1m]"))
+    })
+    .await;
+    let passed = std::fs::read_to_string(&arguments).unwrap();
+    assert_contains!(passed, "--model\nclaude-example-7[1m]\n", "--effort\nhigh\n");
+
+    app.post("/api/run-queue/stop", json!({})).await;
+    close_live_terminals(&app).await;
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn planning_session_add_only_closes_plan_and_keeps_idle_queue_waiting() {
+    let q = queue_app().await;
+    let planned = q.task("planned", "Planned").await;
+    let working = q.task("working", "Working").await;
+
+    let plan = q.app.post(&format!("/api/tasks/{planned}/terminals"), json!({ "mode": "PLAN" })).await;
+    assert_eq!(plan.status, 201, "{}", plan.text);
+    let plan_id = plan.str("id");
+
+    let added = q
+        .app
+        .post(
+            "/api/run-queue/items",
+            json!({
+                "taskId": planned,
+                "planningSessionId": plan_id,
+                "claudeOptions": { "model": "sonnet", "effort": "medium" }
+            }),
+        )
+        .await;
+    assert_eq!(added.status, 200, "{}", added.text);
+    assert_eq!(added.str("state"), "IDLE");
+    assert_eq!(added.body["items"][0]["state"], "QUEUED");
+    assert_eq!(added.body["items"][0]["claudeOptions"], json!({ "model": "sonnet", "effort": "medium" }));
+    assert!(q.terminal_on(&planned).await.is_none(), "the planning session closed before saving");
+
+    let work = q.app.post(&format!("/api/tasks/{working}/terminals"), json!({ "mode": "WORK" })).await;
+    assert_eq!(work.status, 201, "{}", work.text);
+    let work_id = work.str("id");
+    let refused = q
+        .app
+        .post("/api/run-queue/items", json!({ "taskId": working, "planningSessionId": work_id }))
+        .await;
+    assert_eq!(refused.status, 409);
+    assert_eq!(q.terminal_on(&working).await.as_deref(), Some(work_id.as_str()));
+    assert_eq!(q.queue().await["items"].as_array().unwrap().len(), 1);
+
+    q.tear_down().await;
+}

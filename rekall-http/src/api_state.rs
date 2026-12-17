@@ -297,7 +297,7 @@ impl ApiState {
             terminals,
             quick_tasks,
             terminal_pipe: terminal::TerminalPipeService::new(ports.terminal_pipe),
-            run_queue: queue::RunQueueControlService::new(RunQueueService::new(ctx.clone()), ports.queue_runner),
+            run_queue: queue::RunQueueControlService::new(RunQueueService::new(ctx.clone()), ports.queue_runner, ports.terminals),
             usage_meter: claude::UsageMeterService::new(ports.usage),
             codex: rekall_console::codex::CodexService::new(ports.codex),
             antigravity: rekall_console::antigravity::AntigravityService::new(ports.antigravity),

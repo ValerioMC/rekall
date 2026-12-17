@@ -144,7 +144,7 @@ const CONSOLE: LayeredCrate = LayeredCrate {
         ("note", &[]),
         ("picture", &["catalog", "component", "section", "task"]),
         ("preview", &[]),
-        ("queue", &[]),
+        ("queue", &["claude"]),
         ("quick", &["catalog", "claude", "terminal"]),
         ("section", &[]),
         ("settings", &[]),

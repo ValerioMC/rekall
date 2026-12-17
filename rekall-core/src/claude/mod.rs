@@ -47,7 +47,7 @@ pub use model::task_work::TaskWork;
 pub use service::task_work_service::TaskWorkService;
 pub use model::terminal_connection::TerminalConnection;
 pub use view::terminal_connection_view::TerminalConnectionView;
-pub use port::terminal_host::TerminalHost;
+pub use port::terminal_host::{planning_session_for_queue, TerminalHost};
 pub use model::terminal_ended::TerminalEnded;
 pub use model::terminal_launch::TerminalLaunch;
 pub use service::terminal_launch_service::TerminalLaunchService;

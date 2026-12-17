@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use rekall_core::claude::{SessionKind, SessionProvider, TerminalEnded, TerminalHost, TerminalLaunchService, TerminalOpening, TerminalQuota, TerminalView};
+use rekall_core::claude::{planning_session_for_queue, SessionKind, SessionProvider, TerminalEnded, TerminalHost, TerminalLaunchService, TerminalOpening, TerminalQuota, TerminalTarget, TerminalView};
 use rekall_kernel::{Id, RekallError, Result};
 use tokio::sync::{broadcast, Mutex};
 use tracing::warn;
@@ -139,6 +139,25 @@ impl TerminalHost for SessionHosts {
         let _gate = self.opening_gate.lock().await;
         let Some(host) = self.host_holding(id) else { return Ok(None) };
         host.close_for_handoff(id, reason).await
+    }
+
+    async fn close_planning_session(
+        &self,
+        task_id: Id,
+        expected_session_id: Id,
+        reason: &str,
+    ) -> Result<Option<TerminalView>> {
+        let _gate = self.opening_gate.lock().await;
+        let current = self.list();
+        let Some(selected) = planning_session_for_queue(&current, task_id, expected_session_id)? else {
+            return Ok(None);
+        };
+        let closed = self.host_of_kind(selected.kind).close_for_handoff(selected.id, reason).await?;
+        let target = TerminalTarget::Task(task_id);
+        if self.list().into_iter().any(|view| view.live && view.target() == target) {
+            return Err(RekallError::conflict("Could not verify that the planning session closed."));
+        }
+        Ok(closed)
     }
 
     async fn open_for_handoff(&self, opening: TerminalOpening, working_dir: &str) -> Result<TerminalView> {

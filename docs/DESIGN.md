@@ -286,7 +286,7 @@ because SeaORM declares a relation from both ends. A dash means the crate has no
 | `picture` | nothing | nothing | `catalog`, `component`, `section`, `task` | nothing | - |
 | `preview` | `step`, `task` | `claude`, `task` | nothing | `claude` | nothing |
 | `profile` | nothing | nothing | - | nothing | - |
-| `queue` | `task` | `catalog`, `claude`, `dependency`, `task` | nothing | nothing | - |
+| `queue` | `task` | `catalog`, `claude`, `dependency`, `task` | `claude` | nothing | - |
 | `quick` | - | - | `catalog`, `claude`, `terminal` | `catalog`, `claude` | - |
 | `review` | - | `step`, `task`, `timeentry` | - | - | - |
 | `search` | - | `catalog`, `section`, `task` | - | nothing | nothing |
@@ -533,6 +533,12 @@ A capability that touches the machine:
 On macOS, `make install` builds the Tauri app bundle and copies it directly into `/Applications`, reusing Cargo's build cache. `make dmg` packages the app into a versioned disk image for distribution or for `make app` to run from.
 
 ---
+
+### Review inbox
+
+Claims filters the queue before grouping by project ID and task ID. Projects and their tasks appear in order of their first matching claim. Display order also drives keyboard traversal, deep-link selection and the fallback when a claim disappears. Both review tabs show the same project icon, title and company header.
+
+Claims uses existing task and step acceptance operations. The task header offers bulk acceptance with confirmation when every unfinished step has been claimed. The step row can accept that step or open Plan, where the full evidence and send-back controls live. At a task width below 39rem, actions move below the claim text and keep their column alignment.
 
 ### Static mockup review
 

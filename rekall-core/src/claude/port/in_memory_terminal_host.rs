@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use rekall_kernel::{Id, Instant, RekallError, Result};
 use tokio::sync::broadcast;
 
-use crate::claude::{SessionKind, SessionProvider, TerminalEnded, TerminalHost, TerminalMode, TerminalOpening, TerminalTarget, TerminalView};
+use crate::claude::{planning_session_for_queue, SessionKind, SessionProvider, TerminalEnded, TerminalHost, TerminalMode, TerminalOpening, TerminalTarget, TerminalView};
 
 const ENDED_CAPACITY: usize = 16;
 
@@ -129,6 +129,22 @@ impl TerminalHost for InMemoryTerminalHost {
 
     async fn close_for_handoff(&self, id: Id, reason: &str) -> Result<Option<TerminalView>> {
         Ok(self.close(id, reason).await)
+    }
+
+    async fn close_planning_session(
+        &self,
+        task_id: Id,
+        expected_session_id: Id,
+        _reason: &str,
+    ) -> Result<Option<TerminalView>> {
+        let mut sessions = self.sessions();
+        let Some(selected) = planning_session_for_queue(&sessions, task_id, expected_session_id)? else {
+            return Ok(None);
+        };
+        let Some(position) = sessions.iter().position(|view| view.id == selected.id) else {
+            return Ok(None);
+        };
+        Ok(Some(sessions.remove(position)))
     }
 
     async fn open_for_handoff(&self, opening: TerminalOpening, working_dir: &str) -> Result<TerminalView> {

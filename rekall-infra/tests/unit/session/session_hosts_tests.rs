@@ -200,3 +200,136 @@ async fn an_end_on_either_host_reaches_one_subscriber() {
     wanted.sort_by_key(|id| id.to_string());
     assert_eq!(heard, wanted);
 }
+
+#[tokio::test]
+async fn close_planning_session_closes_confirmed_chat_and_terminal_plans_without_deadlocking() {
+    let world = hosts(5);
+    let chat_task = Id::random();
+    let pty_task = Id::random();
+    let chat_plan = world
+        .hosts
+        .open(TerminalOpening { mode: TerminalMode::Plan, ..opening(TerminalTarget::Task(chat_task), SessionKind::Chat) })
+        .await
+        .unwrap();
+    let pty_plan = world
+        .hosts
+        .open(TerminalOpening { mode: TerminalMode::Plan, ..opening(TerminalTarget::Task(pty_task), SessionKind::Terminal) })
+        .await
+        .unwrap();
+
+    let closed_chat = world.hosts.close_planning_session(chat_task, chat_plan.id, "queue").await.unwrap();
+    let closed_pty = world.hosts.close_planning_session(pty_task, pty_plan.id, "queue").await.unwrap();
+
+    assert_eq!(closed_chat.map(|view| view.id), Some(chat_plan.id));
+    assert_eq!(closed_pty.map(|view| view.id), Some(pty_plan.id));
+    assert!(!world.hosts.has_live_for(chat_task));
+    assert!(!world.hosts.has_live_for(pty_task));
+    assert!(world.hosts.close_planning_session(chat_task, chat_plan.id, "queue").await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn close_planning_session_refuses_stale_promoted_and_non_plan_sessions() {
+    let world = hosts(5);
+    let stale_task = Id::random();
+    let promoted_task = Id::random();
+    let work_task = Id::random();
+    let live_plan = world
+        .hosts
+        .open(TerminalOpening { mode: TerminalMode::Plan, ..opening(TerminalTarget::Task(stale_task), SessionKind::Chat) })
+        .await
+        .unwrap();
+    let promoted = TerminalView {
+        mode: TerminalMode::Plan,
+        works_steps: true,
+        ..InMemoryTerminalHost::session_on(TerminalTarget::Task(promoted_task), SessionKind::Chat)
+    };
+    world.chats.add(promoted.clone());
+    let work = world
+        .hosts
+        .open(opening(TerminalTarget::Task(work_task), SessionKind::Terminal))
+        .await
+        .unwrap();
+
+    assert!(matches!(
+        world.hosts.close_planning_session(stale_task, Id::random(), "queue").await.unwrap_err(),
+        RekallError::Conflict(_)
+    ));
+    assert!(matches!(
+        world.hosts.close_planning_session(promoted_task, promoted.id, "queue").await.unwrap_err(),
+        RekallError::Conflict(_)
+    ));
+    assert!(matches!(
+        world.hosts.close_planning_session(work_task, work.id, "queue").await.unwrap_err(),
+        RekallError::Conflict(_)
+    ));
+    assert!(world.hosts.get(live_plan.id).is_some());
+    assert!(world.hosts.get(promoted.id).is_some());
+    assert!(world.hosts.get(work.id).is_some());
+}
+
+/// A fake child host whose verified handoff close refuses or leaves the session live.
+struct StubbornChildHost {
+    inner: InMemoryTerminalHost,
+    leave_live: bool,
+}
+
+#[async_trait]
+impl TerminalHost for StubbornChildHost {
+    async fn open(&self, opening: TerminalOpening) -> Result<TerminalView> {
+        self.inner.open(opening).await
+    }
+
+    fn list(&self) -> Vec<TerminalView> {
+        self.inner.list()
+    }
+
+    fn get(&self, id: Id) -> Option<TerminalView> {
+        self.inner.get(id)
+    }
+
+    async fn close(&self, id: Id, reason: &str) -> Option<TerminalView> {
+        self.inner.close(id, reason).await
+    }
+
+    async fn close_for_handoff(&self, _id: Id, _reason: &str) -> Result<Option<TerminalView>> {
+        if self.leave_live {
+            return Ok(None);
+        }
+        Err(RekallError::conflict("Could not verify that the outgoing session stopped."))
+    }
+
+    fn subscribe_ended(&self) -> broadcast::Receiver<TerminalEnded> {
+        self.inner.subscribe_ended()
+    }
+
+    fn has_live_for(&self, task_id: Id) -> bool {
+        self.inner.has_live_for(task_id)
+    }
+
+    fn work_session_for(&self, task_id: Id) -> Option<TerminalView> {
+        self.inner.work_session_for(task_id)
+    }
+
+    async fn renew(&self, id: Id, provider: Option<SessionProvider>) -> Result<TerminalView> {
+        self.inner.renew(id, provider).await
+    }
+}
+
+#[tokio::test]
+async fn close_planning_session_conflicts_when_child_shutdown_fails_or_leaves_session_live() {
+    for leave_live in [false, true] {
+        let stubborn = Arc::new(StubbornChildHost { inner: InMemoryTerminalHost::new(), leave_live });
+        let other = Arc::new(InMemoryTerminalHost::new());
+        let combined = SessionHosts::start(other, stubborn.clone(), 5);
+        let task_id = Id::random();
+        let plan = combined
+            .open(TerminalOpening { mode: TerminalMode::Plan, ..opening(TerminalTarget::Task(task_id), SessionKind::Chat) })
+            .await
+            .unwrap();
+
+        let refused = combined.close_planning_session(task_id, plan.id, "queue").await.unwrap_err();
+
+        assert!(matches!(refused, RekallError::Conflict(_)));
+        assert!(combined.has_live_for(task_id));
+    }
+}

@@ -6,11 +6,19 @@ use rekall_store::{run_queue_item, RunQueueItemState, RunQueueState};
 use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter};
 
 use crate::queue::{QueueLaunch, RunQueueView};
-use crate::{in_write, Tx};
+use crate::{in_read, in_write, Tx};
 
 use super::{ordered, renumber, require_item, task_title, RunQueueService};
 
 impl RunQueueService {
+    /// Checks launch options, task workability and non-settled duplicates without writing.
+    pub async fn validate_enqueue(&self, task_id: Id, launch: &QueueLaunch) -> Result<()> {
+        in_read!(&self.ctx, |tx| {
+            self.validate_enqueue_in(&tx, task_id, launch.clone()).await?;
+            Ok(())
+        })
+    }
+
     pub async fn add(&self, task_id: Id, launch: QueueLaunch) -> Result<RunQueueView> {
         in_write!(&self.ctx, |tx| {
             self.enqueue(&tx, task_id, launch).await?;
@@ -88,7 +96,7 @@ impl RunQueueService {
         })
     }
 
-    async fn enqueue(&self, tx: &Tx, task_id: Id, launch: QueueLaunch) -> Result<()> {
+    async fn validate_enqueue_in(&self, tx: &Tx, task_id: Id, launch: QueueLaunch) -> Result<(QueueLaunch, i32)> {
         let launch = launch.validated()?;
         let task = repo::task::find_by_id(tx.db(), task_id)
             .await?
@@ -99,7 +107,12 @@ impl RunQueueService {
         if waiting {
             return Err(RekallError::conflict(format!("'{}' is already in the queue.", task.title)));
         }
-        let mut item = run_queue_item::Model::new(task_id, current.len() as i32, self.now());
+        Ok((launch, current.len() as i32))
+    }
+
+    async fn enqueue(&self, tx: &Tx, task_id: Id, launch: QueueLaunch) -> Result<()> {
+        let (launch, position) = self.validate_enqueue_in(tx, task_id, launch).await?;
+        let mut item = run_queue_item::Model::new(task_id, position, self.now());
         item.provider = launch.provider;
         if let Some(options) = launch.claude_options {
             item.claude_options_configured = true;
