@@ -34,8 +34,8 @@ async function stop(): Promise<void> {
       rel="noopener noreferrer"
       class="focus-ring key-quiet inline-flex h-7 shrink-0 items-center gap-1.5 rounded-key px-2.5 text-small font-medium"
       title="Open mockup in the browser"
-      @click="follow($event, preview.browserUrl)"
       data-testid="open-preview-link"
+      @click="follow($event, preview.browserUrl)"
     >
       <span class="size-1.5 shrink-0 rounded-full bg-safe" aria-hidden="true" />
       <span>Open mockup</span>
