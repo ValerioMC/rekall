@@ -162,7 +162,7 @@ pub const READ_COMPONENTS: &str = "Read a project's components: the folders it i
 
 pub const PREVIEW: &str = r#"Prepare, publish, or stop a static mockup review for one task. The project must opt in to prepare or publish.
 
-Use `action: "prepare"` to get the task draft and project shared asset folders. Build `index.html` with example data and copy the CSS, images, and fonts it needs into the draft. Use `action: "publish"` to publish the managed draft without a project runtime. The user opens it with **Open mockup** from the task. Edit the draft and publish again after a review comment. Use `action: "stop"` to close the review."#;
+Use `action: "prepare"` to get the task draft and project shared asset folders. Build `index.html` with HTML and CSS only and example data, and copy the CSS, images, and fonts it needs into the draft; `<script>` elements, `on*` event handlers, and `javascript:` URLs are refused on publish (show states with radio buttons, `<details>`, or `:target`). Use `action: "publish"` to publish the managed draft without a project runtime. The user opens it with **Open mockup** from the task. Edit the draft and publish again after a review comment. Use `action: "stop"` to close the review."#;
 
 #[cfg(test)]
 #[path = "../tests/unit/texts_tests.rs"]

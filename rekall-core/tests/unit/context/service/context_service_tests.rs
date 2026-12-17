@@ -63,7 +63,18 @@ async fn a_project_with_live_preview_explains_the_static_mockup_workflow() {
 
     assert!(told.starts_with("on."), "{told}");
     assert!(told.contains("rekall_preview"), "{told}");
-    for instruction in ["prepare", "index.html", "example data", "shared folder", "publish", "Open mockup"] {
+    for instruction in [
+        "prepare",
+        "index.html",
+        "HTML and CSS only",
+        "example data",
+        "radio buttons",
+        "<details>",
+        ":target",
+        "shared folder",
+        "publish",
+        "Open mockup",
+    ] {
         assert!(told.contains(instruction), "{told}");
     }
 }

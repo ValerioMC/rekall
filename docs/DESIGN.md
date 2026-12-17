@@ -540,12 +540,15 @@ A task session calls `rekall_preview` with `anchors` and `action` (`prepare`, `p
 Prepare returns the absolute draft and shared asset directories under the instance database folder.
 Drafts live in `previews/<project-id>/tasks/<task-id>/draft/`. Sessions copy reusable assets from
 `previews/<project-id>/shared/` into the draft and refer to them with relative URLs. The draft uses
-standalone HTML and example data. The project runtime stays off.
+standalone HTML and CSS only with example data (states use radio buttons, `<details>` or `:target`).
+The project runtime stays off.
 
-Publishing validates and snapshots the whole draft. The listener serves one current revision at a
-time under revision-specific asset URLs. Updates keep the opening URL and comment count. Invalid
-drafts leave the published snapshot intact. Rekall's overlay submits comments against the displayed
-revision and preserves the draft on rejection. Publishing again updates the same browser tab.
+Publishing validates and snapshots the whole draft, refusing any `<script>` element, `on*` event
+handler attribute or `javascript:` URL with a 400 error instead of stripping scripts silently. The
+listener serves one current revision at a time under revision-specific asset URLs. Updates keep the
+opening URL and comment count. Invalid drafts leave the published snapshot intact. Rekall's overlay
+submits comments against the displayed revision and preserves the draft on rejection. Publishing
+again updates the same browser tab.
 
 **Open mockup** appears on the task after the first publication. The console reads `GET /api/previews`
 or `GET /api/tasks/{id}/preview`, and uses `DELETE /api/tasks/{id}/preview` to stop the listener.

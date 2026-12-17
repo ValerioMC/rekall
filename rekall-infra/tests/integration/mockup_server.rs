@@ -74,7 +74,7 @@ impl Review {
             format!(
                 r##"<!doctype html><html><head><link rel="stylesheet" href="styles/theme%20base.css">
 <meta http-equiv="refresh" content="0;url=https://example.com">
-<link rel="preconnect" href="https://example.com"><script src="https://example.com/script.js"></script>
+<link rel="preconnect" href="https://example.com">
 </head><body><a href="https://example.com">External</a><a href="#save">Focus</a>
 <button id="save">{color}</button></body></html>"##
             ),
@@ -220,6 +220,18 @@ async fn publishes_on_the_same_listener_and_preserves_task_isolation() {
     let old_revision = get_status(&client, url).await.revision;
     fs::remove_file(review.files.draft().join("index.html")).unwrap();
     assert!(review.files.load().is_err());
+    assert_eq!(open_stable(&client, url).await, old_page);
+    fs::write(
+        review.files.draft().join("index.html"),
+        "<p>Draft</p><script>alert(1)</script>",
+    )
+    .unwrap();
+    let refused = review
+        .server
+        .publish(review.files.load().unwrap())
+        .unwrap_err();
+    assert!(refused.is_illegal_argument());
+    assert_eq!(get_status(&client, url).await.revision, old_revision);
     assert_eq!(open_stable(&client, url).await, old_page);
     Review::write(&review.files, "blue");
     let current = review.server.publish(review.files.load().unwrap()).unwrap();

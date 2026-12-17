@@ -258,10 +258,11 @@ impl ContextService {
             fields.push((
                 "live-preview".into(),
                 "on. For frontend review, call `rekall_preview` with the task anchor and action `prepare`. Read the project's CSS \
-                 and assets, write a standalone `index.html` with example data in the draft, and copy any needed assets from \
-                 the project or the shared folder into the draft. Use relative asset paths and skip starting the project's runtime. \
-                 Call `publish` and tell the user to click **Open mockup** on the task. Edit the draft and publish again after each \
-                 review comment to update the same browser tab. Keep reusable assets in the shared folder for later drafts."
+                 and assets, write a standalone `index.html` with HTML and CSS only and example data in the draft, and copy any needed \
+                 assets from the project or the shared folder into the draft. Scripts, `on*` handlers and `javascript:` URLs are refused \
+                 on publish; show states with radio buttons, `<details>` or `:target`. Use relative asset paths and skip starting the \
+                 project's runtime. Call `publish` and tell the user to click **Open mockup** on the task. Edit the draft and publish \
+                 again after each review comment to update the same browser tab. Keep reusable assets in the shared folder for later drafts."
                     .into(),
             ));
         }

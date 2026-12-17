@@ -6,6 +6,8 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use lol_html::errors::RewritingError;
+use lol_html::html_content::Element;
 use lol_html::{element, rewrite_str, RewriteStrSettings};
 use rekall_core::preview::{format_preview_comment, PreviewComment, PreviewCommentOutcome};
 use rekall_kernel::{Id, InternalFailure, RekallError, Result};
@@ -182,7 +184,9 @@ impl Publication {
 fn isolate_html(html: &str) -> Result<String> {
     let rules = RewriteStrSettings {
         element_content_handlers: vec![
-            element!("script, base, meta[http-equiv]", |element| {
+            element!("script", |_| Err(refused_markup("a `<script>` element"))),
+            element!("*", |element| check_element_attributes(element)),
+            element!("base, meta[http-equiv]", |element| {
                 element.remove();
                 Ok(())
             }),
@@ -210,8 +214,69 @@ fn isolate_html(html: &str) -> Result<String> {
         ],
         ..RewriteStrSettings::new()
     };
-    rewrite_str(html, rules)
-        .map_err(|_| RekallError::illegal("The mockup HTML could not be processed for review."))
+    rewrite_str(html, rules).map_err(rewrite_error)
+}
+
+fn check_element_attributes(element: &Element<'_, '_>) -> std::result::Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    for attr in element.attributes() {
+        let name = attr.name();
+        if is_event_handler_attr(&name) {
+            return Err(refused_markup(&format!("the `{name}` event handler attribute")));
+        }
+        if is_url_attribute(&name) && is_javascript_url(&attr.value()) {
+            return Err(refused_markup(&format!("a `javascript:` URL in `{name}`")));
+        }
+    }
+    Ok(())
+}
+
+fn is_event_handler_attr(name: &str) -> bool {
+    name.len() > 2
+        && name.as_bytes()[..2].eq_ignore_ascii_case(b"on")
+        && name.as_bytes()[2..].iter().all(u8::is_ascii_alphabetic)
+}
+
+fn is_url_attribute(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "href"
+            | "xlink:href"
+            | "src"
+            | "action"
+            | "formaction"
+            | "data"
+            | "poster"
+            | "cite"
+            | "background"
+            | "longdesc"
+            | "usemap"
+            | "profile"
+            | "codebase"
+    )
+}
+
+fn is_javascript_url(value: &str) -> bool {
+    let scheme: String = value
+        .trim_matches(|character: char| character.is_ascii_control() || character == ' ')
+        .chars()
+        .filter(|character| !matches!(character, '\t' | '\n' | '\r'))
+        .take("javascript:".len())
+        .collect();
+    scheme.eq_ignore_ascii_case("javascript:")
+}
+
+fn refused_markup(found: &str) -> Box<dyn std::error::Error + Send + Sync> {
+    format!(
+        "Mockup HTML cannot contain {found}. Use HTML and CSS only (show interactive states with radio buttons, `<details>`, or `:target`)."
+    )
+    .into()
+}
+
+fn rewrite_error(error: RewritingError) -> RekallError {
+    match error {
+        RewritingError::ContentHandlerError(cause) => RekallError::illegal(cause.to_string()),
+        _ => RekallError::illegal("The mockup HTML could not be processed for review."),
+    }
 }
 
 #[derive(Serialize)]
@@ -445,3 +510,7 @@ fn error_response(status: StatusCode, message: impl Into<String>) -> Response {
     )
         .into_response()
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/preview/mockup_server_tests.rs"]
+mod tests;

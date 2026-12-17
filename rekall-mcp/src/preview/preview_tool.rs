@@ -76,7 +76,7 @@ impl McpTool for PreviewTool {
                     .await
                     .map_err(preview_failure)?;
                 Ok(format!(
-                    "Draft: `{}`\nShared assets: `{}`\nWrite `index.html` in the draft and copy its local assets into the draft before publishing.",
+                    "Draft: `{}`\nShared assets: `{}`\nWrite `index.html` in the draft using HTML and CSS only (scripts, `on*` handlers, and `javascript:` URLs are refused; show states with radio buttons, `<details>`, or `:target`) and copy its local assets into the draft before publishing.",
                     paths.draft.display(), paths.shared.display(),
                 ))
             }
