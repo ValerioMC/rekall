@@ -9,5 +9,5 @@ pub use model::{MockupReviewView, PreviewComment, PreviewCommentOutcome, Preview
 #[cfg(any(test, feature = "testing"))]
 pub use port::InMemoryPreviewHost;
 pub use port::{PreviewHost, UnavailablePreviewHost};
-pub use rule::format_preview_comment;
+pub use rule::{format_preview_approval, format_preview_comment};
 pub use service::{MockupReviewService, PreviewService};

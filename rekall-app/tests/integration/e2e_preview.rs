@@ -125,6 +125,122 @@ async fn publishes_a_static_draft_over_mcp_and_exposes_it_over_rest() {
     assert!(app.get(&endpoint).await.body.is_null());
 }
 
+#[tokio::test]
+async fn approves_a_published_mockup_from_the_browser_and_lifts_the_claim_hold() {
+    let app = app().await;
+    let company = app.a_company("Acme").await;
+    let project = app.a_project(&company, "vega", "ACTIVE").await;
+    assert_eq!(
+        app.put(
+            &format!("/api/projects/{project}"),
+            json!({ "label": "vega", "title": "vega", "status": "ACTIVE", "companyId": company, "livePreview": true })
+        )
+        .await
+        .status,
+        200
+    );
+    let task = app.a_task(&project, "mockup-approve").await;
+    let created_step = app
+        .post(&format!("/api/tasks/{task}/steps"), json!({ "title": "Approve mockup" }))
+        .await;
+    assert_eq!(created_step.status, 201);
+    let step_id = created_step.body["id"].as_str().unwrap();
+    assert_eq!(
+        app.patch(&format!("/api/steps/{step_id}"), json!({ "draft": false }))
+            .await
+            .status,
+        200
+    );
+    app.call_tool("rekall_step", json!({ "anchors": "task:VE-1", "step": "1", "state": "running" })).await;
+
+    let task_dir = app.folder.path().join("db/previews").join(&project).join("tasks").join(&task);
+    let draft = task_dir.join("draft");
+    let approved = task_dir.join("approved");
+    mockup_action(&app, "prepare").await;
+    std::fs::create_dir_all(draft.join("styles")).unwrap();
+    std::fs::write(draft.join("index.html"), "<main id=v1>Published v1</main>").unwrap();
+    std::fs::write(draft.join("styles/app.css"), "main { color: gold; }").unwrap();
+
+    let mut events = app.services().ctx.events.subscribe();
+    mockup_action(&app, "publish").await;
+    let endpoint = format!("/api/tasks/{task}/preview");
+    let first = app.get(&endpoint).await.body;
+    let browser = first["browserUrl"].as_str().unwrap().to_owned();
+    let first_rev = first["revision"].as_str().unwrap().to_owned();
+    assert_eq!(next_preview_event(&mut events)["action"], "started");
+
+    // Claiming while waiting is refused.
+    let refused_claim = app
+        .rpc(
+            "tools/call",
+            json!({ "name": "rekall_step", "arguments": { "anchors": "task:VE-1", "step": "1", "state": "claimed" } }),
+        )
+        .await;
+    assert_contains!(refused_claim.to_string(), "waiting for approval");
+
+    // Publish a second revision and then modify the draft WITHOUT publishing to prove approve writes the snapshot.
+    std::fs::write(draft.join("index.html"), "<main id=v2>Published v2</main>").unwrap();
+    std::fs::write(task_dir.join("comments.md"), "## Comment 1\n\nKeep the gold button.\n").unwrap();
+    mockup_action(&app, "publish").await;
+    let second = app.get(&endpoint).await.body;
+    let second_rev = second["revision"].as_str().unwrap().to_owned();
+    assert_eq!(next_preview_event(&mut events)["action"], "updated");
+    std::fs::write(draft.join("index.html"), "<main id=unpublished>Unpublished draft</main>").unwrap();
+
+    // Wrong origin is 403.
+    let wrong_origin = app
+        .client
+        .post(format!("{browser}/__rekall_preview/approve"))
+        .header("Origin", "http://evil.example")
+        .json(&json!({ "revision": second_rev }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(wrong_origin.status(), 403);
+
+    // Stale revision is 409 and keeps the listener alive and task held.
+    let stale = app
+        .client
+        .post(format!("{browser}/__rekall_preview/approve"))
+        .header("Origin", &browser)
+        .json(&json!({ "revision": first_rev }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(stale.status(), 409);
+    assert!(!approved.exists());
+
+    // Approving the published revision exports snapshot + comments.md, lifts hold, and stops listener.
+    let ok = app
+        .client
+        .post(format!("{browser}/__rekall_preview/approve"))
+        .header("Origin", &browser)
+        .json(&json!({ "revision": second_rev }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ok.status(), 200);
+    let body: Value = ok.json().await.unwrap();
+    assert_eq!(body["taskCode"], "VE-1");
+    assert_eq!(body["revision"], second_rev);
+    assert_eq!(body["approvedPath"], approved.to_str().unwrap());
+
+    assert_eq!(next_preview_event(&mut events)["action"], "stopped");
+    assert!(app.get(&endpoint).await.body.is_null());
+    assert_contains!(std::fs::read_to_string(approved.join("index.html")).unwrap(), "Published v2");
+    assert_eq!(std::fs::read_to_string(approved.join("styles/app.css")).unwrap(), "main { color: gold; }");
+    assert_contains!(std::fs::read_to_string(approved.join("comments.md")).unwrap(), "Keep the gold button.");
+
+    // Context now shows state="approved" with the approved path, and claiming step 1 succeeds.
+    let context = app.call_tool("rekall_context", json!({ "anchors": "task:VE-1" })).await;
+    assert_contains!(context, "<mockup state=\"approved\"");
+    assert_contains!(context, approved.to_str().unwrap());
+    let claimed = app
+        .call_tool("rekall_step", json!({ "anchors": "task:VE-1", "step": "1", "state": "claimed" }))
+        .await;
+    assert_contains!(claimed, "claimed");
+}
+
 async fn mockup_action(app: &App, action: &str) -> String {
     app.call_tool(
         "rekall_preview",

@@ -1,5 +1,6 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use async_trait::async_trait;
 use axum::extract::{DefaultBodyLimit, FromRequest, Path, Request, State};
 use axum::http::{header, HeaderMap, HeaderName, HeaderValue, StatusCode};
 use axum::middleware::{self, Next};
@@ -30,9 +31,20 @@ pub struct MockupSessionStatus {
     pub has_live_session: bool,
 }
 
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MockupApprovalOutcome {
+    pub task_code: String,
+    pub revision: Id,
+    pub approved_path: String,
+    pub comments_sent: u64,
+}
+
+#[async_trait]
 pub trait MockupBridge: Send + Sync {
     fn status(&self) -> MockupSessionStatus;
-    fn submit_comment(&self, comment: PreviewComment) -> Result<PreviewCommentOutcome>;
+    fn submit_comment(&self, revision: Id, comment: PreviewComment) -> Result<PreviewCommentOutcome>;
+    async fn approve(&self, revision: Id, snapshot: MockupSnapshot) -> Result<MockupApprovalOutcome>;
 }
 
 pub struct MockupServer {
@@ -294,6 +306,11 @@ struct BrowserComment {
     comment: PreviewComment,
 }
 
+#[derive(Deserialize)]
+struct BrowserApprove {
+    revision: Id,
+}
+
 #[derive(Serialize)]
 struct ErrorBody {
     message: String,
@@ -305,6 +322,7 @@ fn routes(state: Arc<ServerState>) -> Router {
         .route("/revisions/{revision}/{*path}", get(serve_revision))
         .route("/__rekall_preview/status", get(browser_status))
         .route("/__rekall_preview/comments", post(submit_comment))
+        .route("/__rekall_preview/approve", post(approve_mockup))
         .route(OVERLAY_PATH, get(serve_overlay))
         .layer(DefaultBodyLimit::max(MAX_COMMENT_BYTES))
         .with_state(state.clone())
@@ -452,7 +470,50 @@ fn deliver_comment(state: &ServerState, payload: BrowserComment) -> Result<Previ
         ));
     }
     validate_comment(publication.revision, &payload.comment)?;
-    state.bridge.submit_comment(payload.comment)
+    state.bridge.submit_comment(publication.revision, payload.comment)
+}
+
+async fn approve_mockup(State(state): State<Arc<ServerState>>, request: Request) -> Response {
+    let payload = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        Json::<BrowserApprove>::from_request(request, &state),
+    )
+    .await;
+    let payload = match payload {
+        Ok(Ok(Json(payload))) => payload,
+        Ok(Err(rejection)) => {
+            return error_response(StatusCode::BAD_REQUEST, rejection.body_text())
+        }
+        Err(_) => {
+            return error_response(
+                StatusCode::REQUEST_TIMEOUT,
+                "Mockup approval request timed out.",
+            )
+        }
+    };
+    let publication = match current_matching_revision(&state, payload.revision) {
+        Ok(publication) => publication,
+        Err(error) => return request_error(error),
+    };
+    match state
+        .bridge
+        .approve(publication.revision, publication.snapshot.clone())
+        .await
+    {
+        Ok(outcome) => Json(outcome).into_response(),
+        Err(error) => request_error(error),
+    }
+}
+
+fn current_matching_revision(state: &ServerState, revision: Id) -> Result<Arc<Publication>> {
+    let current = state.lock()?;
+    let publication = current.as_ref().ok_or_else(stopped_preview)?;
+    if publication.revision != revision {
+        return Err(RekallError::conflict(
+            "A newer mockup revision is available.",
+        ));
+    }
+    Ok(publication.clone())
 }
 
 fn validate_comment(revision: Id, comment: &PreviewComment) -> Result<()> {

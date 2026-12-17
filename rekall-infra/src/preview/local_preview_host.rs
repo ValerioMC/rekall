@@ -1,24 +1,26 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 
 use async_trait::async_trait;
 use rekall_core::chat::ChatPipe;
 use rekall_core::claude::{SessionKind, TerminalHost, TerminalPipe, TerminalView};
 use rekall_core::events::EventBus;
 use rekall_core::preview::{
-    format_preview_comment, PreviewComment, PreviewCommentOutcome, PreviewHost, PreviewPaths,
-    PreviewSession, PreviewSessionStreamEvent, PreviewStreamAction,
+    format_preview_approval, format_preview_comment, MockupReviewService, PreviewComment,
+    PreviewCommentOutcome, PreviewHost, PreviewPaths, PreviewSession, PreviewSessionStreamEvent,
+    PreviewStreamAction,
 };
 use rekall_core::Clock;
 use rekall_kernel::{Id, InternalFailure, RekallError, Result};
 
-use super::{MockupBridge, MockupPaths, MockupServer, MockupSessionStatus, MockupSnapshot};
+use super::{
+    MockupApprovalOutcome, MockupBridge, MockupPaths, MockupServer, MockupSessionStatus,
+    MockupSnapshot,
+};
 
 pub struct LocalPreviewHost {
     core: Arc<PreviewCore>,
-    listeners: tokio::sync::Mutex<Option<HashMap<Id, MockupServer>>>,
-    data_root: Option<PathBuf>,
     clock: Clock,
 }
 
@@ -26,38 +28,71 @@ struct PreviewCore {
     sessions: Arc<dyn TerminalHost>,
     chat_pipe: Arc<dyn ChatPipe>,
     terminal_pipe: Arc<dyn TerminalPipe>,
+    mockup_reviews: MockupReviewService,
     events: EventBus,
+    data_root: Option<PathBuf>,
     meta: Mutex<HashMap<Id, PreviewSession>>,
+    listeners: tokio::sync::Mutex<Option<HashMap<Id, MockupServer>>>,
 }
 
 struct TaskMockupBridge {
     task_id: Id,
     task_code: String,
-    core: Arc<PreviewCore>,
+    core: Weak<PreviewCore>,
 }
 
+impl TaskMockupBridge {
+    fn core(&self) -> Result<Arc<PreviewCore>> {
+        self.core
+            .upgrade()
+            .ok_or_else(|| RekallError::conflict("The mockup is no longer published."))
+    }
+}
+
+#[async_trait]
 impl MockupBridge for TaskMockupBridge {
     fn status(&self) -> MockupSessionStatus {
-        let meta = self
-            .core
-            .meta
-            .lock()
-            .expect("preview meta lock never poisoned");
+        let Some(core) = self.core.upgrade() else {
+            return MockupSessionStatus {
+                task_code: self.task_code.clone(),
+                comments_sent: 0,
+                has_live_session: false,
+            };
+        };
+        let meta = core.meta.lock().expect("preview meta lock never poisoned");
         MockupSessionStatus {
             task_code: self.task_code.clone(),
             comments_sent: meta
                 .get(&self.task_id)
                 .map_or(0, |session| session.comments_sent),
-            has_live_session: self.core.find_live_session(self.task_id).is_some(),
+            has_live_session: core.find_live_session(self.task_id).is_some(),
         }
     }
 
-    fn submit_comment(&self, comment: PreviewComment) -> Result<PreviewCommentOutcome> {
-        self.core.submit_comment(self.task_id, comment)
+    fn submit_comment(
+        &self,
+        revision: Id,
+        comment: PreviewComment,
+    ) -> Result<PreviewCommentOutcome> {
+        self.core()?.submit_comment(self.task_id, revision, comment)
+    }
+
+    async fn approve(
+        &self,
+        revision: Id,
+        snapshot: MockupSnapshot,
+    ) -> Result<MockupApprovalOutcome> {
+        self.core()?.approve(self.task_id, revision, snapshot).await
     }
 }
 
 impl PreviewCore {
+    fn data_root(&self) -> Result<PathBuf> {
+        self.data_root
+            .clone()
+            .ok_or_else(|| RekallError::conflict("Mockup review requires a data directory."))
+    }
+
     fn find_live_session(&self, task_id: Id) -> Option<TerminalView> {
         self.sessions.work_session_for(task_id).or_else(|| {
             self.sessions
@@ -67,9 +102,19 @@ impl PreviewCore {
         })
     }
 
+    fn send_to_session(&self, session: &TerminalView, text: &str) -> Result<()> {
+        match session.kind {
+            SessionKind::Chat => self.chat_pipe.send(session.id, text),
+            SessionKind::Terminal => self
+                .terminal_pipe
+                .write(session.id, format!("{text}\r").as_bytes()),
+        }
+    }
+
     fn submit_comment(
         &self,
         task_id: Id,
+        revision: Id,
         comment: PreviewComment,
     ) -> Result<PreviewCommentOutcome> {
         let prompt = format_preview_comment(&comment)?;
@@ -81,11 +126,9 @@ impl PreviewCore {
             RekallError::conflict("No live session is running on this task. Open a chat or terminal session in Rekall first.")
         })?;
 
-        match session.kind {
-            SessionKind::Chat => self.chat_pipe.send(session.id, &prompt)?,
-            SessionKind::Terminal => self
-                .terminal_pipe
-                .write(session.id, format!("{prompt}\r").as_bytes())?,
+        self.send_to_session(&session, &prompt)?;
+        if let Some(root) = self.data_root.as_deref() {
+            MockupPaths::append_comment(root, preview.project_id, task_id, revision, &comment)?;
         }
 
         preview.comments_sent += 1;
@@ -95,6 +138,76 @@ impl PreviewCore {
             session_kind: session.kind,
             comments_sent: preview.comments_sent,
         })
+    }
+
+    async fn approve(
+        &self,
+        task_id: Id,
+        revision: Id,
+        snapshot: MockupSnapshot,
+    ) -> Result<MockupApprovalOutcome> {
+        let (project_id, task_code, comments_sent) = {
+            let meta = self.meta.lock().expect("preview meta lock never poisoned");
+            let preview = meta
+                .get(&task_id)
+                .ok_or_else(|| RekallError::conflict("The mockup is no longer published."))?;
+            if preview.revision != revision {
+                return Err(RekallError::conflict(
+                    "A newer mockup revision is available.",
+                ));
+            }
+            (preview.project_id, preview.task_code.clone(), preview.comments_sent)
+        };
+
+        let root = self.data_root()?;
+        let approved_path = tokio::task::spawn_blocking(move || {
+            MockupPaths::write_approved(&root, project_id, task_id, &snapshot)
+        })
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %task_id, "approved mockup export task failed");
+            RekallError::internal(InternalFailure::Io, "Could not save the approved mockup.")
+        })??;
+        let approved_path_str = approved_path.to_string_lossy().into_owned();
+
+        self.mockup_reviews
+            .mark_approved(task_id, revision, approved_path_str.clone())
+            .await?;
+
+        if let Some(session) = self.find_live_session(task_id) {
+            let message = format_preview_approval(&task_code, revision, &approved_path_str);
+            if let Err(error) = self.send_to_session(&session, &message) {
+                tracing::warn!(%error, %task_id, session_id = %session.id, "could not deliver mockup approval to live session");
+            }
+        }
+
+        self.stop_after_approve(task_id).await;
+        Ok(MockupApprovalOutcome {
+            task_code,
+            revision,
+            approved_path: approved_path_str,
+            comments_sent,
+        })
+    }
+
+    async fn stop_after_approve(&self, task_id: Id) {
+        let removed = {
+            let mut listeners = self.listeners.lock().await;
+            listeners.as_mut().and_then(|active| active.remove(&task_id))
+        };
+        if let Some(mut listener) = removed {
+            listener.stop_listener();
+            let session = self
+                .meta
+                .lock()
+                .expect("preview meta lock never poisoned")
+                .remove(&task_id);
+            if let Some(session) = session {
+                self.announce(PreviewStreamAction::Stopped, &session, None);
+            }
+            // Wait for graceful shutdown off the request task so the HTTP 200 response can flush.
+            tokio::spawn(listener.shutdown());
+        }
     }
 
     fn announce(
@@ -127,6 +240,7 @@ impl LocalPreviewHost {
         sessions: Arc<dyn TerminalHost>,
         chat_pipe: Arc<dyn ChatPipe>,
         terminal_pipe: Arc<dyn TerminalPipe>,
+        mockup_reviews: MockupReviewService,
         events: EventBus,
         clock: Clock,
         data_root: Option<PathBuf>,
@@ -136,17 +250,18 @@ impl LocalPreviewHost {
                 sessions,
                 chat_pipe,
                 terminal_pipe,
+                mockup_reviews,
                 events,
+                data_root,
                 meta: Mutex::new(HashMap::new()),
+                listeners: tokio::sync::Mutex::new(Some(HashMap::new())),
             }),
-            listeners: tokio::sync::Mutex::new(Some(HashMap::new())),
-            data_root,
             clock,
         }
     }
 
     pub async fn shutdown(&self) {
-        let mut listeners = self.listeners.lock().await;
+        let mut listeners = self.core.listeners.lock().await;
         let Some(active) = listeners.take() else {
             return;
         };
@@ -164,14 +279,8 @@ impl LocalPreviewHost {
         }
     }
 
-    fn data_root(&self) -> Result<PathBuf> {
-        self.data_root
-            .clone()
-            .ok_or_else(|| RekallError::conflict("Mockup review requires a data directory."))
-    }
-
     async fn load_draft(&self, project_id: Id, task_id: Id) -> Result<MockupSnapshot> {
-        let root = self.data_root()?;
+        let root = self.core.data_root()?;
         tokio::task::spawn_blocking(move || {
             MockupPaths::prepare(&root, project_id, task_id)?.load()
         })
@@ -192,7 +301,7 @@ impl LocalPreviewHost {
         let bridge = Arc::new(TaskMockupBridge {
             task_id,
             task_code: task_code.clone(),
-            core: self.core.clone(),
+            core: Arc::downgrade(&self.core),
         });
         let listener = MockupServer::start(snapshot, bridge).await?;
         let session = PreviewSession {
@@ -223,7 +332,7 @@ impl LocalPreviewHost {
 #[async_trait]
 impl PreviewHost for LocalPreviewHost {
     async fn prepare(&self, project_id: Id, task_id: Id) -> Result<PreviewPaths> {
-        let paths = MockupPaths::prepare(&self.data_root()?, project_id, task_id)?;
+        let paths = MockupPaths::prepare(&self.core.data_root()?, project_id, task_id)?;
         Ok(PreviewPaths {
             draft: paths.draft().to_owned(),
             shared: paths.shared().to_owned(),
@@ -236,7 +345,7 @@ impl PreviewHost for LocalPreviewHost {
         project_id: Id,
         task_code: String,
     ) -> Result<PreviewSession> {
-        let mut listeners = self.listeners.lock().await;
+        let mut listeners = self.core.listeners.lock().await;
         let active = listeners
             .as_mut()
             .ok_or_else(|| RekallError::conflict("Mockup review is shutting down."))?;
@@ -250,7 +359,7 @@ impl PreviewHost for LocalPreviewHost {
     }
 
     async fn stop(&self, task_id: Id) -> Option<PreviewSession> {
-        let mut listeners = self.listeners.lock().await;
+        let mut listeners = self.core.listeners.lock().await;
         let mut listener = listeners.as_mut()?.remove(&task_id)?;
         listener.stop_listener();
         let session = self

@@ -1,4 +1,4 @@
-use rekall_kernel::{RekallError, Result};
+use rekall_kernel::{Id, RekallError, Result};
 
 use crate::preview::PreviewComment;
 
@@ -42,6 +42,17 @@ pub fn format_preview_comment(comment: &PreviewComment) -> Result<String> {
     lines.push(String::new());
     lines.push("Apply this change to the mockup draft and publish the next revision so it updates in the same browser tab.".into());
     Ok(lines.join("\n"))
+}
+
+/// Formats the message sent to a live session when the user presses OK in the mockup tab.
+pub fn format_preview_approval(task_code: &str, revision: Id, approved_path: &str) -> String {
+    format!(
+        "[Mockup approved for task {task_code}]\n\
+         Revision: {revision}\n\
+         Approved files: {approved_path}\n\n\
+         The user approved this mockup in the browser. Claim the mockup step now and build the following steps to match \
+         the approved files at `{approved_path}`."
+    )
 }
 
 fn truncate(value: &str, max_chars: usize) -> String {

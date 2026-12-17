@@ -1,14 +1,17 @@
 use std::collections::HashMap;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
 use axum::body::Bytes;
 use cap_fs_ext::{DirExt, FollowSymlinks, MetadataExt, OpenOptionsFollowExt, OpenOptionsSyncExt};
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, FileType, OpenOptions, ReadDir};
+use rekall_core::preview::PreviewComment;
 use rekall_kernel::{Id, InternalFailure, RekallError, Result};
 
 const ENTRY: &str = "index.html";
+const COMMENTS_FILE: &str = "comments.md";
+const APPROVED_DIR: &str = "approved";
 const MAX_FILES: usize = 256;
 const MAX_BYTES: usize = 32 * 1024 * 1024;
 
@@ -53,6 +56,98 @@ impl MockupPaths {
         let draft = open_directories(&self.root, &self.relative_draft, DirectoryMode::Read)?;
         BundleReader::load(draft)
     }
+
+    /// Appends one accepted review comment to `previews/<project-id>/tasks/<task-id>/comments.md`.
+    pub fn append_comment(
+        data_root: &Path,
+        project_id: Id,
+        task_id: Id,
+        revision: Id,
+        comment: &PreviewComment,
+    ) -> Result<()> {
+        let task_dir = task_directory(data_root, project_id, task_id)?;
+        let path = task_dir.join(COMMENTS_FILE);
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .map_err(|error| io_failure(&path, error))?;
+        let selector = comment.element.selector.trim();
+        let tag = comment.element.tag.trim();
+        let header = if tag.is_empty() {
+            format!("## Revision {revision} — `{selector}`\n\n")
+        } else {
+            format!("## Revision {revision} — `{selector}` ({tag})\n\n")
+        };
+        file.write_all(header.as_bytes())
+            .and_then(|()| file.write_all(comment.comment.trim().as_bytes()))
+            .and_then(|()| file.write_all(b"\n\n"))
+            .and_then(|()| file.flush())
+            .map_err(|error| io_failure(&path, error))
+    }
+
+    /// Writes the published snapshot and `comments.md` (when present) to `approved/`, replacing an earlier approval.
+    pub fn write_approved(
+        data_root: &Path,
+        project_id: Id,
+        task_id: Id,
+        snapshot: &MockupSnapshot,
+    ) -> Result<PathBuf> {
+        let task_dir = task_directory(data_root, project_id, task_id)?;
+        let approved = task_dir.join(APPROVED_DIR);
+        let staging = task_dir.join(format!("{APPROVED_DIR}.tmp.{}", Id::random()));
+        std::fs::create_dir_all(&staging).map_err(|error| io_failure(&staging, error))?;
+
+        let write_result = write_snapshot_files(&staging, &task_dir, snapshot);
+        if let Err(error) = write_result {
+            rekall_kernel::cleanup::remove_dir_all(&staging);
+            return Err(error);
+        }
+
+        if approved.exists() {
+            std::fs::remove_dir_all(&approved).map_err(|error| {
+                rekall_kernel::cleanup::remove_dir_all(&staging);
+                io_failure(&approved, error)
+            })?;
+        }
+        std::fs::rename(&staging, &approved).map_err(|error| {
+            rekall_kernel::cleanup::remove_dir_all(&staging);
+            io_failure(&approved, error)
+        })?;
+        Ok(approved)
+    }
+}
+
+fn task_directory(data_root: &Path, project_id: Id, task_id: Id) -> Result<PathBuf> {
+    let data_root =
+        std::path::absolute(data_root).map_err(|error| io_failure(data_root, error))?;
+    let task_dir = data_root
+        .join("previews")
+        .join(project_id.to_string())
+        .join("tasks")
+        .join(task_id.to_string());
+    std::fs::create_dir_all(&task_dir).map_err(|error| io_failure(&task_dir, error))?;
+    Ok(task_dir)
+}
+
+fn write_snapshot_files(staging: &Path, task_dir: &Path, snapshot: &MockupSnapshot) -> Result<()> {
+    let entry = staging.join(ENTRY);
+    std::fs::write(&entry, snapshot.html().as_bytes()).map_err(|error| io_failure(&entry, error))?;
+    for (relative, asset) in snapshot.assets() {
+        let destination = staging.join(relative);
+        if let Some(parent) = destination.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| io_failure(parent, error))?;
+        }
+        std::fs::write(&destination, asset.bytes().as_ref())
+            .map_err(|error| io_failure(&destination, error))?;
+    }
+    let comments_source = task_dir.join(COMMENTS_FILE);
+    if comments_source.is_file() {
+        let comments_dest = staging.join(COMMENTS_FILE);
+        std::fs::copy(&comments_source, &comments_dest)
+            .map_err(|error| io_failure(&comments_dest, error))?;
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy)]
@@ -92,7 +187,7 @@ fn open_child_directory(parent: &Dir, name: &Path, path: &Path) -> Result<Dir> {
     })
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct MockupSnapshot {
     pub(super) html: String,
     assets: HashMap<String, MockupAsset>,
@@ -106,9 +201,13 @@ impl MockupSnapshot {
     pub fn asset(&self, relative_path: &str) -> Option<&MockupAsset> {
         self.assets.get(relative_path)
     }
+
+    pub fn assets(&self) -> impl Iterator<Item = (&str, &MockupAsset)> {
+        self.assets.iter().map(|(path, asset)| (path.as_str(), asset))
+    }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct MockupAsset {
     mime: &'static str,
     bytes: Bytes,

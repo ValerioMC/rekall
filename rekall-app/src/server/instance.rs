@@ -118,6 +118,7 @@ impl Instance {
             sessions.hosts.clone(),
             sessions.chats.clone(),
             sessions.pty_terminals.clone(),
+            services.mockup_reviews.clone(),
             events.clone(),
             clock.clone(),
             location.as_ref().map(|location| location.folder.clone()),

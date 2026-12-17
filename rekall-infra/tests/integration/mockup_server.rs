@@ -1,9 +1,13 @@
 use std::fs;
 use std::sync::{Arc, Mutex};
 
+use async_trait::async_trait;
 use rekall_core::claude::SessionKind;
 use rekall_core::preview::{PreviewComment, PreviewCommentOutcome};
-use rekall_infra::preview::{MockupBridge, MockupPaths, MockupServer, MockupSessionStatus};
+use rekall_infra::preview::{
+    MockupApprovalOutcome, MockupBridge, MockupPaths, MockupServer, MockupSessionStatus,
+    MockupSnapshot,
+};
 use rekall_kernel::{Id, RekallError, Result};
 use reqwest::{header, Client, Response, StatusCode};
 use serde::Deserialize;
@@ -16,6 +20,7 @@ struct ReviewBridge {
     received: Mutex<Vec<PreviewComment>>,
 }
 
+#[async_trait]
 impl MockupBridge for ReviewBridge {
     fn status(&self) -> MockupSessionStatus {
         MockupSessionStatus {
@@ -25,7 +30,7 @@ impl MockupBridge for ReviewBridge {
         }
     }
 
-    fn submit_comment(&self, comment: PreviewComment) -> Result<PreviewCommentOutcome> {
+    fn submit_comment(&self, _revision: Id, comment: PreviewComment) -> Result<PreviewCommentOutcome> {
         if !*self.live.lock().unwrap() {
             return Err(RekallError::conflict("No session is open"));
         }
@@ -35,6 +40,15 @@ impl MockupBridge for ReviewBridge {
             session_id: Id::random(),
             session_kind: SessionKind::Chat,
             comments_sent: received.len() as u64,
+        })
+    }
+
+    async fn approve(&self, revision: Id, _snapshot: MockupSnapshot) -> Result<MockupApprovalOutcome> {
+        Ok(MockupApprovalOutcome {
+            task_code: self.task_code.to_owned(),
+            revision,
+            approved_path: "/tmp/approved".into(),
+            comments_sent: self.received.lock().unwrap().len() as u64,
         })
     }
 }
