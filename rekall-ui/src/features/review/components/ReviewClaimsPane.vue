@@ -4,29 +4,26 @@ import { storeToRefs } from 'pinia'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import ReviewEmpty from '@/features/review/components/ReviewEmpty.vue'
+import ReviewProjectHeading from '@/features/review/components/ReviewProjectHeading.vue'
 import ReviewTaskGroup from '@/features/review/components/ReviewTaskGroup.vue'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useOpenClaimInPlan } from '@/features/review/composables/useOpenClaimInPlan'
 import { useReviewEvidence } from '@/features/review/composables/useReviewEvidence'
 import { useReviewKeys } from '@/features/review/composables/useReviewKeys'
-import { groupByTask } from '@/features/review/lib/review-groups'
+import { groupByProject } from '@/features/review/lib/review-groups'
 import { keyAfterLeaving } from '@/features/review/lib/review-selection'
 import { useConsoleStore } from '@/stores/console.store'
 
-/**
- * Claims tab of Review (`/review/:key?`): the claimed steps and tasks handed in whole, gathered
- * under their task, the longest-waiting task first. A claim is read and decided on the Plan tab
- * of its task; here it is only chosen, with J and K, and opened.
- */
 const store = useConsoleStore()
 const route = useRoute()
 const router = useRouter()
-const { reviewQueue, isLoading, tasks } = storeToRefs(store)
+const { reviewQueue, isLoading, tasks, projects } = storeToRefs(store)
 const knowledgeChanges = useKnowledgeChangesStore()
 const openInPlan = useOpenClaimInPlan()
 
 const filter = ref('')
 const taskById = computed(() => new Map(tasks.value.map((task) => [task.id, task])))
+const projectById = computed(() => new Map(projects.value.map((project) => [project.id, project])))
 const groups = computed(() => {
   const query = filter.value.trim().toLowerCase()
   const matching = query
@@ -35,9 +32,9 @@ const groups = computed(() => {
         return [task?.companyName, task?.projectTitle, item.taskTitle, item.stepTitle, item.anchor].some((value) => value?.toLowerCase().includes(query))
       })
     : reviewQueue.value
-  return groupByTask(matching)
+  return groupByProject(matching, taskById.value)
 })
-const items = computed(() => groups.value.flatMap((group) => group.items))
+const items = computed(() => groups.value.flatMap((group) => group.tasks.flatMap((task) => task.items)))
 
 const keyInUrl = computed(() => (route.name === 'review' && typeof route.params.key === 'string' ? route.params.key : null))
 const current = computed(() => items.value.find((item) => item.key === keyInUrl.value) ?? items.value[0] ?? null)
@@ -88,12 +85,33 @@ defineExpose({ canGoPrevious, canGoNext, move })
         data-testid="review-filter"
       />
       <span class="text-caption tabular-nums text-text-muted">
-        <template v-if="filter.trim()">{{ items.length }} matching · </template>Longest waiting first
+        <template v-if="filter.trim()">{{ items.length }} matching · </template>Projects and tasks by longest-waiting claim
       </span>
     </div>
 
-    <section v-if="items.length" class="flex max-w-4xl shrink-0 flex-col gap-4" aria-label="Waiting for review" data-testid="review-list">
-      <ReviewTaskGroup v-for="group in groups" :key="group.taskId" :group="group" :selected-key="current?.key ?? null" @open="openInPlan" />
+    <section v-if="items.length" class="flex max-w-4xl shrink-0 flex-col gap-5" aria-label="Waiting for review" data-testid="review-list">
+      <section
+        v-for="project in groups"
+        :key="project.projectId"
+        :aria-labelledby="`claim-project-${project.projectId}`"
+        class="overflow-hidden rounded-card border border-border bg-surface"
+        data-testid="review-project"
+      >
+        <ReviewProjectHeading
+          :heading-id="`claim-project-${project.projectId}`"
+          :project-id="project.projectId"
+          :title="project.projectTitle"
+          :company="project.companyName"
+          :project="projectById.get(project.projectId)"
+        />
+        <ReviewTaskGroup
+          v-for="group in project.tasks"
+          :key="group.taskId"
+          :group="group"
+          :selected-key="current?.key ?? null"
+          @open="openInPlan"
+        />
+      </section>
     </section>
 
     <div v-else-if="reviewQueue.length" class="flex flex-col items-center gap-3 py-12 text-center text-body text-text-muted" data-testid="review-no-results">

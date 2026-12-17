@@ -14,6 +14,7 @@ import { buildKnowledgeReviewGroup, filterKnowledgeReviewGroups } from '@/featur
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useProjectComponentStream } from '@/features/project/composables/useProjectComponentStream'
 import { useProjectSectionStream } from '@/features/project/composables/useProjectSectionStream'
+import ReviewProjectHeading from '@/features/review/components/ReviewProjectHeading.vue'
 import ReviewEmpty from '@/features/review/components/ReviewEmpty.vue'
 import type { ProjectId } from '@/model/branded'
 import { useConsoleStore } from '@/stores/console.store'
@@ -129,22 +130,24 @@ onMounted(() => {
         <AppButton size="sm" variant="quiet" data-testid="review-knowledge-clear-filter" @click="filter = ''">Clear filter</AppButton>
       </div>
 
-      <section v-else class="flex flex-col gap-3" aria-label="Projects with waiting knowledge changes" data-testid="review-knowledge">
+      <section v-else class="flex max-w-4xl flex-col gap-5" aria-label="Projects with waiting knowledge changes" data-testid="review-knowledge">
         <article
           v-for="(group, index) in visibleGroups"
           :key="group.projectId"
-          class="overflow-hidden rounded-card border bg-surface"
-          :class="index === 0 ? 'border-border-strong' : 'border-border'"
+          class="overflow-hidden rounded-card border border-border bg-surface"
+          :aria-labelledby="`knowledge-project-${group.projectId}`"
           :data-testid="`review-knowledge-${group.projectId}`"
         >
-          <div class="flex flex-wrap items-start gap-x-3.5 gap-y-3 px-4 py-3.5">
-            <KnowledgeGlyph shape="BOOK" class="mt-0.5 size-4.5 text-text-muted" />
-            <div class="min-w-60 flex-1">
-              <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span class="text-title font-semibold text-text">{{ group.projectTitle }}</span>
-                <span v-if="group.companyName" class="text-small text-text-subtle">· {{ group.companyName }}</span>
-                <span class="text-body tabular-nums text-text-muted">· {{ group.count }} {{ group.count === 1 ? 'change' : 'changes' }} waiting</span>
-              </div>
+          <ReviewProjectHeading
+            :heading-id="`knowledge-project-${group.projectId}`"
+            :project-id="group.projectId"
+            :title="group.projectTitle"
+            :company="group.companyName"
+            :project="projectById.get(group.projectId)"
+          />
+          <div class="flex flex-wrap items-center gap-x-3.5 gap-y-3 px-4 py-2.5">
+            <div class="min-w-0 flex-1">
+              <span class="text-small tabular-nums text-text-muted">{{ group.count }} {{ group.count === 1 ? 'change' : 'changes' }} waiting</span>
               <div
                 v-if="group.restructureCount || group.staleCount || group.sourceTaskCodes.length"
                 class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-small text-text-subtle"
