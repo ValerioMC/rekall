@@ -83,3 +83,39 @@ async fn a_project_with_live_preview_explains_the_static_mockup_workflow() {
 async fn a_project_without_live_preview_carries_no_live_preview_field() {
     assert_eq!(project_field("live-preview", true, false, false).await, None);
 }
+
+#[tokio::test]
+async fn task_context_renders_waiting_and_approved_mockup_blocks() {
+    let database = rekall_store::open_temporary().await.unwrap();
+    let db = &database.conn;
+    let now = Instant::now();
+    let company = company::Model { id: Id::random(), name: "Acme".into(), description: None, created_at: now, updated_at: now };
+    company.clone().into_active_model().insert(db).await.unwrap();
+    let vega = project::Model {
+        id: Id::random(), label: "vega".into(), title: "Vega".into(), status: ProjectStatus::Active, icon: "folder".into(), description: None,
+        blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals: true, review_session_writes: false, auto_approve_steps: false, live_preview: true,
+        task_key: "VG".into(), company_id: company.id, created_at: now, updated_at: now,
+    };
+    vega.clone().into_active_model().insert(db).await.unwrap();
+    let mut task = task::Model::new("monitor".into(), "Monitor payments".into(), vega.id, now);
+    task.code = "VG-12".into();
+    task.clone().into_active_model().insert(db).await.unwrap();
+
+    let ctx = Ctx::new(database.conn.clone(), EventBus::new());
+    let reviews = MockupReviewService::new(ctx.clone());
+    let service = ContextService::new(ctx);
+    let rev = Id::random();
+
+    reviews.mark_waiting(task.id, rev).await.unwrap();
+    let waiting_record = service.load(Some(AnchorEntity::Task), "VG-12").await.unwrap();
+    let waiting_md = ContextRenderer.render(&DeveloperProfileView::default(), &[waiting_record]);
+    assert!(waiting_md.contains(&format!("<mockup state=\"waiting\" revision=\"{rev}\">")), "{waiting_md}");
+    assert!(waiting_md.contains("Publish or republish"), "{waiting_md}");
+    assert!(waiting_md.contains("do not claim"), "{waiting_md}");
+
+    reviews.mark_approved(task.id, rev, "/tmp/rekall/approved".into()).await.unwrap();
+    let approved_record = service.load(Some(AnchorEntity::Task), "VG-12").await.unwrap();
+    let approved_md = ContextRenderer.render(&DeveloperProfileView::default(), &[approved_record]);
+    assert!(approved_md.contains(&format!("<mockup state=\"approved\" revision=\"{rev}\" approved-path=\"/tmp/rekall/approved\">")), "{approved_md}");
+    assert!(approved_md.contains("/tmp/rekall/approved"), "{approved_md}");
+}

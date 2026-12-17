@@ -196,7 +196,7 @@ is found by opening one folder per crate:
 | `note` | documents, each owned by one task and deleted with it, and how they load (in full or by reference) |
 | `wrapup`, `review`, `timeentry` | the wrapup, the review line, logged time. In Review, `TaskStepService` and `TaskReviewService` accept, send back and undo against the saved revision. Undo restores the claim timestamp and removes the send-back pass or task feedback. Review decisions are console actions. |
 | `picture` | the pictures a markdown text shows, kept as files in `images/` beside the database (D11): `PicturePath` and the `PictureStore` port in `rekall-core`, the `PictureReference` rule that finds them in a markdown text, `PictureService` in `rekall-console`, which names the folder after the owner (a task, a project's blueprint, a page or a component), judges the format by the content and turns a picture into the PNG an export prints, `PictureCleanupService` beside it, which deletes the pictures no text shows (§4.7), and `FolderPictureStore` in `rekall-infra`. Called `picture` so no module shadows the `image` crate; no table behind it: its folder in `rekall-store` holds only the queries that read every text column (`picture_text`) |
-| `preview` | static mockup review for an opted-in task: `PreviewService` checks the task and project, and the `PreviewHost` port prepares, publishes and stops snapshots. `LocalPreviewHost` serves them on an ephemeral loopback listener, dispatches element comments to the task's active Chat or Terminal, and announces changes using `preview-session`. The console reads and stops publications through REST. |
+| `preview` | static mockup review for an opted-in task: `PreviewService` checks the task and project, and the `PreviewHost` port prepares, publishes and stops snapshots. `MockupReviewService` persists per-task review state (`mockup_review`, `WAITING` or `APPROVED`) so published mockups hold session claims and non-review step starts while `live_preview` is on, and `ContextService` renders `<mockup>` in task context. `LocalPreviewHost` serves snapshots on an ephemeral loopback listener, dispatches element comments to the task's active Chat or Terminal, and announces changes using `preview-session`. The console reads and stops publications through REST. |
 | `profile` | the one developer profile (`developer_profile`, a single row absent until first saved): who reads what sessions write for a developer, rendered as `<developer>` at the top of every context; Settings writes it, no session can |
 | `commit`, `diagram`, `token`, `search`, `context` | logged commits and what they and the working tree changed, stored diagrams and how far the code they cite drifted since the commit they were written at (`DiagramDriftService` reads `git diff -U0` against the working tree through `GitRepositoryInspector`), token usage, search (task descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries; no table of its own), context assembly and its size. `TaskChangesService` keeps up to sixteen task-scoped Changes snapshots for five minutes. The file index carries metadata from capped patches, and hunk reads parse the selected file spans from the same captured patches. |
 | `context_fill` | the last share of its context window a chat held at the end of a turn, per task and per step (`ContextFillService`, the only writer of `context_fill`; the console reads it with `GET /api/context-fill?taskId=`, which answers an empty list for a task with none) |
@@ -268,7 +268,7 @@ because SeaORM declares a relation from both ends. A dash means the crate has no
 | `commit` | `component`, `step`, `task` | `catalog`, `component`, `flow`, `step`, `task` | - | nothing | nothing |
 | `component` | `catalog`, `knowledge` | `catalog`, `connection`, `task` | nothing | nothing | `context`, `knowledge` |
 | `connection` | `catalog`, `task` | `picture`, `task`, `tracker` | `catalog`, `commit`, `component`, `section`, `task` | `catalog`, `section` | - |
-| `context` | - | `catalog`, `commit`, `component`, `connection`, `decision`, `dependency`, `deviation`, `diagram`, `feedback`, `note`, `picture`, `profile`, `section`, `step`, `tag`, `task`, `wrapup` | - | nothing | nothing |
+| `context` | - | `catalog`, `commit`, `component`, `connection`, `decision`, `dependency`, `deviation`, `diagram`, `feedback`, `note`, `picture`, `preview`, `profile`, `section`, `step`, `tag`, `task`, `wrapup` | - | nothing | nothing |
 | `context_fill` | `step`, `task` | `chat` | - | - | - |
 | `decision` | `task` | `deviation`, `step` | `context`, `deviation`, `step` | nothing | nothing |
 | `dependency` | `task` | `claude` | `queue`, `task` | nothing | - |
@@ -284,7 +284,7 @@ because SeaORM declares a relation from both ends. A dash means the crate has no
 | `knowledge` | `catalog`, `task` | `catalog`, `component`, `connection`, `decision`, `deviation`, `note`, `section`, `step`, `task`, `wrapup` | `catalog`, `component`, `section` | nothing | `context`, `section` |
 | `note` | `task` | `task` | nothing | nothing | nothing |
 | `picture` | nothing | nothing | `catalog`, `component`, `section`, `task` | nothing | - |
-| `preview` | - | `claude`, `task` | nothing | `claude` | nothing |
+| `preview` | `step`, `task` | `claude`, `task` | nothing | `claude` | nothing |
 | `profile` | nothing | nothing | - | nothing | - |
 | `queue` | `task` | `catalog`, `claude`, `dependency`, `task` | nothing | nothing | - |
 | `quick` | - | - | `catalog`, `claude`, `terminal` | `catalog`, `claude` | - |
@@ -293,7 +293,7 @@ because SeaORM declares a relation from both ends. A dash means the crate has no
 | `section` | `catalog`, `connection`, `knowledge`, `task` | `catalog`, `connection`, `note`, `task` | nothing | nothing | `context`, `knowledge`, `note` |
 | `settings` | - | nothing | nothing | nothing | - |
 | `skill` | `step`, `tag`, `task` | `claude` | nothing | nothing | - |
-| `step` | `task` | `flow`, `task`, `timeentry` | - | nothing | `commit`, `context`, `flow` |
+| `step` | `task` | `flow`, `preview`, `task`, `timeentry` | - | nothing | `commit`, `context`, `flow` |
 | `stream` | - | - | - | nothing | - |
 | `tag` | `task` | - | nothing | nothing | - |
 | `task` | `catalog`, `note`, `step`, `tag`, `wrapup` | `flow`, `step` | - | - | `flow` |
@@ -306,7 +306,7 @@ because SeaORM declares a relation from both ends. A dash means the crate has no
 | `vulnerability` | `catalog`, `task` | `catalog`, `commit`, `connection`, `inventory` | `catalog`, `step`, `task` | `catalog` | nothing |
 | `workingset` | `catalog`, `task` | - | nothing | nothing | - |
 | `worktree` | - | `claude`, `commit`, `connection`, `task`, `tracker` | nothing | nothing | - |
-| `wrapup` | `task` | `catalog`, `commit`, `review`, `task` | - | nothing | `commit` |
+| `wrapup` | `task` | `catalog`, `commit`, `preview`, `review`, `task` | - | nothing | `commit` |
 
 Each crate's foundations are modules every domain may use and are no domain: `ctx`, `events`,
 `file_list`, `load`, `project_ref`, `services`, `text_rule` and `tx` in `rekall-core`; `constraints`, `enums`, `prelude`,
@@ -596,6 +596,7 @@ Project ──< VulnerabilityExposure >── SecurityAdvisory
 | `step_snapshot_file` | through its snapshot | `snapshot_id`, `path` (relative to the repository root), `content_hash` (git's hash of the file when the snapshot was taken, null for a file already deleted); a snapshot with no file rows is a clean tree, not a missing snapshot |
 | `commit_reference` | through its task | `task_id`, `step_id` (set null when the step is deleted, so the commit stays on its task; migration `076-commit-reference-step-kept`), `commit_hash`, `comment`, `diff`, `in_context`; indexed by task and by step; deleted with its task |
 | `wrapup` | through its task | `task_id` unique, `body_markdown`, `written_by` |
+| `mockup_review` | through its task | `task_id` (the key: one row per task that has published a static mockup), `state` (`WAITING` or `APPROVED`), `step_id` (nullable, set null when the step is deleted, indexed), `revision`, `approved_path` (nullable), `updated_at`; holds session claims while `WAITING` and `live_preview` is on; deleted with its task (migration `117-mockup-review`) |
 | `project_component` | through its project | `project_id`, `name`, `folder`, `description`, `position` |
 | `knowledge_change` | through its project | `project_id`, `subject` (`PAGE`, `COORDINATE`, `BLUEPRINT`, `COMPONENT`), `action` (`ADD`, `REWRITE`, `REMOVE`), `target_key` (the record's name: one pending change per subject and key, ignoring case), `before_snapshot` and `after_snapshot` (the record as it was and as proposed, typed JSON; none before an add, none after a removal), `reason`, `source_task_codes`, `state` (`PENDING`, `ACCEPTED`, `REJECTED`), `decided_at`, `run_id` (the restructure that proposed it: one `rekall_propose_knowledge` call with `restructure`; none for any other writer), `kept_at` and `reverted_at` (a person's decision on what a run's accepted change applied; migration `107-knowledge-change-run`); deleted with its project (migration `102-knowledge-change`) |
 | `knowledge_coverage` | through its task | `task_id` (the key), `covered_at`: a task whose knowledge has been proposed, so a scan skips it; deleted with its task (migration `102-knowledge-change`) |

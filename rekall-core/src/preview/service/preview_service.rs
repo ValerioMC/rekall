@@ -5,18 +5,20 @@ use rekall_store::{repository as repo, task};
 
 use crate::in_read;
 use crate::load;
-use crate::preview::{PreviewHost, PreviewPaths, PreviewSession};
+use crate::preview::{MockupReviewService, PreviewHost, PreviewPaths, PreviewSession};
 use crate::Ctx;
 
 #[derive(Clone)]
 pub struct PreviewService {
     ctx: Ctx,
     host: Arc<dyn PreviewHost>,
+    mockup_reviews: MockupReviewService,
 }
 
 impl PreviewService {
     pub fn new(ctx: Ctx, host: Arc<dyn PreviewHost>) -> Self {
-        Self { ctx, host }
+        let mockup_reviews = MockupReviewService::new(ctx.clone());
+        Self { ctx, host, mockup_reviews }
     }
 
     pub async fn prepare_for_task(
@@ -34,7 +36,9 @@ impl PreviewService {
         task_code: &str,
     ) -> Result<PreviewSession> {
         let task = self.enabled_task(project_label, task_code).await?;
-        self.host.publish(task.id, task.project_id, task.code).await
+        let session = self.host.publish(task.id, task.project_id, task.code).await?;
+        self.mockup_reviews.mark_waiting(task.id, session.revision).await?;
+        Ok(session)
     }
 
     async fn enabled_task(

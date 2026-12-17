@@ -16,5 +16,6 @@ mod diagrams;
 mod decisions;
 mod thread;
 mod flow;
+mod mockup;
 mod steps;
 mod pictures;

@@ -162,3 +162,46 @@ async fn sending_a_claim_back_and_undoing_it_leaves_the_guide_in_place() {
     assert_eq!(guide_and_detail(&sent_back), (Some("Why"), Some("Group by week")));
     assert_eq!(guide_and_detail(&restored), (Some("Why"), Some("How")));
 }
+
+async fn enable_live_preview(world: &World) {
+    let task = rekall_store::repository::task::require(&world.database, world.task_id).await.unwrap();
+    project::ActiveModel { id: sea_orm::Set(task.project_id), live_preview: sea_orm::Set(true), ..Default::default() }
+        .update(&world.database)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn waiting_mockup_refuses_claims_and_starting_other_steps_but_not_console_edits() {
+    let world = world(&[TaskStepState::Running, TaskStepState::Open]).await;
+    enable_live_preview(&world).await;
+    let steps = world.service.find_by_task(world.task_id).await.unwrap();
+    let reviews = MockupReviewService::new(Ctx::new(world.database.clone(), world.events.clone()));
+    let rev = Id::random();
+    reviews.mark_waiting(world.task_id, rev).await.unwrap();
+
+    assert!(matches!(world.service.transition(Some("vega"), "alpha", Some("1"), TaskStepState::Claimed).await, Err(RekallError::Conflict(_))));
+    assert!(matches!(world.service.transition(Some("vega"), "alpha", Some("2"), TaskStepState::Claimed).await, Err(RekallError::Conflict(_))));
+    assert!(matches!(world.service.transition(Some("vega"), "alpha", Some("2"), TaskStepState::Running).await, Err(RekallError::Conflict(_))));
+    assert!(world.service.transition(Some("vega"), "alpha", Some("1"), TaskStepState::Running).await.is_ok());
+
+    // Console actions by a person remain unaffected.
+    let edited = world.service.edit(steps[0].id, StepEdit { done: Some(true), ..StepEdit::default() }).await.unwrap();
+    assert_eq!(edited.state, TaskStepState::Done);
+
+    // Approving lifts the hold for sessions.
+    reviews.mark_approved(world.task_id, rev, "/tmp/approved".into()).await.unwrap();
+    let claimed = world.service.transition(Some("vega"), "alpha", Some("2"), TaskStepState::Claimed).await.unwrap();
+    assert_eq!(claimed.state, TaskStepState::Claimed);
+}
+
+#[tokio::test]
+async fn waiting_mockup_without_running_step_allows_starting_any_step_but_refuses_claims() {
+    let world = world(&[TaskStepState::Open, TaskStepState::Open]).await;
+    enable_live_preview(&world).await;
+    let reviews = MockupReviewService::new(Ctx::new(world.database.clone(), world.events.clone()));
+    reviews.mark_waiting(world.task_id, Id::random()).await.unwrap();
+
+    assert!(world.service.transition(Some("vega"), "alpha", Some("2"), TaskStepState::Running).await.is_ok());
+    assert!(matches!(world.service.transition(Some("vega"), "alpha", Some("2"), TaskStepState::Claimed).await, Err(RekallError::Conflict(_))));
+}

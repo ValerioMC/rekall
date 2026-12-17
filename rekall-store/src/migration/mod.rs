@@ -92,6 +92,7 @@ mod m113_automatic_revision;
 mod m114_run_queue_auto_switch_provider;
 mod m115_walkthrough_note;
 mod m116_project_live_preview;
+mod m117_mockup_review;
 mod migration_support;
 mod migrator;
 

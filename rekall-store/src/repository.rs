@@ -24,6 +24,7 @@ pub use crate::inventory::repository::project_dependency_repository as project_d
 pub use crate::knowledge::repository::{knowledge_change_repository as knowledge_change, knowledge_coverage_repository as knowledge_coverage, knowledge_version_repository as knowledge_version};
 pub use crate::note::repository::document_repository as document;
 pub use crate::picture::repository::picture_text_repository as picture_text;
+pub use crate::preview::repository::mockup_review_repository as mockup_review;
 pub use crate::profile::repository::developer_profile_repository as developer_profile;
 pub use crate::queue::repository::run_queue_repository as run_queue;
 pub use crate::section::repository::{project_section_repository as project_section, section_context_repository as section_context, section_coordinate_repository as section_coordinate};

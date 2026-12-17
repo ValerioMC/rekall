@@ -3,6 +3,7 @@ use crate::connection::ConnectionView;
 use crate::decision::DecisionView;
 use crate::deviation::DeviationView;
 use crate::feedback::FeedbackView;
+use crate::preview::MockupReviewView;
 use crate::step::TaskStepView;
 use crate::task::TaskReferenceView;
 use crate::wrapup::{Freshness, WrapupView};
@@ -48,6 +49,8 @@ pub struct ContextRecord {
     pub sections: Vec<String>,
     pub description: Option<String>,
     pub review_feedback: Option<String>,
+    /// The task's mockup review state, when waiting under live preview or approved.
+    pub mockup_review: Option<MockupReviewView>,
     /// A diagram loaded by its own anchor, with its stored document and drift.
     pub diagram: Option<ContextDiagramView>,
 }

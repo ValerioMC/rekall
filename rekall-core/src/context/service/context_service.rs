@@ -19,6 +19,7 @@ use crate::diagram::{DiagramDriftService, DiagramService};
 use crate::commit::GitRepositoryInspector;
 use crate::deviation::DeviationView;
 use crate::feedback::FeedbackView;
+use crate::preview::MockupReviewService;
 use crate::profile::{DeveloperProfileService, DeveloperProfileView};
 use crate::step::{flow_entry, StepFlowRows, TaskStepView};
 use crate::task::TaskReferenceView;
@@ -32,6 +33,7 @@ pub struct ContextService {
     decisions: DecisionService,
     developer: DeveloperProfileService,
     drift: DiagramDriftService,
+    mockup_reviews: MockupReviewService,
 }
 
 impl ContextService {
@@ -41,6 +43,7 @@ impl ContextService {
             decisions: DecisionService::new(ctx.clone()),
             developer: DeveloperProfileService::new(ctx.clone()),
             drift: DiagramDriftService::new(ctx.clone(), DiagramService::new(ctx.clone(), GitRepositoryInspector), GitRepositoryInspector),
+            mockup_reviews: MockupReviewService::new(ctx.clone()),
             ctx,
         }
     }
@@ -316,7 +319,7 @@ impl ContextService {
             "referenced".into(),
             "named in the text of the task above. Read it as background for that task's work; its own steps are not that work.".into(),
         ));
-        Ok(ContextRecord { fields, steps: Vec::new(), step_connections: Vec::new(), skills: Vec::new(), commits: Vec::new(), ..full })
+        Ok(ContextRecord { fields, steps: Vec::new(), step_connections: Vec::new(), skills: Vec::new(), commits: Vec::new(), mockup_review: None, ..full })
     }
 
     /// The epic a task belongs to: its description and notes in full, as part of that task's brief,
@@ -330,7 +333,7 @@ impl ContextService {
              its siblings, not its work."
                 .into(),
         ));
-        Ok(ContextRecord { fields, skills: Vec::new(), commits: Vec::new(), wrapup: None, ..full })
+        Ok(ContextRecord { fields, skills: Vec::new(), commits: Vec::new(), wrapup: None, mockup_review: None, ..full })
     }
 
     async fn task_record(&self, tx: &Tx, task: &task::Model, project: &project::Model, siblings: &[task::Model]) -> Result<ContextRecord> {
@@ -380,6 +383,7 @@ impl ContextService {
             Some(_) => self.freshness.check_in(tx, task.id).await?,
             None => Freshness::Unknown,
         };
+        let mockup_review = self.mockup_reviews.context_view_in(tx, task.id, project.live_preview).await?;
         Ok(ContextRecord {
             kind: if task.is_epic() { "Epic" } else { "Task" }.into(),
             label: task.title.clone(),
@@ -406,6 +410,7 @@ impl ContextService {
             sections: Vec::new(),
             description: task.description.clone(),
             review_feedback: task.review_feedback.clone(),
+            mockup_review,
             diagram: None,
         })
     }

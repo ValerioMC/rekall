@@ -7,6 +7,7 @@ use rekall_store::repository as repo;
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
 use crate::commit::{AutoCommitOutcome, AutoCommitService, GitRepositoryInspector};
+use crate::preview::MockupReviewService;
 use crate::review::TaskReviewService;
 use crate::{in_read, in_write, load, text_rule, Ctx, Tx};
 
@@ -17,11 +18,13 @@ pub struct WrapupService {
     ctx: Ctx,
     review: TaskReviewService,
     repositories: GitRepositoryInspector,
+    mockup_reviews: MockupReviewService,
 }
 
 impl WrapupService {
     pub fn new(ctx: Ctx, review: TaskReviewService, repositories: GitRepositoryInspector) -> Self {
-        Self { ctx, review, repositories }
+        let mockup_reviews = MockupReviewService::new(ctx.clone());
+        Self { ctx, review, repositories, mockup_reviews }
     }
 
     /// Newest first. Outlives the wrapup: deleting the wrapup keeps its versions.
@@ -99,6 +102,7 @@ impl WrapupService {
         let head = self.head_in(folder).await;
         in_write!(&self.ctx, |tx| {
             let task = load::resolve_task(tx.db(), project_label, task_code).await?;
+            self.mockup_reviews.require_wrapup_claim_in(&tx, &task).await?;
             let written = self.write_in(&mut tx, task.clone(), Some(body), WrapupAuthor::Claude, head).await?;
             let outcome = commit.commit_wrapup_in(&mut tx, &task, message).await?;
             Ok((written, outcome))

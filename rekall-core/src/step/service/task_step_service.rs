@@ -5,6 +5,7 @@ use rekall_store::repository as repo;
 use rekall_store::task;
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
+use crate::preview::MockupReviewService;
 use crate::step::model::step_rules::{apply_draft, awaits_acceptance, require_unstarted, titled, validated_body, validated_guide, validated_title};
 use crate::step::{ClaimDecision, NewStep, ReviewOutcome, Staging, StepEdit, StepFlowRows, StepStreamEvent, TaskStepView, UnstartedStepsView};
 use crate::timeentry::TimeEntryService;
@@ -19,11 +20,13 @@ pub const PROPOSED_DRAFTS_MAX: usize = 20;
 pub struct TaskStepService {
     ctx: Ctx,
     time_entries: TimeEntryService,
+    mockup_reviews: MockupReviewService,
 }
 
 impl TaskStepService {
     pub fn new(ctx: Ctx, time_entries: TimeEntryService) -> Self {
-        Self { ctx, time_entries }
+        let mockup_reviews = MockupReviewService::new(ctx.clone());
+        Self { ctx, time_entries, mockup_reviews }
     }
 
     pub async fn find_all(&self) -> Result<Vec<TaskStepView>> {
@@ -352,6 +355,7 @@ impl TaskStepService {
                 before.title
             )));
         }
+        self.mockup_reviews.require_step_transition_in(tx, task, before.id, target).await?;
         let mut step = before.clone();
         step.mark_state(target);
         repo::update_if_changed(tx.db(), &before, step, self.ctx.now()).await
