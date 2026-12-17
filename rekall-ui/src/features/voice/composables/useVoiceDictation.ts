@@ -47,12 +47,15 @@ export interface UseVoiceDictationOptions {
   readonly isSupported?: () => boolean
 }
 
+const PERMISSION_DENIED_MESSAGE =
+  'Microphone permission denied. Allow it in your operating system’s privacy settings (macOS: System Settings → Privacy & Security → Microphone); you can keep typing.'
+
 function classifyStartError(error: unknown): { kind: DictationErrorKind; message: string } {
   if (error instanceof DOMException) {
     if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError' || error.name === 'SecurityError') {
       return {
         kind: 'permission_denied',
-        message: 'Microphone permission denied. Enable microphone access for Rekall in system settings; you can keep typing.'
+        message: PERMISSION_DENIED_MESSAGE
       }
     }
     if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
@@ -74,7 +77,7 @@ function classifyStartError(error: unknown): { kind: DictationErrorKind; message
     if (lower.includes('permission') || lower.includes('denied') || lower.includes('notallowed')) {
       return {
         kind: 'permission_denied',
-        message: 'Microphone permission denied. Enable microphone access for Rekall in system settings; you can keep typing.'
+        message: PERMISSION_DENIED_MESSAGE
       }
     }
     if (lower.includes('not supported')) {
