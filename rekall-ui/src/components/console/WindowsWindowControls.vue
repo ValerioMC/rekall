@@ -6,7 +6,7 @@ import { closeWindow, minimizeWindow, toggleMaximizeWindow } from '@/common/nati
      replace the system's buttons, flush with the right edge of the header and as tall as it, in
      Windows' order (minimize, maximize, close). -->
 <template>
-  <div class="flex h-full shrink-0 items-stretch" data-testid="window-controls">
+  <div class="flex h-full shrink-0 items-stretch border-l border-border" data-testid="window-controls">
     <button
       type="button"
       aria-label="Minimize"

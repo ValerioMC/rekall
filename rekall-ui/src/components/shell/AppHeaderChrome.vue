@@ -14,21 +14,21 @@ const clearsTrafficLights = platform === 'macos'
 <template>
   <header
     :data-tauri-drag-region="isDesktop ? 'deep' : undefined"
-    class="@container sticky top-0 bg-canvas z-(--z-overlay) flex h-(--spacing-header) shrink-0 items-center border-b border-border"
+    class="app-header @container/header sticky top-0 z-(--z-overlay) flex h-(--spacing-header) shrink-0 items-center border-b border-border bg-canvas"
   >
     <div
-      class="app-header-grid grid h-full min-w-0 flex-1 items-center gap-4 px-3"
-      :class="{ 'header-window-controls': drawsWindowButtons, '[--header-nav-min:11rem]': clearsTrafficLights }"
+      class="app-header-grid grid h-full min-w-0 flex-1 items-center gap-3 px-3"
+      :class="{ 'header-window-controls': drawsWindowButtons }"
     >
-      <div class="flex min-w-0 items-center gap-4 self-stretch">
+      <div class="flex min-w-0 items-center gap-2 self-stretch">
         <div v-if="clearsTrafficLights" class="w-16 shrink-0 self-stretch" aria-hidden="true"></div>
         <HeaderNavigation />
       </div>
 
-      <div id="app-header-extra" class="contents"></div>
+      <div id="app-header-extra" class="flex min-w-0 items-center"></div>
 
-      <div class="@container col-start-3 row-start-1 flex min-w-0 items-center gap-4">
-        <div class="flex min-w-10 flex-1 items-center justify-center gap-2 @max-[30rem]:gap-1" data-testid="header-session">
+      <div class="header-right col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-2">
+        <div class="flex min-w-0 items-center gap-2" data-testid="header-session">
           <GlobalDictation />
           <HeaderSessionProvider />
           <div

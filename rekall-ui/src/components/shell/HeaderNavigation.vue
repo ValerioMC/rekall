@@ -5,10 +5,10 @@ import HistoryArrows from '@/components/shell/HistoryArrows.vue'
 </script>
 
 <template>
-  <div class="@container flex min-w-0 flex-1 items-center gap-2 self-stretch" data-testid="header-navigation">
+  <div class="flex min-w-0 flex-1 items-center gap-2 self-stretch" data-testid="header-navigation">
     <HistoryArrows />
     <AppNavMenu />
-    <div class="hidden min-w-0 @min-[17rem]:contents">
+    <div class="header-project-switch flex min-w-0 items-center">
       <HeaderProjectSwitch />
     </div>
   </div>

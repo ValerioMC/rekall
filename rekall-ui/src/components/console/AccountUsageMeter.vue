@@ -149,7 +149,7 @@ function dismiss(): void {
     <button
       ref="trigger"
       type="button"
-      class="flat-control-feedback focus-ring flex h-8 w-10 cursor-pointer items-center justify-center rounded-control hover:bg-surface-hover @max-[30rem]:w-9"
+      class="usage-dial-btn flat-control-feedback focus-ring flex h-8 w-10 cursor-pointer items-center justify-center rounded-control hover:bg-surface-hover"
       :aria-label="triggerLabel"
       :aria-expanded="open"
       :aria-busy="reading"

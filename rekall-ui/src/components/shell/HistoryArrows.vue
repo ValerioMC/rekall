@@ -85,7 +85,7 @@ onUnmounted(() => {
     role="group"
     aria-label="History"
   >
-    <span class="hidden items-center @min-[13rem]:flex">
+    <span class="rocker-arrows flex items-center">
       <button
         type="button"
         class="rocker-key focus-ring"
@@ -125,7 +125,7 @@ onUnmounted(() => {
         <path d="M8 5.3V8l1.9 1.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     </button>
-    <span class="hidden items-center @min-[13rem]:flex">
+    <span class="rocker-arrows flex items-center">
       <span class="h-3 w-px bg-border" aria-hidden="true" />
       <button
         type="button"

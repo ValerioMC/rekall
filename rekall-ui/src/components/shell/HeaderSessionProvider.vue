@@ -38,6 +38,8 @@ const keyLabel = computed(
     `Session provider · ${label.value}${unavailable.value ? ' unavailable' : ''} · ${launch.value.modelName.value} · ${launch.value.effortName.value}`
 )
 
+const tooltip = computed(() => unavailable.value ?? `${label.value} · ${launch.value.modelName.value} · ${launch.value.effortName.value}`)
+
 const justSaved = ref(false)
 let savedNotice: ReturnType<typeof setTimeout> | undefined
 
@@ -85,7 +87,7 @@ function chooseEffort(value: string): void {
     class="provider-keycap focus-ring shrink-0 cursor-pointer"
     :class="[PROVIDER_TINT[provider], unavailable && '[--provider-edge:var(--color-warn)]']"
     :aria-label="keyLabel"
-    :title="unavailable ?? undefined"
+    :title="tooltip"
     aria-haspopup="menu"
     :aria-expanded="open"
     data-testid="header-session-provider"
@@ -99,7 +101,7 @@ function chooseEffort(value: string): void {
     <Transition name="provider-mark">
       <span
         :key="`${provider}:${launch.model.value}:${launch.effort.value}`"
-        class="grid min-w-0 text-left leading-tight @max-[30rem]:hidden"
+        class="provider-legend grid min-w-0 text-left leading-tight"
         aria-hidden="true"
         data-testid="header-session-legend"
       >

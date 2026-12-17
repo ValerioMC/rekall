@@ -96,7 +96,27 @@ describe('GlobalDictation', () => {
     await say('perso')
 
     expect(title.value).toBe('')
-    expect(wrapper.get('[data-testid="dictation-target"]').text()).toBe('Click a text field')
+    expect(wrapper.get('[data-testid="dictation-target"]').text()).toBe('Click a field')
+    expect(wrapper.get('[data-testid="dictation-target-popover"]').text()).toContain('No text field focused')
+  })
+
+  it('keeps Stop accessible during start and recording and names the target in the compact popover', async () => {
+    let resolveStart!: (value: { sessionId: string }) => void
+    startVoiceSessionMock.mockImplementationOnce(() => new Promise((resolve) => (resolveStart = resolve)))
+    const description = field('Description')
+    description.focus()
+
+    await wrapper.get('[data-testid="dictation-start"]').trigger('click')
+    expect(wrapper.get('[data-testid="dictation-bar"]').text()).toContain('Starting…')
+    expect(wrapper.get('[data-testid="dictation-stop"]').attributes('aria-label')).toBe('Stop dictation')
+
+    resolveStart({ sessionId: 'sess-1' })
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid="dictation-level"] .eq-bar')).toHaveLength(6)
+    expect(wrapper.get('[data-testid="dictation-target"]').text()).toBe('into Description')
+    expect(wrapper.get('[data-testid="dictation-target-popover"]').text()).toContain('Dictating into Description')
+    expect(wrapper.get('[data-testid="dictation-stop"]').attributes('aria-label')).toBe('Stop dictation')
   })
 
   it('counts the elapsed time past the old one minute limit', async () => {
@@ -142,13 +162,35 @@ describe('GlobalDictation', () => {
     expect(wrapper.find('[data-testid="dictation-start"]').exists()).toBe(true)
   })
 
-  it('moves above an open dialog so it stays usable', async () => {
+  it('moves above an open dialog and tracks compact folds when recording starts or resizing while lifted', async () => {
     const gate = useModalGate()
+    const origWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
+
     gate.open()
     await flushPromises()
 
-    const control = document.querySelector('[data-testid="global-dictation"]')!
-    expect(control.parentElement).toBe(document.body)
+    const control = () => document.querySelector('[data-testid="global-dictation"]') as HTMLElement
+    expect(control().parentElement).toBe(document.body)
+    expect(control().classList.contains('is-lifted-60')).toBe(false)
+
+    // Starting recording while modal is already open keeps the lifted bar above the modal
+    const startBtn = document.querySelector('[data-testid="dictation-start"]') as HTMLButtonElement
+    startBtn.click()
+    await flushPromises()
+    expect(document.querySelector('[data-testid="dictation-bar"]')).not.toBeNull()
+    expect(control().parentElement).toBe(document.body)
+
+    // Resizing below 48rem while lifted applies all compact fold classes even outside @container header
+    Object.defineProperty(window, 'innerWidth', { value: 760, configurable: true })
+    window.dispatchEvent(new Event('resize'))
+    await flushPromises()
+    expect(control().classList.contains('is-lifted-70')).toBe(true)
+    expect(control().classList.contains('is-lifted-60')).toBe(true)
+    expect(control().classList.contains('is-lifted-48')).toBe(true)
+
     gate.close()
+    await flushPromises()
+    Object.defineProperty(window, 'innerWidth', { value: origWidth, configurable: true })
   })
 })

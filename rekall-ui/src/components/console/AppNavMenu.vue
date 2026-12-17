@@ -99,23 +99,24 @@ onBeforeUnmount(() => window.removeEventListener('pointerdown', onPointerDown, t
     <button
       ref="trigger"
       type="button"
-      class="focus-ring flat-control-feedback flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-control border border-border px-2.5"
+      class="nav-menu-key focus-ring flat-control-feedback flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-control border border-border px-2.5 whitespace-nowrap"
       :class="open ? 'bg-surface-raised text-text' : 'bg-surface text-text hover:bg-surface-raised'"
       aria-haspopup="menu"
       :aria-expanded="open"
       :aria-label="keyLabel"
+      :title="keyLabel"
       data-testid="nav-menu-trigger"
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
-      <svg class="size-4 text-text-muted" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <svg class="size-4 shrink-0 text-text-muted" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
       </svg>
-      <span class="text-body font-medium @max-[24rem]:sr-only" data-testid="nav-menu-label">{{ current?.label ?? 'Screens' }}</span>
+      <span class="nav-menu-label text-body font-medium" data-testid="nav-menu-label">{{ current?.label ?? 'Screens' }}</span>
       <span v-if="risks > 0" aria-hidden="true">
         <NavAlertCount :count="risks" :label="riskLabel" tone="danger" icon="security" />
       </span>
-      <svg class="size-3.5 text-text-subtle" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <svg class="nav-menu-caret size-3.5 shrink-0 text-text-subtle" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path d="m4 6.5 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     </button>

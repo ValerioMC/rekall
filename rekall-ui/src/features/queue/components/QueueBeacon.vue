@@ -83,7 +83,7 @@ const label = computed(() => {
 <template>
   <button
     type="button"
-    class="status-segment focus-ring group min-w-0 max-w-[340px] pl-1.5 @max-[30rem]:w-7 @max-[30rem]:shrink-0 @max-[30rem]:justify-center @max-[30rem]:px-0"
+    class="queue-beacon status-segment focus-ring group min-w-0 max-w-[340px] pl-1.5 whitespace-nowrap"
     :class="
       queue.state === 'HOLDING'
         ? 'bg-warn-soft text-warn'
@@ -106,7 +106,7 @@ const label = computed(() => {
       :steps="progress.steps"
     />
 
-    <span class="flex min-w-0 items-baseline gap-1.5 @max-[30rem]:hidden" data-testid="queue-beacon-line">
+    <span class="queue-count flex min-w-0 items-baseline gap-1.5 whitespace-nowrap" data-testid="queue-beacon-line">
       <template v-if="queue.state === 'SCHEDULED'">
         <span class="sr-only">Starts</span>
         <span class="shrink-0 font-mono tabular-nums text-accent">{{ clockLabel(queue.startAt, now) }}</span>
@@ -115,21 +115,21 @@ const label = computed(() => {
         <span class="shrink-0 font-mono tabular-nums text-accent" data-testid="queue-beacon-count">{{ ordinal }}/{{ progress.total }}</span>
         <span
           v-if="runningStep"
-          class="hidden font-mono tabular-nums text-text-muted @min-[43rem]:inline"
+          class="queue-step hidden font-mono tabular-nums text-text-muted @min-[84.0625rem]/header:inline"
           data-testid="queue-beacon-step"
         >
           step {{ runningStep.index }}/{{ runningStep.total }}
         </span>
-        <span v-if="progress.running" class="hidden min-w-0 max-w-[160px] truncate text-text-muted @min-[53rem]:inline">
+        <span v-if="progress.running" class="queue-task-title hidden min-w-0 max-w-[160px] truncate text-text-muted @min-[96rem]/header:inline">
           {{ progress.running.taskTitle }}
         </span>
       </template>
       <template v-else-if="queue.state === 'HOLDING'">
-        <span class="hidden @min-[43rem]:inline">Paused</span>
+        <span class="queue-step hidden @min-[84.0625rem]/header:inline">Paused</span>
         <span class="font-mono tabular-nums">{{ clockLabel(queue.holdUntil, now) || 'Waiting' }}</span>
       </template>
       <template v-else>
-        <span class="sr-only @min-[43rem]:not-sr-only" data-testid="queue-beacon-name">Queue</span>
+        <span class="queue-step sr-only @min-[84.0625rem]/header:not-sr-only" data-testid="queue-beacon-name">Queue</span>
         <span
           v-if="progress.waiting > 0"
           class="rounded-key bg-surface-hover px-1.5 font-mono text-micro tabular-nums leading-[15px] text-text-muted"
@@ -141,7 +141,7 @@ const label = computed(() => {
 
     <span
       v-if="beads.length"
-      class="flex h-[15px] min-w-[15px] shrink-[1000] flex-wrap content-start items-start gap-x-[3px] gap-y-2 overflow-hidden p-1 @max-[30rem]:hidden"
+      class="queue-strand flex h-[15px] min-w-[15px] shrink-[1000] flex-wrap content-start items-start gap-x-[3px] gap-y-2 overflow-hidden p-1"
       data-testid="queue-beacon-strand"
     >
       <QueueBead

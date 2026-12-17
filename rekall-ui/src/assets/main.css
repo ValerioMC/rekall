@@ -1015,70 +1015,105 @@
 }
 
 /*
- * The header centers search when the side columns have room. Narrow headers reserve enough
- * space for the visible usage dials and their neighboring controls. A page that brings its own
- * title and actions has no search to centre, so a narrow header gives the actions what they need.
- * Below 56rem the menu key keeps a column of its own, so the search never sits over it.
+ * The header is a three-track grid (`auto minmax(0, 1fr) auto`) inside the named `header`
+ * container. With top-bar search removed, the middle track stays open as drag-region breathing room
+ * on regular screens and holds the truncated title on custom catalog screens. Folds are in `rem` on
+ * the header container so 125% console text scale folds automatically alongside narrow widths.
  */
 @utility app-header-grid {
-  --header-side-min: 30rem;
-  grid-template-columns:
-    minmax(0, 1fr)
-    clamp(15rem, calc(100% - 2 * (var(--header-side-min) + 1rem)), 38.75rem)
-    minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
 
-  @media (min-width: 1536px) {
-    --header-side-min: 38rem;
+.dials-overflow-wrap {
+  display: none;
+}
+
+.dials-overflow-chip {
+  display: inline-flex;
+  height: 1.5rem;
+}
+
+@container header (max-width: 84rem) {
+  .provider-legend,
+  .review-word {
+    display: none;
   }
-
-  @container (max-width: 75rem) {
-    &:has(.account-usage-meter) {
-      --header-status-side-min: 19rem;
-      --header-search-min: 15rem;
-      grid-template-columns:
-        minmax(0, 1fr)
-        clamp(var(--header-search-min), calc(100% - 2 * (var(--header-side-min) + 1rem)), 38.75rem)
-        minmax(var(--header-status-side-min), 1fr);
-
-      &:has(.account-usage-meter ~ .account-usage-meter) {
-        --header-status-side-min: 21rem;
-      }
-
-      &:has(.account-usage-meter ~ .account-usage-meter ~ .account-usage-meter) {
-        --header-status-side-min: 23rem;
-        --header-search-min: 13rem;
-      }
-    }
-  }
-
-  @container (max-width: 56rem) {
-    &,
-    &:has(.account-usage-meter) {
-      grid-template-columns:
-        minmax(var(--header-nav-min, 7rem), 1fr)
-        clamp(6rem, calc(100% - 2 * (var(--header-side-min) + 1rem)), 38.75rem)
-        minmax(18.5rem, 1fr);
-    }
-  }
-
-  @container (max-width: 72rem) {
-    &:has(> #app-header-extra [data-page-header]) {
-      grid-template-columns: minmax(var(--header-nav-min, 7rem), 1fr) minmax(0, 1fr) minmax(22rem, 1fr);
-    }
+  .provider-keycap {
+    width: 2.25rem;
+    padding: 0;
   }
 }
 
-/* The Windows build draws its own window buttons beside the header, which leaves less room: the usage dials after the first give way. */
-@container (max-width: 48rem) {
-  .app-header-grid.header-window-controls .account-usage-meter ~ .account-usage-meter {
+@container header (max-width: 70rem) {
+  .header-project-switch,
+  .queue-count,
+  .queue-strand,
+  .knowledge-count-num {
     display: none;
   }
+  .usage-dial-btn {
+    width: 2.125rem;
+  }
+  .queue-beacon,
+  .knowledge-segment {
+    width: 1.75rem;
+    justify-content: center;
+    padding: 0;
+  }
+}
 
-  .app-header-grid.header-window-controls:not(:has(> #app-header-extra [data-page-header])) {
-    grid-template-columns:
-      minmax(var(--header-nav-min, 7rem), 1fr)
-      clamp(5rem, calc(100% - 2 * (var(--header-side-min) + 1rem)), 38.75rem)
-      minmax(15rem, 1fr);
+@container header (max-width: 60rem) {
+  .rocker-arrows {
+    display: none;
+  }
+}
+
+@container header (max-width: 58rem) {
+  .app-header-grid {
+    gap: 0.5rem;
+    padding-inline: 0.5rem;
+  }
+  .header-right {
+    gap: 0.375rem;
+  }
+}
+
+@container header (max-width: 54rem) {
+  .header-window-controls .usage-secondary,
+  .header-window-controls .usage-secondary-sep,
+  .header-window-controls .nav-menu-label,
+  .header-window-controls .nav-menu-caret {
+    display: none;
+  }
+  .header-window-controls .dials-overflow-wrap {
+    display: flex;
+    align-items: center;
+  }
+  .header-window-controls .nav-menu-key {
+    width: 2.25rem;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+@container header (max-width: 48rem) {
+  .nav-menu-label,
+  .nav-menu-caret,
+  .usage-secondary,
+  .usage-secondary-sep {
+    display: none;
+  }
+  .nav-menu-key {
+    width: 2.25rem;
+    justify-content: center;
+    padding: 0;
+  }
+  .dials-overflow-wrap {
+    display: flex;
+    align-items: center;
+  }
+  .review-segment {
+    padding: 0 0.4375rem;
   }
 }
 
@@ -1092,6 +1127,7 @@
   padding: 0 10px;
   border-radius: var(--radius-control);
   font-size: var(--text-small);
+  white-space: nowrap;
 
   &:hover:not(:disabled) {
     background: var(--color-surface-hover);

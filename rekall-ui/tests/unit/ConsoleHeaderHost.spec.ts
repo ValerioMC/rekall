@@ -25,19 +25,19 @@ describe('the persistent console header', () => {
       ]
     })
     const wrapper = mountWithHeaderChrome(Shell, { global: { plugins: [router], stubs: { HeaderStatus: true } } })
-    const trigger = () => document.querySelector('[data-testid="anchor-trigger"]')
+    const tools = () => document.querySelector('#app-header-actions [data-testid="tags-trigger"]')
     await flushPromises()
-    const bar = trigger()
-    expect(trigger()?.textContent).toContain('project:vega')
+    const bar = tools()
+    expect(bar).not.toBeNull()
+    expect(document.querySelector('[data-testid="anchor-trigger"]')).toBeNull()
 
     screen.value = 'orion'
     await flushPromises()
-    expect(trigger()).toBe(bar)
-    expect(trigger()?.textContent).toContain('project:orion')
+    expect(tools()).toBe(bar)
 
     screen.value = null
     await flushPromises()
-    expect(trigger()).toBe(bar)
+    expect(tools()).toBe(bar)
     wrapper.unmount()
   })
 
@@ -58,22 +58,22 @@ describe('the persistent console header', () => {
       ]
     })
     const wrapper = mountWithHeaderChrome(Shell, { global: { plugins: [router], stubs: { HeaderStatus: true } } })
-    const trigger = () => document.querySelector('[data-testid="anchor-trigger"]')
-    expect(trigger()).not.toBeNull()
+    const tools = () => document.querySelector('#app-header-actions [data-testid="tags-trigger"]')
+    expect(tools()).not.toBeNull()
 
     await router.push('/security')
     catalogHeaderMounted.value = true
     await flushPromises()
-    expect(trigger()).toBeNull()
+    expect(tools()).toBeNull()
     expect(document.querySelector('#app-header-extra')?.textContent).toContain('Security')
 
     await router.push('/projects')
     await flushPromises()
-    expect(trigger()).toBeNull()
+    expect(tools()).toBeNull()
 
     catalogHeaderMounted.value = false
     await flushPromises()
-    expect(trigger()).not.toBeNull()
+    expect(tools()).not.toBeNull()
     wrapper.unmount()
   })
 })

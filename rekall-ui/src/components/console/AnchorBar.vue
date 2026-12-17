@@ -1,26 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import HeaderStatus from '@/components/console/HeaderStatus.vue'
 import SettingsTrigger from '@/components/console/SettingsTrigger.vue'
-import { usePaletteStore } from '@/features/search/store/palette.store'
 import { useConsoleStore } from '@/stores/console.store'
 
-const props = defineProps<{ anchor?: string }>()
 const emit = defineEmits<{ openSettings: []; openTags: [] }>()
 
 const store = useConsoleStore()
-const palette = usePaletteStore()
-const { saveState, selectedTask, scopeAnchor } = storeToRefs(store)
-
-/** Where the reader is, as the anchors a session would be handed: the page's own, the task, or the scope. */
-const location = computed<string[]>(() => {
-  const anchors = props.anchor ?? selectedTask.value?.anchor ?? scopeAnchor.value
-  return anchors.split(/ +(?=\w+:)/).filter((part) => part.length > 0)
-})
-
-const CURRENT_CHIP = 'min-w-[5rem] shrink-[1000] text-anchor-strong'
-const PARENT_CHIP = 'min-w-[3.5rem] shrink'
+const { saveState } = storeToRefs(store)
 
 const SAVE_LABEL = { saved: 'Saved', unsaved: 'Unsaved', saving: 'Saving' } as const
 
@@ -43,43 +31,6 @@ watch(saveState, (value, previous) => {
 </script>
 
 <template>
-  <Teleport defer to="#app-header-extra">
-    <div data-header-search class="relative min-w-0">
-      <button
-        type="button"
-        data-testid="anchor-trigger"
-        class="field focus-ring flex h-9 w-full items-center gap-2 rounded-card px-3 text-left font-mono text-small text-text active:bg-surface-raised"
-        aria-label="Search tasks, projects and notes"
-        aria-haspopup="dialog"
-        @click="palette.show()"
-      >
-        <span class="shrink-0 text-anchor" aria-hidden="true">/rk</span>
-        <span
-          v-if="location.length > 0"
-          class="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden"
-          data-testid="anchor-location"
-        >
-          <span class="sr-only">Showing</span>
-          <template v-for="(part, index) in location" :key="part">
-            <span v-if="index > 0" class="shrink-0 text-text-subtle" aria-hidden="true">&#8250;</span>
-            <span
-              class="anchor-chip truncate px-1.5 text-caption leading-5"
-              :class="index === location.length - 1 ? CURRENT_CHIP : PARENT_CHIP"
-            >
-              {{ part }}
-            </span>
-          </template>
-        </span>
-        <span v-else class="min-w-0 flex-1 truncate font-sans text-text-subtle">Jump to a task, project, note or screen</span>
-        <kbd
-          class="shrink-0 rounded-key border border-b-2 border-border-strong bg-surface-raised px-1.5 font-mono text-micro leading-4 text-text-subtle max-[1099px]:hidden"
-          aria-hidden="true"
-        >
-          &#8984;K
-        </kbd>
-      </button>
-    </div>
-  </Teleport>
   <Teleport defer to="#app-header-status">
     <HeaderStatus />
   </Teleport>

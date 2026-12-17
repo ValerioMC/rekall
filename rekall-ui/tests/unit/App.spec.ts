@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import App from '@/App.vue'
 import ConsoleHeaderHost from '@/components/console/ConsoleHeaderHost.vue'
+import { useHeaderAnchor } from '@/composables/useHeaderAnchor'
 import { router } from '@/router'
 import { useConsoleStore } from '@/stores/console.store'
 import { mountWithHeaderChrome } from './support/mountWithHeaderChrome'
@@ -442,7 +443,7 @@ describe('the console', () => {
 
       expect(router.currentRoute.value.query).toEqual({ mode: 'tasks', pane: 'chat', chat: 'chat-1' })
       expect(wrapper.find('[data-testid="chat-input"]').exists()).toBe(true)
-      expect(wrapper.get('[data-testid="anchor-location"]').text()).toContain('project:vega')
+      expect(useHeaderAnchor().value).toBe('project:vega')
     })
 
     it('leaves for the task page when neither a terminal nor a chat is shown', async () => {
