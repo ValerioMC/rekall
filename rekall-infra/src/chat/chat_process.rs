@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -32,8 +33,13 @@ pub struct ChatProcess {
     interrupts: AtomicU64,
 }
 
+enum ClaudeInput {
+    Message(String),
+    Control(String),
+}
+
 enum ChatInput {
-    Claude(mpsc::UnboundedSender<String>),
+    Claude(mpsc::UnboundedSender<ClaudeInput>),
     Codex(mpsc::UnboundedSender<CodexInput>),
     Antigravity(mpsc::UnboundedSender<AntigravityInput>),
 }
@@ -45,13 +51,14 @@ pub fn spawn_chat_process(id: Id, mut command: Command, first_message: &str) -> 
     let mut child = command.spawn().map_err(|failed| RekallError::conflict(format!("Could not start claude: {failed}")))?;
     let pipes = take_pipes(&mut child)?;
     let (input, lines) = mpsc::unbounded_channel();
+    let (turn_done_tx, turn_done_rx) = mpsc::unbounded_channel();
     let (events_sender, events) = mpsc::channel(EVENT_BUFFER);
 
-    let first = user_message_line(first_message);
+    let first = ClaudeInput::Message(user_message_line(first_message));
     input.send(first).map_err(|_| RekallError::conflict("Could not start claude: its input closed."))?;
-    tokio::spawn(write_stdin(id, pipes.stdin, lines));
+    tokio::spawn(write_stdin(id, pipes.stdin, lines, turn_done_rx));
     tokio::spawn(drain_stderr(id, pipes.stderr));
-    let reader = tokio::spawn(read_stdout(id, pipes.stdout, events_sender));
+    let reader = tokio::spawn(read_stdout(id, pipes.stdout, events_sender, turn_done_tx));
 
     let process = ChatProcess::follow(id, child, ChatInput::Claude(input), reader);
     Ok((process, events))
@@ -139,7 +146,7 @@ impl ChatProcess {
     /// Queues a user message. A process that has ended refuses it.
     pub fn send(&self, text: &str) -> Result<()> {
         match &self.input {
-            ChatInput::Claude(input) => self.write(input, user_message_line(text)),
+            ChatInput::Claude(input) => self.write(input, ClaudeInput::Message(user_message_line(text))),
             ChatInput::Codex(input) => self.write(input, CodexInput::Message(text.to_owned())),
             ChatInput::Antigravity(input) => self.write(input, AntigravityInput::Message(text.to_owned())),
         }
@@ -150,7 +157,7 @@ impl ChatProcess {
         match &self.input {
             ChatInput::Claude(input) => {
                 let request_id = format!("interrupt-{}", self.interrupts.fetch_add(1, Ordering::SeqCst) + 1);
-                self.write(input, interrupt_line(&request_id))
+                self.write(input, ClaudeInput::Control(interrupt_line(&request_id)))
             }
             ChatInput::Codex(input) => self.write(input, CodexInput::Interrupt),
             ChatInput::Antigravity(input) => self.write(input, AntigravityInput::Interrupt),
@@ -160,7 +167,7 @@ impl ChatProcess {
     /// Answers the permission request `request_id`, which the process is waiting on.
     pub fn answer_permission(&self, request_id: &str, allow: bool) -> Result<()> {
         match &self.input {
-            ChatInput::Claude(input) => self.write(input, permission_answer_line(request_id, allow)),
+            ChatInput::Claude(input) => self.write(input, ClaudeInput::Control(permission_answer_line(request_id, allow))),
             ChatInput::Codex(input) => self.write(input, CodexInput::Approval { request_id: request_id.to_owned(), allow }),
             ChatInput::Antigravity(input) => self.write(input, AntigravityInput::Approval { request_id: request_id.to_owned(), allow }),
         }
@@ -226,29 +233,80 @@ fn take_pipes(child: &mut Child) -> Result<Pipes> {
     }
 }
 
-async fn write_stdin(id: Id, mut stdin: ChildStdin, mut lines: mpsc::UnboundedReceiver<String>) {
-    while let Some(line) = lines.recv().await {
-        let written = async {
-            stdin.write_all(line.as_bytes()).await?;
-            stdin.write_all(b"\n").await?;
-            stdin.flush().await
-        };
-        if let Err(failed) = written.await {
-            debug!(%failed, chat_id = %id, "Chat input closed");
-            break;
+async fn write_line(stdin: &mut ChildStdin, line: &str) -> std::io::Result<()> {
+    stdin.write_all(line.as_bytes()).await?;
+    stdin.write_all(b"\n").await?;
+    stdin.flush().await
+}
+
+async fn write_stdin(
+    id: Id,
+    mut stdin: ChildStdin,
+    mut lines: mpsc::UnboundedReceiver<ClaudeInput>,
+    mut turn_done: mpsc::UnboundedReceiver<()>,
+) {
+    let mut in_turn = false;
+    let mut queued: VecDeque<String> = VecDeque::new();
+    loop {
+        tokio::select! {
+            biased;
+            done = turn_done.recv() => {
+                if done.is_none() {
+                    break;
+                }
+                in_turn = false;
+                if let Some(next) = queued.pop_front() {
+                    if let Err(failed) = write_line(&mut stdin, &next).await {
+                        debug!(%failed, chat_id = %id, "Chat input closed");
+                        break;
+                    }
+                    in_turn = true;
+                }
+            }
+            input = lines.recv() => {
+                let Some(input) = input else { break };
+                match input {
+                    ClaudeInput::Control(line) => {
+                        if let Err(failed) = write_line(&mut stdin, &line).await {
+                            debug!(%failed, chat_id = %id, "Chat input closed");
+                            break;
+                        }
+                    }
+                    ClaudeInput::Message(line) => {
+                        if in_turn {
+                            queued.push_back(line);
+                        } else {
+                            if let Err(failed) = write_line(&mut stdin, &line).await {
+                                debug!(%failed, chat_id = %id, "Chat input closed");
+                                break;
+                            }
+                            in_turn = true;
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
-async fn read_stdout(id: Id, stdout: ChildStdout, events: mpsc::Sender<ChatBody>) {
+async fn read_stdout(
+    id: Id,
+    stdout: ChildStdout,
+    events: mpsc::Sender<ChatBody>,
+    turn_done: mpsc::UnboundedSender<()>,
+) {
     let mut parser = StreamParser::new();
     let mut lines = BufReader::new(stdout).lines();
     loop {
         match lines.next_line().await {
             Ok(Some(line)) => {
                 for body in parser.parse_line(&line) {
+                    let finished = matches!(body, ChatBody::TurnFinished { .. });
                     if events.send(body).await.is_err() {
                         return;
+                    }
+                    if finished {
+                        let _ = turn_done.send(());
                     }
                 }
             }

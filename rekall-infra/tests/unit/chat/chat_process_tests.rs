@@ -92,6 +92,19 @@ async fn two_messages_in_give_the_events_of_two_turns_out() {
 }
 
 #[tokio::test]
+async fn two_multiline_messages_sent_while_busy_arrive_in_order() {
+    let mut fake = start("initial turn", &[]);
+    fake.process.send("Comment 1\nLine B").expect("first queued");
+    fake.process.send("Comment 2\nLine D").expect("second queued");
+
+    let lines = received_lines(&fake.received, 3).await;
+    assert_eq!(message_text(&lines[0]), "initial turn");
+    assert_eq!(message_text(&lines[1]), "Comment 1\nLine B");
+    assert_eq!(message_text(&lines[2]), "Comment 2\nLine D");
+    let _ = events_until_turns_end(&mut fake.events, 2).await;
+}
+
+#[tokio::test]
 async fn an_interrupt_is_written_as_the_control_request() {
     let fake = start("hello", &[]);
 

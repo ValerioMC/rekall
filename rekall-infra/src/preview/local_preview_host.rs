@@ -19,6 +19,9 @@ use super::{
     MockupSnapshot,
 };
 
+const BRACKETED_PASTE_START: &str = "\x1b[200~";
+const BRACKETED_PASTE_END: &str = "\x1b[201~";
+
 pub struct LocalPreviewHost {
     core: Arc<PreviewCore>,
     clock: Clock,
@@ -105,9 +108,10 @@ impl PreviewCore {
     fn send_to_session(&self, session: &TerminalView, text: &str) -> Result<()> {
         match session.kind {
             SessionKind::Chat => self.chat_pipe.send(session.id, text),
-            SessionKind::Terminal => self
-                .terminal_pipe
-                .write(session.id, format!("{text}\r").as_bytes()),
+            SessionKind::Terminal => {
+                let bytes = format_terminal_paste(text);
+                self.terminal_pipe.write(session.id, &bytes)
+            }
         }
     }
 
@@ -393,3 +397,24 @@ impl PreviewHost for LocalPreviewHost {
             .collect()
     }
 }
+
+/// Wraps multi-line text in DECSET 2004 bracketed paste followed by a single CR so terminals submit it as one message.
+fn format_terminal_paste(text: &str) -> Vec<u8> {
+    let normalized = text
+        .replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .replace(BRACKETED_PASTE_END, "")
+        .replace(BRACKETED_PASTE_START, "");
+    let mut bytes = Vec::with_capacity(
+        BRACKETED_PASTE_START.len() + normalized.len() + BRACKETED_PASTE_END.len() + 1,
+    );
+    bytes.extend_from_slice(BRACKETED_PASTE_START.as_bytes());
+    bytes.extend_from_slice(normalized.as_bytes());
+    bytes.extend_from_slice(BRACKETED_PASTE_END.as_bytes());
+    bytes.push(b'\r');
+    bytes
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/preview/local_preview_host_tests.rs"]
+mod tests;
