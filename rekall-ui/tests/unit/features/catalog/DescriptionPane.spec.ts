@@ -12,6 +12,26 @@ import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskStepState } from '@/features/steps/model/task-step'
 import type { ProjectComponent } from '@/features/project/model/project-component'
 import { asProjectSectionId, asSectionContextId, type ProjectComponentId, type ProjectId, type TaskId } from '@/model/branded'
+import { installStorage } from '../../support/memoryStorage'
+import { saveVoiceSelection } from '@/features/voice/lib/voice-storage'
+
+const startVoiceSessionMock = vi.fn()
+const finishVoiceSessionMock = vi.fn()
+
+vi.mock('@/features/voice/api/voice.api', () => ({
+  startVoiceSession: (...args: unknown[]) => startVoiceSessionMock(...args),
+  transcribeVoiceChunk: vi.fn(),
+  finishVoiceSession: (...args: unknown[]) => finishVoiceSessionMock(...args),
+  cancelVoiceSession: vi.fn().mockResolvedValue(undefined)
+}))
+vi.mock('@/features/voice/lib/voice-recorder', () => ({
+  isVoiceCaptureSupported: () => true,
+  createBrowserVoiceRecorder: () => ({
+    start: vi.fn().mockResolvedValue(undefined),
+    stop: vi.fn().mockReturnValue(null),
+    abort: vi.fn()
+  })
+}))
 
 /** The size chip measures on its own; here it only has to not reach the network. */
 vi.mock('@/features/context/api/context.api', () => ({
@@ -363,5 +383,72 @@ describe('DescriptionPane revisions', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="revisions-view"]').exists()).toBe(false)
+  })
+})
+
+describe('DescriptionPane voice dictation', () => {
+  beforeEach(() => {
+    installStorage()
+    pinia = createPinia()
+    setActivePinia(pinia)
+    startVoiceSessionMock.mockReset()
+    finishVoiceSessionMock.mockReset()
+  })
+
+  it('shows dictation only in write mode, appends a paragraph beside existing text, and triggers scheduleSave', async () => {
+    vi.useFakeTimers()
+    try {
+      saveVoiceSelection({
+        provider: 'CLAUDE',
+        model: 'claude-sonnet-4-5',
+        effort: 'low',
+        language: 'it'
+      })
+      startVoiceSessionMock.mockResolvedValue({
+        sessionId: 'sess-desc',
+        provider: 'CLAUDE',
+        mode: 'local_asr_with_refinement',
+        language: 'it'
+      })
+      finishVoiceSessionMock.mockResolvedValue({
+        text: 'Secondo paragrafo dettato.',
+        detectedLanguage: 'it',
+        formattingApplied: true
+      })
+
+      const { fetchFeedback } = await import('@/features/feedback/api/feedback.api')
+      vi.mocked(fetchFeedback).mockResolvedValue([])
+      const store = seed('OPEN', { description: 'Primo paragrafo esistente.' })
+      const wrapper = render()
+      await flushPromises()
+
+      // Hidden in read mode
+      expect(wrapper.find('[data-testid="voice-mic-button"]').exists()).toBe(false)
+
+      // Switch to write mode -> visible
+      wrapper.getComponent(AppModeToggle).vm.$emit('update:modelValue', 'write')
+      await flushPromises()
+      expect(wrapper.find('[data-testid="voice-mic-button"]').exists()).toBe(true)
+
+      await wrapper.get('[data-testid="voice-mic-button"]').trigger('click')
+      await flushPromises()
+      expect(startVoiceSessionMock).toHaveBeenCalledWith(
+        { provider: 'CLAUDE', model: 'claude-sonnet-4-5', effort: 'low', language: 'it' },
+        expect.any(AbortSignal)
+      )
+
+      await wrapper.get('[data-testid="voice-stop"]').trigger('click')
+      await flushPromises()
+
+      vi.advanceTimersByTime(800)
+      await flushPromises()
+
+      expect(store.saveTaskDescription).toHaveBeenCalledWith(
+        taskId,
+        'Primo paragrafo esistente.\n\nSecondo paragrafo dettato.'
+      )
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

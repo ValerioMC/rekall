@@ -19,6 +19,8 @@ import RevisionsPanel from '@/features/feedback/components/RevisionsPanel.vue'
 import type { DescriptionView } from '@/features/catalog/model/description-view'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import type { Feedback } from '@/features/feedback/model/feedback'
+import VoiceDictationControl from '@/features/voice/components/VoiceDictationControl.vue'
+import { useVoiceDictation } from '@/features/voice/composables/useVoiceDictation'
 
 const store = useConsoleStore()
 const { selectedTask, selectedTaskId, selectedTaskFeedback, waitingCount, runningPass } = storeToRefs(store)
@@ -41,6 +43,15 @@ const reviewState = computed(() => {
 
 const needsAttention = computed(() => waitingCount.value > 0 || runningPass.value !== null)
 const view = ref<DescriptionView>('description')
+const dictation = useVoiceDictation({
+  getText: () => draft.value,
+  setText: (value) => {
+    draft.value = value
+  },
+  joinMode: 'paragraph',
+  contextKey: () => `${selectedTaskId.value ?? ''}:${view.value}:${mode.value}`,
+  onTextCommitted: scheduleSave
+})
 
 watch(
   selectedTaskId,
@@ -72,6 +83,11 @@ defineExpose({ toggleMode })
         <DescriptionViewTabs v-model="view" :count="selectedTaskFeedback.length" :attention="needsAttention" :running="runningPass !== null" />
         <span class="flex-1" />
         <div class="flex items-center gap-1.5 pb-1" data-testid="description-actions">
+          <VoiceDictationControl
+            v-if="view === 'description' && mode === 'write'"
+            :dictation="dictation"
+            part="button"
+          />
           <DescriptionRewriteButton
             :key="selectedTask.id"
             :task-id="selectedTask.id"
@@ -107,24 +123,33 @@ defineExpose({ toggleMode })
       </div>
 
       <div v-else class="min-h-0 flex-1 page-scroll p-4">
-        <div class="mx-auto h-full" :style="editorStyle" data-testid="description-editor-column">
-          <Transition name="fade-quick" mode="out-in">
-            <AppMarkdownEditor
-              v-if="mode === 'write'"
-              key="write"
-              v-model="draft"
-              height="100%"
-              :page-fullscreen="false"
-              :path-root="selectedTask?.projectRepoFolder"
-              :picture-owner="selectedTask && { kind: 'TASK', id: selectedTask.id }"
-              :components="projectComponents"
-              :connections="projectConnections"
-              :tasks="projectTasks"
-              :pages="projectPages"
-              @update:model-value="scheduleSave"
-            />
-            <AppMarkdownEditor v-else key="read" :model-value="draft" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" :pages="projectPages" readonly :read-settings="false" @open-page="openProjectPage" />
-          </Transition>
+        <div class="mx-auto flex h-full flex-col" :style="editorStyle" data-testid="description-editor-column">
+          <VoiceDictationControl
+            v-if="view === 'description' && mode === 'write'"
+            :dictation="dictation"
+            part="strip"
+            standalone-strip
+            strip-class="mb-2 mt-0 shrink-0"
+          />
+          <div class="min-h-0 flex-1">
+            <Transition name="fade-quick" mode="out-in">
+              <AppMarkdownEditor
+                v-if="mode === 'write'"
+                key="write"
+                v-model="draft"
+                height="100%"
+                :page-fullscreen="false"
+                :path-root="selectedTask?.projectRepoFolder"
+                :picture-owner="selectedTask && { kind: 'TASK', id: selectedTask.id }"
+                :components="projectComponents"
+                :connections="projectConnections"
+                :tasks="projectTasks"
+                :pages="projectPages"
+                @update:model-value="scheduleSave"
+              />
+              <AppMarkdownEditor v-else key="read" :model-value="draft" :components="projectComponents" :connections="projectConnections" :tasks="projectTasks" :pages="projectPages" readonly :read-settings="false" @open-page="openProjectPage" />
+            </Transition>
+          </div>
         </div>
       </div>
 

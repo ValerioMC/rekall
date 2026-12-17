@@ -7,6 +7,7 @@ import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useToastStore } from '@/stores/toast.store'
 import { QUICK_TASK_HELP } from '@/features/catalog/lib/quick-task'
 import { setCodexEffort, setCodexModel, setPreferredProvider } from '@/common/config/session-launch'
+import { saveVoiceSelection } from '@/features/voice/lib/voice-storage'
 import { installStorage } from '../../support/memoryStorage'
 import { taskFixture } from '../../support/taskFixture'
 import type { QuickTaskStarted } from '@/features/catalog/api/quick-task.api'
@@ -15,8 +16,25 @@ import type { Terminal } from '@/features/claude/model/terminal'
 import type { ProjectId, TaskId } from '@/model/branded'
 
 const openSession = vi.fn()
+const startVoiceSessionMock = vi.fn()
+const finishVoiceSessionMock = vi.fn()
+const cancelVoiceSessionMock = vi.fn().mockResolvedValue(undefined)
 
 vi.mock('@/features/claude/composables/useOpenSession', () => ({ useOpenSession: () => openSession }))
+vi.mock('@/features/voice/api/voice.api', () => ({
+  startVoiceSession: (...args: unknown[]) => startVoiceSessionMock(...args),
+  transcribeVoiceChunk: vi.fn(),
+  finishVoiceSession: (...args: unknown[]) => finishVoiceSessionMock(...args),
+  cancelVoiceSession: (...args: unknown[]) => cancelVoiceSessionMock(...args)
+}))
+vi.mock('@/features/voice/lib/voice-recorder', () => ({
+  isVoiceCaptureSupported: () => true,
+  createBrowserVoiceRecorder: () => ({
+    start: vi.fn().mockResolvedValue(undefined),
+    stop: vi.fn().mockReturnValue(null),
+    abort: vi.fn()
+  })
+}))
 
 const PROJECT = { id: 'p1' as ProjectId, title: 'Vega', repoFolder: '/code/vega' } as Project
 const OTHER = { id: 'p2' as ProjectId, title: 'Orion', repoFolder: '/code/orion' } as Project
@@ -150,5 +168,43 @@ describe('TaskComposer', () => {
 
     expect(picking.get('[data-testid="composer-project"]').text()).toBe('Vega')
     expect(picking.emitted('choose')).toEqual([['p2']])
+  })
+
+  it('dictates beside existing text forwarding full voice selection without auto-submitting', async () => {
+    saveVoiceSelection({
+      provider: 'ANTIGRAVITY',
+      model: 'gemini-3-flash',
+      effort: 'low',
+      language: 'it'
+    })
+    startVoiceSessionMock.mockResolvedValue({
+      sessionId: 'sess-composer',
+      provider: 'ANTIGRAVITY',
+      mode: 'direct_audio',
+      language: 'it'
+    })
+    finishVoiceSessionMock.mockResolvedValue({
+      text: 'verificare i limiti upload',
+      detectedLanguage: 'it',
+      formattingApplied: true
+    })
+
+    const create = vi.spyOn(useConsoleStore(), 'createQuickTask').mockResolvedValue(STARTED)
+    const wrapper = mountComposer()
+    await type(wrapper, 'API:')
+
+    await wrapper.get('[data-testid="voice-mic-button"]').trigger('click')
+    await flushPromises()
+    expect(startVoiceSessionMock).toHaveBeenCalledWith(
+      { provider: 'ANTIGRAVITY', model: 'gemini-3-flash', effort: 'low', language: 'it' },
+      expect.any(AbortSignal)
+    )
+
+    await wrapper.get('[data-testid="voice-stop"]').trigger('click')
+    await flushPromises()
+
+    expect(field(wrapper).value).toBe('API: verificare i limiti upload')
+    expect(create).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 })

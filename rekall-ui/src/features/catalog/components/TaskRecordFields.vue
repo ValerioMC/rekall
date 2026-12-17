@@ -12,6 +12,8 @@ import { epicChoices } from '@/features/catalog/model/epic'
 import { taskCodeOf } from '@/features/catalog/model/task-code'
 import type { TaskDraft } from '@/features/catalog/model/record-draft'
 import type { SkillAssignment } from '@/features/skills/model/skill-assignment'
+import VoiceDictationControl from '@/features/voice/components/VoiceDictationControl.vue'
+import { useVoiceDictation } from '@/features/voice/composables/useVoiceDictation'
 import { useConsoleStore } from '@/stores/console.store'
 import type { ProjectId } from '@/model/branded'
 
@@ -34,6 +36,15 @@ const statusOptions = TASK_STATUSES.map((value) => ({ value, label: TASK_STATUS_
 const epics = computed(() => epicChoices(draft.value.projectId, store.tasks, draft.value.id))
 
 const code = computed(() => taskCodeOf(draft.value, store.projects, store.tasks))
+
+const dictation = useVoiceDictation({
+  getText: () => draft.value.title,
+  setText: (value) => {
+    draft.value.title = value
+  },
+  joinMode: 'space',
+  contextKey: () => `${draft.value.id ?? 'new'}:${draft.value.projectId}`
+})
 
 watch([isPickingProject, isPickingEpic], ([project, epic]) => emit('picking', project || epic))
 
@@ -70,7 +81,14 @@ function setSkills(skills: readonly SkillAssignment[]): void {
     :task-code="code"
     :title-error="titleError"
     autofocus
-  />
+  >
+    <template #title-trailing>
+      <VoiceDictationControl :dictation="dictation" part="button" />
+    </template>
+    <template #title-after>
+      <VoiceDictationControl :dictation="dictation" part="strip" standalone-strip />
+    </template>
+  </RecordIdentityFields>
   <RecordStatusField v-model="draft.status" :options="statusOptions" />
   <TaskKindField v-model="draft.taskKind" />
   <TaskEpicField

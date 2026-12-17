@@ -5,6 +5,8 @@ import PopoverMenu, { type PopoverMenuEntry } from '@/components/ui/PopoverMenu.
 import { useQuickTask } from '@/features/catalog/composables/useQuickTask'
 import { QUICK_TASK_HELP, folderTail } from '@/features/catalog/lib/quick-task'
 import type { Project } from '@/features/catalog/model/catalog'
+import VoiceDictationControl from '@/features/voice/components/VoiceDictationControl.vue'
+import { useVoiceDictation } from '@/features/voice/composables/useVoiceDictation'
 import type { ProjectId } from '@/model/branded'
 
 /**
@@ -26,11 +28,19 @@ const quick = useQuickTask(projectId)
 const text = ref('')
 const isFocused = ref(false)
 const isPickingProject = ref(false)
+const dictation = useVoiceDictation({
+  getText: () => text.value,
+  setText: (value) => {
+    text.value = value
+  },
+  joinMode: 'space',
+  contextKey: () => props.project.id
+})
 const hasText = computed(() => text.value.trim() !== '')
 const reason = computed(() =>
   props.project.repoFolder ? null : "Set this project's folder on its page to open a session from it."
 )
-const canStart = computed(() => hasText.value && reason.value === null && !quick.busy.value)
+const canStart = computed(() => hasText.value && reason.value === null && !quick.busy.value && !dictation.isActive.value)
 const isExpanded = computed(() => isFocused.value || hasText.value)
 const rows = computed(() => Math.min(MAX_ROWS, text.value.split('\n').length))
 const projectEntries = computed<readonly PopoverMenuEntry[]>(() =>
@@ -78,6 +88,7 @@ function chooseProject(id: string): void {
         @focus="isFocused = true"
         @blur="isFocused = false"
       />
+      <VoiceDictationControl :dictation="dictation" part="button" compact />
       <PopoverMenu
         v-if="choices.length > 0"
         v-model:open="isPickingProject"
@@ -112,7 +123,7 @@ function chooseProject(id: string): void {
         {{ folderTail(project.repoFolder) }}
       </span>
       <AppSplitButton
-        :variant="canStart ? 'primary' : 'secondary'"
+        :variant="canStart && dictation.phase.value !== 'listening' ? 'primary' : 'secondary'"
         menu-label="More ways to create"
         keeps-arrow
         :options="MENU_OPTIONS"
@@ -125,6 +136,7 @@ function chooseProject(id: string): void {
         Start quick task
       </AppSplitButton>
     </div>
+    <VoiceDictationControl :dictation="dictation" part="strip" />
     <p
       v-show="isExpanded || reason !== null"
       :id="`quick-task-help-${project.id}`"
