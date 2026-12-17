@@ -4,8 +4,8 @@ import { mount } from '@vue/test-utils'
 import { setPreferredProvider } from '@/common/config/session-launch'
 import type { SessionProvider } from '@/features/claude/model/session-provider'
 import FlowCanvas from '@/features/flow/components/FlowCanvas.vue'
-import { NODE_HEIGHT } from '@/features/flow/lib/flow-layout'
-import { SESSION_RIBBON_HEIGHT } from '@/features/flow/lib/session-marks'
+import { layoutFlow, NODE_HEIGHT } from '@/features/flow/lib/flow-layout'
+import { sessionBounds, sessionRegions } from '@/features/flow/lib/session-regions'
 import { readFlow } from '@/features/flow/lib/step-flow'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import { flowStep, releaseFlow } from './flow.fixtures'
@@ -24,42 +24,48 @@ function releaseFlowWithSessionAtTest(provider: SessionProvider | null = null): 
   )
 }
 
-describe('the session marks on the flow nodes', () => {
+describe('the session regions and marks on the flow canvas', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     setPreferredProvider('CLAUDE')
   })
 
-  it('puts a ribbon on the step that opens a new session', () => {
-    const canvas = canvasOf(releaseFlowWithSessionAtTest())
-    const opener = nodeOf(canvas, 'test')
-
-    expect(opener.get('[data-testid="flow-node-ribbon"]').text()).toBe('Session 2 · new session')
-    expect(opener.find('[data-testid="flow-node-provider"]').exists()).toBe(false)
-    expect(opener.find('[data-testid="flow-node-session"]').exists()).toBe(false)
-    expect(canvas.findAll('[data-testid="flow-node-ribbon"]')).toHaveLength(1)
-  })
-
-  it('shows the configured provider name and icon on each session ribbon and chip', () => {
-    const steps = releaseFlow().map((step) => {
-      if (step.id === 'build') return { ...step, sessionProvider: 'CODEX' as const }
-      if (step.id === 'test') return { ...step, startsSession: true, sessionProvider: 'ANTIGRAVITY' as const }
-      return step
-    })
+  it('draws a Session 1 region and bar pill even when the task runs in one session', () => {
+    const steps = [flowStep('build', 0, 'DONE'), flowStep('deploy', 1, 'OPEN'), flowStep('verify', 2, 'OPEN')]
     const canvas = canvasOf(steps)
 
-    const opener = nodeOf(canvas, 'test')
-    expect(opener.get('[data-testid="flow-node-ribbon"]').text()).toBe('Session 2 · new Antigravity session')
-    expect(opener.get('[data-testid="flow-node-provider"]').attributes('data-provider')).toBe('ANTIGRAVITY')
-    expect(opener.attributes('aria-label')).toContain('session 2, opens a new Antigravity session')
+    const regions = canvas.findAll('[data-testid="flow-session-region"]')
+    expect(regions).toHaveLength(1)
+    expect(regions[0]!.get('[data-testid="flow-session-region-header"]').text()).toContain('Session 1')
+    expect(regions[0]!.get('[data-testid="flow-session-region-tally"]').text()).toBe('1/3')
 
-    const s1Chip = nodeOf(canvas, 'build').get('[data-testid="flow-node-session"]')
-    expect(s1Chip.text()).toBe('S1')
-    expect(s1Chip.get('svg').attributes('data-provider')).toBe('CODEX')
+    const pills = canvas.findAll('[data-testid="flow-session-pill"]')
+    expect(pills).toHaveLength(1)
+    expect(pills[0]!.text()).toContain('Session 1')
 
-    const s2Chip = nodeOf(canvas, 'ship').get('[data-testid="flow-node-session"]')
-    expect(s2Chip.text()).toBe('S2')
-    expect(s2Chip.get('svg').attributes('data-provider')).toBe('ANTIGRAVITY')
+    expect(canvas.find('[data-testid="flow-node-session"]').exists()).toBe(false)
+    expect(nodeOf(canvas, 'build').attributes('aria-label')).not.toContain('session')
+    expect(nodeOf(canvas, 'build').element.parentElement!.style.height).toBe(`${NODE_HEIGHT}px`)
+  })
+
+  it('groups every session including Session 1 into its own region and lists them in the session bar', () => {
+    const steps: TaskStep[] = [
+      { ...flowStep('build', 0, 'DONE'), sessionProvider: 'CODEX' },
+      flowStep('deploy', 1, 'DONE'),
+      { ...flowStep('test', 2, 'OPEN'), startsSession: true, sessionProvider: 'ANTIGRAVITY' },
+      flowStep('ship', 3, 'OPEN')
+    ]
+    const canvas = canvasOf(steps)
+
+    const regions = canvas.findAll('[data-testid="flow-session-region"]')
+    expect(regions).toHaveLength(2)
+    expect(regions[0]!.get('[data-testid="flow-session-region-header"]').text()).toContain('Session 1')
+    expect(regions[0]!.get('[data-testid="flow-session-region-provider"]').text()).toBe('Codex')
+    expect(regions[1]!.get('[data-testid="flow-session-region-header"]').text()).toContain('Session 2')
+    expect(regions[1]!.get('[data-testid="flow-session-region-provider"]').text()).toBe('Antigravity')
+
+    const pills = canvas.findAll('[data-testid="flow-session-pill"]')
+    expect(pills.map((pill) => pill.attributes('data-session'))).toEqual(['1', '2'])
   })
 
   it('falls back to the preferred provider for an unstarted session with no stored provider', () => {
@@ -70,21 +76,22 @@ describe('the session marks on the flow nodes', () => {
     ]
     const canvas = canvasOf(steps)
 
-    const opener = nodeOf(canvas, 'second')
-    expect(opener.get('[data-testid="flow-node-ribbon"]').text()).toBe('Session 2 · new Codex session')
-    expect(opener.get('[data-testid="flow-node-provider"]').attributes('data-provider')).toBe('CODEX')
+    const regions = canvas.findAll('[data-testid="flow-session-region"]')
+    expect(regions[0]!.get('[data-testid="flow-session-region-provider"]').text()).toBe('Codex')
+    expect(regions[1]!.get('[data-testid="flow-session-region-provider"]').text()).toBe('Codex')
   })
 
-  it('gives every other step a chip with its session and a stripe in the session colour', () => {
+  it('gives every step in a multi-session flow a session chip and uniform node height', () => {
     const canvas = canvasOf(releaseFlowWithSessionAtTest())
 
     expect(nodeOf(canvas, 'build').get('[data-testid="flow-node-session"]').text()).toBe('S1')
+    expect(nodeOf(canvas, 'test').get('[data-testid="flow-node-session"]').text()).toBe('S2')
     expect(nodeOf(canvas, 'ship').get('[data-testid="flow-node-session"]').text()).toBe('S2')
-    expect(canvas.findAll('[data-testid="flow-node-stripe"]')).toHaveLength(5)
     expect(nodeOf(canvas, 'build').attributes('style')).not.toBe(nodeOf(canvas, 'ship').attributes('style'))
+    expect(nodeOf(canvas, 'test').element.parentElement!.style.height).toBe(`${NODE_HEIGHT}px`)
   })
 
-  it('says the session in the aria-label of each node', () => {
+  it('says the session in the aria-label of each node in a multi-session flow', () => {
     const canvas = canvasOf(releaseFlowWithSessionAtTest())
 
     expect(nodeOf(canvas, 'test').attributes('aria-label')).toContain('session 2, opens a new session')
@@ -94,23 +101,35 @@ describe('the session marks on the flow nodes', () => {
     expect(nodeOf(canvas, 'build').attributes('aria-label')).toContain('session 1, where the checklist begins')
   })
 
-  it('makes room for the ribbon in the box of the step that opens a session', () => {
+  it('focuses a session and dims the others when its pill is clicked in the session bar', async () => {
     const canvas = canvasOf(releaseFlowWithSessionAtTest())
+    const session2Pill = canvas.get('[data-testid="flow-session-pill"][data-session="2"]')
 
-    expect(nodeOf(canvas, 'test').element.parentElement!.style.height).toBe(
-      `${NODE_HEIGHT + SESSION_RIBBON_HEIGHT}px`
-    )
-    expect(nodeOf(canvas, 'fix').element.parentElement!.style.height).toBe(`${NODE_HEIGHT}px`)
+    await session2Pill.trigger('click')
+
+    expect(session2Pill.attributes('aria-pressed')).toBe('true')
+    const regions = canvas.findAll('[data-testid="flow-session-region"]')
+    expect(regions[0]!.classes()).toContain('flow-session-region-quiet')
+    expect(regions[1]!.classes()).toContain('flow-session-region-focused')
+    expect(nodeOf(canvas, 'build').element.parentElement!.classList.contains('flow-node-dim')).toBe(true)
+    expect(nodeOf(canvas, 'test').element.parentElement!.classList.contains('flow-node-dim')).toBe(false)
+
+    await session2Pill.trigger('click')
+    expect(session2Pill.attributes('aria-pressed')).toBe('false')
+    expect(nodeOf(canvas, 'build').element.parentElement!.classList.contains('flow-node-dim')).toBe(false)
   })
+})
 
-  it('marks nothing when the task runs in one session', () => {
-    const canvas = canvasOf(releaseFlow())
+describe('session region clustering across wrapped columns', () => {
+  it('splits a session spanning two columns into separate continuation plates', () => {
+    const steps = Array.from({ length: 10 }, (_, index) => flowStep(`s${index}`, index))
+    const flow = readFlow(steps)
+    const layout = layoutFlow(flow.steps, new Map(), true, 'drawn')
 
-    expect(canvas.findAll('[data-testid="flow-node"]')).toHaveLength(5)
-    expect(canvas.find('[data-testid="flow-node-ribbon"]').exists()).toBe(false)
-    expect(canvas.find('[data-testid="flow-node-session"]').exists()).toBe(false)
-    expect(canvas.find('[data-testid="flow-node-stripe"]').exists()).toBe(false)
-    expect(nodeOf(canvas, 'build').attributes('aria-label')).not.toContain('session')
-    expect(nodeOf(canvas, 'build').element.parentElement!.style.height).toBe(`${NODE_HEIGHT}px`)
+    const regions = sessionRegions(flow, layout, 'CLAUDE')
+    expect(regions.length).toBeGreaterThan(1)
+    expect(regions[0]!.part).toBe(1)
+    expect(regions[1]!.part).toBe(2)
+    expect(sessionBounds(regions, 1)).not.toBeNull()
   })
 })

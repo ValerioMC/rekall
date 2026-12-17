@@ -8,7 +8,7 @@ export const NODE_HEIGHT = 76
 export const TERMINAL_WIDTH = 128
 export const TERMINAL_HEIGHT = 40
 const LABEL_FONT_SIZE = 11
-const MARGIN = 32
+const MARGIN = 40
 /** How far a loop leaves the side of a dragged step before it turns back. */
 const LOOP_REACH = 44
 /** How far a route that goes back up the flow leaves the left of its steps; short enough to stay inside the margin. */
@@ -82,7 +82,7 @@ export function layoutFlow<StepId extends string, LinkId extends string>(
   const heightOf = (id: StepId): number => NODE_HEIGHT + (extraHeight.get(id) ?? 0)
   type Endpoint = StepId | typeof START | typeof END
   const graph = new graphlib.Graph({ multigraph: true })
-  graph.setGraph({ rankdir: 'TB', nodesep: 56, ranksep: 72, edgesep: 24, marginx: MARGIN, marginy: MARGIN })
+  graph.setGraph({ rankdir: 'TB', nodesep: 56, ranksep: 80, edgesep: 24, marginx: MARGIN, marginy: MARGIN })
   graph.setDefaultEdgeLabel(() => ({}))
   const ids = new Set(steps.map((step) => step.id))
   const isFlow = steps.some((step) => step.links.length > 0)

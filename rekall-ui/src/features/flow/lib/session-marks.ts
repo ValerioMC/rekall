@@ -3,9 +3,6 @@ import { routeSessionRelation, type StepFlow } from '@/features/flow/lib/step-fl
 import type { StepLink } from '@/features/steps/model/task-step'
 import type { TaskStepId } from '@/model/branded'
 
-/** How much taller than a plain step the node of a step that opens a session is. */
-export const SESSION_RIBBON_HEIGHT = 22
-
 /**
  * Accents a session cycles through, kept off the amber of the current step and the cyan of the
  * selection. The number on the chip identifies a session when colour does not.
@@ -93,11 +90,8 @@ export function routeSessionMark(
   return { kind: 'shared', description: `Same ${providerWord}session`, accent }
 }
 
-export function sessionRibbonHeights(flow: StepFlow): Map<TaskStepId, number> {
-  return new Map([...flow.sessionOpeners].map((id) => [id, SESSION_RIBBON_HEIGHT]))
-}
-
-function sessionProviderOf(
+/** Resolves the provider for session `number`, falling back to `fallbackProvider` when unstarted. */
+export function sessionProviderOf(
   flow: StepFlow,
   number: number,
   fallbackProvider: SessionProvider | null

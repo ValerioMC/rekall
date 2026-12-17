@@ -78,6 +78,12 @@ export function useFlowCamera(host: Ref<HTMLElement | null>, layout: Readonly<Re
     camera.value = centreAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, view.k)
   }
 
+  function focusBox(box: Box): void {
+    if (!content.value.width || !content.value.height) return
+    const { k } = fitCamera(box, content.value, FIT_PADDING * 2)
+    animateTo(centreAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, Math.min(1, k)))
+  }
+
   function panOnWheel(event: WheelEvent): void {
     if (event.ctrlKey || event.metaKey) return
     event.preventDefault()
@@ -94,5 +100,5 @@ export function useFlowCamera(host: Ref<HTMLElement | null>, layout: Readonly<Re
     pan(delta.x, delta.y)
   }
 
-  return { camera, pan, zoomBy, fit, hold, stop, reveal, panOnWheel, panOnArrow }
+  return { camera, pan, zoomBy, fit, focusBox, hold, stop, reveal, panOnWheel, panOnArrow }
 }

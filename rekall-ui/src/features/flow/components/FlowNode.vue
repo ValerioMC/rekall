@@ -3,7 +3,6 @@ import { computed } from 'vue'
 import StepSeal from '@/features/steps/components/StepSeal.vue'
 import ConnectionKindIcon from '@/features/connection/components/ConnectionKindIcon.vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
-import { SESSION_PROVIDER_LABEL } from '@/features/claude/model/session-provider'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
 import type { Box } from '@/features/diagram/lib/viewport'
 import type { TaskStep, TaskStepState } from '@/features/steps/model/task-step'
@@ -13,7 +12,7 @@ import { passesOf, passesSummary, type PassKind } from '@/features/adherence/lib
 /**
  * One step on the flow canvas: its number, seal and title and how many times the work has entered
  * it. The step the work stands on is lit. Dragged by its body to move it; its handle starts a route.
- * With more than one session, a ribbon marks the step that opens one and a chip and stripe the rest.
+ * With more than one session, a chip marks the session each step runs in beside its region frame.
  * A step sent back shows a notch for each pass, and one the plan departed from carries a diamond.
  * In a plan with no routes it carries its state instead of visit counts, and no route handle.
  */
@@ -103,12 +102,6 @@ const settledTag = computed(() => {
   return props.step.state === 'CLAIMED' ? 'claimed' : props.step.state === 'DONE' ? 'done' : null
 })
 
-const sessionRibbonText = computed(() => {
-  if (!props.session) return ''
-  const provider = props.session.provider ? `${SESSION_PROVIDER_LABEL[props.session.provider]} ` : ''
-  return `Session ${props.session.number} · new ${provider}session`
-})
-
 const label = computed(() => {
   const stateWords = props.sequential ? sequenceStateWords.value : props.step.state.toLowerCase()
   const parts = [`Step ${props.step.position + 1}, ${props.step.title}`, stateWords]
@@ -150,30 +143,6 @@ const label = computed(() => {
       @pointerdown="emit('move-start', $event)"
       @keydown="nudge"
     >
-      <span
-        v-if="session"
-        class="flow-session-stripe absolute inset-y-0 left-0 w-[3px]"
-        aria-hidden="true"
-        data-testid="flow-node-stripe"
-      />
-      <span
-        v-if="session?.opens"
-        class="flow-session-ribbon -mx-3 -mt-2.5 flex shrink-0 items-center gap-1.5 px-3 text-micro font-semibold"
-        data-testid="flow-node-ribbon"
-      >
-        <SessionProviderMark
-          v-if="session.provider"
-          :provider="session.provider"
-          :size="12"
-          class="text-current!"
-          data-testid="flow-node-provider"
-        />
-        <svg v-else viewBox="0 0 16 16" class="size-3 shrink-0" aria-hidden="true">
-          <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" />
-          <path d="M6.6 5.4 10.6 8l-4 2.6Z" fill="currentColor" />
-        </svg>
-        <span class="truncate">{{ sessionRibbonText }}</span>
-      </span>
       <span class="flex min-w-0 items-start gap-2">
         <span class="mt-px shrink-0 font-mono text-micro font-semibold tabular-nums text-text-subtle">{{
           number
@@ -192,7 +161,7 @@ const label = computed(() => {
 
       <span class="flex items-center gap-1.5 text-micro">
         <span
-          v-if="session && !session.opens"
+          v-if="session"
           class="flow-session-chip inline-flex items-center gap-1 font-mono font-semibold tabular-nums"
           data-testid="flow-node-session"
         >
@@ -345,24 +314,13 @@ const label = computed(() => {
   color: var(--color-anchor-strong);
 }
 
-.flow-session-stripe {
-  background: var(--session-accent);
-  border-radius: calc(var(--radius-card) - 1px) 0 0 calc(var(--radius-card) - 1px);
-}
-
-.flow-session-ribbon {
-  height: 22px;
-  background: var(--session-accent);
-  color: var(--color-canvas);
-  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
-}
-
 .flow-session-chip {
   border-radius: 9999px;
-  border: 1px solid var(--session-accent);
+  border: 1px solid color-mix(in srgb, var(--session-accent) 65%, var(--color-border-strong));
+  background: color-mix(in srgb, var(--session-accent) 10%, var(--color-surface));
   padding: 0 6px;
   line-height: 15px;
-  color: var(--color-text-muted);
+  color: var(--color-text);
 }
 
 .flow-tag {

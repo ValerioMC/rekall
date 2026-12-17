@@ -13,9 +13,9 @@ import { loopRegions } from '@/features/flow/lib/loop-regions'
 import {
   routeSessionMark,
   sessionMarkOf,
-  sessionRibbonHeights,
   type RouteSessionMark
 } from '@/features/flow/lib/session-marks'
+import { sessionBounds, sessionRegions } from '@/features/flow/lib/session-regions'
 import type { StepFlow } from '@/features/flow/lib/step-flow'
 import { useFlowDrag } from '@/features/flow/composables/useFlowDrag'
 import { useFlowCamera } from '@/features/flow/composables/useFlowCamera'
@@ -24,6 +24,8 @@ import type { StepLink } from '@/features/steps/model/task-step'
 import type { StepLinkId, TaskStepId } from '@/model/branded'
 import FlowNode from './FlowNode.vue'
 import FlowLoopRegion from './FlowLoopRegion.vue'
+import FlowSessionBar from './FlowSessionBar.vue'
+import FlowSessionRegion from './FlowSessionRegion.vue'
 import FlowTerminal from './FlowTerminal.vue'
 import FlowZoomControls from './FlowZoomControls.vue'
 
@@ -55,7 +57,7 @@ const emit = defineEmits<{
   tidy: []
 }>()
 
-const base = computed(() => layoutFlow(props.flow.steps, sessionRibbonHeights(props.flow), true, 'drawn'))
+const base = computed(() => layoutFlow(props.flow.steps, new Map(), true, 'drawn'))
 const savedPlaces = computed(() => {
   const places = new Map<TaskStepId, Point>()
   for (const step of props.flow.steps) {
@@ -142,9 +144,58 @@ function routeWidth(placed: PlacedRoute): number {
   return isReturn(placed) ? 2.5 + Math.min(lapsOf(placed) - 1, MOST_EXTRA_LAPS) * 0.75 : 2.5
 }
 
+const hoveredSession = ref<number | null>(null)
+const pinnedSession = ref<number | null>(null)
+
+watch(
+  () => props.flow.sessionCount,
+  (count) => {
+    if (pinnedSession.value !== null && pinnedSession.value > count) pinnedSession.value = null
+  }
+)
+
+const activeSession = computed(() => hoveredSession.value ?? pinnedSession.value)
+const sessionPlates = computed(() => sessionRegions(props.flow, layout.value, fallbackProvider.value))
+
+const effectiveLit = computed((): ReadonlySet<TaskStepId> | null => {
+  if (props.lit) return props.lit
+  if (activeSession.value === null || props.flow.sessionCount < 2) return null
+  const session = props.flow.sessions[activeSession.value - 1]
+  return session ? new Set(session.steps.map((step) => step.id)) : null
+})
+
 function isQuiet(placed: PlacedRoute): boolean {
-  if (!props.lit) return false
-  return !(props.lit.has(placed.from as TaskStepId) && props.lit.has(placed.to as TaskStepId))
+  if (!effectiveLit.value) return false
+  return !(effectiveLit.value.has(placed.from as TaskStepId) && effectiveLit.value.has(placed.to as TaskStepId))
+}
+
+function isGateQuiet(key: string): boolean {
+  if (!effectiveLit.value) return false
+  const placed = layout.value.routes.find((route) => route.key === key)
+  return placed ? isQuiet(placed) : false
+}
+
+function isSessionQuiet(sessionNumber: number): boolean {
+  if (props.lit) {
+    const session = props.flow.sessions[sessionNumber - 1]
+    return !session?.steps.some((step) => props.lit!.has(step.id))
+  }
+  return activeSession.value !== null && props.flow.sessionCount >= 2 && activeSession.value !== sessionNumber
+}
+
+function pickSession(sessionNumber: number): void {
+  const bounds = sessionBounds(sessionPlates.value, sessionNumber)
+  if (props.flow.sessionCount < 2) {
+    if (bounds) focusBox(bounds)
+    return
+  }
+  if (pinnedSession.value === sessionNumber) {
+    pinnedSession.value = null
+    fit()
+    return
+  }
+  pinnedSession.value = sessionNumber
+  if (bounds) focusBox(bounds)
 }
 
 const regions = computed(() => loopRegions(layout.value, props.flow.laps))
@@ -196,7 +247,7 @@ function snapPoint(target: RouteTarget): Point {
 
 const ZOOM_STEP = 1.2
 const GRID_SIZE = 26
-const { camera, pan, zoomBy, fit, hold, stop, reveal, panOnWheel, panOnArrow } = useFlowCamera(host, layout)
+const { camera, pan, zoomBy, fit, focusBox, hold, stop, reveal, panOnWheel, panOnArrow } = useFlowCamera(host, layout)
 const { activePointer, start, move, finish, cancel } = useBackgroundPan({
   isBackground: (target) => host.value !== null && isCanvasBackground(target, host.value, surface.value),
   pan,
@@ -246,6 +297,18 @@ onMounted(revealCurrent)
 
 <template>
   <div class="relative min-h-0 min-w-0 flex-1">
+    <div class="pointer-events-none absolute left-3 top-3 z-20 flex max-w-[calc(100%-13.5rem)] flex-wrap items-center gap-2">
+      <div class="pointer-events-auto contents">
+        <slot name="top-left" />
+        <FlowSessionBar
+          :flow="flow"
+          :fallback-provider="fallbackProvider"
+          :pinned-session="pinnedSession"
+          @hover="(number) => (hoveredSession = number)"
+          @pick="pickSession"
+        />
+      </div>
+    </div>
     <FlowZoomControls
       class="absolute right-3 top-3 z-20"
       :percent="percent"
@@ -279,11 +342,18 @@ onMounted(revealCurrent)
         class="absolute left-0 top-0 origin-top-left transition-none"
         :style="{ width: `${layout.width}px`, height: `${layout.height}px`, transform }"
       >
+        <FlowSessionRegion
+          v-for="region in sessionPlates"
+          :key="region.key"
+          :region="region"
+          :focused="activeSession === region.sessionNumber"
+          :quiet="isSessionQuiet(region.sessionNumber)"
+        />
         <FlowLoopRegion
           v-for="region in regions"
           :key="region.key"
           :region="region"
-          :quiet="lit !== null && lit !== undefined && !region.steps.every((id) => lit!.has(id))"
+          :quiet="effectiveLit !== null && !region.steps.every((id) => effectiveLit!.has(id))"
         />
         <svg
           class="pointer-events-none absolute inset-0 overflow-visible"
@@ -358,6 +428,7 @@ onMounted(revealCurrent)
           v-for="gate in gates"
           :key="`gate-${gate.key}`"
           class="flow-gate pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+          :class="isGateQuiet(gate.key) && 'flow-route-quiet'"
           :style="{ left: `${gate.at.x}px`, top: `${gate.at.y}px`, '--session-accent': gate.mark.accent }"
           role="img"
           :aria-label="gate.mark.description"
@@ -404,7 +475,7 @@ onMounted(revealCurrent)
           :aimed="drag.connecting.value?.over === step.id"
           :dragging="drag.live.value.has(step.id)"
           :session="sessionMarkOf(flow, step.id, fallbackProvider)"
-          :dim="lit !== null && lit !== undefined && !lit.has(step.id)"
+          :dim="effectiveLit !== null && !effectiveLit.has(step.id)"
           :deviated="deviated?.has(step.id)"
           @select="selectStep(step.id)"
           @move-start="drag.startMove(step.id, $event)"

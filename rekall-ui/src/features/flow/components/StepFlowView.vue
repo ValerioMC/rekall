@@ -134,15 +134,17 @@ async function reset(): Promise<void> {
           @place="placeStep"
           @connect="drawRoute"
           @tidy="tidy"
-        />
-        <FlowMoves
-          v-if="flow.isFlow"
-          class="absolute left-3 top-3 z-20"
-          :trail="flow.trail"
-          :selected-id="selectedId"
-          @select="select"
-          @reset="confirmingReset = true"
-        />
+        >
+          <template #top-left>
+            <FlowMoves
+              v-if="flow.isFlow"
+              :trail="flow.trail"
+              :selected-id="selectedId"
+              @select="select"
+              @reset="confirmingReset = true"
+            />
+          </template>
+        </FlowCanvas>
       </div>
       <Transition name="disclosure" @leave="(_element, done) => done()">
         <FlowInspector

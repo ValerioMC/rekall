@@ -2,8 +2,13 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import { preferredProvider } from '@/common/config/session-launch'
+import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
+import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
+import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import StepSeal from '@/features/steps/components/StepSeal.vue'
 import { summaryOf } from '@/features/project/lib/task-step-line'
+import { sessionAccent, sessionProviderOf } from '@/features/flow/lib/session-marks'
 import { standingWords } from '@/features/flow/lib/step-standing'
 import type { StepFlow } from '@/features/flow/lib/step-flow'
 import type { TaskStep } from '@/features/steps/model/task-step'
@@ -43,6 +48,23 @@ const showsEditor = computed(() => editing.value && props.flow.isFlow)
 const drawnHere = ref<{ to: RouteTarget; nonce: number } | null>(null)
 const destinations = ref<InstanceType<typeof FlowDestinations> | null>(null)
 const editor = ref<InstanceType<typeof FlowRouteEditor> | null>(null)
+
+const terminals = useTerminalStore()
+const fallbackProvider = computed<SessionProvider>(
+  () => terminals.terminalForTask(props.step.taskId)?.provider ?? preferredProvider()
+)
+const stepSession = computed(() => {
+  const number = props.flow.sessionOf.get(props.step.id)
+  if (number === undefined) return null
+  const provider = sessionProviderOf(props.flow, number, fallbackProvider.value)
+  return {
+    number,
+    opens: props.flow.sessionOpeners.has(props.step.id),
+    provider,
+    providerLabel: provider ? SESSION_PROVIDER_LABEL[provider] : null,
+    accent: sessionAccent(number)
+  }
+})
 
 const current = computed(() => props.step.id === props.flow.activeId)
 const standing = computed(() => standingWords(props.step, current.value, props.flow.isFlow))
@@ -111,6 +133,21 @@ async function closeEditor(): Promise<void> {
             </button>
           </div>
           <h3 id="flow-step-title" class="text-title font-semibold leading-snug text-text">{{ step.title }}</h3>
+          <div
+            v-if="stepSession"
+            class="flex flex-wrap items-center gap-1.5 text-caption text-text-muted"
+            :style="{ '--session-accent': stepSession.accent }"
+            data-testid="flow-inspector-session"
+          >
+            <span class="size-2 shrink-0 rounded-full" :style="{ background: stepSession.accent }" aria-hidden="true" />
+            <span class="font-medium text-text">Session {{ stepSession.number }}</span>
+            <span v-if="stepSession.provider" class="inline-flex items-center gap-1">
+              <span class="text-text-subtle" aria-hidden="true">·</span>
+              <SessionProviderMark :provider="stepSession.provider" :size="11" />
+              <span>{{ stepSession.providerLabel }}</span>
+            </span>
+            <span v-if="stepSession.opens" class="text-text-subtle">· opens new session</span>
+          </div>
           <template v-if="!showsEditor">
             <p v-if="summary" class="line-clamp-4 text-body leading-relaxed text-text-muted" data-testid="flow-step-summary">
               {{ summary }}
