@@ -211,17 +211,19 @@ async fn terminal_receives_two_multiline_comments_as_ordered_bracketed_pastes() 
     host.core.submit_comment(task_id, revision, first).unwrap();
     host.core.submit_comment(task_id, revision, second).unwrap();
 
-    let writes = terminal_pipe.writes.lock().unwrap();
-    assert_eq!(writes.len(), 2);
-    assert_eq!(writes[0].0, session_id);
-    assert_eq!(writes[1].0, session_id);
+    {
+        let writes = terminal_pipe.writes.lock().unwrap();
+        assert_eq!(writes.len(), 2);
+        assert_eq!(writes[0].0, session_id);
+        assert_eq!(writes[1].0, session_id);
 
-    let first_bytes = std::str::from_utf8(&writes[0].1).unwrap();
-    let second_bytes = std::str::from_utf8(&writes[1].1).unwrap();
-    assert!(first_bytes.starts_with("\x1b[200~") && first_bytes.ends_with("\x1b[201~\r"));
-    assert!(first_bytes.contains("First line\nSecond line"));
-    assert!(second_bytes.starts_with("\x1b[200~") && second_bytes.ends_with("\x1b[201~\r"));
-    assert!(second_bytes.contains("Third line\nFourth line"));
+        let first_bytes = std::str::from_utf8(&writes[0].1).unwrap();
+        let second_bytes = std::str::from_utf8(&writes[1].1).unwrap();
+        assert!(first_bytes.starts_with("\x1b[200~") && first_bytes.ends_with("\x1b[201~\r"));
+        assert!(first_bytes.contains("First line\nSecond line"));
+        assert!(second_bytes.starts_with("\x1b[200~") && second_bytes.ends_with("\x1b[201~\r"));
+        assert!(second_bytes.contains("Third line\nFourth line"));
+    }
 
     let meta = host.get(task_id).unwrap();
     assert_eq!(meta.comments_sent, 2);
