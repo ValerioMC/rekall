@@ -126,7 +126,9 @@ describe('ReviewPage', () => {
 
     const groups = page.findAll('[data-testid="review-group"]')
     expect(groups.map((group) => group.get('[data-testid="review-group-title"]').text())).toEqual(['Task rk-1', 'Task rk-2', 'Task rk-3'])
-    expect(groups[0]!.text()).toContain('Acme · Vega')
+    const heading = page.get('[data-testid="review-project-heading"]')
+    expect(heading.get('h2').text()).toBe('Vega')
+    expect(heading.get('p').text()).toBe('Acme')
     expect(page.findAll('[data-testid="review-item-title"]').map((row) => row.text())).toEqual(['Step s1', 'Step s2', 'Handed in whole'])
     expect(page.findAll('[data-testid="review-item-line"]').map((line) => line.text())).toEqual(['Step 1 of 1', 'Step 1 of 1'])
     expect(page.get('[data-testid="review-count"]').text()).toBe(String(store.reviewQueue.length))
@@ -141,15 +143,86 @@ describe('ReviewPage', () => {
     expect(page.findAll('[data-testid="review-item-title"]').map((row) => row.text())).toEqual(['Step s1', 'Step s3', 'Step s2', 'Handed in whole'])
   })
 
-  it('selects the first claim, puts its key in the URL and gives only it the Review key', async () => {
+  it('selects the first claim, puts its key in the URL and highlights only its Details control', async () => {
     seed()
     const page = await mountAt('/review')
 
     expect(router.currentRoute.value.params.key).toBe('s1')
     expect(page.findAll('[data-testid="review-item"]')[0]!.attributes('data-selected')).toBe('true')
     expect(page.findAll('[data-testid="review-open-key"]')).toHaveLength(1)
-    expect(page.get('[data-testid="review-open-key"]').text()).toContain('Review step 1')
-    expect(page.find('[data-testid="review-accept"]').exists()).toBe(false)
+    expect(page.get('[data-testid="review-open-key"]').text()).toBe('Details')
+    expect(page.findAll('[data-testid="review-accept-step"]')).toHaveLength(2)
+  })
+
+  it('groups matching claims by project identity and navigates the displayed order across projects', async () => {
+    const store = seed()
+    store.tasks = [
+      makeTask('rk-1', { title: 'Export report' }),
+      makeTask('rk-2', { title: 'Export report', projectId: 'p2' as ProjectId, companyName: 'Northwind' }),
+      makeTask('rk-3')
+    ]
+    store.steps = [...store.steps, { ...makeStep('s3', 'rk-1', '2026-10-01T09:20:00Z'), position: 1 }, makeStep('s4', 'rk-3', '2026-10-01T09:30:00Z')]
+    const page = await mountAt('/review/s3')
+
+    const projects = page.findAll('[data-testid="review-project"]')
+    expect(projects.map((project) => project.get('h2').text())).toEqual(['Vega', 'Vega'])
+    expect(projects.map((project) => project.get('header p').text())).toEqual(['Acme', 'Northwind'])
+    expect(projects.map((project) => project.findAll('[data-testid="review-item"]').map((row) => row.attributes('data-claim-key')))).toEqual([
+      ['s1', 's3', 's4'], ['s2']
+    ])
+
+    await page.get('[data-testid="review-next"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.params.key).toBe('s4')
+    press('j')
+    await flushPromises()
+    expect(router.currentRoute.value.params.key).toBe('s2')
+    press('k')
+    await flushPromises()
+    expect(router.currentRoute.value.params.key).toBe('s4')
+
+    await page.get('[data-testid="review-filter"]').setValue('northwind')
+    await flushPromises()
+    expect(page.findAll('[data-testid="review-project"]')).toHaveLength(1)
+    expect(page.get('[data-testid="review-project-heading"]').get('p').text()).toBe('Northwind')
+    expect(page.text()).toContain('1 matching')
+    expect(router.currentRoute.value.params.key).toBe('s2')
+  })
+
+  it('accepts a single step and gives the selected claim to its neighbor', async () => {
+    const store = seed()
+    vi.spyOn(store, 'rereadTimerStoppedByAccept').mockResolvedValue()
+    const accept = vi.spyOn(store, 'decideStepClaim').mockImplementation(async (id) => {
+      store.steps = store.steps.map((step) => step.id === id ? { ...step, state: 'DONE', done: true } : step)
+      return '2026-10-01T10:01:00Z'
+    })
+    const page = await mountAt('/review/s1')
+
+    await page.get('[data-testid="review-accept-step"]').trigger('click')
+    await flushPromises()
+
+    expect(accept).toHaveBeenCalledWith('s1', { action: 'accept', revision: '2026-10-01T07:00:00Z' })
+    expect(router.currentRoute.value.fullPath).toBe('/review/s2')
+    expect(page.findAll('[data-testid="review-item"]')).toHaveLength(2)
+  })
+
+  it('blocks task acceptance while another step remains and confirms eligible acceptance', async () => {
+    const store = seed()
+    store.steps = [...store.steps, makeStep('s3', 'rk-2', '2026-10-01T09:20:00Z', 'OPEN')]
+    const accept = vi.spyOn(store, 'acceptTask').mockResolvedValue()
+    const reconcile = vi.spyOn(store, 'reconcileSteps').mockResolvedValue()
+    const page = await mountAt('/review/s1')
+    const buttons = page.findAll('[data-testid="review-accept-task"]')
+
+    expect((buttons[1]!.element as HTMLButtonElement).disabled).toBe(true)
+    await buttons[0]!.trigger('click')
+    expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain('Every claimed step will be accepted together.')
+    expect(accept).not.toHaveBeenCalled()
+    document.body.querySelector<HTMLButtonElement>('[data-testid="review-accept-confirm"]')!.click()
+    await flushPromises()
+
+    expect(accept).toHaveBeenCalledWith('rk-1')
+    expect(reconcile).toHaveBeenCalledOnce()
   })
 
   it('selects the claim a link names', async () => {

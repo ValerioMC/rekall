@@ -28,7 +28,8 @@ coverage/
 .eslintcache
 .vite/
 /.impeccable/mocks/
-/.impeccable/surfaces/
+/.impeccable/surfaces/*
+!/.impeccable/surfaces/features-review-components-reviewpage-vue-cae56e0e.md
 
 # IntelliJ.
 .idea/
