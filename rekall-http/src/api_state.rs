@@ -22,7 +22,7 @@ use rekall_core::queue::RunQueueService;
 use rekall_core::skill::SkillGroupService;
 use rekall_core::Services;
 
-use rekall_console::{adherence, backup, catalog, chat, check, claude, component, connection, decision, dependency, deviation, diagram, export, feedback, filesystem, graph, guard, knowledge, note, picture, preview, queue, quick, section, settings, skill, tag, terminal, version, vulnerability, workingset, worktree};
+use rekall_console::{adherence, backup, catalog, chat, check, claude, component, connection, decision, dependency, deviation, diagram, export, feedback, filesystem, graph, guard, knowledge, note, picture, preview, queue, quick, section, settings, skill, tag, terminal, version, voice, vulnerability, workingset, worktree};
 
 use crate::{ApiPorts, StepEventStream};
 
@@ -124,6 +124,7 @@ pub struct ApiState {
     pub picture_cleanup: picture::PictureCleanupService,
     pub previews: preview::PreviewConsoleService,
     pub update_check: version::UpdateCheckService,
+    pub voice: voice::VoiceService,
     pub stream: Arc<StepEventStream>,
 }
 
@@ -314,6 +315,7 @@ impl ApiState {
             picture_cleanup,
             previews: preview::PreviewConsoleService::new(services.preview),
             update_check: version::UpdateCheckService::new(RUNNING_VERSION, ports.release_feed),
+            voice: voice::VoiceService::new(ports.voice),
             stream,
         }
     }

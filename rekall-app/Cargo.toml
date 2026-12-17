@@ -162,6 +162,10 @@ name = "terminal_socket"
 path = "tests/integration/terminal_socket.rs"
 
 [[test]]
+name = "voice"
+path = "tests/integration/voice.rs"
+
+[[test]]
 name = "e2e_feedback"
 path = "tests/integration/e2e_feedback.rs"
 

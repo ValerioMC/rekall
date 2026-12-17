@@ -34,7 +34,7 @@ use tracing::warn;
 
 use crate::config::AppConfig;
 
-use super::instance_parts::{advisory_feed_of, assemble_router, check_runner_of, confluence_spaces_of, connection_probe_of, gitlab_namespaces_of, jira_issues_of, open_sessions, release_feed_of, secrets_of, start_queue, task_tracker_of, usage_of, Sessions, Trackers};
+use super::instance_parts::{advisory_feed_of, assemble_router, check_runner_of, confluence_spaces_of, connection_probe_of, gitlab_namespaces_of, jira_issues_of, open_sessions, release_feed_of, secrets_of, start_queue, task_tracker_of, usage_of, voice_of, Sessions, Trackers};
 use super::StartOptions;
 
 /// How often open timers are checked against [`IDLE_AFTER`].
@@ -143,6 +143,17 @@ impl Instance {
             clock,
         );
         let Sessions { cli, broker, terminals, chats, pty_terminals, hosts } = sessions;
+        let claude_models: Arc<dyn rekall_core::claude::ClaudeModelReader> = Arc::new(CliClaudeModelReader::new(cli.clone()));
+        let voice = voice_of(
+            options,
+            config,
+            antigravity_cli.clone(),
+            codex_cli.clone(),
+            codex.clone(),
+            cli,
+            claude_models.clone(),
+            &login_shell,
+        );
         let ports = ApiPorts {
             secrets: secrets.clone(),
             jira: jira_issues_of(options),
@@ -157,7 +168,7 @@ impl Instance {
             antigravity: antigravity.clone(),
             claude_folder: Arc::new(ClaudeResourceService::new(claude_config.claude_home.clone())),
             claude_setup: Arc::new(ClaudeCodeInstaller::new(config.user_home.clone(), config.mcp_endpoint(served_port))),
-            claude_models: Arc::new(CliClaudeModelReader::new(cli)),
+            claude_models,
             claude_guard: Arc::new(GuardHookInstaller::claude(&claude_config.claude_home, guard_executable.clone())),
             codex_guard: Arc::new(GuardHookInstaller::codex(codex_cli, guard_executable.clone())),
             antigravity_guard: Arc::new(GuardHookInstaller::antigravity(antigravity_cli, guard_executable)),
@@ -172,6 +183,7 @@ impl Instance {
             task_worktrees: queue.worktrees.clone(),
             protected_credential_references: protected_references(&config.home, &config.user_home),
             release_feed: config.update_check.enabled.then_some(release_feed_of(options, config)),
+            voice,
         };
         let api = ApiState::new(services.clone(), stream.clone(), config.user_home.clone(), vulnerability_scans.clone(), scan_settings, ports);
         let router = assemble_router(config, api.clone(), mcp, database.conn.clone());

@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
@@ -212,6 +212,3 @@ fn parse_detected_language(stderr: &str) -> Option<VoiceLanguage> {
     None
 }
 
-pub(crate) fn default_voice_dir(home: &Path) -> PathBuf {
-    home.join(".rekall").join("voice")
-}

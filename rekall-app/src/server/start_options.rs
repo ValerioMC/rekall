@@ -8,6 +8,7 @@ use rekall_core::Clock;
 
 use rekall_core::connection::ConnectionProbe;
 use rekall_core::version::ReleaseFeed;
+use rekall_core::voice::VoiceTranscriber;
 
 /// What a caller, usually a test, can swap in for the real collaborators.
 #[derive(Clone, Default)]
@@ -34,6 +35,8 @@ pub struct StartOptions {
     pub task_tracker: Option<Arc<dyn TaskTracker>>,
     /// Stands in for the GitHub Advisory Database a vulnerability scan reads.
     pub advisory_feed: Option<Arc<dyn AdvisoryFeed>>,
+    /// Stands in for the local voice dictation port.
+    pub voice: Option<Arc<dyn VoiceTranscriber>>,
     /// Hand the instance a restarter nothing listens to: a database switch is recorded but the
     /// application stays on the database it has.
     pub no_restart: bool,

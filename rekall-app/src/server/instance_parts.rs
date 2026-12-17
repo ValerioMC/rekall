@@ -34,6 +34,7 @@ use rekall_infra::session::{SessionHosts, SessionLauncher, WorkMarker};
 use rekall_infra::tracker::{ConnectionPullRequestHost, HttpGitlabNamespaces, HttpTaskTracker};
 use rekall_infra::usage::ClaudeUsageService;
 use rekall_infra::version::GithubReleaseFeed;
+use rekall_infra::voice::LocalVoiceTranscriber;
 use rekall_infra::vulnerability::GithubAdvisoryFeed;
 use rekall_infra::worktree::{GitWorktreeHost, WorktreeCleaner};
 use rekall_infra::ClaudeConfig;
@@ -129,6 +130,30 @@ pub(super) fn connection_probe_of(options: &StartOptions) -> Arc<dyn ConnectionP
     match &options.connection_probe {
         Some(probe) => probe.clone(),
         None => Arc::new(HttpConnectionProbe::new()),
+    }
+}
+
+pub(super) fn voice_of(
+    options: &StartOptions,
+    config: &AppConfig,
+    antigravity_cli: rekall_infra::antigravity::AntigravityCli,
+    codex_cli: rekall_infra::codex::CodexCli,
+    codex_client: Arc<dyn rekall_core::codex::CodexClient>,
+    claude_cli: ClaudeCli,
+    claude_models: Arc<dyn rekall_core::claude::ClaudeModelReader>,
+    login_shell: &Arc<LoginShellEnvironment>,
+) -> Arc<dyn rekall_core::voice::VoiceTranscriber> {
+    match &options.voice {
+        Some(voice) => voice.clone(),
+        None => Arc::new(LocalVoiceTranscriber::new(
+            antigravity_cli,
+            codex_cli,
+            codex_client,
+            claude_cli,
+            claude_models,
+            config.home.join("voice"),
+            Arc::new(login_shell.clone()),
+        )),
     }
 }
 

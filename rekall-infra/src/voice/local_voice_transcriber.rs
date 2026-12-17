@@ -23,7 +23,7 @@ use crate::voice::cancel_signal::CancelSignal;
 use crate::voice::claude_refiner::ClaudeVoiceRefiner;
 use crate::voice::codex_refiner::CodexVoiceRefiner;
 use crate::voice::text_guard::{append_transcript, continuity_tail, preserve_words_or_fallback};
-use crate::voice::whisper_engine::{default_voice_dir, WhisperEngine};
+use crate::voice::whisper_engine::WhisperEngine;
 
 const DEFAULT_SESSION_TTL: Duration = Duration::from_secs(300);
 const CONTINUITY_WORDS: usize = 16;
@@ -69,14 +69,14 @@ impl LocalVoiceTranscriber {
         codex_client: Arc<dyn CodexClient>,
         claude_cli: ClaudeCli,
         claude_models: Arc<dyn ClaudeModelReader>,
-        home: PathBuf,
+        voice_dir: PathBuf,
         shell: Arc<dyn EnvironmentSource>,
     ) -> Self {
         Self::with_components(
             AntigravityVoice::new(antigravity_cli),
             CodexVoiceRefiner::new(codex_cli, codex_client),
             ClaudeVoiceRefiner::new(claude_cli, claude_models),
-            WhisperEngine::new(default_voice_dir(&home), shell),
+            WhisperEngine::new(voice_dir, shell),
         )
     }
 
