@@ -792,6 +792,10 @@ are printed. The PDF keeps every pixel: `printpdf`'s own image shrinking and JPE
 | `DELETE /api/exports/{id}` | Deletes the export and its file, `204` |
 | `DELETE /api/exports?companyId&projectId&status` | Deletes every export the filters name, answers `{ "deleted": n }` |
 
+Choose **Export** from Blueprint or from a Knowledge page or component menu. The dialog preselects that item.
+The format selector and export actions stay visible while the checklist scrolls. A successful export starts
+the download and offers a link back to Exports.
+
 The console lists them on `/exports`, a Library screen, grouped by company then project; filters and search run
 over the loaded list and have no route.
 

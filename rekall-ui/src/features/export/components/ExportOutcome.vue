@@ -25,7 +25,7 @@ defineProps<{ entry: ProjectExportEntry | null; failure: { readonly message: str
     </p>
   </div>
   <div v-else-if="failure" class="flex flex-col gap-1.5" role="alert" data-testid="export-failed">
-    <p class="whitespace-pre-line rounded-control border border-danger/40 bg-danger-soft px-3 py-2 font-mono text-caption leading-relaxed text-danger select-text">{{ failure.message }}</p>
+    <p class="wrap-anywhere whitespace-pre-line rounded-control border border-danger/40 bg-danger-soft px-3 py-2 font-mono text-caption leading-relaxed text-danger select-text">{{ failure.message }}</p>
     <p class="text-caption text-text-subtle">{{ failure.recorded ? 'Recorded on the Exports page.' : 'Not recorded.' }}</p>
   </div>
 </template>

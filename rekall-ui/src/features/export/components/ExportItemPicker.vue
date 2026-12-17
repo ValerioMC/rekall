@@ -29,38 +29,35 @@ const componentIds = computed(() => props.components.map((component) => componen
 </script>
 
 <template>
-  <div class="flex flex-col gap-4" :aria-busy="disabled" data-testid="export-picker">
-    <fieldset class="m-0 min-w-0 border-0 p-0">
-      <legend class="section-label mb-1.5">Blueprint</legend>
-      <div class="flex h-8 items-center">
-        <AppCheckbox
-          :model-value="selection.blueprint"
-          :label="blueprintEmpty ? 'Blueprint, empty' : 'Blueprint'"
-          :disabled="disabled || blueprintEmpty"
-          @update:model-value="emit('blueprint', $event)"
-        />
-      </div>
-    </fieldset>
+  <div class="flex flex-col gap-5" :aria-busy="disabled" data-testid="export-picker">
+    <AppCheckbox
+      class="min-h-8 rounded-control px-2 py-1 hover:bg-surface-raised"
+      :model-value="selection.blueprint"
+      :label="blueprintEmpty ? 'Project blueprint (empty)' : 'Project blueprint'"
+      :disabled="disabled || blueprintEmpty"
+      @update:model-value="emit('blueprint', $event)"
+    />
 
     <fieldset v-if="pageGroups.length > 0" class="m-0 min-w-0 border-0 p-0" data-testid="export-pages">
       <legend class="mb-1.5 flex w-full items-baseline gap-2">
         <span class="section-label">Pages</span>
         <span class="font-mono text-micro tabular-nums text-text-subtle">{{ selection.sectionIds.length }}/{{ pageIds.length }}</span>
-        <span class="ml-auto flex">
+        <span class="ml-auto flex gap-1">
           <AppButton variant="quiet" size="sm" :disabled="disabled" data-testid="export-pages-all" @click="emit('pages', pageIds, true)">All</AppButton>
           <AppButton variant="quiet" size="sm" :disabled="disabled" data-testid="export-pages-none" @click="emit('pages', pageIds, false)">None</AppButton>
         </span>
       </legend>
-      <div v-for="group in pageGroups" :key="group.context.id" class="mb-1.5 last:mb-0">
-        <p class="mb-0.5 text-caption text-text-muted">{{ group.context.title }}</p>
-        <div v-for="page in group.pages" :key="page.id" class="flex h-8 items-center pl-3">
-          <AppCheckbox
-            :model-value="selection.sectionIds.includes(page.id)"
-            :label="page.title"
-            :disabled="disabled"
-            @update:model-value="emit('page', page.id)"
-          />
-        </div>
+      <div v-for="group in pageGroups" :key="group.context.id" class="mb-2 grid last:mb-0">
+        <p class="mb-0.5 wrap-anywhere px-2 text-small font-medium text-text-muted">{{ group.context.title }}</p>
+        <AppCheckbox
+          v-for="page in group.pages"
+          :key="page.id"
+          class="min-h-8 wrap-anywhere rounded-control px-2 py-1 hover:bg-surface-raised"
+          :model-value="selection.sectionIds.includes(page.id)"
+          :label="page.title"
+          :disabled="disabled"
+          @update:model-value="emit('page', page.id)"
+        />
       </div>
     </fieldset>
 
@@ -68,19 +65,32 @@ const componentIds = computed(() => props.components.map((component) => componen
       <legend class="mb-1.5 flex w-full items-baseline gap-2">
         <span class="section-label">Components</span>
         <span class="font-mono text-micro tabular-nums text-text-subtle">{{ selection.componentIds.length }}/{{ components.length }}</span>
-        <span class="ml-auto flex">
+        <span class="ml-auto flex gap-1">
           <AppButton variant="quiet" size="sm" :disabled="disabled" data-testid="export-components-all" @click="emit('components', componentIds, true)">All</AppButton>
           <AppButton variant="quiet" size="sm" :disabled="disabled" data-testid="export-components-none" @click="emit('components', componentIds, false)">None</AppButton>
         </span>
       </legend>
-      <div v-for="component in components" :key="component.id" class="flex h-8 items-center gap-3">
+      <div class="grid">
         <AppCheckbox
+          v-for="component in components"
+          :key="component.id"
+          class="min-h-8 min-w-0 rounded-control px-2 hover:bg-surface-raised"
           :model-value="selection.componentIds.includes(component.id)"
           :label="component.name"
+          :described-by="`export-folder-${component.id}`"
           :disabled="disabled"
           @update:model-value="emit('component', component.id)"
-        />
-        <span class="min-w-0 truncate font-mono text-caption text-text-subtle" :title="component.folder">{{ component.folder }}</span>
+        >
+          <template #label>
+            <span class="min-w-0 flex-1 truncate" :title="component.name">{{ component.name }}</span>
+            <span
+              :id="`export-folder-${component.id}`"
+              class="max-w-2/5 min-w-0 truncate font-mono text-caption text-text-subtle"
+              :title="component.folder"
+              aria-hidden="true"
+            >{{ component.folder }}</span>
+          </template>
+        </AppCheckbox>
       </div>
     </fieldset>
   </div>

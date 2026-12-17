@@ -18,7 +18,7 @@ const inputId = () => props.id ?? fallbackId
     class="inline-flex cursor-pointer select-none items-center gap-2.5 text-body text-text"
     :class="disabled && 'cursor-not-allowed opacity-70'"
   >
-    <span class="relative flex size-4 items-center justify-center">
+    <span class="relative flex size-4 shrink-0 items-center justify-center">
       <input
         :id="inputId()"
         type="checkbox"
@@ -37,6 +37,6 @@ const inputId = () => props.id ?? fallbackId
         <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
       </svg>
     </span>
-    {{ label }}
+    <slot name="label">{{ label }}</slot>
   </label>
 </template>
