@@ -553,7 +553,15 @@ again updates the same browser tab.
 **Open mockup** appears on the task after the first publication. The console reads `GET /api/previews`
 or `GET /api/tasks/{id}/preview`, and uses `DELETE /api/tasks/{id}/preview` to stop the listener.
 Published snapshots are in memory. Stop or server shutdown closes the listener and leaves the working
-files available for another publication.
+files available for another publication without lifting a waiting hold.
+
+When `live_preview` is enabled, the project context field and the packaged `/rk` command and mode
+files (`rk.md`, `planning.md`, `stepping.md`, `replanning.md`, `revising.md`) require screen-changing
+work to start with a mockup step ahead of implementation steps. After publishing, the session writes
+no application code, claims nothing and waits, applying browser comments and republishing until the
+user presses **OK** (`POST /__rekall_preview/approve`), which exports the snapshot and `comments.md`
+to `approved/`, records `APPROVED`, notifies any live session, stops the listener and lifts the claim
+hold. Subsequent steps build from the approved files named in `<mockup state="approved">`.
 
 ## 4. Model
 

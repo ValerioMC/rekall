@@ -1,7 +1,7 @@
 ---
 description: Load a Rekall working context by anchor, e.g. /rk task:RK-12
 argument-hint: "company:|project:|task: <label or code> ...  [wrapup [\"how to write it\"]] | [note \"what to keep\"] | [section \"Title\" [\"what it holds\"]] | [plan] | [replan] | [refine] | [discuss [page:<id>|change:<id>]] | [revise] | [rewrite fix|restructure] | [generate [kinds:sequence,state] \"what to diagram\"] | [explain \"what to walk through\"] | [reconcile diagram:<id>] | [ask diagram:<id> at:<s#n> \"question\"] | [inventory] | [assess [advisory:GHSA-xxxx-xxxx-xxxx]] | [components] | [autoconfigure] | [consolidate] | [blueprint] | [[step:N] enrich] | [harvest] | [merge [pull-request base:<branch>]] | [step:N start|done [outcome:<name>] [report:\"what you saw\"]]   (labels and codes, not titles)"
-allowed-tools: mcp__rekall__rekall_context, mcp__rekall__rekall_walkthrough_answer, mcp__rekall__rekall_wrapup, mcp__rekall__rekall_step, mcp__rekall__rekall_propose_step, mcp__rekall__rekall_propose_flow, mcp__rekall__rekall_replan, mcp__rekall__rekall_feedback, mcp__rekall__rekall_description, mcp__rekall__rekall_delete_step, mcp__rekall__rekall_read_steps, mcp__rekall__rekall_edit_step, mcp__rekall__rekall_record_commit, mcp__rekall__rekall_note, mcp__rekall__rekall_decision, mcp__rekall__rekall_project_section, mcp__rekall__rekall_read_sections, mcp__rekall__rekall_read_knowledge, mcp__rekall__rekall_propose_knowledge, mcp__rekall__rekall_read_page_discussion, mcp__rekall__rekall_propose_page_discussion, mcp__rekall__rekall_component, mcp__rekall__rekall_read_components, mcp__rekall__rekall_search, mcp__rekall__rekall_diagram, mcp__rekall__rekall_inventory, mcp__rekall__rekall_vulnerabilities, mcp__rekall__rekall_assess_vulnerability, Read, Grep, Glob, WebFetch
+allowed-tools: mcp__rekall__rekall_context, mcp__rekall__rekall_walkthrough_answer, mcp__rekall__rekall_wrapup, mcp__rekall__rekall_step, mcp__rekall__rekall_propose_step, mcp__rekall__rekall_propose_flow, mcp__rekall__rekall_replan, mcp__rekall__rekall_feedback, mcp__rekall__rekall_description, mcp__rekall__rekall_delete_step, mcp__rekall__rekall_read_steps, mcp__rekall__rekall_edit_step, mcp__rekall__rekall_record_commit, mcp__rekall__rekall_note, mcp__rekall__rekall_decision, mcp__rekall__rekall_project_section, mcp__rekall__rekall_read_sections, mcp__rekall__rekall_read_knowledge, mcp__rekall__rekall_propose_knowledge, mcp__rekall__rekall_read_page_discussion, mcp__rekall__rekall_propose_page_discussion, mcp__rekall__rekall_component, mcp__rekall__rekall_read_components, mcp__rekall__rekall_search, mcp__rekall__rekall_diagram, mcp__rekall__rekall_inventory, mcp__rekall__rekall_vulnerabilities, mcp__rekall__rekall_assess_vulnerability, mcp__rekall__rekall_preview, Read, Grep, Glob, WebFetch
 ---
 
 The arguments are:
@@ -84,6 +84,9 @@ Call `rekall_context` with `anchors` set to exactly the arguments above, unchang
   decision, a deviation, a wrapup, a diagram, a knowledge page) is pitched to it, as `reader.md`
   and `knowledge.md` say. A step's detail is written for the session that works it, and the profile
   does not trim it.
+- A `<mockup>` block shows whether the task's static mockup is waiting for browser approval
+  (`state="waiting"`) or approved (`state="approved"`, with `approved-path`). Follow **Mockup
+  approval** below.
 
 On success, summarise in no more than ten lines: what the task is, its status, what its wrapup says
 the implementation currently is, which steps are still open, and anything in its notes that changes
@@ -111,7 +114,8 @@ question to answer, not one to hand back.
 When that work is done, finish it yourself with `rekall_wrapup` (see `wrapping-up.md`): the wrapup is
 what claims a task with no steps, and on an `auto-commit` project it is also what commits. Do not wait
 for me to ask for it, and do not stop before it: a run queue does not go on to the next task while
-this one is unclaimed.
+this one is unclaimed. On a project with `live-preview` on, wait for browser approval before writing
+application code or claiming (see **Mockup approval** below).
 
 Ask only when the context does not settle it:
 
@@ -175,6 +179,19 @@ often as I allowed, so tell me what keeps sending the work back and stop. When t
 waiting for my review.
 
 Anchors that name a project and no task have no brief in them. Summarise what is there and wait.
+
+### Mockup approval
+
+On a project with `live-preview` on, any work that changes what a person sees starts with a mockup,
+designed with the project's design skill where it names one.
+
+- While working a mockup step, or a task with no steps that changes a screen, publish the mockup,
+  then write no application code, claim nothing and wait. Apply each browser comment to the draft
+  and publish again.
+- Claim only after the approval message arrives, or when the context shows `<mockup state="approved">`.
+  Never approve for the user and never call the approval address.
+- When implementing a screen after approval, build from the approved files in the `<mockup>` block
+  (`approved-path`).
 
 ### Departing from the plan
 

@@ -321,6 +321,36 @@ fn the_installed_plan_command_offers_both_proposals_under_one_mode() {
 }
 
 #[test]
+fn the_installed_command_and_modes_carry_the_mockup_approval_rules() {
+    let h = Harness::new();
+    h.fake_cli();
+    h.installer(h.realistic()).install().unwrap();
+
+    let command = std::fs::read_to_string(h.home().join(".claude/commands/rk.md")).unwrap();
+    assert!(command.contains("mcp__rekall__rekall_preview"));
+    assert!(command.contains("### Mockup approval"));
+    assert!(command.contains("write no application code, claim nothing and wait"));
+    assert!(command.contains("<mockup state=\"approved\">"));
+    assert!(command.contains("Never approve for the user and never call the approval address"));
+
+    let planning = std::fs::read_to_string(h.home().join(".claude/rk/planning.md")).unwrap();
+    assert!(planning.contains("### Mockup approval"));
+    assert!(planning.contains("mockup step before the first step that changes a screen"));
+    assert!(planning.contains("approved files in the `<mockup>`"));
+
+    let stepping = std::fs::read_to_string(h.home().join(".claude/rk/stepping.md")).unwrap();
+    assert!(stepping.contains("**Mockup approval**"));
+    assert!(stepping.contains("<mockup state=\"waiting\">"));
+
+    let replanning = std::fs::read_to_string(h.home().join(".claude/rk/replanning.md")).unwrap();
+    assert!(replanning.contains("**Mockup approval**"));
+
+    let revising = std::fs::read_to_string(h.home().join(".claude/rk/revising.md")).unwrap();
+    assert!(revising.contains("**Mockup approval**"));
+    assert!(revising.contains("mockup approval"));
+}
+
+#[test]
 fn updating_the_commands_rewrites_only_the_command_files_and_runs_no_command() {
     let h = Harness::new();
     h.fake_cli();

@@ -27,7 +27,9 @@ quoted text is what I noticed the plan missed, in my words. It is not an anchor.
    and if the tool refuses, quote the refusal and name the way out. Draw the new steps as in **Drawing the
    plan** in `planning.md`, starting from the diagrams the task already carries and correcting them; a note that
    already holds the overview is rewritten with `replace: true`. Cut the new steps into sessions as
-   **Splitting into sessions** in `planning.md` says, without being asked.
+   **Splitting into sessions** in `planning.md` says, without being asked. When `live-preview` is on
+   and the revised work changes a screen without an approved mockup yet, apply **Mockup approval**
+   in `planning.md`.
 4. Call `rekall_replan` once with every new step. It deletes the task's draft and open steps and
    lays the new ones in a single transaction, and refuses the whole plan when any part is wrong.
    Pass each step's `guide` and `detail`, and leave `draft` out, as in `planning.md`. To drop a single step that belongs on no plan, call

@@ -64,6 +64,9 @@ async fn a_project_with_live_preview_explains_the_static_mockup_workflow() {
     assert!(told.starts_with("on."), "{told}");
     assert!(told.contains("rekall_preview"), "{told}");
     for instruction in [
+        "starts with a mockup",
+        "mockup step before the first step that changes a screen",
+        "<mockup>",
         "prepare",
         "index.html",
         "HTML and CSS only",
@@ -74,6 +77,11 @@ async fn a_project_with_live_preview_explains_the_static_mockup_workflow() {
         "shared folder",
         "publish",
         "Open mockup",
+        "write no application code",
+        "claim nothing",
+        "state=\"approved\"",
+        "never approve for the user",
+        "never call the approval address",
     ] {
         assert!(told.contains(instruction), "{told}");
     }

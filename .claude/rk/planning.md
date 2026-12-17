@@ -56,6 +56,8 @@ to `<developer>`, and a `detail` that instructs the session that works it.
      them, and the done-when, enough for a session that never saw this one to do it alone. It is the
      only text the session receives, so nothing it needs is left in the guide.
    Propose only what is still missing, and nothing the description rules out.
+   When the project has `live-preview` on and the work changes what a person sees, include a mockup
+   step as **Mockup approval** below says.
    Cut the sessions as part of the plan, as **Splitting into sessions** says: never wait to be asked.
    Close the plan as **Testing** says.
 6. Stop. Say in a few lines how many steps (and, for a flow, routes) you proposed, how many
@@ -95,6 +97,18 @@ start whenever you plan or replan, without being told to, and mark each start wi
 The wrapup written before a session's last claim is what the next session starts from, so a split
 costs nothing the wrapup does not carry. Say in the closing lines of the plan how many sessions it
 has and where they start.
+
+### Mockup approval
+
+On a project with `live-preview` on, any work that changes what a person sees starts with a mockup,
+designed with the project's design skill where it names one.
+
+- Place a mockup step before the first step that changes a screen. Its detail tells the session to
+  follow **Mockup approval** in `rk.md`: publish the mockup, write no application code, claim nothing
+  and wait, apply each browser comment and republish, and claim only after the approval message or
+  `<mockup state="approved">`.
+- Every subsequent step that changes a screen says to build from the approved files in the `<mockup>`
+  block (`approved-path`).
 
 ### Testing
 

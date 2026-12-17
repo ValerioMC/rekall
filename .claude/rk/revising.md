@@ -26,7 +26,9 @@ in one sentence. If the requirement is already met, reply with the evidence and 
 
 - **One session.** Prefer this when one cohesive change and its checks fit together, even across
   files. For example, fix the header of a CSV export and check the exported file. Implement and
-  verify it directly, leaving the checklist alone. On an `auto-commit` project with a checklist,
+  verify it directly, leaving the checklist alone. On a project with `live-preview` on, if the
+  change alters what a person sees, follow **Mockup approval** in `rk.md` before writing application
+  code or claiming. On an `auto-commit` project with a checklist,
   a wrapup cannot commit files. For a file change there, append and work exactly one scoped step
   in this session so its claim runs the checks and commits it.
 - **Several sessions.** Choose this when separate deliverables need different context or the work
@@ -40,7 +42,7 @@ in one sentence. If the requirement is already met, reply with the evidence and 
 
 ### Appending work
 
-Use the grounding, session cuts and testing rules in `planning.md`. Write a self-contained `detail`
+Use the grounding, session cuts, mockup approval and testing rules in `planning.md`. Write a self-contained `detail`
 for each session and a `guide` for review as in `reader.md`. Include the exact revised requirement
 and checks in the detail so later sessions need no thread history. Do not write a planning note.
 

@@ -260,12 +260,16 @@ impl ContextService {
         if project.live_preview {
             fields.push((
                 "live-preview".into(),
-                "on. For frontend review, call `rekall_preview` with the task anchor and action `prepare`. Read the project's CSS \
-                 and assets, write a standalone `index.html` with HTML and CSS only and example data in the draft, and copy any needed \
-                 assets from the project or the shared folder into the draft. Scripts, `on*` handlers and `javascript:` URLs are refused \
-                 on publish; show states with radio buttons, `<details>` or `:target`. Use relative asset paths and skip starting the \
-                 project's runtime. Call `publish` and tell the user to click **Open mockup** on the task. Edit the draft and publish \
-                 again after each review comment to update the same browser tab. Keep reusable assets in the shared folder for later drafts."
+                "on. Any work that changes what a person sees starts with a mockup, designed with the project's design skill where it names \
+                 one. Plans place a mockup step before the first step that changes a screen, and screen steps build from the approved files in \
+                 the `<mockup>` block. Call `rekall_preview` with the task anchor and action `prepare`, read the project's CSS and assets, \
+                 write a standalone `index.html` with HTML and CSS only and example data in the draft, and copy any needed assets from the \
+                 project or the shared folder into the draft. Scripts, `on*` handlers and `javascript:` URLs are refused on publish; show \
+                 states with radio buttons, `<details>` or `:target`. Use relative asset paths and skip starting the project's runtime. Call \
+                 `publish`, tell the user to click **Open mockup** on the task, write no application code, claim nothing, and wait. Apply \
+                 each review comment to the draft and publish again to update the same browser tab. Claim only after the approval message \
+                 arrives or when `<mockup state=\"approved\">` appears in context; never approve for the user and never call the approval \
+                 address. Keep reusable assets in the shared folder for later drafts."
                     .into(),
             ));
         }
