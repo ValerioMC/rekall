@@ -147,12 +147,14 @@ impl Instance {
         let voice = voice_of(
             options,
             config,
-            antigravity_cli.clone(),
-            codex_cli.clone(),
-            codex.clone(),
-            cli,
-            claude_models.clone(),
-            &login_shell,
+            super::instance_parts::VoiceDeps {
+                antigravity_cli: antigravity_cli.clone(),
+                codex_cli: codex_cli.clone(),
+                codex_client: codex.clone(),
+                claude_cli: cli,
+                claude_models: claude_models.clone(),
+                login_shell: &login_shell,
+            },
         );
         let ports = ApiPorts {
             secrets: secrets.clone(),

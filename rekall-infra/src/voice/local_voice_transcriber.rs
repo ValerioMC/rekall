@@ -46,7 +46,7 @@ struct SessionHandle {
 }
 
 enum BackendSession {
-    Antigravity(AntigravityVoiceSession),
+    Antigravity(Box<AntigravityVoiceSession>),
     LocalAsr {
         provider: SessionProvider,
         model: Option<String>,
@@ -136,7 +136,7 @@ impl VoiceTranscriber for LocalVoiceTranscriber {
                     .antigravity
                     .open_session(selection.model.as_deref(), selection.effort.as_deref())
                     .await?;
-                (BackendSession::Antigravity(session), VoiceMode::DirectAudio)
+                (BackendSession::Antigravity(Box::new(session)), VoiceMode::DirectAudio)
             }
             SessionProvider::Codex => {
                 let (model, effort) = self

@@ -133,26 +133,30 @@ pub(super) fn connection_probe_of(options: &StartOptions) -> Arc<dyn ConnectionP
     }
 }
 
+pub(super) struct VoiceDeps<'a> {
+    pub antigravity_cli: rekall_infra::antigravity::AntigravityCli,
+    pub codex_cli: rekall_infra::codex::CodexCli,
+    pub codex_client: Arc<dyn rekall_core::codex::CodexClient>,
+    pub claude_cli: ClaudeCli,
+    pub claude_models: Arc<dyn rekall_core::claude::ClaudeModelReader>,
+    pub login_shell: &'a Arc<LoginShellEnvironment>,
+}
+
 pub(super) fn voice_of(
     options: &StartOptions,
     config: &AppConfig,
-    antigravity_cli: rekall_infra::antigravity::AntigravityCli,
-    codex_cli: rekall_infra::codex::CodexCli,
-    codex_client: Arc<dyn rekall_core::codex::CodexClient>,
-    claude_cli: ClaudeCli,
-    claude_models: Arc<dyn rekall_core::claude::ClaudeModelReader>,
-    login_shell: &Arc<LoginShellEnvironment>,
+    deps: VoiceDeps<'_>,
 ) -> Arc<dyn rekall_core::voice::VoiceTranscriber> {
     match &options.voice {
         Some(voice) => voice.clone(),
         None => Arc::new(LocalVoiceTranscriber::new(
-            antigravity_cli,
-            codex_cli,
-            codex_client,
-            claude_cli,
-            claude_models,
+            deps.antigravity_cli,
+            deps.codex_cli,
+            deps.codex_client,
+            deps.claude_cli,
+            deps.claude_models,
             config.home.join("voice"),
-            Arc::new(login_shell.clone()),
+            Arc::new(deps.login_shell.clone()),
         )),
     }
 }
