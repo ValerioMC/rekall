@@ -7,7 +7,7 @@ use async_trait::async_trait;
 use rekall_core::claude::ClaudeModelReader;
 use rekall_core::codex::CodexClient;
 use rekall_core::voice::{
-    VoiceAudioChunk, VoiceChunkResult, VoiceFinishResult, VoiceLanguage, VoiceMode, VoiceOptions,
+    VoiceAudioChunk, VoiceChunkResult, VoiceLanguage, VoiceMode, VoiceOptions,
     VoiceSelection, VoiceSessionInfo, VoiceTranscriber, MAX_VOICE_SESSION_DURATION_MS,
 };
 use rekall_kernel::{Id, RekallError, Result};
@@ -20,9 +20,9 @@ use crate::cli::{ClaudeCli, EnvironmentSource};
 use crate::codex::CodexCli;
 use crate::voice::antigravity_voice::{AntigravityVoice, AntigravityVoiceSession};
 use crate::voice::cancel_signal::CancelSignal;
-use crate::voice::claude_refiner::ClaudeVoiceRefiner;
-use crate::voice::codex_refiner::CodexVoiceRefiner;
-use crate::voice::text_guard::{append_transcript, continuity_tail, preserve_words_or_fallback};
+use crate::voice::claude_catalog::ClaudeVoiceCatalog;
+use crate::voice::codex_catalog::CodexVoiceCatalog;
+use crate::voice::text_guard::{append_transcript, continuity_tail};
 use crate::voice::whisper_engine::WhisperEngine;
 
 const DEFAULT_SESSION_TTL: Duration = Duration::from_secs(300);
@@ -32,8 +32,8 @@ const CONTINUITY_WORDS: usize = 16;
 #[derive(Clone)]
 pub struct LocalVoiceTranscriber {
     antigravity: AntigravityVoice,
-    codex: CodexVoiceRefiner,
-    claude: ClaudeVoiceRefiner,
+    codex: CodexVoiceCatalog,
+    claude: ClaudeVoiceCatalog,
     whisper: WhisperEngine,
     sessions: Arc<Mutex<HashMap<Id, SessionHandle>>>,
     session_ttl: Duration,
@@ -47,11 +47,7 @@ struct SessionHandle {
 
 enum BackendSession {
     Antigravity(Box<AntigravityVoiceSession>),
-    LocalAsr {
-        provider: SessionProvider,
-        model: Option<String>,
-        effort: Option<String>,
-    },
+    LocalAsr,
 }
 
 struct ActiveSession {
@@ -74,16 +70,16 @@ impl LocalVoiceTranscriber {
     ) -> Self {
         Self::with_components(
             AntigravityVoice::new(antigravity_cli),
-            CodexVoiceRefiner::new(codex_cli, codex_client),
-            ClaudeVoiceRefiner::new(claude_cli, claude_models),
+            CodexVoiceCatalog::new(codex_cli, codex_client),
+            ClaudeVoiceCatalog::new(claude_cli, claude_models),
             WhisperEngine::new(voice_dir, shell),
         )
     }
 
     pub fn with_components(
         antigravity: AntigravityVoice,
-        codex: CodexVoiceRefiner,
-        claude: ClaudeVoiceRefiner,
+        codex: CodexVoiceCatalog,
+        claude: ClaudeVoiceCatalog,
         whisper: WhisperEngine,
     ) -> Self {
         Self {
@@ -139,26 +135,18 @@ impl VoiceTranscriber for LocalVoiceTranscriber {
                 (BackendSession::Antigravity(Box::new(session)), VoiceMode::DirectAudio)
             }
             SessionProvider::Codex => {
-                let (model, effort) = self
-                    .codex
+                self.codex
                     .validate_selection(selection.model.as_deref(), selection.effort.as_deref())
                     .await?;
                 let _ = self.whisper.require_ready().await?;
-                (
-                    BackendSession::LocalAsr { provider: SessionProvider::Codex, model, effort },
-                    VoiceMode::LocalAsrWithRefinement,
-                )
+                (BackendSession::LocalAsr, VoiceMode::LocalAsr)
             }
             SessionProvider::Claude => {
-                let (model, effort) = self
-                    .claude
+                self.claude
                     .validate_selection(selection.model.as_deref(), selection.effort.as_deref())
                     .await?;
                 let _ = self.whisper.require_ready().await?;
-                (
-                    BackendSession::LocalAsr { provider: SessionProvider::Claude, model, effort },
-                    VoiceMode::LocalAsrWithRefinement,
-                )
+                (BackendSession::LocalAsr, VoiceMode::LocalAsr)
             }
         };
 
@@ -208,7 +196,7 @@ impl VoiceTranscriber for LocalVoiceTranscriber {
             BackendSession::Antigravity(acp) => {
                 acp.transcribe_chunk(&chunk.wav_bytes, active_language, &continuity, &cancel).await?
             }
-            BackendSession::LocalAsr { .. } => {
+            BackendSession::LocalAsr => {
                 self.whisper
                     .transcribe_chunk(&chunk.wav_bytes, active_language, &continuity, &cancel)
                     .await?
@@ -232,65 +220,6 @@ impl VoiceTranscriber for LocalVoiceTranscriber {
         })
     }
 
-    async fn finish_session(&self, session_id: Id, final_chunk: Option<VoiceAudioChunk>) -> Result<VoiceFinishResult> {
-        if let Some(chunk) = final_chunk {
-            let _ = self.transcribe_chunk(session_id, chunk).await?;
-        }
-        let handle = self
-            .sessions
-            .lock()
-            .await
-            .remove(&session_id)
-            .ok_or_else(|| RekallError::not_found("voice session", session_id))?;
-        let cancel = handle.cancel.clone();
-        let mut session = handle.state.lock().await;
-        let original = session.accumulated.trim().to_owned();
-        let detected_language = session.locked_language;
-
-        // Take ownership of backend so warm ACP processes close promptly before returning.
-        let backend = std::mem::replace(
-            &mut session.backend,
-            BackendSession::LocalAsr { provider: SessionProvider::Codex, model: None, effort: None },
-        );
-        drop(session);
-
-        match backend {
-            BackendSession::Antigravity(acp) => {
-                acp.close().await;
-                if original.is_empty() {
-                    return Err(RekallError::conflict("No speech was detected in the recording."));
-                }
-                Ok(VoiceFinishResult { text: original, detected_language, formatting_applied: None })
-            }
-            BackendSession::LocalAsr { provider, model, effort } => {
-                if original.is_empty() {
-                    return Err(RekallError::conflict("No speech was detected in the recording."));
-                }
-                let lang = detected_language.unwrap_or(VoiceLanguage::Auto);
-                let refined_result = match provider {
-                    SessionProvider::Codex => {
-                        self.codex
-                            .refine(&original, lang, model.as_deref(), effort.as_deref(), &cancel)
-                            .await
-                    }
-                    SessionProvider::Claude => {
-                        self.claude
-                            .refine(&original, lang, model.as_deref(), effort.as_deref(), &cancel)
-                            .await
-                    }
-                    SessionProvider::Antigravity => unreachable!("Antigravity uses direct audio"),
-                };
-                let refined = refined_result?;
-                let (text, applied) = preserve_words_or_fallback(&original, &refined);
-                Ok(VoiceFinishResult {
-                    text,
-                    detected_language,
-                    formatting_applied: Some(applied),
-                })
-            }
-        }
-    }
-
     async fn cancel_session(&self, session_id: Id) -> Result<()> {
         let removed = self.sessions.lock().await.remove(&session_id);
         if let Some(handle) = removed {
@@ -304,10 +233,7 @@ impl VoiceTranscriber for LocalVoiceTranscriber {
 
 async fn close_handle(handle: SessionHandle) {
     let mut session = handle.state.lock().await;
-    let backend = std::mem::replace(
-        &mut session.backend,
-        BackendSession::LocalAsr { provider: SessionProvider::Codex, model: None, effort: None },
-    );
+    let backend = std::mem::replace(&mut session.backend, BackendSession::LocalAsr);
     drop(session);
     if let BackendSession::Antigravity(acp) = backend {
         acp.close().await;

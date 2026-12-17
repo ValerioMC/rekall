@@ -108,7 +108,7 @@ onMounted(() => {
 <template>
   <FormPanel
     title="Voice dictation"
-    description="Configure provider, model, reasoning effort, and language for dictating into task fields."
+    description="Configure provider, model, reasoning effort, and language for dictating into any text field."
     aria-label="Voice dictation settings"
     data-testid="voice-settings"
   >
@@ -182,7 +182,7 @@ onMounted(() => {
           {{
             isDirectAudio
               ? 'Verified audio-capable models exposed by your Antigravity account.'
-              : 'Model used on Stop only for punctuation and capitalization on the local transcript.'
+              : 'Not used while dictating: whisper-cli transcribes on this machine.'
           }}
         </p>
       </ProviderField>
@@ -198,7 +198,7 @@ onMounted(() => {
             @update:model-value="chooseEffort"
           />
         </template>
-        <p>For transcribing or refining speech, <strong class="font-medium text-text">Low</strong> keeps latency low.</p>
+        <p>For transcribing speech, <strong class="font-medium text-text">Low</strong> keeps latency low.</p>
       </ProviderField>
     </template>
 
@@ -248,7 +248,7 @@ onMounted(() => {
         <template v-if="options.unavailableReason === 'local_prerequisite_missing'">
           <p class="text-body font-medium text-warn">Local whisper-cli or model missing</p>
           <p class="mt-1 text-small leading-relaxed text-text-muted">
-            {{ options.unavailableMessage ?? `${providerLabel} refines text transcribed locally. Install whisper-cli and place a GGML model in the voice folder.` }}
+            {{ options.unavailableMessage ?? `${providerLabel} dictation is transcribed locally. Install whisper-cli and place a GGML model in the voice folder.` }}
           </p>
           <div
             v-if="options.localAsr"
@@ -289,11 +289,11 @@ onMounted(() => {
             {{
               isDirectAudio
                 ? 'Audio path: direct audio (Antigravity ACP)'
-                : 'Audio path: local transcription + text refinement'
+                : 'Audio path: local transcription'
             }}
           </p>
           <AppBadge tone="neutral">
-            {{ isDirectAudio ? 'Direct audio · isolated session' : 'Text only to provider' }}
+            {{ isDirectAudio ? 'Direct audio · isolated session' : 'Stays on this machine' }}
           </AppBadge>
         </div>
 
@@ -309,7 +309,7 @@ onMounted(() => {
           </span>
           <span class="text-text-subtle" aria-hidden="true">→</span>
           <span class="rounded-key border border-border bg-surface px-2 py-0.5 text-text">
-            {{ isDirectAudio ? 'Live text in field' : `${providerLabel} (punctuation on Stop)` }}
+            Live text in field
           </span>
         </div>
 
@@ -318,7 +318,7 @@ onMounted(() => {
             One warm ACP session stays open for the dictation with no MCP tools, hooks, or repository access: each segment is transcribed directly in the active language.
           </template>
           <template v-else>
-            Audio never leaves your machine: <code class="font-mono text-text-muted">whisper-cli</code> transcribes segments live and, on Stop, {{ providerLabel }} receives text only to adjust punctuation and capitalization without changing words.
+            Audio never leaves your machine: <code class="font-mono text-text-muted">whisper-cli</code> transcribes segments live, and nothing else happens on Stop.
           </template>
         </p>
       </div>

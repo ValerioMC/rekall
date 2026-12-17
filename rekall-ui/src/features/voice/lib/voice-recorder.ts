@@ -6,7 +6,6 @@ import {
   encodeWav16kMono
 } from '@/features/voice/lib/wav-encoder'
 
-export const MAX_SESSION_DURATION_MS = 60_000
 const SPEECH_RMS_THRESHOLD = 0.012
 const PAUSE_COMMIT_MS = 650
 const MIN_CHUNK_MS = 700
@@ -16,7 +15,6 @@ const MIN_FINAL_CHUNK_MS = 120
 export interface VoiceRecorderCallbacks {
   readonly onChunk: (wav: ArrayBuffer) => void
   readonly onLevel: (level: number) => void
-  readonly onMaxDuration: () => void
 }
 
 export interface VoiceRecorder {
@@ -66,11 +64,9 @@ export function createBrowserVoiceRecorder(callbacks: VoiceRecorderCallbacks): V
   let silentGain: GainNode | null = null
   let aborted = false
   let stopped = false
-  let maxDurationFired = false
 
   let bufferedChunks: Int16Array[] = []
   let bufferedSamples = 0
-  let totalSamples = 0
   let speechDetectedInChunk = false
   let silenceSamples = 0
 
@@ -110,7 +106,7 @@ export function createBrowserVoiceRecorder(callbacks: VoiceRecorderCallbacks): V
   }
 
   function flushChunk(minSamples: number): ArrayBuffer | null {
-    if (bufferedSamples < minSamples) {
+    if (bufferedSamples < minSamples || !speechDetectedInChunk) {
       bufferedChunks = []
       bufferedSamples = 0
       speechDetectedInChunk = false
@@ -163,7 +159,6 @@ export function createBrowserVoiceRecorder(callbacks: VoiceRecorderCallbacks): V
       const minChunkSamples = Math.round((MIN_CHUNK_MS / 1000) * VOICE_SAMPLE_RATE)
       const maxChunkSamples = Math.round((MAX_CHUNK_MS / 1000) * VOICE_SAMPLE_RATE)
       const pauseSamplesThreshold = Math.round((PAUSE_COMMIT_MS / 1000) * VOICE_SAMPLE_RATE)
-      const maxTotalSamples = Math.round((MAX_SESSION_DURATION_MS / 1000) * VOICE_SAMPLE_RATE)
 
       processorNode.onaudioprocess = (event: AudioProcessingEvent) => {
         if (aborted || stopped) return
@@ -176,7 +171,6 @@ export function createBrowserVoiceRecorder(callbacks: VoiceRecorderCallbacks): V
 
         bufferedChunks.push(downsampled)
         bufferedSamples += downsampled.length
-        totalSamples += downsampled.length
 
         if (rms >= SPEECH_RMS_THRESHOLD) {
           speechDetectedInChunk = true
@@ -194,11 +188,6 @@ export function createBrowserVoiceRecorder(callbacks: VoiceRecorderCallbacks): V
         if (shouldFlushOnPause || shouldFlushOnWindow) {
           const wav = flushChunk(minChunkSamples)
           if (wav) callbacks.onChunk(wav)
-        }
-
-        if (totalSamples >= maxTotalSamples && !maxDurationFired) {
-          maxDurationFired = true
-          callbacks.onMaxDuration()
         }
       }
 

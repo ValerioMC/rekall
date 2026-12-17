@@ -2,14 +2,12 @@ import { apiClient, request } from '@/api/client'
 import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type {
   VoiceChunkResult,
-  VoiceFinishResult,
   VoiceLanguage,
   VoiceOptions,
   VoiceSessionInfo
 } from '@/features/voice/model/voice'
 import {
   VoiceChunkSchema,
-  VoiceFinishSchema,
   VoiceOptionsSchema,
   VoiceSessionSchema
 } from './schemas/voice.schema'
@@ -70,24 +68,6 @@ export async function transcribeVoiceChunk(
         method: 'POST',
         body: wav,
         headers: { 'Content-Type': 'audio/wav' },
-        signal,
-        retry: 0
-      })
-    )
-  )
-}
-
-export async function finishVoiceSession(
-  sessionId: string,
-  finalWav?: Blob | ArrayBuffer | null,
-  signal?: AbortSignal
-): Promise<VoiceFinishResult> {
-  return request(async () =>
-    VoiceFinishSchema.parse(
-      await apiClient(`/api/voice/sessions/${encodeURIComponent(sessionId)}/finish`, {
-        method: 'POST',
-        body: finalWav ?? undefined,
-        headers: finalWav ? { 'Content-Type': 'audio/wav' } : undefined,
         signal,
         retry: 0
       })

@@ -4,8 +4,8 @@ use rekall_core::voice::{validate_wav_chunk, VoiceLanguage, VoiceSelection, Voic
 use rekall_kernel::{Id, Result};
 use rekall_store::SessionProvider;
 
-use crate::voice::command::{FinishVoiceSessionCommand, StartVoiceSessionCommand, TranscribeVoiceChunkCommand};
-use crate::voice::view::{VoiceChunkView, VoiceFinishView, VoiceOptionsView, VoiceSessionView};
+use crate::voice::command::{StartVoiceSessionCommand, TranscribeVoiceChunkCommand};
+use crate::voice::view::{VoiceChunkView, VoiceOptionsView, VoiceSessionView};
 
 /// Console service for live voice dictation options and ephemeral sessions.
 #[derive(Clone)]
@@ -40,14 +40,6 @@ impl VoiceService {
     pub async fn transcribe_chunk(&self, command: TranscribeVoiceChunkCommand) -> Result<VoiceChunkView> {
         let chunk = validate_wav_chunk(command.wav_bytes)?;
         Ok(self.transcriber.transcribe_chunk(command.session_id, chunk).await?.into())
-    }
-
-    pub async fn finish_session(&self, command: FinishVoiceSessionCommand) -> Result<VoiceFinishView> {
-        let final_chunk = match command.final_wav_bytes {
-            Some(bytes) if !bytes.is_empty() => Some(validate_wav_chunk(bytes)?),
-            _ => None,
-        };
-        Ok(self.transcriber.finish_session(command.session_id, final_chunk).await?.into())
     }
 
     pub async fn cancel_session(&self, session_id: Id) -> Result<()> {

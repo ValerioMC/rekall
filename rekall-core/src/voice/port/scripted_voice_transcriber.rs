@@ -6,7 +6,7 @@ use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::SessionProvider;
 
 use crate::voice::model::{
-    VoiceAudioChunk, VoiceChunkResult, VoiceFinishResult, VoiceLanguage, VoiceMode, VoiceOptions, VoiceSelection,
+    VoiceAudioChunk, VoiceChunkResult, VoiceLanguage, VoiceMode, VoiceOptions, VoiceSelection,
     VoiceSessionInfo,
 };
 use crate::voice::port::VoiceTranscriber;
@@ -20,17 +20,14 @@ pub struct ScriptedVoiceTranscriber {
 struct State {
     options: HashMap<(SessionProvider, Option<String>), VoiceOptions>,
     chunk_replies: VecDeque<Result<VoiceChunkResult>>,
-    finish_replies: VecDeque<Result<VoiceFinishResult>>,
     sessions: HashMap<Id, SessionRecord>,
     started_selections: Vec<VoiceSelection>,
     cancelled: Vec<Id>,
 }
 
 struct SessionRecord {
-    selection: VoiceSelection,
     cumulative_ms: u32,
     sequence: u32,
-    accumulated: String,
     detected_language: Option<VoiceLanguage>,
 }
 
@@ -46,7 +43,6 @@ impl ScriptedVoiceTranscriber {
             state: Mutex::new(State {
                 options: HashMap::new(),
                 chunk_replies: VecDeque::new(),
-                finish_replies: VecDeque::new(),
                 sessions: HashMap::new(),
                 started_selections: Vec::new(),
                 cancelled: Vec::new(),
@@ -60,10 +56,6 @@ impl ScriptedVoiceTranscriber {
 
     pub fn push_chunk_reply(&self, reply: Result<VoiceChunkResult>) {
         self.state.lock().expect("scripted lock").chunk_replies.push_back(reply);
-    }
-
-    pub fn push_finish_reply(&self, reply: Result<VoiceFinishResult>) {
-        self.state.lock().expect("scripted lock").finish_replies.push_back(reply);
     }
 
     pub fn started_selections(&self) -> Vec<VoiceSelection> {
@@ -115,17 +107,15 @@ impl VoiceTranscriber for ScriptedVoiceTranscriber {
         let session_id = Id::random();
         let mode = match selection.provider {
             SessionProvider::Antigravity => VoiceMode::DirectAudio,
-            SessionProvider::Codex | SessionProvider::Claude => VoiceMode::LocalAsrWithRefinement,
+            SessionProvider::Codex | SessionProvider::Claude => VoiceMode::LocalAsr,
         };
         let detected_language = selection.language.is_explicit().then_some(selection.language);
         state.started_selections.push(selection.clone());
         state.sessions.insert(
             session_id,
             SessionRecord {
-                selection: selection.clone(),
                 cumulative_ms: 0,
                 sequence: 0,
-                accumulated: String::new(),
                 detected_language,
             },
         );
@@ -153,40 +143,10 @@ impl VoiceTranscriber for ScriptedVoiceTranscriber {
                 sequence: session.sequence,
             },
         };
-        if !reply.text.is_empty() {
-            if !session.accumulated.is_empty() {
-                session.accumulated.push(' ');
-            }
-            session.accumulated.push_str(&reply.text);
-        }
         if session.detected_language.is_none() {
             session.detected_language = reply.detected_language;
         }
         Ok(reply)
-    }
-
-    async fn finish_session(&self, session_id: Id, final_chunk: Option<VoiceAudioChunk>) -> Result<VoiceFinishResult> {
-        if let Some(chunk) = final_chunk {
-            let _ = self.transcribe_chunk(session_id, chunk).await?;
-        }
-        let mut state = self.state.lock().expect("scripted lock");
-        let next_reply = state.finish_replies.pop_front();
-        let session = state
-            .sessions
-            .remove(&session_id)
-            .ok_or_else(|| RekallError::not_found("voice session", session_id))?;
-        if let Some(reply) = next_reply {
-            return reply;
-        }
-        let formatting_applied = match session.selection.provider {
-            SessionProvider::Antigravity => None,
-            SessionProvider::Codex | SessionProvider::Claude => Some(true),
-        };
-        Ok(VoiceFinishResult {
-            text: session.accumulated,
-            detected_language: session.detected_language,
-            formatting_applied,
-        })
     }
 
     async fn cancel_session(&self, session_id: Id) -> Result<()> {

@@ -3,7 +3,7 @@ mod port;
 mod rule;
 
 pub use model::{
-    LocalAsrStatus, VoiceAudioChunk, VoiceChunkResult, VoiceEffortOption, VoiceFinishResult, VoiceLanguage,
+    LocalAsrStatus, VoiceAudioChunk, VoiceChunkResult, VoiceEffortOption, VoiceLanguage,
     VoiceLanguageOption, VoiceMode, VoiceModelOption, VoiceOptions, VoiceSelection, VoiceSessionInfo,
     VoiceUnavailableReason,
 };

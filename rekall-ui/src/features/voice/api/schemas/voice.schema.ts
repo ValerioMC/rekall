@@ -6,7 +6,7 @@ export const SessionProviderSchema = z.enum(SESSION_PROVIDERS)
 
 export const VoiceLanguageSchema = z.enum(VOICE_LANGUAGES)
 
-export const VoiceModeSchema = z.enum(['direct_audio', 'local_asr_with_refinement'])
+export const VoiceModeSchema = z.enum(['direct_audio', 'local_asr'])
 
 export const VoiceUnavailableReasonSchema = z.enum(['account_unavailable', 'local_prerequisite_missing'])
 
@@ -57,10 +57,4 @@ export const VoiceChunkSchema = z.object({
   text: z.string(),
   detectedLanguage: VoiceLanguageSchema.nullable(),
   sequence: z.number().int().nonnegative()
-})
-
-export const VoiceFinishSchema = z.object({
-  text: z.string(),
-  detectedLanguage: VoiceLanguageSchema.nullable(),
-  formattingApplied: z.boolean().optional()
 })

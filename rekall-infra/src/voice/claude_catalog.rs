@@ -1,42 +1,27 @@
-use std::process::Stdio;
 use std::sync::Arc;
-use std::time::Duration;
 
 use rekall_core::claude::{ClaudeModel, ClaudeModelReader};
 use rekall_core::voice::{
-    VoiceEffortOption, VoiceLanguage, VoiceLanguageOption, VoiceMode, VoiceModelOption, VoiceOptions,
+    VoiceEffortOption, VoiceLanguageOption, VoiceMode, VoiceModelOption, VoiceOptions,
     VoiceUnavailableReason,
 };
-use rekall_kernel::{InternalFailure, RekallError, Result};
+use rekall_kernel::{RekallError, Result};
 use rekall_store::SessionProvider;
-use serde_json::Value;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::process::Command;
-use tokio::time::timeout;
 
 use crate::cli::ClaudeCli;
-use crate::voice::cancel_signal::CancelSignal;
-use crate::voice::text_guard::{default_effort_for, effort_label, refinement_prompt};
+use crate::voice::text_guard::{default_effort_for, effort_label};
 use crate::voice::whisper_engine::WhisperEngine;
 
-const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
-
-/// Text-only punctuation and capitalization refiner backed by isolated Claude Code print mode.
+/// The Claude Code models and efforts voice settings offer; speech itself is transcribed by whisper.
 #[derive(Clone)]
-pub struct ClaudeVoiceRefiner {
+pub struct ClaudeVoiceCatalog {
     cli: ClaudeCli,
     models: Arc<dyn ClaudeModelReader>,
-    timeout: Duration,
 }
 
-impl ClaudeVoiceRefiner {
+impl ClaudeVoiceCatalog {
     pub fn new(cli: ClaudeCli, models: Arc<dyn ClaudeModelReader>) -> Self {
-        Self { cli, models, timeout: DEFAULT_TIMEOUT }
-    }
-
-    pub fn with_timeout(mut self, timeout: Duration) -> Self {
-        self.timeout = timeout;
-        self
+        Self { cli, models }
     }
 
     pub async fn options(&self, requested_model: Option<&str>, whisper: &WhisperEngine) -> Result<VoiceOptions> {
@@ -44,7 +29,7 @@ impl ClaudeVoiceRefiner {
         if self.cli.locate().await.is_none() {
             return Ok(VoiceOptions {
                 provider: SessionProvider::Claude,
-                mode: VoiceMode::LocalAsrWithRefinement,
+                mode: VoiceMode::LocalAsr,
                 available: false,
                 unavailable_reason: Some(VoiceUnavailableReason::AccountUnavailable),
                 unavailable_message: Some("Claude Code CLI was not found. Install and sign in to Claude Code to use voice dictation.".into()),
@@ -61,7 +46,7 @@ impl ClaudeVoiceRefiner {
             Ok(_) => {
                 return Ok(VoiceOptions {
                     provider: SessionProvider::Claude,
-                    mode: VoiceMode::LocalAsrWithRefinement,
+                    mode: VoiceMode::LocalAsr,
                     available: false,
                     unavailable_reason: Some(VoiceUnavailableReason::AccountUnavailable),
                     unavailable_message: Some("No Claude Code models are available on this account.".into()),
@@ -76,7 +61,7 @@ impl ClaudeVoiceRefiner {
             Err(failure) => {
                 return Ok(VoiceOptions {
                     provider: SessionProvider::Claude,
-                    mode: VoiceMode::LocalAsrWithRefinement,
+                    mode: VoiceMode::LocalAsr,
                     available: false,
                     unavailable_reason: Some(VoiceUnavailableReason::AccountUnavailable),
                     unavailable_message: Some(format!("Claude Code account is unavailable: {failure}")),
@@ -119,7 +104,7 @@ impl ClaudeVoiceRefiner {
 
         Ok(VoiceOptions {
             provider: SessionProvider::Claude,
-            mode: VoiceMode::LocalAsrWithRefinement,
+            mode: VoiceMode::LocalAsr,
             available,
             unavailable_reason,
             unavailable_message,
@@ -167,134 +152,6 @@ impl ClaudeVoiceRefiner {
             None => default_effort_for(&efforts),
         };
         Ok((Some(chosen_model.value.clone()), chosen_effort))
-    }
-
-    pub(crate) async fn refine(
-        &self,
-        text: &str,
-        language: VoiceLanguage,
-        model: Option<&str>,
-        effort: Option<&str>,
-        cancel: &CancelSignal,
-    ) -> Result<String> {
-        if cancel.is_cancelled() {
-            return Err(RekallError::conflict("Voice refinement was cancelled."));
-        }
-        let binary = self
-            .cli
-            .locate()
-            .await
-            .ok_or_else(|| RekallError::conflict("Claude Code CLI was not found."))?;
-        let temp_dir = tempfile::Builder::new()
-            .prefix("rekall-voice-claude-")
-            .tempdir()
-            .map_err(|failure| RekallError::internal(InternalFailure::Io, failure))?;
-
-        let mut command = Command::new(&binary);
-        command
-            .args([
-                "-p",
-                "--verbose",
-                "--output-format",
-                "stream-json",
-                "--no-session-persistence",
-                "--strict-mcp-config",
-                "--safe-mode",
-                "--tools",
-                "",
-            ])
-            .current_dir(temp_dir.path())
-            .env_clear()
-            .envs(self.cli.environment().await)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .kill_on_drop(true);
-        if let Some(m) = model {
-            command.args(["--model", m]);
-        }
-        if let Some(e) = effort {
-            command.args(["--effort", e]);
-        }
-
-        let mut child = command
-            .spawn()
-            .map_err(|failure| RekallError::conflict(format!("Could not start Claude Code for refinement: {failure}")))?;
-        let mut stdin = child.stdin.take().expect("Claude stdin was requested");
-        let stdout = child.stdout.take().expect("Claude stdout was requested");
-
-        let prompt = refinement_prompt(text, language);
-        stdin
-            .write_all(prompt.as_bytes())
-            .await
-            .map_err(|failure| RekallError::conflict(format!("Could not write text to Claude Code: {failure}")))?;
-        drop(stdin);
-
-        let mut lines = BufReader::new(stdout).lines();
-        let read_output = async {
-            let mut collected = String::new();
-            let mut result_text: Option<String> = None;
-            while let Some(line) = lines
-                .next_line()
-                .await
-                .map_err(|failure| RekallError::conflict(format!("Claude Code stream error: {failure}")))?
-            {
-                let Ok(message) = serde_json::from_str::<Value>(&line) else {
-                    continue;
-                };
-                let kind = message.get("type").and_then(Value::as_str).unwrap_or("");
-                match kind {
-                    "control_request" => {
-                        return Err(RekallError::conflict(
-                            "Claude Code requested a tool permission during text-only voice refinement.",
-                        ));
-                    }
-                    "assistant" => {
-                        if let Some(content) = message.get("message").and_then(|m| m.get("content")).and_then(Value::as_array) {
-                            for block in content {
-                                let block_type = block.get("type").and_then(Value::as_str).unwrap_or("");
-                                if block_type == "tool_use" {
-                                    return Err(RekallError::conflict(
-                                        "Claude Code attempted a tool call during text-only voice refinement.",
-                                    ));
-                                }
-                                if block_type == "text" {
-                                    if let Some(chunk) = block.get("text").and_then(Value::as_str) {
-                                        collected.push_str(chunk);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    "result" => {
-                        if message.get("is_error").and_then(Value::as_bool) == Some(true) {
-                            let err = message
-                                .get("result")
-                                .and_then(Value::as_str)
-                                .unwrap_or("Claude Code refinement failed.");
-                            return Err(RekallError::conflict(err.to_owned()));
-                        }
-                        if let Some(final_text) = message.get("result").and_then(Value::as_str) {
-                            result_text = Some(final_text.to_owned());
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            Ok(result_text.unwrap_or(collected))
-        };
-
-        let result = tokio::select! {
-            _ = cancel.cancelled() => Err(RekallError::conflict("Voice refinement was cancelled.")),
-            outcome = timeout(self.timeout, read_output) => {
-                outcome.map_err(|_| RekallError::conflict("Claude Code voice refinement timed out."))?
-            }
-        };
-
-        let _ = child.kill().await;
-        let _ = child.wait().await;
-        drop(temp_dir);
-        result
     }
 }
 

@@ -260,76 +260,9 @@ else:
     )
 }
 
-fn fake_codex_script(mode: &str, log_path: &Path) -> String {
-    format!(
-        r#"#!/usr/bin/env python3
-import sys, json
-
-MODE = {mode:?}
-LOG = {log:?}
-with open(LOG, "a") as f:
-    f.write("CODEX:" + " ".join(sys.argv[1:]) + "\n")
-
-for line in sys.stdin:
-    line = line.strip()
-    if not line:
-        continue
-    msg = json.loads(line)
-    method = msg.get("method")
-    rid = msg.get("id")
-    params = msg.get("params", {{}})
-    if method == "initialize":
-        sys.stdout.write(json.dumps({{"id": rid, "result": {{"userAgent": "fake-codex"}}}}) + "\n")
-        sys.stdout.flush()
-    elif method == "thread/start":
-        with open(LOG, "a") as f:
-            f.write(f"THREAD:model={{params.get('model')}}:ephemeral={{params.get('ephemeral')}}\n")
-        sys.stdout.write(json.dumps({{"id": rid, "result": {{"thread": {{"id": "thr-1"}}}}}}) + "\n")
-        sys.stdout.flush()
-    elif method == "turn/start":
-        with open(LOG, "a") as f:
-            f.write(f"TURN:effort={{params.get('effort')}}\n")
-        sys.stdout.write(json.dumps({{"id": rid, "result": {{"turn": {{"id": "turn-1"}}}}}}) + "\n")
-        if MODE == "tool":
-            sys.stdout.write(json.dumps({{"id": 99, "method": "item/commandExecution/requestApproval", "params": {{}}}}) + "\n")
-            sys.stdout.flush()
-            continue
-        if MODE == "alter_words":
-            out = "Controllare subito il frontend con effort ridotto."
-        else:
-            out = "Verificare il frontend con effort basso."
-        sys.stdout.write(json.dumps({{"method": "item/agentMessage/delta", "params": {{"delta": out}}}}) + "\n")
-        sys.stdout.write(json.dumps({{"method": "turn/completed", "params": {{"turn": {{"status": "completed"}}}}}}) + "\n")
-        sys.stdout.flush()
-"#,
-        log = log_path.to_string_lossy()
-    )
-}
-
-fn fake_claude_script(mode: &str, log_path: &Path) -> String {
-    format!(
-        r#"#!/usr/bin/env python3
-import sys, json
-
-MODE = {mode:?}
-LOG = {log:?}
-stdin_text = sys.stdin.read()
-with open(LOG, "a") as f:
-    f.write("CLAUDE:" + " ".join(sys.argv[1:]) + "\n")
-    f.write("STDIN_LEN:" + str(len(stdin_text)) + "\n")
-
-if MODE == "tool":
-    sys.stdout.write(json.dumps({{"type": "assistant", "message": {{"content": [{{"type": "tool_use", "name": "Bash"}}]}}}}) + "\n")
-    sys.stdout.flush()
-    sys.exit(0)
-
-out = "Verificare il frontend con effort basso." if MODE != "alter_words" else "Cambiato completamente testo."
-sys.stdout.write(json.dumps({{"type": "assistant", "message": {{"content": [{{"type": "text", "text": out}}]}}}}) + "\n")
-sys.stdout.write(json.dumps({{"type": "result", "is_error": False, "result": out}}) + "\n")
-sys.stdout.flush()
-"#,
-        log = log_path.to_string_lossy()
-    )
+/// A provider CLI that only records that it was run: dictation must never run it.
+fn fake_cli_script(name: &str, log_path: &Path) -> String {
+    format!("#!/bin/sh\necho {name}: >> '{}'\n", log_path.display())
 }
 
 fn build_transcriber(
@@ -351,11 +284,11 @@ fn build_transcriber(
     if let Some(mode) = agy_mode {
         write_executable(&bin_dir, "agy", &fake_agy_script(mode, &log_path));
     }
-    if let Some(mode) = codex_mode {
-        write_executable(&bin_dir, "codex", &fake_codex_script(mode, &log_path));
+    if codex_mode.is_some() {
+        write_executable(&bin_dir, "codex", &fake_cli_script("CODEX", &log_path));
     }
-    let claude_override = claude_mode.map(|mode| {
-        write_executable(&bin_dir, "claude", &fake_claude_script(mode, &log_path))
+    let claude_override = claude_mode.map(|_| {
+        write_executable(&bin_dir, "claude", &fake_cli_script("CLAUDE", &log_path))
             .to_string_lossy()
             .into_owned()
     });
@@ -373,8 +306,8 @@ fn build_transcriber(
 
     let transcriber = LocalVoiceTranscriber::with_components(
         AntigravityVoice::new(agy_cli).with_timeout(timeout),
-        CodexVoiceRefiner::new(codex_cli, Arc::new(FakeCodexClient(default_codex_models()))).with_timeout(timeout),
-        ClaudeVoiceRefiner::new(claude_cli, Arc::new(FakeClaudeModels(default_claude_models()))).with_timeout(timeout),
+        CodexVoiceCatalog::new(codex_cli, Arc::new(FakeCodexClient(default_codex_models()))),
+        ClaudeVoiceCatalog::new(claude_cli, Arc::new(FakeClaudeModels(default_claude_models()))),
         WhisperEngine::new(voice_dir, env).with_timeout(timeout),
     );
     (transcriber, log_path)
@@ -423,10 +356,7 @@ async fn antigravity_warm_session_reuses_process_and_locks_auto_language() {
     assert_eq!(second.detected_language, Some(VoiceLanguage::It));
     assert_eq!(second.sequence, 2);
 
-    let finished = transcriber.finish_session(session.session_id, None).await.unwrap();
-    assert_eq!(finished.text, "segmento 1 segmento 2");
-    assert_eq!(finished.detected_language, Some(VoiceLanguage::It));
-    assert_eq!(finished.formatting_applied, None);
+    transcriber.cancel_session(session.session_id).await.unwrap();
 
     let log = fs::read_to_string(&log_path).unwrap();
     let spawns = log.lines().filter(|l| l.starts_with("SPAWN:")).count();
@@ -438,7 +368,7 @@ async fn antigravity_warm_session_reuses_process_and_locks_auto_language() {
 }
 
 #[tokio::test]
-async fn codex_pipeline_locks_language_and_refines_text_only() {
+async fn local_asr_locks_language_and_never_calls_the_provider_model() {
     let temp = TempDir::new().unwrap();
     let (transcriber, log_path) =
         build_transcriber(&temp, None, Some("ok"), None, true, Some("ggml-small.bin"), Duration::from_secs(5));
@@ -447,7 +377,7 @@ async fn codex_pipeline_locks_language_and_refines_text_only() {
         .start_session(VoiceSelection {
             provider: SessionProvider::Codex,
             model: Some("gpt-5.3-codex".into()),
-            effort: None, // should default to low
+            effort: None,
             language: VoiceLanguage::Auto,
         })
         .await
@@ -457,47 +387,12 @@ async fn codex_pipeline_locks_language_and_refines_text_only() {
     assert_eq!(c1.detected_language, Some(VoiceLanguage::It));
     let c2 = transcriber.transcribe_chunk(session.session_id, sample_wav(1000)).await.unwrap();
     assert_eq!(c2.detected_language, Some(VoiceLanguage::It));
-
-    let finished = transcriber.finish_session(session.session_id, None).await.unwrap();
-    assert_eq!(finished.text, "Verificare il frontend con effort basso.");
-    assert_eq!(finished.formatting_applied, Some(true));
+    transcriber.cancel_session(session.session_id).await.unwrap();
 
     let log = fs::read_to_string(&log_path).unwrap();
     assert!(log.contains("-l auto"));
     assert!(log.contains("-l it"));
-    assert!(log.contains("THREAD:model=gpt-5.3-codex:ephemeral=True"));
-    assert!(log.contains("TURN:effort=low"));
-}
-
-#[tokio::test]
-async fn claude_pipeline_uses_isolated_print_mode_and_preserves_words_on_alteration() {
-    let temp = TempDir::new().unwrap();
-    let (transcriber, log_path) =
-        build_transcriber(&temp, None, None, Some("alter_words"), true, Some("ggml-base.bin"), Duration::from_secs(5));
-
-    let session = transcriber
-        .start_session(VoiceSelection {
-            provider: SessionProvider::Claude,
-            model: Some("claude-sonnet-4-6".into()),
-            effort: Some("low".into()),
-            language: VoiceLanguage::It,
-        })
-        .await
-        .unwrap();
-
-    let _ = transcriber.transcribe_chunk(session.session_id, sample_wav(1000)).await.unwrap();
-    let finished = transcriber.finish_session(session.session_id, None).await.unwrap();
-    // Claude altered words beyond punctuation/case -> keep original and report formatting_applied = false.
-    assert_eq!(finished.text, "con effort basso");
-    assert_eq!(finished.formatting_applied, Some(false));
-
-    let log = fs::read_to_string(&log_path).unwrap();
-    assert!(log.contains("--no-session-persistence"));
-    assert!(log.contains("--strict-mcp-config"));
-    assert!(log.contains("--safe-mode"));
-    assert!(log.contains("--tools "));
-    assert!(log.contains("--model claude-sonnet-4-6"));
-    assert!(log.contains("--effort low"));
+    assert!(!log.contains("CODEX:"));
 }
 
 #[tokio::test]
@@ -545,20 +440,11 @@ async fn rejects_incompatible_model_or_effort_before_opening_session() {
 }
 
 #[tokio::test]
-async fn refuses_tool_requests_across_all_three_providers() {
+async fn refuses_tool_requests_from_the_direct_audio_provider() {
     let temp = TempDir::new().unwrap();
-    let (transcriber, _) = build_transcriber(
-        &temp,
-        Some("tool_call"),
-        Some("tool"),
-        Some("tool"),
-        true,
-        Some("ggml-small.bin"),
-        Duration::from_secs(5),
-    );
+    let (transcriber, _) = build_transcriber(&temp, Some("tool_call"), None, None, false, None, Duration::from_secs(5));
 
-    // Antigravity tool call refused
-    let s1 = transcriber
+    let session = transcriber
         .start_session(VoiceSelection {
             provider: SessionProvider::Antigravity,
             model: Some("gemini-4-carbon".into()),
@@ -567,37 +453,10 @@ async fn refuses_tool_requests_across_all_three_providers() {
         })
         .await
         .unwrap();
-    let err1 = transcriber.transcribe_chunk(s1.session_id, sample_wav(500)).await.unwrap_err();
-    assert!(err1.message().contains("tool"));
-    let _ = transcriber.cancel_session(s1.session_id).await;
+    let err = transcriber.transcribe_chunk(session.session_id, sample_wav(500)).await.unwrap_err();
 
-    // Codex tool approval refused
-    let s2 = transcriber
-        .start_session(VoiceSelection {
-            provider: SessionProvider::Codex,
-            model: Some("gpt-5.3-codex".into()),
-            effort: Some("low".into()),
-            language: VoiceLanguage::It,
-        })
-        .await
-        .unwrap();
-    let _ = transcriber.transcribe_chunk(s2.session_id, sample_wav(500)).await.unwrap();
-    let err2 = transcriber.finish_session(s2.session_id, None).await.unwrap_err();
-    assert!(err2.message().contains("tool"));
-
-    // Claude tool_use refused
-    let s3 = transcriber
-        .start_session(VoiceSelection {
-            provider: SessionProvider::Claude,
-            model: Some("claude-sonnet-4-6".into()),
-            effort: Some("low".into()),
-            language: VoiceLanguage::It,
-        })
-        .await
-        .unwrap();
-    let _ = transcriber.transcribe_chunk(s3.session_id, sample_wav(500)).await.unwrap();
-    let err3 = transcriber.finish_session(s3.session_id, None).await.unwrap_err();
-    assert!(err3.message().contains("tool"));
+    assert!(err.message().contains("tool"));
+    transcriber.cancel_session(session.session_id).await.unwrap();
 }
 
 #[tokio::test]

@@ -4,7 +4,7 @@ export const VOICE_LANGUAGES = ['auto', 'it', 'en', 'es', 'fr', 'de', 'pt'] as c
 
 export type VoiceLanguage = (typeof VOICE_LANGUAGES)[number]
 
-export type VoiceMode = 'direct_audio' | 'local_asr_with_refinement'
+export type VoiceMode = 'direct_audio' | 'local_asr'
 
 export type VoiceUnavailableReason = 'account_unavailable' | 'local_prerequisite_missing'
 
@@ -62,12 +62,6 @@ export interface VoiceChunkResult {
   readonly text: string
   readonly detectedLanguage: VoiceLanguage | null
   readonly sequence: number
-}
-
-export interface VoiceFinishResult {
-  readonly text: string
-  readonly detectedLanguage: VoiceLanguage | null
-  readonly formattingApplied?: boolean
 }
 
 export const DEFAULT_VOICE_LANGUAGE_OPTIONS: readonly VoiceLanguageOption[] = [

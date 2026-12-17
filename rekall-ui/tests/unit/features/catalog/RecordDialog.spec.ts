@@ -8,26 +8,7 @@ import type { Company, Project, Task } from '@/features/catalog/model/catalog'
 import type { CompanyId, ProjectId, TaskId } from '@/model/branded'
 import { project } from '../project/project-task-fixtures'
 import { taskFixture } from '../../support/taskFixture'
-import { installStorage } from '../../support/memoryStorage'
-import { saveVoiceSelection } from '@/features/voice/lib/voice-storage'
 
-const startVoiceSessionMock = vi.fn()
-const finishVoiceSessionMock = vi.fn()
-
-vi.mock('@/features/voice/api/voice.api', () => ({
-  startVoiceSession: (...args: unknown[]) => startVoiceSessionMock(...args),
-  transcribeVoiceChunk: vi.fn(),
-  finishVoiceSession: (...args: unknown[]) => finishVoiceSessionMock(...args),
-  cancelVoiceSession: vi.fn().mockResolvedValue(undefined)
-}))
-vi.mock('@/features/voice/lib/voice-recorder', () => ({
-  isVoiceCaptureSupported: () => true,
-  createBrowserVoiceRecorder: () => ({
-    start: vi.fn().mockResolvedValue(undefined),
-    stop: vi.fn().mockReturnValue(null),
-    abort: vi.fn()
-  })
-}))
 
 /**
  * The save button while a save is in flight: disabled and inert, with no spinner, because the
@@ -426,45 +407,5 @@ describe('RecordDialog task tag and keys', () => {
     await flushPromises()
 
     expect((document.activeElement as HTMLElement | null)?.dataset.testid).toBe('record-title')
-  })
-
-  it('dictates into the task title beside existing text without auto-submitting', async () => {
-    installStorage()
-    saveVoiceSelection({
-      provider: 'CODEX',
-      model: 'gpt-5.3-codex',
-      effort: 'low',
-      language: 'it'
-    })
-    startVoiceSessionMock.mockResolvedValue({
-      sessionId: 'sess-dialog',
-      provider: 'CODEX',
-      mode: 'local_asr_with_refinement',
-      language: 'it'
-    })
-    finishVoiceSessionMock.mockResolvedValue({
-      text: 'con validazione WAV',
-      detectedLanguage: 'it',
-      formattingApplied: true
-    })
-
-    const store = useConsoleStore()
-    store.createTask = vi.fn()
-    const dialog = render()
-
-    await dialog.get('[data-testid="voice-mic-button"]').trigger('click')
-    await flushPromises()
-    expect(startVoiceSessionMock).toHaveBeenCalledWith(
-      { provider: 'CODEX', model: 'gpt-5.3-codex', effort: 'low', language: 'it' },
-      expect.any(AbortSignal)
-    )
-
-    await dialog.get('[data-testid="voice-stop"]').trigger('click')
-    await flushPromises()
-
-    expect((dialog.get('[data-testid="record-title"]').element as HTMLInputElement).value).toBe(
-      'Report builder con validazione WAV'
-    )
-    expect(store.createTask).not.toHaveBeenCalled()
   })
 })

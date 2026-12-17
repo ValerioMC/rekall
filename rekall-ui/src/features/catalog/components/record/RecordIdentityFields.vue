@@ -68,20 +68,16 @@ onMounted(async () => {
 
 <template>
   <label for="record-title" class="mb-1.5 block eyebrow text-caption">Title</label>
-  <div class="flex items-center gap-2">
-    <input
-      id="record-title"
-      ref="titleField"
-      :value="title"
-      data-testid="record-title"
-      class="field text-text h-(--spacing-control) min-w-0 flex-1 rounded-control px-3 text-title"
-      :aria-invalid="titleError ? 'true' : undefined"
-      :placeholder="hasLabel ? 'Report builder, main workflow' : 'Acme S.p.A.'"
-      @input="onTitleInput(($event.target as HTMLInputElement).value)"
-    />
-    <slot name="title-trailing" />
-  </div>
-  <slot name="title-after" />
+  <input
+    id="record-title"
+    ref="titleField"
+    :value="title"
+    data-testid="record-title"
+    class="field text-text h-(--spacing-control) w-full rounded-control px-3 text-title"
+    :aria-invalid="titleError ? 'true' : undefined"
+    :placeholder="hasLabel ? 'Report builder, main workflow' : 'Acme S.p.A.'"
+    @input="onTitleInput(($event.target as HTMLInputElement).value)"
+  />
   <p v-if="titleError" class="mt-1.5 text-caption text-danger" role="alert">{{ titleError }}</p>
   <p v-else-if="kind === 'company'" class="mt-1.5 text-caption text-text-subtle">
     Its name is its anchor: it can change whenever a better one turns up.

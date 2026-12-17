@@ -6,7 +6,7 @@ use axum::response::Response;
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use rekall_console::voice::{
-    FinishVoiceSessionCommand, StartVoiceSessionCommand, TranscribeVoiceChunkCommand, MAX_VOICE_CHUNK_BYTES,
+    StartVoiceSessionCommand, TranscribeVoiceChunkCommand, MAX_VOICE_CHUNK_BYTES,
 };
 use rekall_kernel::{Id, RekallError};
 use rekall_store::SessionProvider;
@@ -16,7 +16,7 @@ use crate::shared::extract::{present, JsonBody, Validator};
 use crate::shared::{created, no_content};
 use crate::voice::request::{StartVoiceSessionRequest, VoiceOptionsQuery};
 use crate::voice::response::{
-    VoiceChunkResponse, VoiceFinishResponse, VoiceOptionsResponse, VoiceSessionResponse,
+    VoiceChunkResponse, VoiceOptionsResponse, VoiceSessionResponse,
 };
 use crate::ApiState;
 
@@ -27,10 +27,6 @@ pub(crate) fn routes() -> Router<ApiState> {
         .route(
             "/api/voice/sessions/{id}/chunks",
             post(transcribe_chunk).layer(DefaultBodyLimit::max(MAX_VOICE_CHUNK_BYTES)),
-        )
-        .route(
-            "/api/voice/sessions/{id}/finish",
-            post(finish_session).layer(DefaultBodyLimit::max(MAX_VOICE_CHUNK_BYTES)),
         )
         .route("/api/voice/sessions/{id}", delete(cancel_session))
 }
@@ -74,26 +70,6 @@ async fn transcribe_chunk(
         .transcribe_chunk(TranscribeVoiceChunkCommand { session_id: id, wav_bytes: bytes.into() })
         .await?;
     Ok(Json(VoiceChunkResponse::from(view)))
-}
-
-async fn finish_session(
-    State(state): State<ApiState>,
-    Path(id): Path<Id>,
-    headers: HeaderMap,
-    body: Result<Bytes, BytesRejection>,
-) -> ApiResult<Json<VoiceFinishResponse>> {
-    let bytes = body.map_err(refused_body)?;
-    let final_wav_bytes = if bytes.is_empty() {
-        None
-    } else {
-        require_audio_wav(&headers)?;
-        Some(bytes.into())
-    };
-    let view = state
-        .voice
-        .finish_session(FinishVoiceSessionCommand { session_id: id, final_wav_bytes })
-        .await?;
-    Ok(Json(VoiceFinishResponse::from(view)))
 }
 
 async fn cancel_session(State(state): State<ApiState>, Path(id): Path<Id>) -> ApiResult<Response> {

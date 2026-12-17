@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use rekall_app::StartOptions;
 use rekall_core::voice::{
-    LocalAsrStatus, ScriptedVoiceTranscriber, VoiceChunkResult, VoiceEffortOption, VoiceFinishResult,
+    LocalAsrStatus, ScriptedVoiceTranscriber, VoiceChunkResult, VoiceEffortOption,
     VoiceLanguage, VoiceLanguageOption, VoiceMode, VoiceModelOption, VoiceOptions, VoiceUnavailableReason,
     MAX_VOICE_CHUNK_BYTES,
 };
@@ -65,7 +65,7 @@ fn scripted_with_defaults() -> Arc<ScriptedVoiceTranscriber> {
         None,
         VoiceOptions {
             provider: SessionProvider::Codex,
-            mode: VoiceMode::LocalAsrWithRefinement,
+            mode: VoiceMode::LocalAsr,
             available: true,
             unavailable_reason: None,
             unavailable_message: None,
@@ -90,7 +90,7 @@ fn scripted_with_defaults() -> Arc<ScriptedVoiceTranscriber> {
         None,
         VoiceOptions {
             provider: SessionProvider::Claude,
-            mode: VoiceMode::LocalAsrWithRefinement,
+            mode: VoiceMode::LocalAsr,
             available: false,
             unavailable_reason: Some(VoiceUnavailableReason::LocalPrerequisiteMissing),
             unavailable_message: Some("Local `whisper-cli` was not found in PATH.".into()),
@@ -129,7 +129,7 @@ async fn options_cover_all_three_providers_languages_and_distinct_unavailability
 
     let codex = app.get("/api/voice/options?provider=CODEX&model=gpt-5.3-codex").await;
     assert_eq!(codex.status, 200, "{}", codex.text);
-    assert_eq!(codex.body["mode"], "local_asr_with_refinement");
+    assert_eq!(codex.body["mode"], "local_asr");
     assert_eq!(codex.body["localAsr"]["modelName"], "ggml-small.bin");
 
     let claude = app.get("/api/voice/options?provider=CLAUDE").await;
@@ -144,7 +144,7 @@ async fn options_cover_all_three_providers_languages_and_distinct_unavailability
 }
 
 #[tokio::test]
-async fn session_chunks_and_finish_propagate_selection_and_leave_catalog_untouched() {
+async fn session_chunks_propagate_selection_and_leave_catalog_untouched() {
     let port = scripted_with_defaults();
     port.push_chunk_reply(Ok(VoiceChunkResult {
         text: "verificare il frontend".into(),
@@ -155,11 +155,6 @@ async fn session_chunks_and_finish_propagate_selection_and_leave_catalog_untouch
         text: "con effort basso".into(),
         detected_language: Some(VoiceLanguage::It),
         sequence: 2,
-    }));
-    port.push_finish_reply(Ok(VoiceFinishResult {
-        text: "Verificare il frontend con effort basso.".into(),
-        detected_language: Some(VoiceLanguage::It),
-        formatting_applied: Some(true),
     }));
     let app = voice_app(port.clone()).await;
 
@@ -176,7 +171,7 @@ async fn session_chunks_and_finish_propagate_selection_and_leave_catalog_untouch
         .await;
     assert_eq!(started.status, 201, "{}", started.text);
     let session_id = started.str("sessionId");
-    assert_eq!(started.body["mode"], "local_asr_with_refinement");
+    assert_eq!(started.body["mode"], "local_asr");
     assert_eq!(started.body["language"], "auto");
 
     let selections = port.started_selections();
@@ -212,24 +207,13 @@ async fn session_chunks_and_finish_propagate_selection_and_leave_catalog_untouch
     let c2_json: Value = chunk2.json().await.unwrap();
     assert_eq!(c2_json["sequence"], 2);
 
-    let finished = app
-        .client
-        .post(app.url(&format!("/api/voice/sessions/{session_id}/finish")))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(finished.status(), 200);
-    let fin_json: Value = finished.json().await.unwrap();
-    assert_eq!(fin_json["text"], "Verificare il frontend con effort basso.");
-    assert_eq!(fin_json["detectedLanguage"], "it");
-    assert_eq!(fin_json["formattingApplied"], true);
-
     // No tasks or companies were created by voice sessions.
     let companies = app.get("/api/companies").await;
     assert_eq!(companies.status, 200);
     assert!(companies.list().is_empty());
 
-    // Delete on an already-closed session is idempotent (204).
+    // Deleting a session is idempotent (204).
+    app.delete(&format!("/api/voice/sessions/{session_id}")).await;
     let deleted = app.delete(&format!("/api/voice/sessions/{session_id}")).await;
     assert_eq!(deleted.status, 204);
 

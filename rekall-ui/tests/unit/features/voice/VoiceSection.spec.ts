@@ -51,7 +51,7 @@ function antigravityOptions(overrides: Partial<VoiceOptions> = {}): VoiceOptions
 function codexOptions(overrides: Partial<VoiceOptions> = {}): VoiceOptions {
   return {
     provider: 'CODEX',
-    mode: 'local_asr_with_refinement',
+    mode: 'local_asr',
     available: true,
     unavailableReason: null,
     unavailableMessage: null,
@@ -79,7 +79,7 @@ function codexOptions(overrides: Partial<VoiceOptions> = {}): VoiceOptions {
 function claudeOptions(overrides: Partial<VoiceOptions> = {}): VoiceOptions {
   return {
     provider: 'CLAUDE',
-    mode: 'local_asr_with_refinement',
+    mode: 'local_asr',
     available: true,
     unavailableReason: null,
     unavailableMessage: null,
