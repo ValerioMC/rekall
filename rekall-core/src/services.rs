@@ -130,7 +130,7 @@ impl Services {
         self
     }
 
-    /// Connects the live external-browser preview proxy host shared by MCP and HTTP.
+    /// Connects the mockup host shared by MCP and HTTP.
     pub fn with_preview_host(mut self, host: Arc<dyn preview::PreviewHost>) -> Self {
         self.preview = preview::PreviewService::new(self.ctx.clone(), host);
         self

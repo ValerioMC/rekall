@@ -169,12 +169,12 @@ onUnmounted(() => {
     <div class="mt-4">
       <SavedSwitch
         :model-value="project.livePreview"
-        label="Live frontend preview"
+        label="Static mockup review"
         :save="(enabled) => store.saveProjectLivePreview(project.id, enabled)"
         data-testid="live-preview-switch"
       >
-        Frontend changes open a live preview in an external browser where you can pick elements and send comments
-        straight into the active session.
+        Review published mockups in your browser and send element comments to the active task session. The project's
+        runtime stays off.
       </SavedSwitch>
     </div>
   </section>

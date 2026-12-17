@@ -27,7 +27,7 @@ fn formats_element_context_and_requested_change() {
     assert!(prompt.contains("Component: ProjectGeneralPane"), "{prompt}");
     assert!(prompt.contains("Text: \"Save changes\""), "{prompt}");
     assert!(prompt.contains("Make this button secondary"), "{prompt}");
-    assert!(prompt.ends_with("Apply this change now so it updates live in the preview browser."), "{prompt}");
+    assert!(prompt.ends_with("Apply this change to the mockup draft and publish the next revision so it updates in the same browser tab."), "{prompt}");
 }
 
 #[test]

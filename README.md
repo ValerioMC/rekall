@@ -75,6 +75,14 @@ cp .claude/commands/rk.md ~/.claude/commands/rk.md
 mkdir -p ~/.claude/rk && cp .claude/rk/*.md ~/.claude/rk/
 ```
 
+## Review a static mockup
+
+Enable **Static mockup review** in Project Settings → Repository. From a task session, call `rekall_preview` with `anchors: "task:VG-12"` and one of these actions.
+
+- `prepare` returns the draft and shared asset directories beside the instance database. Put `index.html` and the local assets it references in the draft. Copy shared CSS, images and fonts into each draft that uses them.
+- `publish` makes **Open mockup** available in the task header on web and Desktop. The mockup uses example data and runs without the project's runtime. Select an element in the browser to send a comment to the active task session. Editing the draft and publishing again updates the same tab.
+- `stop` closes the review and keeps the draft. The task header offers the same action.
+
 ## Anchors
 
 `entity:value`, where the entity is `company`, `project` or `task` and the value is the record's label. A task is named by its code, unique across projects.

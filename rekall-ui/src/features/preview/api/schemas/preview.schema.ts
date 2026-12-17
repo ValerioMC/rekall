@@ -10,8 +10,8 @@ export const PreviewSessionSchema = z.object({
   taskId,
   projectId,
   taskCode: z.string(),
-  targetUrl: z.string(),
-  proxyUrl: z.string(),
+  browserUrl: z.string().url(),
+  revision: z.string().uuid(),
   startedAt: z.string(),
   commentsSent: z.number().int().nonnegative()
 })

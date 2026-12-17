@@ -40,7 +40,7 @@ pub fn format_preview_comment(comment: &PreviewComment) -> Result<String> {
     lines.push("Requested change:".into());
     lines.push(body);
     lines.push(String::new());
-    lines.push("Apply this change now so it updates live in the preview browser.".into());
+    lines.push("Apply this change to the mockup draft and publish the next revision so it updates in the same browser tab.".into());
     Ok(lines.join("\n"))
 }
 

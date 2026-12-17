@@ -1,12 +1,13 @@
 use async_trait::async_trait;
-use rekall_core::preview::{PreviewService, PreviewSession};
+use rekall_core::preview::PreviewService;
+use rekall_kernel::RekallError;
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
-use crate::tool::{told, Anchor, AnchoredTask, Arguments, QUALIFY_WITH_PROJECT};
+use crate::tool::{told, Anchor, AnchoredTask, QUALIFY_WITH_PROJECT};
 
-/// Registers or stops a task's local frontend dev server with Rekall's live external-browser preview proxy.
 pub struct PreviewTool {
     previews: PreviewService,
 }
@@ -17,37 +18,25 @@ impl PreviewTool {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PreviewArguments<'a> {
+    anchors: &'a str,
+    action: PreviewAction,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
 enum PreviewAction {
-    Start { url: String },
+    Prepare,
+    Publish,
     Stop,
 }
 
-fn parse_action(args: &Arguments<'_>) -> Result<PreviewAction, ToolError> {
-    let action = args.optional_string("action").unwrap_or_else(|| "start".to_string());
-    match action.trim().to_ascii_lowercase().as_str() {
-        "start" => {
-            let url = args
-                .optional_string("url")
-                .ok_or_else(|| ToolError::Illegal("Parameter 'url' is required when starting a live preview.".into()))?;
-            Ok(PreviewAction::Start { url })
-        }
-        "stop" => Ok(PreviewAction::Stop),
-        other => Err(ToolError::Illegal(format!("Unknown preview action '{other}'. Use 'start' or 'stop'."))),
-    }
-}
-
-fn started_report(session: &PreviewSession) -> String {
-    format!(
-        "Live preview started for `task:{}` targeting `{}`.\nProxy URL: {}\nThe user can open this URL in their external browser to inspect changes live and send element comments directly to this session.",
-        session.task_code, session.target_url, session.proxy_url
-    )
-}
-
-fn stopped_report(task_code: &str, stopped: Option<&PreviewSession>) -> String {
-    match stopped {
-        Some(session) => format!("Live preview stopped for `task:{}` (was `{}`).", session.task_code, session.target_url),
-        None => format!("No live preview was running for `{task_code}`."),
+fn preview_failure(error: RekallError) -> ToolError {
+    match error {
+        RekallError::Conflict(message) => ToolError::Failure(message),
+        other => told(other, QUALIFY_WITH_PROJECT),
     }
 }
 
@@ -67,40 +56,54 @@ impl McpTool for PreviewTool {
 
     fn input_schema(&self) -> Value {
         ToolSchema::object()
-            .required_string(
-                "anchors",
-                "The task to preview, e.g. `task:RV-311`. Labels, never titles, and it must name exactly one task.",
-            )
-            .optional_string(
-                "action",
-                "Either `start` (default) to start or update the preview proxy for `url`, or `stop` to close it.",
-            )
-            .optional_string(
-                "url",
-                "Required when `action` is `start`: the local dev server URL on loopback, e.g. `http://localhost:5173`.",
-            )
+            .required_string("anchors", "Exactly one task anchor, e.g. `task:RV-313`.")
+            .required_string("action", "Use `prepare`, `publish`, or `stop`.")
             .build()
     }
 
     async fn execute(&self, arguments: Option<&Value>) -> Result<String, ToolError> {
-        let args = Arguments::of(arguments);
-        let target = AnchoredTask::from(&Anchor::parse_all(Some(&args.required_string("anchors")?))?)?;
-        match parse_action(&args)? {
-            PreviewAction::Start { url } => {
+        let arguments = PreviewArguments::deserialize(arguments.unwrap_or(&Value::Null))
+            .map_err(|error| ToolError::Illegal(format!("Invalid mockup arguments: {error}")))?;
+        let anchors = Anchor::parse_all(Some(arguments.anchors))?;
+        let target = AnchoredTask::from(&anchors)?;
+        let project = target.project_label.as_deref();
+        let code = &target.task_code;
+        match arguments.action {
+            PreviewAction::Prepare => {
+                let paths = self
+                    .previews
+                    .prepare_for_task(project, code)
+                    .await
+                    .map_err(preview_failure)?;
+                Ok(format!(
+                    "Draft: `{}`\nShared assets: `{}`\nWrite `index.html` in the draft and copy its local assets into the draft before publishing.",
+                    paths.draft.display(), paths.shared.display(),
+                ))
+            }
+            PreviewAction::Publish => {
                 let session = self
                     .previews
-                    .start_for_task(target.project_label.as_deref(), &target.task_code, &url)
+                    .publish_for_task(project, code)
                     .await
-                    .map_err(|e| told(e, QUALIFY_WITH_PROJECT))?;
-                Ok(started_report(&session))
+                    .map_err(preview_failure)?;
+                Ok(format!(
+                    "Mockup revision `{}` is ready. Use **Open mockup** on `task:{}`.",
+                    session.revision, session.task_code,
+                ))
             }
             PreviewAction::Stop => {
                 let stopped = self
                     .previews
-                    .stop_for_task(target.project_label.as_deref(), &target.task_code)
+                    .stop_for_task(project, code)
                     .await
-                    .map_err(|e| told(e, QUALIFY_WITH_PROJECT))?;
-                Ok(stopped_report(&target.task_code, stopped.as_ref()))
+                    .map_err(preview_failure)?;
+                match stopped {
+                    Some(session) => Ok(format!(
+                        "Mockup review stopped for `task:{}`.",
+                        session.task_code
+                    )),
+                    None => Ok(format!("No mockup is published for `task:{code}`.")),
+                }
             }
         }
     }

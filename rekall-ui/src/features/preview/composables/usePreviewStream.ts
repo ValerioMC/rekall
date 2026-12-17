@@ -3,7 +3,7 @@ import { subscribeToFrame } from '@/common/stream/consoleEventStream'
 import { PreviewSessionStreamEventSchema } from '@/features/preview/api/schemas/preview.schema'
 import { usePreviewStore } from '@/features/preview/store/usePreviewStore'
 
-/** Keeps active task live previews synchronized with `preview-session` SSE frames. */
+/** Keeps published task mockups synchronized with `preview-session` SSE frames. */
 export function usePreviewStream(): void {
   const previewStore = usePreviewStore()
   const unsubscribe = subscribeToFrame('preview-session', (event) => {

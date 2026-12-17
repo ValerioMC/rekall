@@ -120,6 +120,7 @@ impl Instance {
             sessions.pty_terminals.clone(),
             events.clone(),
             clock.clone(),
+            location.as_ref().map(|location| location.folder.clone()),
         ));
         let services = services.with_preview_host(preview_host.clone());
         let mcp = rekall_mcp::McpController::new(rekall_mcp::tool_registry::all(&services));

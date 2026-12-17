@@ -4,12 +4,9 @@ import * as previewApi from '@/features/preview/api/preview.api'
 import { usePreviewStore } from '@/features/preview/store/usePreviewStore'
 import type { PreviewSession } from '@/features/preview/model/preview'
 import { asProjectId, asTaskId } from '@/model/branded'
-import { installStorage } from '../../support/memoryStorage'
 
 vi.mock('@/features/preview/api/preview.api', () => ({
   fetchPreviews: vi.fn(),
-  fetchTaskPreview: vi.fn(),
-  startTaskPreview: vi.fn(),
   stopTaskPreview: vi.fn()
 }))
 
@@ -22,8 +19,8 @@ function makeSession(overrides: Partial<PreviewSession> = {}): PreviewSession {
     taskId: TASK_ID,
     projectId: PROJECT_ID,
     taskCode: 'RV-311',
-    targetUrl: 'http://localhost:5173',
-    proxyUrl: 'http://127.0.0.1:54321',
+    revision: '44444444-4444-4444-8444-444444444444',
+    browserUrl: 'http://127.0.0.1:54321',
     startedAt: '2026-12-17T00:00:00Z',
     commentsSent: 0,
     ...overrides
@@ -32,33 +29,43 @@ function makeSession(overrides: Partial<PreviewSession> = {}): PreviewSession {
 
 beforeEach(() => {
   setActivePinia(createPinia())
-  installStorage()
   vi.clearAllMocks()
 })
 
 describe('usePreviewStore', () => {
-  it('starts a preview, stores it by task, and remembers the target URL per project', async () => {
-    const session = makeSession({ targetUrl: 'http://localhost:3000' })
-    vi.mocked(previewApi.startTaskPreview).mockResolvedValue(session)
+  it('loads published mockups by task', async () => {
+    const session = makeSession()
+    vi.mocked(previewApi.fetchPreviews).mockResolvedValue([session])
 
     const store = usePreviewStore()
-    expect(store.lastTargetUrl(PROJECT_ID)).toBe('http://localhost:5173')
+    await store.loadAll()
 
-    const started = await store.start(TASK_ID, PROJECT_ID, '  http://localhost:3000  ')
-
-    expect(previewApi.startTaskPreview).toHaveBeenCalledWith(TASK_ID, 'http://localhost:3000')
-    expect(started).toEqual(session)
     expect(store.forTask(TASK_ID)).toEqual(session)
-    expect(store.lastTargetUrl(PROJECT_ID)).toBe('http://localhost:3000')
+  })
+
+  it('does not replace a publication event with an older list response', async () => {
+    const session = makeSession()
+    let respond: (sessions: PreviewSession[]) => void = () => undefined
+    vi.mocked(previewApi.fetchPreviews)
+      .mockImplementationOnce(() => new Promise(resolve => { respond = resolve }))
+      .mockResolvedValueOnce([session])
+
+    const store = usePreviewStore()
+    const loading = store.loadAll()
+    store.applyStreamEvent({ action: 'started', taskId: TASK_ID, projectId: PROJECT_ID, preview: session })
+    respond([])
+    await loading
+
+    expect(store.forTask(TASK_ID)).toEqual(session)
   })
 
   it('stops a preview and clears it from state', async () => {
     const session = makeSession()
-    vi.mocked(previewApi.startTaskPreview).mockResolvedValue(session)
+    vi.mocked(previewApi.fetchPreviews).mockResolvedValue([session])
     vi.mocked(previewApi.stopTaskPreview).mockResolvedValue(undefined)
 
     const store = usePreviewStore()
-    await store.start(TASK_ID, PROJECT_ID, session.targetUrl)
+    await store.loadAll()
     expect(store.forTask(TASK_ID)).not.toBeNull()
 
     await store.stop(TASK_ID)
@@ -70,7 +77,7 @@ describe('usePreviewStore', () => {
   it('applies started, updated, and stopped SSE events', () => {
     const store = usePreviewStore()
     const started = makeSession({ commentsSent: 0 })
-    const updated = makeSession({ commentsSent: 3 })
+    const updated = makeSession({ revision: '55555555-5555-4555-8555-555555555555', commentsSent: 3 })
 
     store.applyStreamEvent({
       action: 'started',
@@ -86,7 +93,7 @@ describe('usePreviewStore', () => {
       projectId: PROJECT_ID,
       preview: updated
     })
-    expect(store.forTask(TASK_ID)?.commentsSent).toBe(3)
+    expect(store.forTask(TASK_ID)).toEqual(updated)
 
     store.applyStreamEvent({
       action: 'stopped',

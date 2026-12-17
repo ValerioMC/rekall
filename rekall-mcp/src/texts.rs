@@ -160,7 +160,9 @@ pub const COMPONENT: &str = "Record one folder of a project as a component, or r
 /// Reading a project's components whole.
 pub const READ_COMPONENTS: &str = "Read a project's components: the folders it is made of, each with a structured description a developer reads to understand it and change it. A context lists them by name, folder and summary alone, in a `<components>` block, so this is how a session reads one whole.\n\n- `anchors`: the project, `project:vega`. A label, never a title.\n- `name`: optional. The component to read whole, compared ignoring case. Omitted, the project's components come back as a list with their summary and the size of their description, so read only the ones the work needs.\n\nA name the project does not have is refused with the names it does have. Writing a component is `rekall_component`; nothing here changes one.\n";
 
-pub const PREVIEW: &str = "Start or stop a live external-browser preview proxy for a task's local frontend dev server.\n\nUse `action: \"start\"` (default) with `url` (a loopback dev server URL such as `http://localhost:5173`) once the dev server is running. Rekall exposes a loopback proxy URL with hot reload preserved and an interactive element-comment overlay that sends user feedback directly to this session. Use `action: \"stop\"` when the preview is no longer needed.";
+pub const PREVIEW: &str = r#"Prepare, publish, or stop a static mockup review for one task. The project must opt in to prepare or publish.
+
+Use `action: "prepare"` to get the task draft and project shared asset folders. Build `index.html` with example data and copy the CSS, images, and fonts it needs into the draft. Use `action: "publish"` to publish the managed draft without a project runtime. The user opens it with **Open mockup** from the task. Edit the draft and publish again after a review comment. Use `action: "stop"` to close the review."#;
 
 #[cfg(test)]
 #[path = "../tests/unit/texts_tests.rs"]

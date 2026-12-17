@@ -9,8 +9,8 @@ export interface PreviewSession {
   readonly taskId: TaskId
   readonly projectId: ProjectId
   readonly taskCode: string
-  readonly targetUrl: string
-  readonly proxyUrl: string
+  readonly browserUrl: string
+  readonly revision: string
   readonly startedAt: string
   readonly commentsSent: number
 }

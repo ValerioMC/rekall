@@ -2,13 +2,13 @@ use std::sync::Arc;
 
 use rekall_kernel::{Id, Instant, RekallError};
 use rekall_store::{company, project, task, ProjectStatus};
-use sea_orm::{ActiveModelTrait, IntoActiveModel};
+use sea_orm::{ActiveModelTrait, ActiveValue::Set, IntoActiveModel};
 
 use super::*;
-use crate::preview::{InMemoryPreviewHost, PreviewComment, PreviewElementContext};
+use crate::preview::InMemoryPreviewHost;
 use crate::EventBus;
 
-async fn setup() -> (rekall_store::Database, PreviewService, Arc<InMemoryPreviewHost>, EventBus, task::Model) {
+async fn setup() -> (rekall_store::Database, PreviewService, task::Model) {
     let database = rekall_store::open_temporary().await.unwrap();
     let db = &database.conn;
     let now = Instant::now();
@@ -41,69 +41,46 @@ async fn setup() -> (rekall_store::Database, PreviewService, Arc<InMemoryPreview
     task.clone().into_active_model().insert(db).await.unwrap();
 
     let events = EventBus::new();
-    let host = Arc::new(InMemoryPreviewHost::new());
-    let service = PreviewService::new(Ctx::new(database.conn.clone(), events.clone()), host.clone());
-    (database, service, host, events, task)
+    let host = Arc::new(InMemoryPreviewHost::default());
+    let service = PreviewService::new(Ctx::new(database.conn.clone(), events), host);
+    (database, service, task)
 }
 
 #[tokio::test]
-async fn starts_comments_and_stops_a_preview_announcing_every_transition() {
-    let (_db, service, host, events, task) = setup().await;
-    let mut rx = events.subscribe();
+async fn prepares_and_publishes_an_opted_in_task() {
+    let (_db, service, task) = setup().await;
+    let prepared = service.prepare_for_task(None, "VG-42").await.unwrap();
+    assert!(prepared.draft.ends_with(format!("tasks/{}/draft", task.id)));
+    assert!(prepared.shared.ends_with(format!("{}/shared", task.project_id)));
+    assert!(service.list().is_empty());
 
-    let started = service.start(task.id, "http://localhost:5173/").await.unwrap();
-    assert_eq!(started.task_id, task.id);
-    assert_eq!(started.task_code, "VG-42");
-    assert_eq!(started.target_url, "http://localhost:5173");
-    assert_eq!(service.get(task.id), Some(started.clone()));
-    assert_eq!(service.list().len(), 1);
-    let event = rx.try_recv().unwrap();
-    assert_eq!(event.name(), "preview-session");
-    assert_eq!(event.payload()["action"], "started");
-
-    let comment = PreviewComment {
-        comment: "Tighten header spacing".into(),
-        element: PreviewElementContext {
-            selector: "header".into(),
-            tag: "header".into(),
-            text: Some("Vega".into()),
-            page_url: "/".into(),
-            component_hint: None,
-            outer_html_snippet: None,
-            rect: None,
-        },
-    };
-    let outcome = service.submit_comment(task.id, comment).unwrap();
-    assert_eq!(outcome.comments_sent, 1);
-    assert_eq!(host.recorded_comments().len(), 1);
-    let updated = rx.try_recv().unwrap();
-    assert_eq!(updated.payload()["action"], "updated");
-    assert_eq!(updated.payload()["preview"]["commentsSent"], 1);
-
-    let stopped = service.stop(task.id).await.unwrap();
-    assert!(stopped.is_some());
-    assert!(service.get(task.id).is_none());
-    let stop_event = rx.try_recv().unwrap();
-    assert_eq!(stop_event.payload()["action"], "stopped");
-    assert!(stop_event.payload()["preview"].is_null());
-}
-
-#[tokio::test]
-async fn refuses_non_loopback_target_url_without_touching_host() {
-    let (_db, service, _host, _events, task) = setup().await;
-
-    let err = service.start(task.id, "https://example.com").await.unwrap_err();
-    assert!(matches!(err, RekallError::IllegalArgument(_)));
+    let first = service.publish_for_task(Some("vega"), "VG-42").await.unwrap();
+    let second = service.publish_for_task(None, "VG-42").await.unwrap();
+    assert_eq!(first.task_id, task.id);
+    assert_eq!(second.browser_url, first.browser_url);
+    assert_ne!(second.revision, first.revision);
+    assert_eq!(service.get(task.id).await.unwrap(), Some(second.clone()));
+    assert_eq!(service.stop(task.id).await.unwrap(), Some(second));
     assert!(service.list().is_empty());
 }
 
 #[tokio::test]
-async fn starts_and_stops_by_task_code_anchor() {
-    let (_db, service, _host, _events, task) = setup().await;
+async fn refuses_a_project_without_opt_in() {
+    let (db, service, task) = setup().await;
+    project::ActiveModel { id: Set(task.project_id), live_preview: Set(false), ..Default::default() }
+        .update(&db.conn).await.unwrap();
 
-    let started = service.start_for_task(None, "VG-42", "http://localhost:5173").await.unwrap();
-    assert_eq!(started.task_id, task.id);
+    assert!(matches!(service.prepare_for_task(None, &task.code).await, Err(RekallError::Conflict(_))));
+    assert!(matches!(service.publish_for_task(None, &task.code).await, Err(RekallError::Conflict(_))));
+    assert!(service.list().is_empty());
+}
 
-    let stopped = service.stop_for_task(None, "VG-42").await.unwrap();
-    assert!(stopped.is_some());
+#[tokio::test]
+async fn refuses_epics_and_unknown_tasks() {
+    let (db, service, task) = setup().await;
+    task::ActiveModel { id: Set(task.id), kind: Set(rekall_store::TaskKind::Epic), ..Default::default() }
+        .update(&db.conn).await.unwrap();
+
+    assert!(matches!(service.prepare_for_task(None, &task.code).await, Err(RekallError::IllegalArgument(_))));
+    assert!(matches!(service.publish_for_task(None, "VG-404").await, Err(RekallError::UnknownAnchor(_))));
 }

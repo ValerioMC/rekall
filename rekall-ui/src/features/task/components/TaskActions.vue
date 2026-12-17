@@ -16,7 +16,7 @@ defineProps<{ task: Task }>()
 </script>
 
 <template>
-  <div class="flex shrink-0 items-center gap-1.5" data-testid="task-actions">
+  <div class="flex min-w-0 flex-wrap items-center justify-end gap-1.5" data-testid="task-actions">
     <TaskEditButton :task="task" />
     <LogCommitButton :task-id="task.id" :folder="task.projectRepoFolder" />
     <AddToKnowledgeKey :task-id="task.id" :folder="task.projectRepoFolder" />

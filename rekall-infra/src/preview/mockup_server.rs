@@ -82,6 +82,10 @@ impl MockupServer {
     }
 
     pub fn publish(&self, snapshot: MockupSnapshot) -> Result<Id> {
+        self.publish_with(snapshot, |revision| revision)
+    }
+
+    pub(super) fn publish_with<T>(&self, snapshot: MockupSnapshot, published: impl FnOnce(Id) -> T) -> Result<T> {
         let publication = Publication::new(snapshot)?;
         let mut current = self.state.lock()?;
         if current.is_none() {
@@ -89,7 +93,7 @@ impl MockupServer {
         }
         let revision = publication.revision;
         *current = Some(Arc::new(publication));
-        Ok(revision)
+        Ok(published(revision))
     }
 
     pub async fn shutdown(mut self) {
@@ -101,7 +105,7 @@ impl MockupServer {
         }
     }
 
-    fn stop_listener(&mut self) {
+    pub(super) fn stop_listener(&mut self) {
         if let Some(shutdown) = self.shutdown.take() {
             match self.state.lock() {
                 Ok(mut current) => *current = None,

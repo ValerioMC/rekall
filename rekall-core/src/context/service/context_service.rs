@@ -257,10 +257,11 @@ impl ContextService {
         if project.live_preview {
             fields.push((
                 "live-preview".into(),
-                "on. When this task changes frontend code, start the project's dev server and call `rekall_preview` with the \
-                 task anchor and local dev server URL (for example `http://localhost:5173`) so the user can inspect changes live \
-                 in an external browser and send element comments directly to this session. Keep the dev server running while \
-                 applying incoming preview comments."
+                "on. For frontend review, call `rekall_preview` with the task anchor and action `prepare`. Read the project's CSS \
+                 and assets, write a standalone `index.html` with example data in the draft, and copy any needed assets from \
+                 the project or the shared folder into the draft. Use relative asset paths and skip starting the project's runtime. \
+                 Call `publish` and tell the user to click **Open mockup** on the task. Edit the draft and publish again after each \
+                 review comment to update the same browser tab. Keep reusable assets in the shared folder for later drafts."
                     .into(),
             ));
         }

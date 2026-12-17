@@ -58,12 +58,14 @@ async fn a_project_that_leaves_claims_for_review_carries_no_auto_approve_field()
 }
 
 #[tokio::test]
-async fn a_project_with_live_preview_tells_the_session_to_register_its_dev_server() {
+async fn a_project_with_live_preview_explains_the_static_mockup_workflow() {
     let told = project_field("live-preview", true, false, true).await.expect("the project carries the field");
 
     assert!(told.starts_with("on."), "{told}");
     assert!(told.contains("rekall_preview"), "{told}");
-    assert!(told.contains("external browser"), "{told}");
+    for instruction in ["prepare", "index.html", "example data", "shared folder", "publish", "Open mockup"] {
+        assert!(told.contains(instruction), "{told}");
+    }
 }
 
 #[tokio::test]
