@@ -1,7 +1,7 @@
 import { APP_LOCALE } from '@/common/format/app-locale'
 import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
 import type { SessionKind } from '@/features/claude/model/terminal'
-import type { TaskId } from '@/model/branded'
+import type { TaskId, TerminalId } from '@/model/branded'
 
 export const RUN_QUEUE_STATES = ['IDLE', 'SCHEDULED', 'RUNNING', 'HOLDING'] as const
 export type RunQueueState = (typeof RUN_QUEUE_STATES)[number]
@@ -52,7 +52,10 @@ export interface QueuedAntigravityOptions {
   readonly skipPermissions: boolean
 }
 
-export type QueueTaskRequest = { readonly taskId: TaskId } & (
+export type QueueTaskRequest = {
+  readonly taskId: TaskId
+  readonly planningSessionId?: TerminalId
+} & (
   | { readonly provider: 'CLAUDE'; readonly claudeOptions: QueuedClaudeOptions }
   | { readonly provider: 'CODEX'; readonly codexOptions: QueuedCodexOptions }
   | { readonly provider: 'ANTIGRAVITY'; readonly antigravityOptions: QueuedAntigravityOptions }

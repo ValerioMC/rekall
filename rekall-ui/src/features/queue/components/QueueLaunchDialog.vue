@@ -20,7 +20,7 @@ import {
   queueLaunchRequest,
   queueModelEffort,
   queueModelOptions,
-  queueSessionBlocker,
+  queueSessionState,
   type QueueLaunchDraft
 } from '@/features/queue/model/queue-launch'
 import { isQueued, type QueueTaskRequest } from '@/features/queue/model/runQueue'
@@ -41,7 +41,15 @@ const terminals = useTerminalStore()
 const { options, missing } = useSessionProviderOptions()
 const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
 const title = computed(() => props.mode === 'add' ? 'Add to run queue' : 'Run in queue')
+const sessionState = computed(() => queueSessionState(terminals.terminalForTask(props.task.id)))
+const planningSession = computed(() => (sessionState.value.kind === 'planning' ? sessionState.value : null))
+const sessionBlocker = computed(() => (sessionState.value.kind === 'blocked' ? sessionState.value.message : null))
 const confirmLabel = computed(() => {
+  if (planningSession.value) {
+    return props.mode === 'run' && queue.queue.state === 'IDLE'
+      ? 'Close session and start queue'
+      : 'Close session and add to queue'
+  }
   if (props.mode === 'add') return 'Add to queue'
   if (queue.queue.state === 'IDLE') return 'Add and start queue'
   return queue.queue.state === 'RUNNING' ? 'Add to running queue' : 'Add to queue'
@@ -58,7 +66,6 @@ type CatalogState = 'idle' | 'loading' | 'retrying' | 'ready' | 'failed'
 const catalogStates = ref<Record<SessionProvider, CatalogState>>({ CLAUDE: 'idle', CODEX: 'idle', ANTIGRAVITY: 'idle' })
 const providerMissing = computed(() => missing(draft.value.provider))
 const missingOptions = computed(() => options().some((option) => option.unavailable))
-const sessionBlocker = computed(() => queueSessionBlocker(terminals.terminalForTask(props.task.id)))
 const alreadyQueued = computed(() => isQueued(queue.queue, props.task.id))
 const blocked = computed(() => sessionBlocker.value || alreadyQueued.value || providerMissing.value)
 const catalogProvider = computed(() => blocked.value ? null : draft.value.provider)
@@ -154,7 +161,11 @@ async function confirm(): Promise<void> {
   saving.value = true
   error.value = null
   try {
-    await props.submit(queueLaunchRequest(props.task.id, draft.value))
+    const request = queueLaunchRequest(props.task.id, draft.value, planningSession.value?.sessionId)
+    await props.submit(request)
+    if (request.planningSessionId) {
+      void terminals.load().catch(() => undefined)
+    }
     emit('complete')
     if (props.mode === 'add') await nextTick(() => opener?.focus({ preventScroll: true }))
   } catch (failure: unknown) {
@@ -283,6 +294,19 @@ onMounted(() => {
             <span class="h-1 w-12 rounded-full bg-border-strong" aria-hidden="true" />
             Loading {{ SESSION_PROVIDER_LABEL[draft.provider] }} models…
           </template>
+        </div>
+
+        <div
+          v-if="planningSession && !alreadyQueued"
+          role="status"
+          class="flex min-h-9 items-start gap-2.5 rounded-control border border-session-line bg-session-soft px-2.5 py-2 text-small text-text-muted"
+          data-testid="queue-launch-handoff"
+        >
+          <span class="mt-[5px] size-[7px] shrink-0 rounded-full bg-session" aria-hidden="true" />
+          <span>
+            <span class="font-medium text-text">{{ planningSession.label }} planning session is open.</span>
+            Confirming closes it before adding this task to the queue.
+          </span>
         </div>
 
         <p v-if="error" ref="refusal" class="text-small text-danger" role="alert" tabindex="-1">{{ error }}</p>

@@ -5,7 +5,7 @@ import SessionProviderMark from '@/features/claude/components/SessionProviderMar
 import { useSessionProviderOptions } from '@/features/claude/composables/useSessionProviderOptions'
 import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
-import { queueSessionBlocker } from '@/features/queue/model/queue-launch'
+import { queueSessionState } from '@/features/queue/model/queue-launch'
 import type { RunMenuAction } from '@/features/claude/model/runMenu'
 import type { TaskId } from '@/model/branded'
 
@@ -38,7 +38,12 @@ const arrow = ref<HTMLButtonElement | null>(null)
 const terminals = useTerminalStore()
 const { missing } = useSessionProviderOptions()
 const unavailable = computed(() => missing(props.provider))
-const queueWarning = computed(() => queueSessionBlocker(terminals.terminalForTask(props.taskId)))
+const queueSubline = computed(() => {
+  const state = queueSessionState(terminals.terminalForTask(props.taskId))
+  if (state.kind === 'planning') return { text: `Closes the live ${state.label} planning session.`, handoff: true }
+  if (state.kind === 'blocked') return { text: state.message, handoff: false }
+  return null
+})
 const menuLabel = computed(() => `More ways to run with ${SESSION_PROVIDER_LABEL[props.provider]}`)
 
 const { open, menu, placement, toggle, close, handleKeydown } = useAnchoredMenu(() => arrow.value, MENU_WIDTH)
@@ -137,8 +142,13 @@ function choose(action: RunMenuAction): void {
             </svg>
             <span class="min-w-0 text-small font-medium leading-5" :class="isDisabled(action) ? 'text-text-muted' : 'text-text'">
               {{ ENTRIES[action].label }}
-              <span v-if="action === 'RUN_IN_QUEUE' && queueWarning" class="mt-0.5 block text-caption font-normal leading-snug text-text-muted">
-                {{ queueWarning }}
+              <span
+                v-if="action === 'RUN_IN_QUEUE' && queueSubline"
+                class="mt-0.5 block text-caption font-normal leading-snug"
+                :class="queueSubline.handoff ? 'text-session-strong' : 'text-text-muted'"
+                data-testid="run-in-queue-subline"
+              >
+                {{ queueSubline.text }}
               </span>
             </span>
           </button>

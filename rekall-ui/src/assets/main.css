@@ -65,6 +65,8 @@
   /* A session at work, and the work it handed in: the spinner and the claimed check in a task row. */
   --color-session: #8a90ff;
   --color-session-strong: #b4b9ff;
+  --color-session-soft: #8a90ff16;
+  --color-session-line: #8a90ff47;
   --color-session-ink: #12143a;
 
   --color-safe: #3ddc97;

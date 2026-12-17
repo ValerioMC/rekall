@@ -20,6 +20,7 @@ import type { Terminal } from '@/features/claude/model/terminal'
 import { EMPTY_RUN_QUEUE, asRunQueueItemId, type RunQueue, type RunQueueItem } from '@/features/queue/model/runQueue'
 import type { ProjectId, TaskId, TaskStepId, TerminalId } from '@/model/branded'
 
+const fetchTerminals = vi.fn()
 const openTerminal = vi.fn()
 const sendTerminalInput = vi.fn()
 const releaseOnRun = vi.fn()
@@ -30,7 +31,7 @@ vi.mock(import('@/features/claude/api/claude.api'), async (importOriginal) => ({
 }))
 
 vi.mock('@/features/claude/api/terminal.api', () => ({
-  fetchTerminals: vi.fn(),
+  fetchTerminals: (...args: unknown[]) => fetchTerminals(...args),
   openTerminal: (...args: unknown[]) => openTerminal(...args),
   closeTerminal: vi.fn(),
   sendTerminalInput: (...args: unknown[]) => sendTerminalInput(...args)
@@ -150,6 +151,7 @@ describe('the Run here button', () => {
     installStorage()
     setActivePinia(createPinia())
     openTerminal.mockReset()
+    fetchTerminals.mockReset().mockResolvedValue([])
     releaseOnRun.mockReset().mockResolvedValue(null)
     runTaskInQueue.mockReset()
     push.mockReset()
@@ -710,6 +712,91 @@ describe('the Run here button', () => {
 
     expect(queueDialog().get('[role="alert"]').text()).toContain('Already in the queue')
     expect(queueDialog().get<HTMLSelectElement>('[data-testid="queue-launch-model"] select').element.value).toBe('sonnet')
+    wrapper.unmount()
+  })
+
+  it('closes an unstarted planning session on confirmation and submits its session id', async () => {
+    const planning: Terminal = {
+      ...terminal(),
+      id: 'plan-1' as TerminalId,
+      mode: 'PLAN',
+      kind: 'CHAT',
+      worksSteps: false
+    }
+    useTerminalStore().terminals = [planning]
+    runTaskInQueue.mockResolvedValue(queueWith([queueItem(TASK, 0, 'RUNNING')]))
+    const wrapper = mountButton()
+
+    await wrapper.get('[data-testid="run-menu-arrow"]').trigger('click')
+    expect(menuButton('run-in-queue').textContent).toContain('Closes the live Claude Code Chat planning session.')
+    useConsoleStore().tasks = [checklistTask()]
+    menuButton('run-in-queue').click()
+    await flushPromises()
+
+    const dialog = queueDialog()
+    expect(dialog.get('[data-testid="queue-launch-handoff"]').text()).toContain('Claude Code Chat planning session is open.')
+    expect(dialog.get('[data-testid="queue-launch-confirm"]').text()).toBe('Close session and start queue')
+    await dialog.get('[data-testid="queue-launch-model"] select').setValue('sonnet')
+    await confirmQueueLaunch()
+
+    expect(runTaskInQueue).toHaveBeenCalledWith({
+      taskId: TASK,
+      planningSessionId: 'plan-1',
+      provider: 'CLAUDE',
+      claudeOptions: { model: 'sonnet', effort: null }
+    })
+    expect(fetchTerminals).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[data-testid="queue-launch-dialog"]')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('cancels a planning handoff without submitting a request', async () => {
+    useTerminalStore().terminals = [{ ...terminal(), id: 'plan-2' as TerminalId, mode: 'PLAN', kind: 'CHAT', worksSteps: false }]
+    const wrapper = mountButton()
+
+    await openQueueLaunch(wrapper)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+
+    expect(runTaskInQueue).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-testid="queue-launch-dialog"]')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it.each([
+    { label: 'promoted plan session', session: { mode: 'PLAN' as const, worksSteps: true } },
+    { label: 'discuss session', session: { mode: 'DISCUSS' as const, worksSteps: false } }
+  ])('keeps blocking a $label in both the menu and dialog', async ({ session }) => {
+    useTerminalStore().terminals = [{ ...terminal(), kind: 'CHAT', ...session }]
+    const wrapper = mountButton()
+
+    await wrapper.get('[data-testid="run-menu-arrow"]').trigger('click')
+    expect(menuButton('run-in-queue').textContent).toContain('Close the live Claude Code Chat before queueing this task.')
+    useConsoleStore().tasks = [checklistTask()]
+    menuButton('run-in-queue').click()
+    await flushPromises()
+
+    const dialog = queueDialog()
+    expect(dialog.find('[data-testid="queue-launch-handoff"]').exists()).toBe(false)
+    expect(dialog.text()).toContain('Close the live Claude Code Chat before queueing this task.')
+    expect(dialog.get('[data-testid="queue-launch-confirm"]').attributes('disabled')).toBeDefined()
+    await confirmQueueLaunch()
+    expect(runTaskInQueue).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('keeps the dialog open with chosen options when a stale planning handoff is refused', async () => {
+    useTerminalStore().terminals = [{ ...terminal(), id: 'plan-stale' as TerminalId, mode: 'PLAN', kind: 'CHAT', worksSteps: false }]
+    runTaskInQueue.mockRejectedValue(new Error('The live session changed before queueing.'))
+    const wrapper = mountButton()
+
+    await openQueueLaunch(wrapper)
+    await queueDialog().get('[data-testid="queue-launch-model"] select').setValue('sonnet')
+    await confirmQueueLaunch()
+
+    expect(queueDialog().get('[role="alert"]').text()).toContain('The live session changed before queueing.')
+    expect(queueDialog().get<HTMLSelectElement>('[data-testid="queue-launch-model"] select').element.value).toBe('sonnet')
+    expect(fetchTerminals).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 

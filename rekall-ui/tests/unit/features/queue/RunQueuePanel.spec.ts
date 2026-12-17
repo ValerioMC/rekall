@@ -18,7 +18,7 @@ import {
   type RunQueueItem,
   type RunQueueItemState
 } from '@/features/queue/model/runQueue'
-import { asTaskId } from '@/model/branded'
+import { asTaskId, type TerminalId } from '@/model/branded'
 import type { Task } from '@/features/catalog/model/catalog'
 
 const api = vi.hoisted(() => ({
@@ -32,7 +32,12 @@ const api = vi.hoisted(() => ({
   stopRunQueue: vi.fn()
 }))
 
+const terminalApi = vi.hoisted(() => ({
+  fetchTerminals: vi.fn()
+}))
+
 vi.mock('@/features/queue/api/runQueue.api', () => api)
+vi.mock('@/features/claude/api/terminal.api', () => terminalApi)
 
 vi.mock('@/features/claude/api/claude.api', () => ({
   fetchClaudeModels: vi.fn().mockRejectedValue(new Error('CLI catalog unavailable')),
@@ -102,6 +107,7 @@ async function selectTask(wrapper: Awaited<ReturnType<typeof mountPanel>>) {
 describe('the run queue panel', () => {
   beforeEach(() => {
     Object.values(api).forEach((mock) => mock.mockReset())
+    terminalApi.fetchTerminals.mockReset().mockResolvedValue([])
     document.body.innerHTML = ''
     installStorage()
   })
@@ -418,6 +424,106 @@ describe('the run queue panel', () => {
 
     expect(router.currentRoute.value.fullPath).toBe('/task/t-a')
     expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('closes an unstarted planning session on add-only confirmation and refreshes the session list', async () => {
+    const wrapper = await mountPanel(queue({}))
+    useTerminalStore().terminals = [{
+      id: 'plan-term-1' as TerminalId,
+      taskId: asTaskId('t-queue'),
+      provider: 'CLAUDE',
+      kind: 'TERMINAL',
+      mode: 'PLAN',
+      worksSteps: false,
+      live: true
+    } as Terminal]
+    api.enqueueTask.mockResolvedValue(queue({ items: [item('queue', 'QUEUED')] }))
+    terminalApi.fetchTerminals.mockResolvedValue([])
+
+    await selectTask(wrapper)
+    const dialog = launchDialog()
+    expect(dialog.get('[data-testid="queue-launch-handoff"]').text()).toContain('Claude Code Terminal planning session is open.')
+    expect(dialog.get('[data-testid="queue-launch-confirm"]').text()).toBe('Close session and add to queue')
+
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(api.enqueueTask).toHaveBeenCalledWith({
+      taskId: 't-queue',
+      planningSessionId: 'plan-term-1',
+      provider: 'CLAUDE',
+      claudeOptions: { model: null, effort: null }
+    })
+    expect(terminalApi.fetchTerminals).toHaveBeenCalledTimes(1)
+    expect(useTerminalStore().terminals).toEqual([])
+    expect(document.querySelector('[data-testid="queue-launch-dialog"]')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('still completes an add-only handoff when the post-enqueue session refresh fails', async () => {
+    const wrapper = await mountPanel(queue({}))
+    useTerminalStore().terminals = [{
+      id: 'plan-term-2' as TerminalId,
+      taskId: asTaskId('t-queue'),
+      provider: 'CLAUDE',
+      kind: 'TERMINAL',
+      mode: 'PLAN',
+      worksSteps: false,
+      live: true
+    } as Terminal]
+    api.enqueueTask.mockResolvedValue(queue({ items: [item('queue', 'QUEUED')] }))
+    terminalApi.fetchTerminals.mockRejectedValue(new Error('Refresh failed'))
+
+    await selectTask(wrapper)
+    await launchDialog().get('form').trigger('submit')
+    await flushPromises()
+
+    expect(api.enqueueTask).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[data-testid="queue-launch-dialog"]')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('blocks add-only queueing for a live session that already works steps and keeps refusal errors open', async () => {
+    const wrapper = await mountPanel(queue({}))
+    useTerminalStore().terminals = [{
+      id: 'work-term-1' as TerminalId,
+      taskId: asTaskId('t-queue'),
+      provider: 'CLAUDE',
+      kind: 'TERMINAL',
+      mode: 'PLAN',
+      worksSteps: true,
+      live: true
+    } as Terminal]
+
+    await selectTask(wrapper)
+    const blockedDialog = launchDialog()
+    expect(blockedDialog.find('[data-testid="queue-launch-handoff"]').exists()).toBe(false)
+    expect(blockedDialog.text()).toContain('Close the live Claude Code Terminal before queueing this task.')
+    expect(blockedDialog.get('[data-testid="queue-launch-confirm"]').attributes('disabled')).toBeDefined()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+
+    useTerminalStore().terminals = [{
+      id: 'plan-term-3' as TerminalId,
+      taskId: asTaskId('t-queue'),
+      provider: 'CLAUDE',
+      kind: 'CHAT',
+      mode: 'PLAN',
+      worksSteps: false,
+      live: true
+    } as Terminal]
+    api.enqueueTask.mockRejectedValue(new Error('Live session changed'))
+
+    await selectTask(wrapper)
+    const dialog = launchDialog()
+    await dialog.get('[data-testid="queue-launch-model"] select').setValue('sonnet')
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(dialog.get('[role="alert"]').text()).toContain('Live session changed')
+    expect(dialog.get<HTMLSelectElement>('[data-testid="queue-launch-model"] select').element.value).toBe('sonnet')
+    expect(terminalApi.fetchTerminals).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

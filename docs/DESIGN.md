@@ -468,13 +468,19 @@ the latest acceptance until dismissed, the step leaves Done, or the reader leave
 
 `QueueLaunchDialog` seeds a local draft with the next plan session's provider or the header's
 provider, then uses that provider's saved model and effort. It shares the header's catalog and
-effort rules. A failed catalog read keeps the last choices and offers Retry. Confirming saves the
-draft on the entry and a refusal leaves it open. The run menu adds and arms the queue, while the
-queue picker adds an entry without arming it.
+effort rules. A failed catalog read keeps the last choices and offers Retry. An unstarted live
+`PLAN` session (`worksSteps == false`) stays confirmable with a handoff notice and sends its
+`planningSessionId` so the server closes it before saving; any other live session or a `PLAN`
+session that already took work still blocks queueing. Confirming saves the draft on the entry,
+refreshes the session list when a planning session was closed, and a refusal leaves the dialog
+open. The run menu adds and arms the queue, while the queue picker adds an entry without arming it.
 `QueueOrderRow` shows the saved provider, model and effort, and shows the active provider when it
 differs. The row uses the worker's detail for a switch or quota wait. The session list refreshes on
 handoff even when the current step stays the same, so Watch and Stop use the replacement session.
-Both queue write routes accept optional per-entry launch settings. For Claude Code, a
+Both queue write routes accept optional per-entry launch settings and an optional
+`planningSessionId`. When a live session exists on the task, the server closes only an unstarted
+`Plan` session matching that exact ID outside the write transaction and returns `409 Conflict`
+otherwise without touching the queue. For Claude Code, a
 `claudeOptions` object saves each choice, with null values delegating to the account. When the
 object is omitted, the worker uses the queue-wide model and effort. Claude Code permissions and
 the session view still come from queue settings. The worker resolves the launch before checking
