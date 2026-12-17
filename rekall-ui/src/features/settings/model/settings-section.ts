@@ -3,6 +3,7 @@ export const SETTINGS_SECTIONS = [
   'data',
   'profile',
   'sessions',
+  'voice',
   'review',
   'time',
   'appearance',
@@ -19,6 +20,7 @@ export const SETTINGS_SECTION_LABEL: Readonly<Record<SettingsSection, string>> =
   appearance: 'Appearance',
   review: 'Review and notifications',
   sessions: 'Sessions and run queue',
+  voice: 'Voice',
   time: 'Time and usage',
   data: 'Data and backup',
   keyboard: 'Keyboard',
@@ -33,7 +35,7 @@ export interface SettingsGroup {
 
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   { label: 'Workspace', sections: ['general', 'data'] },
-  { label: 'Work', sections: ['profile', 'sessions', 'review', 'time'] },
+  { label: 'Work', sections: ['profile', 'sessions', 'voice', 'review', 'time'] },
   { label: 'Console', sections: ['appearance', 'keyboard'] },
   { label: 'Reference', sections: ['help', 'about'] }
 ]
@@ -44,6 +46,7 @@ export const SETTINGS_SECTION_KEYWORDS: Readonly<Record<SettingsSection, string>
   profile: 'developer profile background stack languages experience learning style explanations plan guide',
   data: 'backups restore export import unused images pictures langfuse traces telemetry',
   sessions: 'provider model effort permissions mcp protections guard claude codex antigravity agy queue terminal chat parallel ceiling',
+  voice: 'dictation microphone language speech whisper transcription audio',
   review: 'send back next item advance accept decision confirm notifications notify background claimed alerts',
   time: 'workday goal hours account usage warning percent meter tokens',
   appearance: 'density compact comfortable motion reduced animation text scale size zoom page width theme',

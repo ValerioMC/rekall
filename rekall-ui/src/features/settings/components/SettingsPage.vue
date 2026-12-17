@@ -22,6 +22,7 @@ import NotificationsSection from '@/features/settings/components/NotificationsSe
 import ReviewSection from '@/features/settings/components/ReviewSection.vue'
 import TimeUsageSection from '@/features/settings/components/TimeUsageSection.vue'
 import VersionSection from '@/features/settings/components/VersionSection.vue'
+import VoiceSection from '@/features/voice/components/VoiceSection.vue'
 import SettingsTree from '@/features/settings/components/SettingsTree.vue'
 import { helpContextOf } from '@/features/settings/model/help-context'
 import { SETTINGS_SECTION_LABEL, settingsSectionOf } from '@/features/settings/model/settings-section'
@@ -67,6 +68,7 @@ onUnmounted(() => void claudeConnection.load().catch(() => undefined))
           </div>
           <GuardProtectionSection />
         </template>
+        <VoiceSection v-else-if="section === 'voice'" />
         <TimeUsageSection v-else-if="section === 'time'" />
         <template v-else-if="section === 'data'">
           <PictureCleanupPanel />

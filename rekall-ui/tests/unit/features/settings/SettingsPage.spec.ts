@@ -19,6 +19,7 @@ vi.mock('@/features/settings/components/GuardProtectionSection.vue', () => ({ de
 vi.mock('@/features/picture/components/PictureCleanupPanel.vue', () => ({ default: { template: '<section data-testid="picture-cleanup" />' } }))
 vi.mock('@/features/settings/components/BackupsSection.vue', () => ({ default: { template: '<div data-testid="backups-section" />' } }))
 vi.mock('@/features/settings/components/LangfuseSection.vue', () => ({ default: { template: '<div data-testid="langfuse-section" />' } }))
+vi.mock('@/features/voice/components/VoiceSection.vue', () => ({ default: { template: '<div data-testid="voice-settings" />' } }))
 vi.mock('@/features/settings/api/developerProfile.api', () => ({
   fetchDeveloperProfile: async () => ({ role: '', familiarWith: '', learning: '', preferences: '' })
 }))
@@ -43,7 +44,7 @@ describe('the Settings screen', () => {
     expect(page.find('[data-testid="database-section"]').exists()).toBe(true)
     expect(page.findAll('[data-testid="settings-group"] > h2').map((group) => group.text())).toEqual(['Workspace', 'Work', 'Console', 'Reference'])
     expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual([
-      'General', 'Data and backup', 'Developer profile', 'Sessions and run queue', 'Review and notifications', 'Time and usage', 'Appearance', 'Keyboard', 'Help', 'About'
+      'General', 'Data and backup', 'Developer profile', 'Sessions and run queue', 'Voice', 'Review and notifications', 'Time and usage', 'Appearance', 'Keyboard', 'Help', 'About'
     ])
   })
 
@@ -70,7 +71,7 @@ describe('the Settings screen', () => {
     await page.get('[data-testid="tree-find"]').setValue('zzz')
     expect(page.text()).toContain('No setting matches “zzz”.')
     await page.get('[data-testid="settings-clear-search"]').trigger('click')
-    expect(page.findAll('[data-testid^="settings-node-"]')).toHaveLength(10)
+    expect(page.findAll('[data-testid^="settings-node-"]')).toHaveLength(11)
   })
 
   it('finds a section by a word it answers to, such as provider or notify', async () => {
@@ -91,6 +92,19 @@ describe('the Settings screen', () => {
     expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual(['Developer profile'])
     await page.get('[data-testid="tree-find"]').setValue('background')
     expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toContain('Developer profile')
+  })
+
+  it('opens Voice under Work and finds it by dictation, microphone, or language', async () => {
+    const page = await mountAt('/settings/voice')
+
+    expect(page.find('[data-testid="voice-settings"]').exists()).toBe(true)
+    expect(page.get('[data-testid="settings-node-voice"]').attributes('aria-current')).toBe('page')
+    for (const query of ['dictation', 'microphone']) {
+      await page.get('[data-testid="tree-find"]').setValue(query)
+      expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual(['Voice'])
+    }
+    await page.get('[data-testid="tree-find"]').setValue('language')
+    expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toContain('Voice')
   })
 
   it('opens the section the address names', async () => {
