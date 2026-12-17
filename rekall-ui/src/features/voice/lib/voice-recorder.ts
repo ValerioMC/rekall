@@ -7,7 +7,7 @@ import {
 } from '@/features/voice/lib/wav-encoder'
 
 const SPEECH_RMS_THRESHOLD = 0.012
-const PAUSE_COMMIT_MS = 650
+const PAUSE_COMMIT_MS = 500
 const MIN_CHUNK_MS = 700
 const MAX_CHUNK_MS = 3_500
 const MIN_FINAL_CHUNK_MS = 120
