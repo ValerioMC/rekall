@@ -57,11 +57,11 @@ fn preparation_is_idempotent_and_shared_assets_are_copied() {
     assert_eq!(first.html(), "<p>First task</p>");
     assert_eq!(second.html(), "<p>Second task</p>");
     assert_eq!(
-        first.asset("base.css").unwrap().bytes(),
+        first.asset("base.css").unwrap().bytes().as_ref(),
         b"body { color: black }"
     );
     assert_eq!(
-        second.asset("base.css").unwrap().bytes(),
+        second.asset("base.css").unwrap().bytes().as_ref(),
         b"body { color: black }"
     );
     assert!(first.asset("second.css").is_none());
@@ -80,7 +80,7 @@ fn snapshot_owns_its_html_and_nested_asset_bytes() {
     fs::remove_dir_all(assets).unwrap();
     assert_eq!(snapshot.html(), "<p>First version</p>");
     let css = snapshot.asset("assets/style.css").unwrap();
-    assert_eq!(css.bytes(), b"body {}");
+    assert_eq!(css.bytes().as_ref(), b"body {}");
     assert_eq!(css.mime(), "text/css; charset=utf-8");
 }
 

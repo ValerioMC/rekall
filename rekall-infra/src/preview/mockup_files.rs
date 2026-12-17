@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
+use axum::body::Bytes;
 use cap_fs_ext::{DirExt, FollowSymlinks, MetadataExt, OpenOptionsFollowExt, OpenOptionsSyncExt};
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, FileType, OpenOptions, ReadDir};
@@ -94,7 +94,7 @@ fn open_child_directory(parent: &Dir, name: &Path, path: &Path) -> Result<Dir> {
 
 #[derive(Debug)]
 pub struct MockupSnapshot {
-    html: String,
+    pub(super) html: String,
     assets: HashMap<String, MockupAsset>,
 }
 
@@ -111,7 +111,7 @@ impl MockupSnapshot {
 #[derive(Debug)]
 pub struct MockupAsset {
     mime: &'static str,
-    bytes: Arc<[u8]>,
+    bytes: Bytes,
 }
 
 impl MockupAsset {
@@ -119,8 +119,8 @@ impl MockupAsset {
         self.mime
     }
 
-    pub fn bytes(&self) -> &[u8] {
-        &self.bytes
+    pub fn bytes(&self) -> Bytes {
+        self.bytes.clone()
     }
 }
 

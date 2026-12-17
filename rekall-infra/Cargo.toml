@@ -31,6 +31,7 @@ keyring.workspace = true
 libc = "0.2"
 cap-std = "4.0.3"
 cap-fs-ext = "4.0.3"
+lol_html = "2.7.2"
 
 # keyring reaches no real store without a backend feature, so each platform turns on its own.
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -86,3 +87,7 @@ path = "tests/integration/session_relay.rs"
 [[test]]
 name = "preview_proxy"
 path = "tests/integration/preview_proxy.rs"
+
+[[test]]
+name = "mockup_server"
+path = "tests/integration/mockup_server.rs"
