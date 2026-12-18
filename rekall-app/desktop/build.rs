@@ -12,6 +12,8 @@ fn main() {
             "toggle_maximize_window",
             "install_update",
             "answer_leave",
+            "start_voice",
+            "stop_voice",
         ]),
     ))
     .expect("the Tauri build step");

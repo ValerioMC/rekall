@@ -46,7 +46,7 @@ export const SETTINGS_SECTION_KEYWORDS: Readonly<Record<SettingsSection, string>
   profile: 'developer profile background stack languages experience learning style explanations plan guide',
   data: 'backups restore export import unused images pictures langfuse traces telemetry',
   sessions: 'provider model effort permissions mcp protections guard claude codex antigravity agy queue terminal chat parallel ceiling',
-  voice: 'dictation microphone language speech whisper transcription audio',
+  voice: 'dictation microphone language speech transcription audio',
   review: 'send back next item advance accept decision confirm notifications notify background claimed alerts',
   time: 'workday goal hours account usage warning percent meter tokens',
   appearance: 'density compact comfortable motion reduced animation text scale size zoom page width theme',
@@ -63,15 +63,16 @@ function answersTo(section: SettingsSection, needle: string): boolean {
 }
 
 /** The groups holding a section the needle finds, each with those sections only. */
-export function matchingSettingsGroups(needle: string): SettingsGroup[] {
+export function matchingSettingsGroups(needle: string, voiceAvailable: boolean): SettingsGroup[] {
   const sought = needle.trim().toLowerCase()
   return SETTINGS_GROUPS.map((group) => ({
     label: group.label,
-    sections: group.sections.filter((section) => answersTo(section, sought))
+    sections: group.sections.filter((section) => (section !== 'voice' || voiceAvailable) && answersTo(section, sought))
   })).filter((group) => group.sections.length > 0)
 }
 
 /** The section a path segment names; a missing or unknown one is General. */
-export function settingsSectionOf(segment: string | undefined): SettingsSection {
+export function settingsSectionOf(segment: string | undefined, voiceAvailable: boolean): SettingsSection {
+  if (segment === 'voice' && !voiceAvailable) return 'general'
   return SETTINGS_SECTIONS.find((section) => section === segment) ?? 'general'
 }

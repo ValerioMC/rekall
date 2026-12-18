@@ -35,6 +35,7 @@ pub mod session;
 pub mod transcript;
 pub mod usage;
 pub mod version;
+#[cfg(all(target_os = "macos", feature = "apple-dictation"))]
 pub mod voice;
 pub mod vulnerability;
 pub mod worktree;

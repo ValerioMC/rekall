@@ -6,10 +6,10 @@ import type { HelpContextId } from '@/features/settings/model/help-context'
 import { SETTINGS_SECTION_LABEL, matchingSettingsGroups, type SettingsSection } from '@/features/settings/model/settings-section'
 
 /** The sections of Settings in their groups, narrowed by the search, with the Help topics under Help while it is open. */
-const props = defineProps<{ needle: string; section: SettingsSection; topic: HelpContextId }>()
+const props = defineProps<{ needle: string; section: SettingsSection; topic: HelpContextId; voiceAvailable: boolean }>()
 defineEmits<{ clear: [] }>()
 
-const groups = computed(() => matchingSettingsGroups(props.needle))
+const groups = computed(() => matchingSettingsGroups(props.needle, props.voiceAvailable))
 </script>
 
 <template>

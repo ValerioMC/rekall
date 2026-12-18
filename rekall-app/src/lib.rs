@@ -16,3 +16,6 @@ pub mod spa;
 pub use config::AppConfig;
 pub use rekall_infra::config::Properties;
 pub use server::{start, Running, StartOptions};
+
+#[cfg(all(target_os = "macos", feature = "apple-dictation"))]
+pub mod voice;

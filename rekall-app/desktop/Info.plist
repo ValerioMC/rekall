@@ -3,6 +3,6 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Rekall uses the microphone to dictate tasks into the local console.</string>
+  <string>Rekall uses the microphone to transcribe speech on this Mac when you start dictation.</string>
 </dict>
 </plist>

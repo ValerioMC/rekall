@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import HeaderNavigation from '@/components/shell/HeaderNavigation.vue'
 import HeaderSessionProvider from '@/components/shell/HeaderSessionProvider.vue'
+import { nativeVoice } from '@/features/voice/api/voice.api'
 import GlobalDictation from '@/features/voice/components/GlobalDictation.vue'
 import WindowsWindowControls from '@/components/console/WindowsWindowControls.vue'
 import { desktopPlatform, isDesktopApp } from '@/common/native/desktop'
@@ -29,7 +30,7 @@ const clearsTrafficLights = platform === 'macos'
 
       <div class="header-right col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-2">
         <div class="flex min-w-0 items-center gap-2" data-testid="header-session">
-          <GlobalDictation />
+          <GlobalDictation v-if="nativeVoice()" />
           <HeaderSessionProvider />
           <div
             id="app-header-status"

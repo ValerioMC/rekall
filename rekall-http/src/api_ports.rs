@@ -9,7 +9,6 @@ use rekall_core::picture::PictureStore;
 use rekall_core::queue::QueueRunner;
 use rekall_core::settings::{ApplicationRestart, DatabaseFolders};
 use rekall_core::version::ReleaseFeed;
-use rekall_core::voice::VoiceTranscriber;
 use rekall_core::worktree::TaskWorktreeService;
 
 /// What the routes reach on the machine, each behind a port of `rekall-core`. `rekall-app` builds
@@ -48,5 +47,4 @@ pub struct ApiPorts {
     pub protected_credential_references: Vec<String>,
     /// `None` when the update check is turned off, so it never reaches the network.
     pub release_feed: Option<Arc<dyn ReleaseFeed>>,
-    pub voice: Arc<dyn VoiceTranscriber>,
 }

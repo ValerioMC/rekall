@@ -209,7 +209,6 @@ const HTTP: LayeredCrate = LayeredCrate {
         ("timeentry", &[]),
         ("token", &[]),
         ("version", &[]),
-        ("voice", &[]),
         ("vulnerability", &["catalog"]),
         ("workingset", &[]),
         ("worktree", &[]),

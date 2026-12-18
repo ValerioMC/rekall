@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useModalGate } from '@/composables/useModalGate'
 import { useFocusedFieldName } from '@/features/voice/composables/useFocusedFieldName'
+import { VOICE_LANGUAGES } from '@/features/voice/model/voice'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
 
 /**
@@ -11,8 +11,6 @@ import { useDictationStore } from '@/features/voice/store/dictation.store'
  * place, so dictation can start and stop without closing the dialog. When lifted out of the
  * header container it tracks the header's width in rem so compact folds stay in sync.
  */
-const BAR_WEIGHTS: readonly number[] = [0.42, 0.8, 1, 0.62, 0.88, 0.48]
-
 const dictation = useDictationStore()
 const fieldName = useFocusedFieldName()
 const { isModalOpen } = useModalGate()
@@ -29,28 +27,16 @@ const elapsed = computed(() => {
   return `${Math.floor(dictation.elapsedSeconds / 60)}:${String(seconds).padStart(2, '0')}`
 })
 
-const barHeights = computed(() =>
-  BAR_WEIGHTS.map((weight) => `${Math.round(Math.max(0.22, Math.min(1, dictation.audioLevel * weight)) * 100)}%`)
-)
-
+const languageLabel = computed(() => VOICE_LANGUAGES.find(({ value }) => value === dictation.language)?.label)
 const noField = computed(() => dictation.phase === 'listening' && !fieldName.value)
 
-const idleTone = computed(() => {
-  if (dictation.phase === 'error') return 'border-danger/50 bg-danger-soft text-danger'
-  if (dictation.phase === 'unconfigured') return 'border-warn/50 bg-warn-soft text-warn'
-  return 'border-border bg-surface text-text-muted hover:border-border-strong hover:bg-surface-hover hover:text-text'
-})
-
-const needsVoiceSettings = computed(
-  () =>
-    dictation.phase === 'unconfigured' ||
-    dictation.failure?.kind === 'prerequisite_missing' ||
-    dictation.failure?.kind === 'permission_denied'
-)
-
-const problemTitle = computed(() => {
-  if (dictation.phase === 'unconfigured') return 'Choose a voice provider'
-  return dictation.failure?.kind === 'permission_denied' ? 'Microphone access is off' : 'Dictation stopped'
+const pendingLabel = computed(() => {
+  switch (dictation.phase) {
+    case 'starting': return 'Starting…'
+    case 'downloading': return 'Downloading Apple speech model…'
+    case 'finishing': return 'Finishing…'
+    default: return ''
+  }
 })
 
 const liftedFoldClasses = computed(() => {
@@ -141,19 +127,11 @@ onUnmounted(() => {
             />
           </span>
 
-          <span v-if="dictation.phase === 'requesting_permission'" class="text-small whitespace-nowrap text-session-strong" role="status">
-            Starting…
+          <span v-if="pendingLabel" class="text-small whitespace-nowrap text-session-strong" role="status">
+            {{ pendingLabel }}
           </span>
 
           <template v-else>
-            <span class="dictation-eq inline-flex h-4.5 w-8 shrink-0 items-center gap-0.5" aria-hidden="true" data-testid="dictation-level">
-              <span
-                v-for="(height, index) in barHeights"
-                :key="index"
-                class="eq-bar flex-1 rounded-full bg-session-strong transition-[height] duration-(--motion-press) ease-(--ease-move)"
-                :style="{ height }"
-              />
-            </span>
             <span class="font-mono text-small text-text tabular-nums" data-testid="dictation-timer">{{ elapsed }}</span>
             <span
               v-if="fieldName"
@@ -196,9 +174,10 @@ onUnmounted(() => {
 
           <button
             type="button"
-            class="dictation-stop-btn focus-ring inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-control bg-session px-2.5 text-small font-semibold text-session-ink transition-[background-color,transform] duration-(--motion-quick) ease-(--ease-move) hover:bg-session-strong active:translate-y-px"
+            class="dictation-stop-btn focus-ring inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-control bg-session px-2.5 text-small font-semibold text-session-ink transition-[background-color,transform] duration-(--motion-quick) ease-(--ease-move) hover:bg-session-strong active:translate-y-px disabled:cursor-default disabled:opacity-50"
             aria-label="Stop dictation"
             title="Stop dictation"
+            :disabled="dictation.phase === 'finishing'"
             data-testid="dictation-stop"
             @click="dictation.stop()"
           >
@@ -207,7 +186,7 @@ onUnmounted(() => {
           </button>
 
           <div
-            v-if="dictation.phase === 'listening'"
+            v-if="dictation.phase === 'listening' && !dictation.provisional"
             class="dictation-target-popover pointer-events-none absolute top-[calc(100%+0.375rem)] right-0 z-(--z-popover) rounded-control border px-2.5 py-1.5 text-caption whitespace-nowrap shadow-lift transition-[opacity,transform] duration-(--motion-quick) ease-(--ease-move)"
             :class="
               noField
@@ -222,15 +201,20 @@ onUnmounted(() => {
             </template>
             <template v-else>No text field focused — click a field to insert dictation</template>
           </div>
+          <p
+            v-if="dictation.provisional"
+            class="pointer-events-none absolute top-11 right-0 z-(--z-popover) w-76 rounded-card border border-border-strong bg-surface-raised px-3.5 py-2 text-small whitespace-normal text-text-muted shadow-lift wrap-anywhere"
+            aria-label="Provisional dictation"
+            data-testid="dictation-provisional"
+          >{{ dictation.provisional }}</p>
         </div>
 
         <button
           v-else
           type="button"
-          class="focus-ring inline-flex size-9 cursor-pointer items-center justify-center rounded-card border transition-[background-color,border-color,color] duration-(--motion-quick) ease-(--ease-move)"
-          :class="idleTone"
+          class="focus-ring inline-flex size-9 cursor-pointer items-center justify-center rounded-card border border-border bg-surface text-text-muted transition-[background-color,border-color,color] duration-(--motion-quick) ease-(--ease-move) hover:border-border-strong hover:bg-surface-hover hover:text-text"
           aria-label="Start dictation"
-          title="Start dictation"
+          :title="`Start dictation · ${languageLabel}`"
           data-testid="dictation-start"
           @click="dictation.start()"
         >
@@ -241,23 +225,14 @@ onUnmounted(() => {
         </button>
 
         <div
-          v-if="dictation.phase === 'error' || dictation.phase === 'unconfigured'"
+          v-if="dictation.phase === 'error'"
           class="absolute top-11 right-0 z-(--z-popover) w-76 rounded-card border border-border-strong bg-surface-raised px-3.5 py-3 text-left text-small text-text-muted shadow-lift"
           role="alert"
           data-testid="dictation-problem"
         >
-          <p class="mb-1 font-semibold text-text">{{ problemTitle }}</p>
-          <p>{{ dictation.failure?.message ?? 'Dictation needs a local or cloud voice provider before it can listen.' }}</p>
+          <p class="mb-1 font-semibold text-text">Dictation stopped</p>
+          <p>{{ dictation.failure }}</p>
           <div class="mt-2 flex items-center justify-between gap-3">
-            <RouterLink
-              v-if="needsVoiceSettings"
-              to="/settings/voice"
-              class="focus-ring rounded-key font-medium text-accent hover:text-accent-strong"
-              data-testid="dictation-settings-link"
-              @click="dictation.dismiss()"
-            >
-              Open Settings → Voice
-            </RouterLink>
             <AppButton type="button" size="sm" variant="quiet" class="ml-auto" data-testid="dictation-dismiss" @click="dictation.dismiss()">
               Dismiss
             </AppButton>
@@ -285,13 +260,7 @@ onUnmounted(() => {
   .dictation-target {
     max-width: 6.25rem;
   }
-  .dictation-eq {
-    width: 1.375rem;
-  }
-  .eq-bar:nth-child(5),
-  .eq-bar:nth-child(6) {
-    display: none;
-  }
+
 }
 
 .dictation-wrap.is-lifted-70 .dictation-target-prefix {
@@ -300,16 +269,7 @@ onUnmounted(() => {
 .dictation-wrap.is-lifted-70 .dictation-target {
   max-width: 6.25rem;
 }
-.dictation-wrap.is-lifted-70 .dictation-eq {
-  width: 1.375rem;
-}
-.dictation-wrap.is-lifted-70 .eq-bar:nth-child(5),
-.dictation-wrap.is-lifted-70 .eq-bar:nth-child(6) {
-  display: none;
-}
-
 @container header (max-width: 60rem) {
-  .dictation-eq,
   .dictation-target,
   .dictation-target-nofield {
     display: none;
@@ -325,7 +285,6 @@ onUnmounted(() => {
   }
 }
 
-.dictation-wrap.is-lifted-60 .dictation-eq,
 .dictation-wrap.is-lifted-60 .dictation-target,
 .dictation-wrap.is-lifted-60 .dictation-target-nofield {
   display: none;

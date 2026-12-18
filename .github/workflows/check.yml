@@ -86,3 +86,18 @@ jobs:
 
       - name: cargo build
         run: cargo build -p rekall-desktop
+
+  macos-dictation:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Exercise Apple dictation without a microphone
+        run: xcrun swift test --package-path rekall-infra --scratch-path target/swift-voice-tests
+
+      - name: Build and test the desktop bridge
+        run: cargo test -p rekall-desktop

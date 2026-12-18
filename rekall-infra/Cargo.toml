@@ -4,6 +4,9 @@ description = "Everything with a process, a file, a socket or outbound HTTP behi
 version.workspace = true
 edition.workspace = true
 
+[features]
+apple-dictation = []
+
 [dependencies]
 rekall-kernel.workspace = true
 rekall-store.workspace = true

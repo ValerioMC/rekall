@@ -1,3 +1,4 @@
+import { nativeVoice } from '@/features/voice/api/voice.api'
 import type { RouteLocation } from 'vue-router'
 import type { Company, Project, Task } from '@/features/catalog/model/catalog'
 import { knowledgeAddressOf } from '@/features/knowledge/lib/knowledge-address'
@@ -187,7 +188,7 @@ function nameScreen(address: PlaceAddress, catalog: PlaceCatalog): PlaceName {
 }
 
 function settingsTitleOf(address: PlaceAddress): string {
-  const section = settingsSectionOf(paramOf(address, 'section'))
+  const section = settingsSectionOf(paramOf(address, 'section'), nativeVoice() !== null)
   const topic = paramOf(address, 'topic')
   const parts = ['Settings', SETTINGS_SECTION_LABEL[section]]
   return (section === 'help' && topic ? [...parts, helpContextOf(topic).label] : parts).join(' · ')

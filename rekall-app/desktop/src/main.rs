@@ -20,6 +20,8 @@ mod server_boot;
 mod shell;
 mod splash;
 mod update_install;
+#[cfg(target_os = "macos")]
+mod voice;
 
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -76,7 +78,11 @@ fn main() {
             bridges::window_controls::minimize_window,
             bridges::window_controls::toggle_maximize_window,
             update_install::install_update,
-            exit_guard::answer_leave
+            exit_guard::answer_leave,
+            #[cfg(target_os = "macos")]
+            voice::voice_controller::start_voice,
+            #[cfg(target_os = "macos")]
+            voice::voice_controller::stop_voice
         ])
         .menu(|handle| {
             let reload = MenuItemBuilder::with_id("reload", "Reload").accelerator("CmdOrCtrl+R").build(handle)?;
@@ -119,6 +125,8 @@ fn main() {
             }
         })
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            voice::manage(app);
             build_window(app.handle())?;
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move { boot(handle).await });
