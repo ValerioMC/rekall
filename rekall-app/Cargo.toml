@@ -11,9 +11,13 @@ path = "src/lib.rs"
 name = "rekall-server"
 path = "src/main.rs"
 
+[features]
+apple-dictation = ["dep:rekall-console", "rekall-infra/apple-dictation"]
+
 [dependencies]
 rekall-store.workspace = true
 rekall-core.workspace = true
+rekall-console = { workspace = true, optional = true }
 rekall-http.workspace = true
 rekall-mcp.workspace = true
 rekall-infra.workspace = true
@@ -160,10 +164,6 @@ path = "tests/integration/terminal_queue.rs"
 [[test]]
 name = "terminal_socket"
 path = "tests/integration/terminal_socket.rs"
-
-[[test]]
-name = "voice"
-path = "tests/integration/voice.rs"
 
 [[test]]
 name = "e2e_feedback"

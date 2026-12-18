@@ -1,16 +1,10 @@
-use async_trait::async_trait;
-use rekall_kernel::{Id, Result};
-use rekall_store::SessionProvider;
+use crate::voice::{VoiceEvent, VoiceLanguage};
 
-use crate::voice::model::{
-    VoiceAudioChunk, VoiceChunkResult, VoiceOptions, VoiceSelection, VoiceSessionInfo,
-};
+pub type VoiceEvents = Box<dyn Fn(VoiceEvent) -> bool + Send>;
 
-/// Machine-side port for live voice dictation across configured session providers.
-#[async_trait]
 pub trait VoiceTranscriber: Send + Sync {
-    async fn options(&self, provider: SessionProvider, model: Option<&str>) -> Result<VoiceOptions>;
-    async fn start_session(&self, selection: VoiceSelection) -> Result<VoiceSessionInfo>;
-    async fn transcribe_chunk(&self, session_id: Id, chunk: VoiceAudioChunk) -> Result<VoiceChunkResult>;
-    async fn cancel_session(&self, session_id: Id) -> Result<()>;
+    fn available(&self) -> bool;
+    fn start(&self, language: VoiceLanguage, events: VoiceEvents);
+    fn stop(&self);
+    fn cancel(&self);
 }

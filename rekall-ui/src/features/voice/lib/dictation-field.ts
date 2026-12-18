@@ -1,3 +1,5 @@
+import { EditorView } from '@codemirror/view'
+
 const TEXT_INPUT_TYPES: readonly string[] = ['text', 'search', 'url', '']
 const EDITABLE_SELECTOR = '[contenteditable="true"], [contenteditable=""]'
 const TERMINAL_INPUT_CLASS = 'xterm-helper-textarea'
@@ -29,10 +31,17 @@ export function dictationFieldName(field: DictationField): string {
 }
 
 export function writeIntoFocusedField(text: string): void {
-  const field = focusedDictationField()
-  if (!field || !text) return
-  if (field.kind === 'input') insertIntoInput(field.element, text)
-  else document.execCommand('insertText', false, spacedAfter(textBeforeSelection(), text))
+  writeIntoField(focusedDictationField(), text)
+}
+
+export function writeIntoField(field: DictationField | null, fragment: string): void {
+  const text = fragment.trim()
+  if (!field?.element.isConnected || !text) return
+  if (field.kind === 'input') {
+    if (writableInput(field.element)) insertIntoInput(field.element, text)
+  } else {
+    insertIntoEditable(field.element, text)
+  }
 }
 
 function writableInput(element: HTMLInputElement | HTMLTextAreaElement): DictationField | null {
@@ -47,6 +56,19 @@ function insertIntoInput(element: HTMLInputElement | HTMLTextAreaElement, text: 
   element.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
+function insertIntoEditable(element: HTMLElement, text: string): void {
+  if (!element.matches(EDITABLE_SELECTOR)) return
+  const editor = EditorView.findFromDOM(element)
+  if (editor) {
+    if (editor.state.readOnly) return
+    const start = editor.state.selection.main.from
+    const before = editor.state.sliceDoc(Math.max(0, start - 1), start)
+    editor.dispatch(editor.state.replaceSelection(spacedAfter(before, text)), { userEvent: 'input.type' })
+  } else if (document.activeElement === element) {
+    document.execCommand('insertText', false, spacedAfter(textBeforeSelection(), text))
+  }
+}
+
 function textBeforeSelection(): string {
   const selection = window.getSelection()
   const node = selection?.anchorNode
@@ -55,5 +77,5 @@ function textBeforeSelection(): string {
 }
 
 function spacedAfter(before: string, text: string): string {
-  return /\S$/.test(before) ? ` ${text}` : text
+  return /\S$/.test(before) && /^[\p{L}\p{N}]/u.test(text) ? ` ${text}` : text
 }

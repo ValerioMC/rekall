@@ -1,6 +1,0 @@
-pub(super) mod wav_rule;
-
-pub use wav_rule::{
-    validate_wav_chunk, MAX_VOICE_CHUNK_BYTES, MAX_VOICE_CHUNK_DURATION_MS, MAX_VOICE_SESSION_DURATION_MS,
-    VOICE_BITS_PER_SAMPLE, VOICE_CHANNELS, VOICE_SAMPLE_RATE,
-};

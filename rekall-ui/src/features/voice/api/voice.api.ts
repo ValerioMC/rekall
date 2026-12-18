@@ -1,85 +1,12 @@
-import { apiClient, request } from '@/api/client'
-import type { SessionProvider } from '@/features/claude/model/session-provider'
-import type {
-  VoiceChunkResult,
-  VoiceLanguage,
-  VoiceOptions,
-  VoiceSessionInfo
-} from '@/features/voice/model/voice'
-import {
-  VoiceChunkSchema,
-  VoiceOptionsSchema,
-  VoiceSessionSchema
-} from './schemas/voice.schema'
+import type { VoiceHost } from '@/features/voice/model/voice'
 
-export interface StartVoiceSessionPayload {
-  readonly provider: SessionProvider
-  readonly model?: string | null
-  readonly effort?: string | null
-  readonly language: VoiceLanguage
+interface NativeVoice {
+  startVoice: NonNullable<VoiceHost['startVoice']>
+  stopVoice: NonNullable<VoiceHost['stopVoice']>
 }
 
-export async function fetchVoiceOptions(
-  provider: SessionProvider,
-  model?: string | null,
-  signal?: AbortSignal
-): Promise<VoiceOptions> {
-  return request(async () =>
-    VoiceOptionsSchema.parse(
-      await apiClient('/api/voice/options', {
-        method: 'GET',
-        query: { provider, model: model || undefined },
-        signal,
-        retry: 0
-      })
-    )
-  )
-}
-
-export async function startVoiceSession(
-  payload: StartVoiceSessionPayload,
-  signal?: AbortSignal
-): Promise<VoiceSessionInfo> {
-  return request(async () =>
-    VoiceSessionSchema.parse(
-      await apiClient('/api/voice/sessions', {
-        method: 'POST',
-        body: {
-          provider: payload.provider,
-          model: payload.model || undefined,
-          effort: payload.effort || undefined,
-          language: payload.language
-        },
-        signal,
-        retry: 0
-      })
-    )
-  )
-}
-
-export async function transcribeVoiceChunk(
-  sessionId: string,
-  wav: Blob | ArrayBuffer,
-  signal?: AbortSignal
-): Promise<VoiceChunkResult> {
-  return request(async () =>
-    VoiceChunkSchema.parse(
-      await apiClient(`/api/voice/sessions/${encodeURIComponent(sessionId)}/chunks`, {
-        method: 'POST',
-        body: wav,
-        headers: { 'Content-Type': 'audio/wav' },
-        signal,
-        retry: 0
-      })
-    )
-  )
-}
-
-export async function cancelVoiceSession(sessionId: string): Promise<void> {
-  await request(async () => {
-    await apiClient(`/api/voice/sessions/${encodeURIComponent(sessionId)}`, {
-      method: 'DELETE',
-      retry: 0
-    })
-  })
+export function nativeVoice(): NativeVoice | null {
+  const host: VoiceHost | undefined = window.rekallDesktop
+  if (!host?.startVoice || !host.stopVoice) return null
+  return { startVoice: host.startVoice, stopVoice: host.stopVoice }
 }

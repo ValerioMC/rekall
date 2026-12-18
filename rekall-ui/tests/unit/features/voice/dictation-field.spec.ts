@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dictationFieldName, focusedDictationField, writeIntoFocusedField } from '@/features/voice/lib/dictation-field'
+import { EditorView } from '@codemirror/view'
+import { dictationFieldName, focusedDictationField, writeIntoField, writeIntoFocusedField } from '@/features/voice/lib/dictation-field'
 
 function focused(html: string): HTMLElement {
   document.body.innerHTML = html
@@ -35,6 +36,20 @@ describe('dictation field', () => {
     expect(execCommand).toHaveBeenCalledWith('insertText', false, 'ciao')
     expect(dictationFieldName(focusedDictationField()!)).toBe('Description')
     expect(editor).toBe(document.activeElement)
+  })
+
+  it('inserts the final text into the retained editor without stealing focus', () => {
+    const view = new EditorView({ doc: 'Ciao', selection: { anchor: 4 }, parent: document.body })
+    const button = document.createElement('button')
+    document.body.append(button)
+    button.focus()
+    try {
+      writeIntoField({ kind: 'editable', element: view.contentDOM }, 'mondo.')
+      expect(view.state.doc.toString()).toBe('Ciao mondo.')
+      expect(document.activeElement).toBe(button)
+    } finally {
+      view.destroy()
+    }
   })
 
   it.each([

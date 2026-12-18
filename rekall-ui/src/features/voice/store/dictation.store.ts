@@ -1,135 +1,107 @@
-import { computed, ref, watch } from 'vue'
+import { computed, shallowRef, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { writeIntoFocusedField } from '@/features/voice/lib/dictation-field'
-import {
-  CAPTURE_UNSUPPORTED,
-  classifyDictationFailure,
-  type DictationFailure
-} from '@/features/voice/lib/dictation-failure'
-import { createDictationSession, type DictationSession } from '@/features/voice/lib/dictation-session'
-import {
-  createBrowserVoiceRecorder,
-  isVoiceCaptureSupported,
-  type VoiceRecorder
-} from '@/features/voice/lib/voice-recorder'
-import { useVoiceSettingsStore } from '@/features/voice/store/voiceSettings.store'
+import { nativeVoice } from '@/features/voice/api/voice.api'
+import { focusedDictationField, writeIntoField, writeIntoFocusedField, type DictationField } from '@/features/voice/lib/dictation-field'
+import { readVoiceLanguage, saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
+import { VOICE_LANGUAGES, type VoiceEvent } from '@/features/voice/model/voice'
 
-export type DictationPhase = 'idle' | 'unconfigured' | 'requesting_permission' | 'listening' | 'error'
+type DictationPhase = 'idle' | 'starting' | 'downloading' | 'listening' | 'finishing' | 'error'
 
 interface DictationRun {
-  readonly controller: AbortController
-  readonly session: DictationSession
-  readonly recorder: VoiceRecorder
-  transcribed: Promise<void>
+  ready: Promise<void>
+  stop: () => Promise<void>
+  finalTarget: DictationField | null
 }
 
-/** The one dictation of the console: it stays on until stopped and writes into whatever field has focus. */
 export const useDictationStore = defineStore('dictation', () => {
-  const voiceStore = useVoiceSettingsStore()
-
+  const language = computed(readVoiceLanguage)
   const phase = ref<DictationPhase>('idle')
-  const failure = ref<DictationFailure | null>(null)
+  const failure = ref('')
+  const provisional = ref('')
   const elapsedSeconds = ref(0)
-  const audioLevel = ref(0)
-  const isOn = computed(() => phase.value === 'requesting_permission' || phase.value === 'listening')
-
-  let current: DictationRun | null = null
   let elapsedTimer: ReturnType<typeof setInterval> | undefined
+  const current = shallowRef<DictationRun | null>(null)
+  const isOn = computed(() => current.value !== null)
 
-  function show(next: DictationPhase, problem: DictationFailure | null = null): void {
+  function end(problem = ''): void {
     clearInterval(elapsedTimer)
-    audioLevel.value = 0
-    phase.value = next
+    current.value = null
+    provisional.value = ''
     failure.value = problem
+    phase.value = problem ? 'error' : 'idle'
   }
 
-  function discard(run: DictationRun): void {
-    run.controller.abort()
-    run.recorder.abort()
-    void run.session.close()
-  }
-
-  function fail(run: DictationRun, cause: unknown): void {
-    if (run.controller.signal.aborted) return
-    discard(run)
-    if (current !== null && current !== run) return
-    current = null
-    show('error', classifyDictationFailure(cause))
-  }
-
-  function transcribe(run: DictationRun, wav: ArrayBuffer): void {
-    run.transcribed = run.transcribed
-      .then(async () => {
-        if (!run.controller.signal.aborted) writeIntoFocusedField(await run.session.transcribe(wav))
-      })
-      .catch((cause: unknown) => fail(run, cause))
-  }
-
-  function createRun(): DictationRun | null {
-    const { provider } = voiceStore.selection
-    if (!provider) return null
-    const controller = new AbortController()
-    const run: DictationRun = {
-      controller,
-      session: createDictationSession({ ...voiceStore.selection, provider }, controller.signal),
-      recorder: createBrowserVoiceRecorder({
-        onChunk: (wav) => transcribe(run, wav),
-        onLevel: (level) => {
-          if (current === run && phase.value === 'listening') audioLevel.value = level
+  function receive(run: DictationRun, event: VoiceEvent): void {
+    if (current.value !== run) return
+    switch (event.kind) {
+      case 'downloading':
+        if (phase.value === 'starting') phase.value = 'downloading'
+        break
+      case 'listening':
+        if (phase.value === 'starting' || phase.value === 'downloading') {
+          phase.value = 'listening'
+          elapsedTimer = setInterval(() => (elapsedSeconds.value += 1), 1000)
         }
-      }),
-      transcribed: Promise.resolve()
+        break
+      case 'provisional':
+        provisional.value = event.text
+        break
+      case 'final':
+        provisional.value = ''
+        if (phase.value === 'finishing') writeIntoField(run.finalTarget, event.text)
+        else writeIntoFocusedField(event.text)
+        break
+      case 'finished':
+        end()
+        break
+      case 'failed':
+        end(event.text)
+        break
     }
-    return run
   }
 
   async function start(): Promise<void> {
-    if (isOn.value) return
-    voiceStore.refreshFromStorage()
-    if (!voiceStore.isConfigured) return show('unconfigured')
-    if (!isVoiceCaptureSupported()) return show('error', CAPTURE_UNSUPPORTED)
-
-    const run = createRun()!
-    current = run
+    const voice = nativeVoice()
+    if (!voice || isOn.value) return
+    const run: DictationRun = { ready: Promise.resolve(), stop: voice.stopVoice, finalTarget: null }
+    current.value = run
     elapsedSeconds.value = 0
-    show('requesting_permission')
+    phase.value = 'starting'
+    failure.value = ''
     try {
-      await run.recorder.start()
-      await run.session.open()
-    } catch (cause: unknown) {
-      return fail(run, cause)
+      run.ready = voice.startVoice(language.value, (event) => receive(run, event))
+      await run.ready
+    } catch (cause) {
+      fail(run, cause)
     }
-    if (current !== run) return discard(run)
-    show('listening')
-    elapsedTimer = setInterval(() => (elapsedSeconds.value += 1), 1000)
   }
 
-  /** Ends at once; words already spoken are still written when their transcription returns. */
-  function stop(): void {
-    const run = current
-    if (!run) return
-    current = null
-    if (phase.value !== 'listening') {
-      discard(run)
-      return show('idle')
+  async function stop(): Promise<void> {
+    const run = current.value
+    if (!run || phase.value === 'finishing') return
+    run.finalTarget = focusedDictationField()
+    clearInterval(elapsedTimer)
+    phase.value = 'finishing'
+    try {
+      await run.ready
+      if (current.value === run) await run.stop()
+    } catch (cause) {
+      fail(run, cause)
     }
-    const tail = run.recorder.stop()
-    if (tail) transcribe(run, tail)
-    void run.transcribed.then(() => run.session.close())
-    show('idle')
+  }
+
+  function fail(run: DictationRun, cause: unknown): void {
+    if (current.value === run) end(cause instanceof Error ? cause.message : String(cause))
+  }
+
+  function selectLanguage(value: string): boolean {
+    const selected = VOICE_LANGUAGES.find((language) => language.value === value)
+    return !isOn.value && selected !== undefined && saveVoiceLanguage(selected.value)
   }
 
   function dismiss(): void {
-    if (!isOn.value) show('idle')
+    if (!isOn.value) end()
   }
 
-  watch(
-    () => voiceStore.selectionKey,
-    () => {
-      if (isOn.value) stop()
-      else if (voiceStore.isConfigured) dismiss()
-    }
-  )
-
-  return { phase, failure, elapsedSeconds, audioLevel, isOn, start, stop, dismiss }
+  return { language, phase, failure, provisional, elapsedSeconds, isOn, start, stop, dismiss, selectLanguage }
 })

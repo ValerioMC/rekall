@@ -82,6 +82,10 @@ pub(crate) fn build_window(handle: &AppHandle) -> tauri::Result<WebviewWindow> {
             true
         })
         .on_page_load(|window, payload| {
+            #[cfg(target_os = "macos")]
+            if payload.event() == tauri::webview::PageLoadEvent::Started {
+                crate::voice::cancel(&window);
+            }
             if payload.event() != tauri::webview::PageLoadEvent::Finished {
                 return;
             }

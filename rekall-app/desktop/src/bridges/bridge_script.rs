@@ -64,7 +64,12 @@ pub const PLATFORM: &str = if cfg!(target_os = "macos") {
 
 /// The script with what only the build knows: installing from the app is a macOS feature.
 pub fn bridge_script() -> String {
-    BRIDGE
+    let script = BRIDGE
         .replace("__INSTALLS_UPDATES__", if cfg!(target_os = "macos") { "true" } else { "false" })
-        .replace("__PLATFORM__", PLATFORM)
+        .replace("__PLATFORM__", PLATFORM);
+    #[cfg(target_os = "macos")]
+    if rekall_app::voice::apple_voice().available() {
+        return script + include_str!("../voice/voice_bridge.js");
+    }
+    script
 }

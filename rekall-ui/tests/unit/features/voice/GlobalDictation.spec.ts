@@ -1,37 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { installStorage } from '../../support/memoryStorage'
 import { useModalGate } from '@/composables/useModalGate'
 import GlobalDictation from '@/features/voice/components/GlobalDictation.vue'
-import { saveVoiceSelection } from '@/features/voice/lib/voice-storage'
-import type { VoiceRecorderCallbacks } from '@/features/voice/lib/voice-recorder'
+import { saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
+import type { VoiceEvent, VoiceLanguage } from '@/features/voice/model/voice'
 
-const startVoiceSessionMock = vi.fn()
-const transcribeVoiceChunkMock = vi.fn()
-const cancelVoiceSessionMock = vi.fn()
-const startRecorderMock = vi.fn()
-const recorder = { tail: null as ArrayBuffer | null, callbacks: null as VoiceRecorderCallbacks | null }
-
-vi.mock('@/features/voice/api/voice.api', () => ({
-  startVoiceSession: (...args: unknown[]) => startVoiceSessionMock(...args),
-  transcribeVoiceChunk: (...args: unknown[]) => transcribeVoiceChunkMock(...args),
-  cancelVoiceSession: (...args: unknown[]) => cancelVoiceSessionMock(...args)
-}))
-
-vi.mock('@/features/voice/lib/voice-recorder', () => ({
-  isVoiceCaptureSupported: () => true,
-  createBrowserVoiceRecorder: (callbacks: VoiceRecorderCallbacks) => {
-    recorder.callbacks = callbacks
-    return { start: () => startRecorderMock(), stop: () => recorder.tail, abort: vi.fn() }
-  }
-}))
-
-const CHUNK = new ArrayBuffer(44 + 32_000)
-
-function heard(text: string): void {
-  transcribeVoiceChunkMock.mockResolvedValueOnce({ text, detectedLanguage: 'it', sequence: 1 })
-}
+let receive: ((event: VoiceEvent) => void) | undefined
+const startVoice = vi.fn(async (_language: VoiceLanguage, onEvent: (event: VoiceEvent) => void) => {
+  receive = onEvent
+})
+const stopVoice = vi.fn(async () => {})
 
 function field(label: string): HTMLInputElement {
   const input = document.createElement('input')
@@ -40,157 +20,100 @@ function field(label: string): HTMLInputElement {
   return input
 }
 
+async function emit(event: VoiceEvent): Promise<void> {
+  if (!receive) throw new Error('Dictation has no listener')
+  receive(event)
+  await flushPromises()
+}
+
 describe('GlobalDictation', () => {
   let wrapper: VueWrapper
 
   beforeEach(() => {
     installStorage()
     setActivePinia(createPinia())
-    saveVoiceSelection({ provider: 'CODEX', model: 'gpt', effort: 'low', language: 'auto' })
-    startVoiceSessionMock.mockReset().mockResolvedValue({ sessionId: 'sess-1' })
-    transcribeVoiceChunkMock.mockReset()
-    cancelVoiceSessionMock.mockReset().mockResolvedValue(undefined)
-    startRecorderMock.mockReset().mockResolvedValue(undefined)
-    recorder.tail = null
-    wrapper = mount(GlobalDictation, { attachTo: document.body, global: { stubs: { RouterLink: RouterLinkStub } } })
+    saveVoiceLanguage('it-IT')
+    window.rekallDesktop = { pickFolder: async () => null, startVoice, stopVoice }
+    startVoice.mockClear()
+    stopVoice.mockClear()
+    receive = undefined
+    wrapper = mount(GlobalDictation, { attachTo: document.body })
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    if (receive) await emit({ kind: 'finished' })
     wrapper.unmount()
     document.body.innerHTML = ''
+    delete window.rekallDesktop
     vi.useRealTimers()
   })
 
   async function turnOn(): Promise<void> {
     await wrapper.get('[data-testid="dictation-start"]').trigger('click')
-    await flushPromises()
+    await emit({ kind: 'listening' })
   }
 
-  async function say(text: string): Promise<void> {
-    heard(text)
-    recorder.callbacks!.onChunk(CHUNK)
-    await flushPromises()
-  }
+  it('replaces its provisional preview and inserts the final text only once', async () => {
+    const title = field('Title')
+    title.focus()
+    await turnOn()
+    await emit({ kind: 'provisional', text: 'pr' })
+    expect(wrapper.get('[data-testid="dictation-provisional"]').text()).toBe('pr')
+    await emit({ kind: 'provisional', text: 'primo' })
+    expect(wrapper.get('[data-testid="dictation-provisional"]').text()).toBe('primo')
+    expect(title.value).toBe('')
+    await emit({ kind: 'final', text: 'Primo.' })
+    expect(title.value).toBe('Primo.')
+    expect(wrapper.find('[data-testid="dictation-provisional"]').exists()).toBe(false)
+    expect(startVoice).toHaveBeenCalledWith('it-IT', expect.any(Function))
+  })
 
-  it('writes into whichever field has focus and names it, staying on between fields', async () => {
+  it('moves to the focused field for subsequent final text', async () => {
     const title = field('Title')
     const notes = field('Notes')
     await turnOn()
-
     title.focus()
-    await say('primo')
-    await say('secondo')
+    await emit({ kind: 'final', text: 'Primo' })
+    await emit({ kind: 'final', text: 'secondo' })
     notes.focus()
-    await flushPromises()
-    await say('terzo')
-
-    expect(title.value).toBe('primo secondo')
+    await emit({ kind: 'final', text: 'terzo' })
+    expect(title.value).toBe('Primo secondo')
     expect(notes.value).toBe('terzo')
     expect(wrapper.get('[data-testid="dictation-target"]').text()).toBe('into Notes')
   })
 
-  it('writes nothing while no field has focus', async () => {
+  it('keeps the field selected at stop until the final results arrive', async () => {
     const title = field('Title')
-    await turnOn()
-
-    await say('perso')
-
-    expect(title.value).toBe('')
-    expect(wrapper.get('[data-testid="dictation-target"]').text()).toBe('Click a field')
-    expect(wrapper.get('[data-testid="dictation-target-popover"]').text()).toContain('No text field focused')
-  })
-
-  it('keeps Stop accessible during start and recording and names the target in the compact popover', async () => {
-    let resolveStart!: (value: { sessionId: string }) => void
-    startVoiceSessionMock.mockImplementationOnce(() => new Promise((resolve) => (resolveStart = resolve)))
-    const description = field('Description')
-    description.focus()
-
-    await wrapper.get('[data-testid="dictation-start"]').trigger('click')
-    expect(wrapper.get('[data-testid="dictation-bar"]').text()).toContain('Starting…')
-    expect(wrapper.get('[data-testid="dictation-stop"]').attributes('aria-label')).toBe('Stop dictation')
-
-    resolveStart({ sessionId: 'sess-1' })
-    await flushPromises()
-
-    expect(wrapper.findAll('[data-testid="dictation-level"] .eq-bar')).toHaveLength(6)
-    expect(wrapper.get('[data-testid="dictation-target"]').text()).toBe('into Description')
-    expect(wrapper.get('[data-testid="dictation-target-popover"]').text()).toContain('Dictating into Description')
-    expect(wrapper.get('[data-testid="dictation-stop"]').attributes('aria-label')).toBe('Stop dictation')
-  })
-
-  it('counts the elapsed time past the old one minute limit', async () => {
-    vi.useFakeTimers()
-    await turnOn()
-
-    await vi.advanceTimersByTimeAsync(75_000)
-
-    expect(wrapper.get('[data-testid="dictation-timer"]').text()).toBe('1:15')
-  })
-
-  it('stops at once, still writes the words already spoken and runs nothing else', async () => {
-    const title = field('Title')
-    await turnOn()
+    const notes = field('Notes')
     title.focus()
-    recorder.tail = CHUNK
-    heard('coda senza rifinitura')
-
+    await turnOn()
     await wrapper.get('[data-testid="dictation-stop"]').trigger('click')
+    expect(stopVoice).toHaveBeenCalledOnce()
+    expect(wrapper.get('[data-testid="dictation-bar"]').text()).toContain('Finishing…')
+    notes.focus()
+    await emit({ kind: 'final', text: 'Ultime parole.' })
+    await emit({ kind: 'finished' })
+    expect(title.value).toBe('Ultime parole.')
+    expect(notes.value).toBe('')
     expect(wrapper.find('[data-testid="dictation-bar"]').exists()).toBe(false)
-    await flushPromises()
-
-    expect(title.value).toBe('coda senza rifinitura')
-    expect(cancelVoiceSessionMock).toHaveBeenCalledWith('sess-1')
-    expect(wrapper.find('[data-testid="dictation-problem"]').exists()).toBe(false)
   })
 
-  it('points to the voice settings when no provider is chosen', async () => {
-    saveVoiceSelection({ provider: null, model: null, effort: null, language: 'auto' })
-
-    await turnOn()
-
-    expect(startVoiceSessionMock).not.toHaveBeenCalled()
-    expect(wrapper.getComponent(RouterLinkStub).props('to')).toBe('/settings/voice')
+  it('shows model download and reports a native failure', async () => {
+    await wrapper.get('[data-testid="dictation-start"]').trigger('click')
+    await emit({ kind: 'downloading' })
+    expect(wrapper.get('[data-testid="dictation-bar"]').text()).toContain('Downloading Apple speech model')
+    await emit({ kind: 'failed', text: 'Allow Rekall to use the microphone in System Settings.' })
+    expect(wrapper.get('[data-testid="dictation-problem"]').text()).toContain('System Settings')
   })
 
-  it('explains a refused microphone', async () => {
-    startRecorderMock.mockRejectedValue(new DOMException('no', 'NotAllowedError'))
-
-    await turnOn()
-
-    expect(wrapper.get('[data-testid="dictation-problem"]').text()).toContain('Microphone access is off')
-    expect(wrapper.find('[data-testid="dictation-start"]').exists()).toBe(true)
-  })
-
-  it('moves above an open dialog and tracks compact folds when recording starts or resizing while lifted', async () => {
+  it('keeps the dictation control above a dialog', async () => {
     const gate = useModalGate()
-    const origWidth = window.innerWidth
-    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
-
     gate.open()
-    await flushPromises()
-
-    const control = () => document.querySelector('[data-testid="global-dictation"]') as HTMLElement
-    expect(control().parentElement).toBe(document.body)
-    expect(control().classList.contains('is-lifted-60')).toBe(false)
-
-    // Starting recording while modal is already open keeps the lifted bar above the modal
-    const startBtn = document.querySelector('[data-testid="dictation-start"]') as HTMLButtonElement
-    startBtn.click()
-    await flushPromises()
-    expect(document.querySelector('[data-testid="dictation-bar"]')).not.toBeNull()
-    expect(control().parentElement).toBe(document.body)
-
-    // Resizing below 48rem while lifted applies all compact fold classes even outside @container header
-    Object.defineProperty(window, 'innerWidth', { value: 760, configurable: true })
-    window.dispatchEvent(new Event('resize'))
-    await flushPromises()
-    expect(control().classList.contains('is-lifted-70')).toBe(true)
-    expect(control().classList.contains('is-lifted-60')).toBe(true)
-    expect(control().classList.contains('is-lifted-48')).toBe(true)
-
-    gate.close()
-    await flushPromises()
-    Object.defineProperty(window, 'innerWidth', { value: origWidth, configurable: true })
+    try {
+      await flushPromises()
+      expect(document.querySelector('[data-testid="global-dictation"]')?.parentElement).toBe(document.body)
+    } finally {
+      gate.close()
+    }
   })
 })

@@ -22,7 +22,7 @@ Rekall stores companies, projects, tasks, checklists and notes, and loads a task
 - A session reads everything and writes a few narrow things. `done` is only a person's.
 - The run queue can switch providers when enabled, and queueing a task with an open unstarted planning session closes that session on confirmation before saving the entry. The usage ceiling applies at launch and claim checkpoints. Confirmed hard quota can restart unfinished work in the same folder.
 - In a task chat, check the header for the active model, permission mode and connection use.
-- **Voice dictation** is configured in **Settings → Voice** (provider, model, reasoning effort defaulting to `Low` when supported, and language) and used through one microphone in the header, which stays on, above dialogs too, until **Stop** and writes into whichever text field has the cursor. Antigravity transcribes direct audio over an isolated ACP session; Codex and Claude Code transcribe locally via `whisper-cli` (`ggml-small.bin` or `ggml-base.bin` under `<rekall-home>/voice/`); nothing is rewritten on Stop. Only segments with speech are sent. Dictation sessions are in-memory only (60 s of audio each, after which the console opens the next; 2 MiB per WAV chunk) and never write to the catalog or auto-submit forms.
+- **Voice dictation** runs on compatible Macs with macOS 27 or later. Choose Italiano (Italia) or English (US) in **Settings → Voice**, then focus a console field and click the header microphone. The header shows a live preview and confirmed phrases go into the field. **Stop** finishes the remaining audio. Apple may download the model the first time you use a language. Transcription runs on the Mac and Rekall keeps no audio files.
 - One binary, `rekall-server`, serves the console, the REST API and `/mcp`. The database is a SQLite file in a folder chosen on first run.
 - Source-available, not open source: see [License](#license).
 
@@ -55,7 +55,7 @@ macOS (Apple Silicon, 13+): download [Rekall-macos-arm64.dmg](https://github.com
 xattr -dr com.apple.quarantine /Applications/Rekall.app
 ```
 
-`make install` builds the bundle and copies it into `/Applications`; `make dmg` packages the image. Windows, from the repository root:
+Building the Mac app requires Xcode 27 or later. `make install` builds the bundle and copies it into `/Applications`; `make dmg` packages the image. Windows, from the repository root:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\windows-installer.ps1

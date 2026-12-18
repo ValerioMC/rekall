@@ -22,6 +22,7 @@ import NotificationsSection from '@/features/settings/components/NotificationsSe
 import ReviewSection from '@/features/settings/components/ReviewSection.vue'
 import TimeUsageSection from '@/features/settings/components/TimeUsageSection.vue'
 import VersionSection from '@/features/settings/components/VersionSection.vue'
+import { nativeVoice } from '@/features/voice/api/voice.api'
 import VoiceSection from '@/features/voice/components/VoiceSection.vue'
 import SettingsTree from '@/features/settings/components/SettingsTree.vue'
 import { helpContextOf } from '@/features/settings/model/help-context'
@@ -32,7 +33,8 @@ import { useClaudeConnectionStore } from '@/features/claude/store/claudeConnecti
 const route = useRoute()
 const claudeConnection = useClaudeConnectionStore()
 const needle = ref('')
-const section = computed(() => settingsSectionOf(typeof route.params.section === 'string' ? route.params.section : undefined))
+const voiceAvailable = nativeVoice() !== null
+const section = computed(() => settingsSectionOf(typeof route.params.section === 'string' ? route.params.section : undefined, voiceAvailable))
 const helpTopic = computed(() => helpContextOf(typeof route.params.topic === 'string' ? route.params.topic : undefined).id)
 
 // Settings is where the Claude registration gets repaired or changed by hand, so read it again on leaving.
@@ -45,7 +47,7 @@ onUnmounted(() => void claudeConnection.load().catch(() => undefined))
       <FindField v-model="needle" placeholder="Find a setting" label="Find a setting" />
     </template>
     <template #tree>
-      <SettingsTree :needle="needle" :section="section" :topic="helpTopic" @clear="needle = ''" />
+      <SettingsTree :needle="needle" :section="section" :topic="helpTopic" :voice-available="voiceAvailable" @clear="needle = ''" />
     </template>
 
     <Transition name="route-pane" @leave="(_element, done) => done()">

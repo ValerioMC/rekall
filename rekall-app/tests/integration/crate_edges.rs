@@ -21,7 +21,7 @@ const ALLOWED: [(&str, &[&str]); 11] = [
     ("rekall-infra", &["rekall-core", "rekall-diagram", "rekall-kernel", "rekall-store"]),
     (
         "rekall-app",
-        &["rekall-core", "rekall-http", "rekall-infra", "rekall-kernel", "rekall-mcp", "rekall-store"],
+        &["rekall-console", "rekall-core", "rekall-http", "rekall-infra", "rekall-kernel", "rekall-mcp", "rekall-store"],
     ),
     ("rekall-app/desktop", &["rekall-app", "rekall-infra"]),
 ];

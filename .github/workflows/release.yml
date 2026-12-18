@@ -107,7 +107,7 @@ jobs:
   # The same bundle `make dmg` builds locally.
   build-dmg-macos:
     needs: build-and-release
-    runs-on: macos-15 # Apple Silicon
+    runs-on: xcode-27 # Apple Silicon with the macOS 27 SDK
     steps:
       - uses: actions/checkout@v4
 
@@ -151,6 +151,20 @@ jobs:
           fi
           cp "$dmg" "Rekall-macos-arm64.dmg"
           echo "Built $(basename "$dmg") ($(du -h "$dmg" | cut -f1))"
+
+      - name: Verify the signed application in the disk image
+        run: |
+          dmg=Rekall-macos-arm64.dmg
+          hdiutil verify "$dmg"
+          mount=$(mktemp -d)
+          entitlements=$(mktemp)
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg" >/dev/null
+          trap 'hdiutil detach "$mount" >/dev/null; rmdir "$mount"; rm "$entitlements"' EXIT
+          app="$mount/Rekall.app"
+          codesign --verify --strict --verbose=2 "$app"
+          codesign -d --xml --entitlements - "$app" > "$entitlements"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.device.audio-input' "$entitlements")" = true
+          /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Contents/Info.plist"
 
       - name: Upload to release
         uses: softprops/action-gh-release@v2

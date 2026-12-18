@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { installStorage } from '../../support/memoryStorage'
 import { flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { preferredProvider } from '@/common/config/session-launch'
 import SettingsPage from '@/features/settings/components/SettingsPage.vue'
+import { readVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
 import { mountWithHeaderChrome } from '../../support/mountWithHeaderChrome'
@@ -19,7 +20,6 @@ vi.mock('@/features/settings/components/GuardProtectionSection.vue', () => ({ de
 vi.mock('@/features/picture/components/PictureCleanupPanel.vue', () => ({ default: { template: '<section data-testid="picture-cleanup" />' } }))
 vi.mock('@/features/settings/components/BackupsSection.vue', () => ({ default: { template: '<div data-testid="backups-section" />' } }))
 vi.mock('@/features/settings/components/LangfuseSection.vue', () => ({ default: { template: '<div data-testid="langfuse-section" />' } }))
-vi.mock('@/features/voice/components/VoiceSection.vue', () => ({ default: { template: '<div data-testid="voice-settings" />' } }))
 vi.mock('@/features/settings/api/developerProfile.api', () => ({
   fetchDeveloperProfile: async () => ({ role: '', familiarWith: '', learning: '', preferences: '' })
 }))
@@ -38,13 +38,17 @@ describe('the Settings screen', () => {
     setActivePinia(createPinia())
   })
 
+  afterEach(() => {
+    delete window.rekallDesktop
+  })
+
   it('opens on General and lists every section in the tree, grouped', async () => {
     const page = await mountAt('/settings')
 
     expect(page.find('[data-testid="database-section"]').exists()).toBe(true)
     expect(page.findAll('[data-testid="settings-group"] > h2').map((group) => group.text())).toEqual(['Workspace', 'Work', 'Console', 'Reference'])
     expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual([
-      'General', 'Data and backup', 'Developer profile', 'Sessions and run queue', 'Voice', 'Review and notifications', 'Time and usage', 'Appearance', 'Keyboard', 'Help', 'About'
+      'General', 'Data and backup', 'Developer profile', 'Sessions and run queue', 'Review and notifications', 'Time and usage', 'Appearance', 'Keyboard', 'Help', 'About'
     ])
   })
 
@@ -71,7 +75,7 @@ describe('the Settings screen', () => {
     await page.get('[data-testid="tree-find"]').setValue('zzz')
     expect(page.text()).toContain('No setting matches “zzz”.')
     await page.get('[data-testid="settings-clear-search"]').trigger('click')
-    expect(page.findAll('[data-testid^="settings-node-"]')).toHaveLength(11)
+    expect(page.findAll('[data-testid^="settings-node-"]')).toHaveLength(10)
   })
 
   it('finds a section by a word it answers to, such as provider or notify', async () => {
@@ -94,17 +98,33 @@ describe('the Settings screen', () => {
     expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toContain('Developer profile')
   })
 
-  it('opens Voice under Work and finds it by dictation, microphone, or language', async () => {
+  it('omits dictation from the tree and falls back to General at the former address', async () => {
     const page = await mountAt('/settings/voice')
 
-    expect(page.find('[data-testid="voice-settings"]').exists()).toBe(true)
-    expect(page.get('[data-testid="settings-node-voice"]').attributes('aria-current')).toBe('page')
+    expect(page.find('[data-testid="database-section"]').exists()).toBe(true)
+    expect(page.find('[data-testid="settings-node-voice"]').exists()).toBe(false)
     for (const query of ['dictation', 'microphone']) {
       await page.get('[data-testid="tree-find"]').setValue(query)
-      expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual(['Voice'])
+      expect(page.find('[data-testid="settings-no-match"]').exists()).toBe(true)
     }
-    await page.get('[data-testid="tree-find"]').setValue('language')
-    expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toContain('Voice')
+  })
+
+  it('shows only Apple dictation language settings when the Mac supports dictation', async () => {
+    window.rekallDesktop = {
+      pickFolder: async () => null,
+      startVoice: async () => {},
+      stopVoice: async () => {}
+    }
+    const page = await mountAt('/settings/voice')
+
+    expect(page.get('[data-testid="settings-node-voice"]').attributes('aria-current')).toBe('page')
+    const language = page.get('#dictation-language')
+    expect(page.findAll('main select')).toHaveLength(1)
+    expect(language.findAll('option').map((option) => option.attributes('value'))).toEqual(['it-IT', 'en-US'])
+    await language.setValue('it-IT')
+    expect(readVoiceLanguage()).toBe('it-IT')
+    await page.get('[data-testid="tree-find"]').setValue('microphone')
+    expect(page.findAll('[data-testid^="settings-node-"]').map((link) => link.text())).toEqual(['Voice'])
   })
 
   it('opens the section the address names', async () => {

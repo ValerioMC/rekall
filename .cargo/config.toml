@@ -1,5 +1,6 @@
 # Apple ld 27106.1 (Command Line Tools on macOS 27) writes chained-fixup dylibs that dyld rejects
 # ("mis-aligned LINKEDIT string pool") once the deployment target is 12 or higher, as Tauri sets
 # it. rustc then reports every proc-macro crate as "can't find crate".
+# Swift concurrency links through @rpath on the Mac desktop build.
 [target.'cfg(target_os = "macos")']
-rustflags = ["-C", "link-arg=-Wl,-no_fixup_chains"]
+rustflags = ["-C", "link-arg=-Wl,-no_fixup_chains", "-C", "link-arg=-Wl,-rpath,/usr/lib/swift"]
