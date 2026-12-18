@@ -234,6 +234,10 @@ On a project's summary pane, a hairline card of one 52px row per page of the pro
 ### Fields
 Flat: a 1px Field Edge border over the canvas tone. Focus swaps the edge for amber and adds a one-pixel ring of it, two pixels in all and no halo; every field focuses in amber, the cyan label field included. Invalid turns the edge rose. Disabled drops to the surface tone and Subtle text.
 
+### Toast messages
+
+Notifications stack bottom-right above the Dock on opaque Raised Slate cards with a 1px hairline and Lift shadow. A 22px circular drawn badge carries the status (safe check or danger alert), action controls sit as soft-amber keycaps beside the dismiss key, and a 2px transform-only progress rail counts down and pauses on hover or keyboard focus. Errors use `role="alert"` and confirmations `role="status"`.
+
 ### Dialog Close Key
 A 28px ghost key with the drawn cross, the last item of the header of every dialog, sheet and panel that is not an alert, named Close and disabled while the dialog must finish first. An alert dialog (confirm, leave, send back) has no cross: its choices are its buttons.
 

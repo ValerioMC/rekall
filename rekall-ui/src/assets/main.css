@@ -1528,22 +1528,103 @@
 
   .toast-enter-active {
     transition:
-      opacity var(--motion-move) ease-out,
-      transform var(--motion-move) ease-out;
+      opacity var(--motion-move) var(--ease-enter),
+      transform var(--motion-move) var(--ease-enter);
   }
 
   .toast-leave-active {
     transition:
-      opacity var(--motion-quick) ease-in,
-      transform var(--motion-quick) ease-in;
+      opacity var(--motion-quick) var(--ease-exit),
+      transform var(--motion-quick) var(--ease-exit);
+  }
+
+  .toast-move {
+    transition: transform var(--motion-move) var(--ease-enter);
   }
 
   .toast-enter-from {
-    transform: translateY(8px);
+    transform: translateY(8px) scale(0.97);
   }
 
   .toast-leave-to {
-    transform: translateY(4px);
+    transform: translateY(4px) scale(0.98);
+  }
+
+  .toast-progress-bar {
+    animation: toast-countdown var(--toast-duration, 3200ms) linear forwards;
+  }
+
+  .toast-card:hover .toast-progress-bar,
+  .toast-card:focus-within .toast-progress-bar {
+    animation-play-state: paused;
+  }
+
+  .dictation-popover-enter-active {
+    transition:
+      opacity var(--motion-move) var(--ease-enter),
+      transform var(--motion-move) var(--ease-enter);
+  }
+
+  .dictation-popover-leave-active {
+    transition:
+      opacity var(--motion-quick) var(--ease-exit),
+      transform var(--motion-quick) var(--ease-exit);
+  }
+
+  .dictation-popover-enter-from,
+  .dictation-popover-leave-to {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.97);
+  }
+}
+
+@keyframes toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes dictation-ring-pulse {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(1.58);
+  }
+}
+
+@keyframes dictation-eq-wave {
+  0% {
+    transform: scaleY(0.28);
+  }
+  100% {
+    transform: scaleY(0.86);
+  }
+}
+
+@keyframes dictation-eq-wave-tall {
+  0% {
+    transform: scaleY(0.36);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes dictation-eq-wait {
+  0% {
+    transform: scaleY(0.22);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scaleY(0.46);
+    opacity: 1;
   }
 }
 
@@ -1931,8 +2012,27 @@
   :root[data-motion='reduced'] .session-caret-busy,
   :root[data-motion='reduced'] .ledger-running,
   :root[data-motion='reduced'] .status-breathe,
-  :root[data-motion='reduced'] .step-node-running {
+  :root[data-motion='reduced'] .step-node-running,
+  :root[data-motion='reduced'] .toast-progress-bar,
+  :root[data-motion='reduced'] .dictation-pulse-ring,
+  :root[data-motion='reduced'] .dictation-eq-bar {
     animation: none !important;
+  }
+
+  :root[data-motion='reduced'] .dictation-pulse-ring {
+    opacity: 0;
+  }
+
+  :root[data-motion='reduced'] .dictation-eq--live .dictation-eq-bar:nth-child(1) {
+    transform: scaleY(0.45);
+  }
+
+  :root[data-motion='reduced'] .dictation-eq--live .dictation-eq-bar:nth-child(2) {
+    transform: scaleY(0.82);
+  }
+
+  :root[data-motion='reduced'] .dictation-eq--live .dictation-eq-bar:nth-child(3) {
+    transform: scaleY(0.56);
   }
 
   :root[data-motion='reduced'] .session-orb {
