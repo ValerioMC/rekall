@@ -14,6 +14,7 @@ const REVISED: &str = "Check rollback. Deploy to prod-eu.";
 const REASON: &str = "Check rollback before deploying.";
 
 struct World {
+    _database: rekall_store::Database,
     ctx: Ctx,
     project_id: Id,
     page_id: Id,
@@ -64,6 +65,7 @@ impl World {
             ctx,
             project_id,
             page_id: page.id,
+            _database: database,
         }
     }
 
