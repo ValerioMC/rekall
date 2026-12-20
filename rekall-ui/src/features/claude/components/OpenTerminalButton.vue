@@ -26,6 +26,7 @@ import { queueSessionBlocker } from '@/features/queue/model/queue-launch'
 import { useRunQueueStore } from '@/features/queue/store/runQueue.store'
 import { queuePlacement, type QueueTaskRequest } from '@/features/queue/model/runQueue'
 import { useReleaseOnRun } from '@/features/graph/composables/useReleaseOnRun'
+import { useStartTaskOnRun } from '@/features/catalog/composables/useStartTaskOnRun'
 import type { TaskId } from '@/model/branded'
 
 /**
@@ -65,6 +66,7 @@ const toast = useToastStore()
 const runQueue = useRunQueueStore()
 const { run } = useAsyncAction()
 const { releaseBeforeRun } = useReleaseOnRun()
+const { startOnRun } = useStartTaskOnRun()
 const openInPane = useOpenSessionInPane()
 const { tasks, steps } = storeToRefs(console_)
 const { terminals: openTerminals } = storeToRefs(terminals)
@@ -163,6 +165,7 @@ async function launch(): Promise<void> {
     launchPhase.value = 'idle'
     return
   }
+  void startOnRun(props.taskId)
   launchPhase.value = 'done'
   await pause(DONE_HOLD_MS)
   handingOff.value = !atWork.value && !chatExecuting.value

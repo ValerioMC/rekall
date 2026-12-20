@@ -11,6 +11,7 @@ import { storeToRefs } from 'pinia'
 import { useConsoleStore } from '@/stores/console.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useAsyncAction } from '@/composables/useAsyncAction'
+import { useStartTaskOnRun } from '@/features/catalog/composables/useStartTaskOnRun'
 import { launchChoices } from '@/common/config/session-launch'
 import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
 import { useWorkProvider } from '@/features/claude/composables/useWorkProvider'
@@ -22,6 +23,7 @@ const terminals = useTerminalStore()
 const { selectedTask } = storeToRefs(store)
 const { activeTerminal, activeTerminalId } = storeToRefs(terminals)
 const { run, isRunning } = useAsyncAction()
+const { startOnRun } = useStartTaskOnRun()
 
 const launchProvider = useWorkProvider(() => selectedTask.value?.id ?? null)
 const connected = ref(false)
@@ -46,7 +48,7 @@ watch(activeTerminalId, () => (ended.value = null))
 async function openHere(): Promise<void> {
   const task = selectedTask.value
   if (!task || !folder.value) return
-  await run(
+  const opened = await run(
     () =>
       terminals.openForTask(task.id, {
         ...launchChoices(launchProvider.value),
@@ -54,6 +56,7 @@ async function openHere(): Promise<void> {
       }),
     'Terminal opened'
   )
+  if (opened) void startOnRun(task.id)
 }
 
 async function restart(): Promise<void> {

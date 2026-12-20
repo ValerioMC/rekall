@@ -174,6 +174,30 @@ describe('the Run here button', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
+  it('moves a task in To do to In progress once its session is open', async () => {
+    openTerminal.mockResolvedValue(terminal())
+    const wrapper = mountButton()
+    useConsoleStore().tasks = [{ ...checklistTask(), status: 'TODO' }]
+    const setTaskStatus = vi.spyOn(useConsoleStore(), 'setTaskStatus').mockResolvedValue()
+
+    await wrapper.get('[data-testid="open-terminal"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(380)
+
+    expect(setTaskStatus).toHaveBeenCalledWith(TASK, 'IN_PROGRESS')
+  })
+
+  it('keeps a task in To do when the server refuses the session', async () => {
+    openTerminal.mockRejectedValue(new Error('Folder missing'))
+    const wrapper = mountButton()
+    useConsoleStore().tasks = [{ ...checklistTask(), status: 'TODO' }]
+    const setTaskStatus = vi.spyOn(useConsoleStore(), 'setTaskStatus').mockResolvedValue()
+
+    await wrapper.get('[data-testid="open-terminal"]').trigger('click')
+    await flushPromises()
+
+    expect(setTaskStatus).not.toHaveBeenCalled()
+  })
+
   it('shows the chat it opens full-size on its task, as soon as the server answers', async () => {
     openTerminal.mockResolvedValue({ ...terminal(), kind: 'CHAT' })
     const wrapper = mountButton()
