@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import AppButton from '@/components/ui/AppButton.vue'
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 import ProjectTaskHead from '@/features/project/components/ProjectTaskHead.vue'
 import ProjectTaskPager from '@/features/project/components/ProjectTaskPager.vue'
 import ProjectTaskPreview from '@/features/project/components/ProjectTaskPreview.vue'

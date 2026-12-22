@@ -40,30 +40,23 @@ const KNOWN_MUTUAL_PAIRS: readonly FeaturePair[] = [
   'catalog/diagram',
   'catalog/graph',
   'catalog/project',
-  'catalog/steps',
   'catalog/tags',
   'catalog/task',
   'catalog/time',
   'chat/claude',
   'chat/thread',
-  'check/project',
   'check/steps',
   'claude/knowledge',
   'claude/queue',
   'claude/steps',
   'claude/vulnerability',
-  'commits/steps',
   'connection/project',
   'export/project',
-  'feedback/steps',
   'flow/steps',
   'knowledge/project',
   'knowledge/review',
   'project/settings',
-  'project/steps',
-  'review/steps',
-  'review/task',
-  'settings/voice'
+  'review/steps'
 ]
 
 const PURE_LAYERS: readonly string[] = ['model', 'lib', 'api']

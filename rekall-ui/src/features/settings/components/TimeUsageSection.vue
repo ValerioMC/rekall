@@ -5,7 +5,7 @@ import FormPanel from '@/components/ui/FormPanel.vue'
 import FormRow from '@/components/ui/FormRow.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import { USAGE_WARNING_RANGE, WORKDAY_GOAL_RANGE } from '@/common/config/ui-preferences'
-import { useSettingFeedback } from '@/features/settings/composables/useSettingFeedback'
+import { useSettingFeedback } from '@/composables/useSettingFeedback'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 
 const preferences = usePreferencesStore()

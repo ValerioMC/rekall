@@ -7,7 +7,7 @@ import {
   reorderProjectComponents,
   updateProjectComponent
 } from '@/features/project/api/project-components.api'
-import { movedOne, type Direction } from '@/features/project/lib/section-order'
+import { movedOne, type Direction } from '@/common/list-order'
 import { launchChoices } from '@/common/config/session-launch'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import type { Terminal } from '@/features/claude/model/terminal'

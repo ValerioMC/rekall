@@ -24,7 +24,7 @@ import { columnMaxWidth } from '@/features/task/model/task-width'
 import type { PopoverMenuEntry } from '@/components/ui/PopoverMenu.vue'
 import type { Project } from '@/features/catalog/model/catalog'
 import type { ExportSelection } from '@/features/export/model/project-export'
-import type { Direction } from '@/features/project/lib/section-order'
+import type { Direction } from '@/common/list-order'
 import type { ProjectComponent } from '@/features/project/model/project-component'
 
 /**

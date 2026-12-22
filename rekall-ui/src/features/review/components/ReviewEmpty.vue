@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 
 /** The queue is clear: the large done seal, stamped as it arrives. */
 </script>

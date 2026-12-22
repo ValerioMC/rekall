@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 import ConnectionKindIcon from '@/features/connection/components/ConnectionKindIcon.vue'
 import SessionProviderMark from '@/features/claude/components/SessionProviderMark.vue'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'

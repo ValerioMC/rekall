@@ -9,7 +9,7 @@ import { preferredProvider, setPreferredProvider } from '@/common/config/session
 import { SESSION_VIEWS, sessionViewChoiceLabel, type SessionView } from '@/features/claude/model/claude'
 import { SESSION_PROVIDERS, SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
 import { useClaudeConnectionStore } from '@/features/claude/store/claudeConnection.store'
-import { useSettingFeedback } from '@/features/settings/composables/useSettingFeedback'
+import { useSettingFeedback } from '@/composables/useSettingFeedback'
 
 const PROVIDER_OPTIONS: readonly SegmentOption<SessionProvider>[] = SESSION_PROVIDERS.map((value) => ({
   value,

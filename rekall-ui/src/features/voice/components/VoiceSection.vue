@@ -2,7 +2,7 @@
 import AppSelect from '@/components/ui/AppSelect.vue'
 import FormPanel from '@/components/ui/FormPanel.vue'
 import FormRow from '@/components/ui/FormRow.vue'
-import { useSettingFeedback } from '@/features/settings/composables/useSettingFeedback'
+import { useSettingFeedback } from '@/composables/useSettingFeedback'
 import { VOICE_LANGUAGES } from '@/features/voice/model/voice'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
 

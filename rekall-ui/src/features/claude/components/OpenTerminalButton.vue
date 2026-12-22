@@ -9,7 +9,7 @@ import { launchChoices, preferredProvider, type LaunchChoices } from '@/common/c
 import { useToastStore } from '@/stores/toast.store'
 import { sessionAtWork } from '@/model/session-at-work'
 import { NOTHING_TO_RUN_MESSAGE, nothingToRun } from '@/model/nothing-to-run'
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 import RunHereProviderMark from '@/features/claude/components/RunHereProviderMark.vue'
 import RunMenuArrow from '@/features/claude/components/RunMenuArrow.vue'
 import ReplanConfirm from '@/features/claude/components/ReplanConfirm.vue'

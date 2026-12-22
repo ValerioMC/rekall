@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue'
 import StepPassBars from '@/features/steps/components/StepPassBars.vue'
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 import { checksLine } from '@/features/check/lib/check-results'
 import { useStepCheckRuns } from '@/features/check/composables/useStepCheckRuns'
 import { queueNote } from '@/features/steps/lib/plan-overview'

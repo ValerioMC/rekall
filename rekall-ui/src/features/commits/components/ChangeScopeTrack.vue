@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 import { sameScope, type ChangeScope } from '@/features/commits/model/changeScope'
 import type { ChangeSource, RepositoryRef, ScopeGroup } from '@/features/commits/lib/change-sources'
 

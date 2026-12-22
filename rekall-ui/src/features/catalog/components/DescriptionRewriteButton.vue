@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppSplitButton, { type SplitButtonOption } from '@/components/ui/AppSplitButton.vue'
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 import { useDescriptionRewrite } from '@/features/catalog/composables/useDescriptionRewrite'
 import type { RewriteStyle } from '@/features/claude/model/terminal'
 import type { TaskId } from '@/model/branded'

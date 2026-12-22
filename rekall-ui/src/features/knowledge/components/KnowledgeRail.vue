@@ -7,7 +7,7 @@ import KnowledgeUpkeep from '@/features/knowledge/components/KnowledgeUpkeep.vue
 import ProjectComponentRail from '@/features/project/components/ProjectComponentRail.vue'
 import ProjectSectionRail from '@/features/project/components/ProjectSectionRail.vue'
 import type { KnowledgeCoverage } from '@/features/knowledge/model/coverage'
-import type { Direction } from '@/features/project/lib/section-order'
+import type { Direction } from '@/common/list-order'
 import type { ProjectComponent } from '@/features/project/model/project-component'
 import type { ProjectSection } from '@/features/project/model/project-section'
 import type { SectionContext } from '@/features/project/model/section-context'

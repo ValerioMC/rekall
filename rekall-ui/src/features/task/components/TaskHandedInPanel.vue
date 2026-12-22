@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppButton from '@/components/ui/AppButton.vue'
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 import { useTaskReviewActions } from '@/features/task/composables/useTaskReviewActions'
 import type { Task } from '@/features/catalog/model/catalog'
 

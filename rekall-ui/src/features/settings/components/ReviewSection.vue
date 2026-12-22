@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia'
 import FormPanel from '@/components/ui/FormPanel.vue'
 import FormRow from '@/components/ui/FormRow.vue'
 import AppSwitch from '@/components/ui/AppSwitch.vue'
-import { useSettingFeedback } from '@/features/settings/composables/useSettingFeedback'
+import { useSettingFeedback } from '@/composables/useSettingFeedback'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 
 const { reviewConfirmSendBack } = storeToRefs(usePreferencesStore())

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRef } from 'vue'
 import PopoverMenu, { type PopoverMenuEntry } from '@/components/ui/PopoverMenu.vue'
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 import SkillMark from '@/features/skills/components/SkillMark.vue'
 import { useStepSkills } from '@/features/skills/composables/useStepSkills'
 import type { Task } from '@/features/catalog/model/catalog'

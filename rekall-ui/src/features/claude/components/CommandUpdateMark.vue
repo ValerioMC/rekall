@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-import { canMove, movedOne, type Direction } from '@/features/project/lib/section-order'
+import { canMove, movedOne, type Direction } from '@/common/list-order'
 import type { ProjectSection } from '@/features/project/model/project-section'
 import type { ContextPlacement, SectionContext, SectionLayout } from '@/features/project/model/section-context'
 import type { ProjectSectionId, SectionContextId } from '@/model/branded'

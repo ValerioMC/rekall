@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { canMove as canMoveInOrder, type Direction } from '@/features/project/lib/section-order'
+import { canMove as canMoveInOrder, type Direction } from '@/common/list-order'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
 import type { ProjectComponent, ProjectComponentInput } from '@/features/project/model/project-component'
 import type { ProjectComponentId, ProjectId } from '@/model/branded'

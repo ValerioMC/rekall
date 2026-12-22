@@ -10,7 +10,7 @@ import {
   reorderStepChecks,
   updateCheck
 } from '@/features/check/api/checks.api'
-import { movedOne, type Direction } from '@/features/project/lib/section-order'
+import { movedOne, type Direction } from '@/common/list-order'
 import { replaceById, upsertById } from '@/stores/console/rows'
 import type { CheckInput, CheckResult, DoneCheck } from '@/features/check/model/check'
 import type { DoneCheckId, ProjectId, TaskId, TaskStepId } from '@/model/branded'

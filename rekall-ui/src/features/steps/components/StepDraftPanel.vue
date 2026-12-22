@@ -7,7 +7,7 @@ import StepAudienceSwitch from '@/features/steps/components/StepAudienceSwitch.v
 import DossierFrame from '@/features/steps/components/DossierFrame.vue'
 import StepDetailEditor from '@/features/steps/components/StepDetailEditor.vue'
 import StepRoutesField from '@/features/steps/components/StepRoutesField.vue'
-import StepSeal from '@/features/steps/components/StepSeal.vue'
+import StepSeal from '@/components/ui/StepSeal.vue'
 import StepSessionField from '@/features/steps/components/StepSessionField.vue'
 import StepSetup from '@/features/steps/components/StepSetup.vue'
 import { useStepEditor } from '@/features/steps/composables/useStepEditor'

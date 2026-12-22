@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageLabel } from '@/features/task/lib/age-label'
+import { ageLabel } from '@/common/format/age-label'
 
 const NOW = Date.parse('2026-11-13T12:00:00Z')
 
