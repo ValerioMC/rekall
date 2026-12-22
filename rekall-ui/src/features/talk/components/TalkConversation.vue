@@ -37,7 +37,7 @@ onMounted(jumpToLatest)
   >
     <div v-if="entries.length === 0" data-testid="talk-intro">
       <p class="text-text">Walk around Rekall and say what you want to change.</p>
-      <p class="mt-1.5 text-small text-text-muted">Your words are filed under the screen you are on.</p>
+      <p class="mt-1.5 text-small text-text-muted">Your words are filed under the screen you are on. Press Point to pick one thing on it.</p>
     </div>
     <template v-for="entry in entries" :key="entry.key">
       <TalkSaid v-if="entry.kind === 'said'" :class="!presentAtOpening.has(entry.key) && 'talk-lift'" :passages="entry.passages" />

@@ -609,10 +609,15 @@
 }
 
 /* One amber key per screen: while the talk panel asks for something, the page under it steps back to slate. */
-.console-page:has(~ .talk-dock .key-gold:not(:disabled)) .key-gold:not(:disabled, [aria-modal='true'] *) {
+.console-page:has(~ .talk-dock .key-gold:not(:disabled)) .key-gold:not(:disabled, [aria-modal='true'] *),
+:root[data-pointing] .console-page .key-gold:not(:disabled) {
   color: var(--color-text);
   background: var(--color-surface-raised);
   box-shadow: inset 0 0 0 1px var(--color-border-strong), var(--shadow-key);
+}
+
+:root[data-pointing] body *:not(.talk-dock *) {
+  cursor: crosshair !important;
 }
 
 /* Destructive key: {@link key-slate} with a red label; the face stays neutral. */

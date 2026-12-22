@@ -11,7 +11,9 @@ import TalkBar from '@/features/talk/components/TalkBar.vue'
 import TalkControls from '@/features/talk/components/TalkControls.vue'
 import TalkConversation from '@/features/talk/components/TalkConversation.vue'
 import TalkDraft from '@/features/talk/components/TalkDraft.vue'
+import TalkPointer from '@/features/talk/components/TalkPointer.vue'
 import TalkGlyph from '@/features/talk/components/TalkGlyph.vue'
+import { usePointing } from '@/features/talk/composables/usePointing'
 import { useStartTalk } from '@/features/talk/composables/useStartTalk'
 import { useTalkMicrophone } from '@/features/talk/composables/useTalkMicrophone'
 import { useUnreadAnswers } from '@/features/talk/composables/useUnreadAnswers'
@@ -59,6 +61,7 @@ const { sendError, answerError, answeredDecision, stopRequested, pending, answer
 )
 
 const { state: microphone, provisional, problem: microphoneProblem, listen, mute } = useTalkMicrophone(props.taskId)
+const { isPointing, target: pointedAt, start: startPointing, stop: stopPointing } = usePointing(() => sheet.value)
 const { refusal, isOpening, start } = useStartTalk(() => task.value)
 
 const rows = computed(() => draftRows(talk.draft, place.value, provisional.value))
@@ -157,6 +160,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
             :place="place"
             :microphone="microphone"
             :microphone-problem="microphoneProblem"
+            :pointing="isPointing"
             :can-send="canSend"
             :sending="chat.sending"
             :send-error="sendError"
@@ -168,6 +172,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
             @send="sendDraft"
             @listen="listen"
             @mute="mute"
+            @point="isPointing ? stopPointing() : startPointing()"
             @restart="start()"
           />
         </section>
@@ -176,6 +181,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
     <Transition name="talk-bar" :css="!talk.instant">
       <TalkBar v-if="talk.folded" ref="bar" :code="code" :microphone="microphone" :unread="unread" :asks-approval="pending !== null" @unfold="unfold" />
     </Transition>
+    <TalkPointer v-if="isPointing" :target="pointedAt" />
   </div>
 </template>
 

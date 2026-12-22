@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TalkGlyph from '@/features/talk/components/TalkGlyph.vue'
+import { elementWord } from '@/features/talk/lib/element-word'
 import type { PointedElement } from '@/features/talk/model/talk'
 
 defineProps<{ pointed: PointedElement; bare?: boolean }>()
@@ -12,6 +13,6 @@ defineProps<{ pointed: PointedElement; bare?: boolean }>()
   >
     <TalkGlyph v-if="!bare" name="pick" class="!size-3 text-text-muted" />
     <span class="truncate">{{ pointed.label }}</span>
-    <span class="shrink-0 text-text-muted">{{ pointed.tag }}</span>
+    <span class="shrink-0 text-text-muted">{{ elementWord(pointed.tag) }}</span>
   </span>
 </template>

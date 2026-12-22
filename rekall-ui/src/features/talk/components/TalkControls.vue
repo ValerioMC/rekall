@@ -12,6 +12,7 @@ const props = defineProps<{
   place: TalkPlace
   microphone: MicrophoneState
   microphoneProblem: string | null
+  pointing: boolean
   canSend: boolean
   sending: boolean
   sendError: string | null
@@ -21,7 +22,7 @@ const props = defineProps<{
   restarting: boolean
 }>()
 
-const emit = defineEmits<{ add: []; send: []; listen: []; mute: []; restart: [] }>()
+const emit = defineEmits<{ add: []; send: []; listen: []; mute: []; point: []; restart: [] }>()
 
 const typed = defineModel<string>({ required: true })
 
@@ -100,7 +101,18 @@ function onEnter(event: KeyboardEvent): void {
       >
         <TalkGlyph name="microphone" />Listen
       </button>
-      <AppButton class="ml-auto" variant="primary" :disabled="!canSend" :loading="sending" data-testid="talk-send" @click="emit('send')">
+      <button
+        type="button"
+        class="focus-ring inline-flex h-8 items-center gap-1.75 rounded-control px-2.5 whitespace-nowrap"
+        :class="pointing ? 'talk-pointing' : 'key-quiet'"
+        :aria-pressed="pointing"
+        title="Pick one thing on the screen you are on"
+        data-testid="talk-point"
+        @click="emit('point')"
+      >
+        <TalkGlyph name="pick" />{{ pointing ? 'Pointing' : 'Point' }}
+      </button>
+      <AppButton class="ml-auto" :variant="pointing ? 'secondary' : 'primary'" :disabled="!canSend" :loading="sending" data-testid="talk-send" @click="emit('send')">
         {{ sendError ? 'Send again' : 'Send' }} <kbd class="text-caption tracking-wider">{{ sendShortcut }}</kbd>
       </AppButton>
     </div>
@@ -112,6 +124,12 @@ function onEnter(event: KeyboardEvent): void {
   color: var(--color-session-strong);
   background: color-mix(in srgb, var(--color-session) 14%, var(--color-surface));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-session) 45%, transparent);
+}
+
+.talk-pointing {
+  color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
 .talk-now > * {
