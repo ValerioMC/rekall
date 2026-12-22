@@ -29,7 +29,9 @@ const elapsed = computed(() => {
 })
 
 const languageLabel = computed(() => VOICE_LANGUAGES.find(({ value }) => value === dictation.language)?.label)
-const noField = computed(() => dictation.phase === 'listening' && !fieldName.value)
+const targetName = computed(() => dictation.destinationName ?? fieldName.value)
+const headerProvisional = computed(() => (dictation.destinationName ? '' : dictation.provisional))
+const noField = computed(() => dictation.phase === 'listening' && !targetName.value)
 const isListening = computed(() => dictation.phase === 'listening')
 const isStarting = computed(() => dictation.phase === 'starting' || dictation.phase === 'downloading')
 const isFinishing = computed(() => dictation.phase === 'finishing')
@@ -88,7 +90,7 @@ async function syncLift(): Promise<void> {
 }
 
 watch(isModalOpen, lift)
-watch([() => dictation.phase, fieldName], () => {
+watch([() => dictation.phase, targetName], () => {
   if (isModalOpen.value > 0) void syncLift()
 })
 
@@ -179,14 +181,14 @@ onUnmounted(() => {
                       <template v-if="isListening">
                         <span class="font-mono text-small text-text tabular-nums" data-testid="dictation-timer">{{ elapsed }}</span>
                         <span
-                          v-if="fieldName"
+                          v-if="targetName"
                           class="dictation-target inline-flex max-w-36 items-center gap-1 text-small text-session-strong"
                           role="status"
-                          :title="`Dictating into ${fieldName}`"
+                          :title="`Dictating into ${targetName}`"
                           data-testid="dictation-target"
                         >
                           <span class="dictation-target-prefix">into </span>
-                          <span class="truncate font-medium text-text">{{ fieldName }}</span>
+                          <span class="truncate font-medium text-text">{{ targetName }}</span>
                         </span>
                         <span
                           v-else
@@ -203,11 +205,11 @@ onUnmounted(() => {
                         <span
                           class="dictation-target-pip size-4.5 items-center justify-center rounded-control"
                           :class="noField ? 'bg-warn-soft text-warn' : 'bg-[color-mix(in_srgb,var(--color-session)_24%,var(--color-surface))] text-text'"
-                          :title="fieldName ? `Dictating into ${fieldName}` : 'No text field focused'"
+                          :title="targetName ? `Dictating into ${targetName}` : 'No text field focused'"
                           aria-hidden="true"
                           data-testid="dictation-target-pip"
                         >
-                          <svg v-if="fieldName" class="size-2.75" viewBox="0 0 16 16" fill="none">
+                          <svg v-if="targetName" class="size-2.75" viewBox="0 0 16 16" fill="none">
                             <path d="M4 3h8M8 3v10M5 13h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                           </svg>
                           <svg v-else class="size-2.75" viewBox="0 0 16 16" fill="none">
@@ -238,7 +240,7 @@ onUnmounted(() => {
           </div>
 
           <div
-            v-if="isListening && !dictation.provisional"
+            v-if="isListening && !headerProvisional"
             class="dictation-target-popover pointer-events-none absolute top-[calc(100%+0.375rem)] right-0 z-(--z-popover) rounded-control border px-2.5 py-1.5 text-caption whitespace-nowrap shadow-lift transition-[opacity,transform] duration-(--motion-quick) ease-(--ease-move)"
             :class="
               noField
@@ -248,19 +250,19 @@ onUnmounted(() => {
             role="status"
             data-testid="dictation-target-popover"
           >
-            <template v-if="fieldName">
-              Dictating into <strong class="font-medium text-text">{{ fieldName }}</strong>
+            <template v-if="targetName">
+              Dictating into <strong class="font-medium text-text">{{ targetName }}</strong>
             </template>
             <template v-else>No text field focused — click a field to insert dictation</template>
           </div>
 
           <Transition name="dictation-popover">
             <p
-              v-if="dictation.provisional"
+              v-if="headerProvisional"
               class="pointer-events-none absolute top-11 right-0 z-(--z-popover) w-76 origin-top-right rounded-card border border-border-strong bg-surface-raised px-3.5 py-2 text-small whitespace-normal text-text-muted shadow-lift wrap-anywhere"
               aria-label="Provisional dictation"
               data-testid="dictation-provisional"
-            >{{ dictation.provisional }}</p>
+            >{{ headerProvisional }}</p>
           </Transition>
         </div>
 

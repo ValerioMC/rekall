@@ -9,6 +9,11 @@ export type VoiceEvent =
   | { kind: 'downloading' | 'listening' | 'finished' }
   | { kind: 'provisional' | 'final' | 'failed'; text: string }
 
+export interface DictationDestination {
+  readonly name: string
+  write(text: string): void
+}
+
 export interface VoiceHost {
   startVoice?(language: VoiceLanguage, onEvent: (event: VoiceEvent) => void): Promise<void>
   stopVoice?(): Promise<void>

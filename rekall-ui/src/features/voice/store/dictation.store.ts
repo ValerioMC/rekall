@@ -3,13 +3,14 @@ import { defineStore } from 'pinia'
 import { nativeVoice } from '@/features/voice/api/voice.api'
 import { focusedDictationField, writeIntoField, writeIntoFocusedField, type DictationField } from '@/features/voice/lib/dictation-field'
 import { readVoiceLanguage, saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
-import { VOICE_LANGUAGES, type VoiceEvent } from '@/features/voice/model/voice'
+import { VOICE_LANGUAGES, type DictationDestination, type VoiceEvent } from '@/features/voice/model/voice'
 
 type DictationPhase = 'idle' | 'starting' | 'downloading' | 'listening' | 'finishing' | 'error'
 
 interface DictationRun {
   ready: Promise<void>
   stop: () => Promise<void>
+  destination: DictationDestination | null
   finalTarget: DictationField | null
 }
 
@@ -22,6 +23,7 @@ export const useDictationStore = defineStore('dictation', () => {
   let elapsedTimer: ReturnType<typeof setInterval> | undefined
   const current = shallowRef<DictationRun | null>(null)
   const isOn = computed(() => current.value !== null)
+  const destinationName = computed(() => current.value?.destination?.name ?? null)
 
   function end(problem = ''): void {
     clearInterval(elapsedTimer)
@@ -29,6 +31,12 @@ export const useDictationStore = defineStore('dictation', () => {
     provisional.value = ''
     failure.value = problem
     phase.value = problem ? 'error' : 'idle'
+  }
+
+  function writeFinal(run: DictationRun, text: string): void {
+    if (run.destination) run.destination.write(text)
+    else if (phase.value === 'finishing') writeIntoField(run.finalTarget, text)
+    else writeIntoFocusedField(text)
   }
 
   function receive(run: DictationRun, event: VoiceEvent): void {
@@ -48,8 +56,7 @@ export const useDictationStore = defineStore('dictation', () => {
         break
       case 'final':
         provisional.value = ''
-        if (phase.value === 'finishing') writeIntoField(run.finalTarget, event.text)
-        else writeIntoFocusedField(event.text)
+        writeFinal(run, event.text)
         break
       case 'finished':
         end()
@@ -60,10 +67,15 @@ export const useDictationStore = defineStore('dictation', () => {
     }
   }
 
-  async function start(): Promise<void> {
+  async function start(destination?: DictationDestination): Promise<void> {
     const voice = nativeVoice()
     if (!voice || isOn.value) return
-    const run: DictationRun = { ready: Promise.resolve(), stop: voice.stopVoice, finalTarget: null }
+    const run: DictationRun = {
+      ready: Promise.resolve(),
+      stop: voice.stopVoice,
+      destination: destination ?? null,
+      finalTarget: null
+    }
     current.value = run
     elapsedSeconds.value = 0
     phase.value = 'starting'
@@ -79,7 +91,7 @@ export const useDictationStore = defineStore('dictation', () => {
   async function stop(): Promise<void> {
     const run = current.value
     if (!run || phase.value === 'finishing') return
-    run.finalTarget = focusedDictationField()
+    if (!run.destination) run.finalTarget = focusedDictationField()
     clearInterval(elapsedTimer)
     phase.value = 'finishing'
     try {
@@ -103,5 +115,5 @@ export const useDictationStore = defineStore('dictation', () => {
     if (!isOn.value) end()
   }
 
-  return { language, phase, failure, provisional, elapsedSeconds, isOn, start, stop, dismiss, selectLanguage }
+  return { language, phase, failure, provisional, elapsedSeconds, isOn, destinationName, start, stop, dismiss, selectLanguage }
 })

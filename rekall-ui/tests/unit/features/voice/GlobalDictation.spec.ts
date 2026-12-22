@@ -5,6 +5,7 @@ import { installStorage } from '../../support/memoryStorage'
 import { useModalGate } from '@/composables/useModalGate'
 import GlobalDictation from '@/features/voice/components/GlobalDictation.vue'
 import { saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
+import { useDictationStore } from '@/features/voice/store/dictation.store'
 import type { VoiceEvent, VoiceLanguage } from '@/features/voice/model/voice'
 
 let receive: ((event: VoiceEvent) => void) | undefined
@@ -96,6 +97,40 @@ describe('GlobalDictation', () => {
     expect(title.value).toBe('Ultime parole.')
     expect(notes.value).toBe('')
     expect(wrapper.find('[data-testid="dictation-bar"]').exists()).toBe(false)
+  })
+
+  describe('with a destination', () => {
+    const write = vi.fn<(text: string) => void>()
+
+    beforeEach(async () => {
+      write.mockClear()
+      await useDictationStore().start({ name: 'Talk', write })
+      await emit({ kind: 'listening' })
+    })
+
+    it('writes final text there and not into the focused field', async () => {
+      const title = field('Title')
+      title.focus()
+      await emit({ kind: 'final', text: 'Primo.' })
+      expect(write.mock.calls).toEqual([['Primo.']])
+      expect(title.value).toBe('')
+    })
+
+    it('still writes there what arrives after Stop', async () => {
+      const title = field('Title')
+      title.focus()
+      await wrapper.get('[data-testid="dictation-stop"]').trigger('click')
+      await emit({ kind: 'final', text: 'Ultime parole.' })
+      expect(write.mock.calls).toEqual([['Ultime parole.']])
+      expect(title.value).toBe('')
+    })
+
+    it('names it in the header with no warning and leaves the provisional words to it', async () => {
+      await emit({ kind: 'provisional', text: 'pr' })
+      expect(wrapper.get('[data-testid="dictation-target"]').text()).toBe('into Talk')
+      expect(wrapper.get('[data-testid="dictation-bar"]').classes()).not.toContain('is-warn')
+      expect(wrapper.find('[data-testid="dictation-provisional"]').exists()).toBe(false)
+    })
   })
 
   it('shows model download and reports a native failure', async () => {
