@@ -18,7 +18,7 @@ export function useMermaidFences(root: Ref<HTMLElement | null>): { paint: () => 
 
   async function draw(frame: HTMLElement, lifetime: AbortController): Promise<void> {
     try {
-      const { showStaticDiagram } = await import('@/features/diagram/lib/static-diagram')
+      const { showStaticDiagram } = await import('@/features/diagram/components/static/show-static-diagram')
       await showStaticDiagram(frame, sourceOfMermaidFrame(frame), lifetime.signal, true)
     } catch (failure: unknown) {
       frame.classList.add(MERMAID_FENCE_FAILED_CLASS)

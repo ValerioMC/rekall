@@ -22,7 +22,7 @@ export async function drawDiagramImages(
   sources: readonly string[],
   signal: AbortSignal,
   onProgress: (progress: DiagramProgress) => void,
-  render: DiagramRenderer = renderInBrowser
+  render: DiagramRenderer
 ): Promise<DiagramImage[]> {
   const images: DiagramImage[] = []
   const failures: DiagramFailure[] = []
@@ -46,9 +46,4 @@ export async function drawDiagramImages(
 async function smallEnough(source: string, render: DiagramRenderer): Promise<Uint8Array> {
   const sharp = await render(source, SHARP_SCALE)
   return sharp.length > MAX_IMAGE_BYTES ? render(source, PLAIN_SCALE) : sharp
-}
-
-async function renderInBrowser(source: string, scale: number): Promise<Uint8Array> {
-  const { renderDiagramPng } = await import('./diagram-png')
-  return renderDiagramPng(source, scale)
 }

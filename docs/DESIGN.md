@@ -316,6 +316,20 @@ Each crate's foundations are modules every domain may use and are no domain: `ct
 `tool` and `tool_registry` in `rekall-mcp`. A new edge is a design decision: change the table and
 the test together, or change the code.
 
+**Console edges.** `rekall-ui/tests/unit/architecture.spec.ts` reads every import under
+`rekall-ui/src`, dynamic ones included and type-only ones ignored, and holds three rules:
+
+| Rule | Fails when |
+|---|---|
+| Pure code stays pure | a feature's `model`, `lib` or `api` imports a `store`, `composables` or `components` folder, or a `model` imports a `lib` or an `api` |
+| Shared code knows only models | `common`, `components/ui` or `src/model` imports anything of a feature but its `model` |
+| No new mutual pairs | two features import each other, imports of a `model` aside |
+
+The last two carry a list of known exceptions in the test. It fails on a violation that is not
+listed and on an entry that no longer happens, so the lists only shrink. The router, the stores,
+`src/composables`, `components/shell`, `components/console`, `App.vue` and `Bootstrap.vue` put
+features together and are outside the second rule.
+
 **Events.** A domain announces a change by implementing `StreamEvent` for its own type (a frame
 name and a serialisable payload) and publishing it on its transaction. `events` imports no domain, so
 adding an event touches the domain only; a subscriber that acts on one kind reads it with

@@ -1,7 +1,7 @@
 import { createApp, nextTick } from 'vue'
 import StaticDiagram from '@/features/diagram/components/static/StaticDiagram.vue'
 import { PAPER_TOKENS } from '@/features/diagram/lib/diagram-palette'
-import { drawingOf } from '@/features/diagram/lib/static-diagram'
+import { drawingOf } from '@/features/diagram/lib/drawing-cache'
 
 const PADDING_PX = 16
 const MAX_SIDE_PX = 8192

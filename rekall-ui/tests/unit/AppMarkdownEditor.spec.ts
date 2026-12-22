@@ -5,7 +5,7 @@ import { nextTick } from 'vue'
 import hljs from 'highlight.js/lib/common'
 import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
 
-vi.mock('@/features/diagram/lib/static-diagram', () => ({ showStaticDiagram: vi.fn() }))
+vi.mock('@/features/diagram/components/static/show-static-diagram', () => ({ showStaticDiagram: vi.fn() }))
 
 /**
  * md-editor-v3 fetches highlight.js from unpkg unless it is handed a local instance, and it

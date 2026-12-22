@@ -3,9 +3,9 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { livePreview } from '@/common/live-preview/live-preview'
-import { showStaticDiagram } from '@/features/diagram/lib/static-diagram'
+import { showStaticDiagram } from '@/features/diagram/components/static/show-static-diagram'
 
-vi.mock('@/features/diagram/lib/static-diagram', () => ({ showStaticDiagram: vi.fn() }))
+vi.mock('@/features/diagram/components/static/show-static-diagram', () => ({ showStaticDiagram: vi.fn() }))
 
 const FENCE = 'Intro\n\n```mermaid\nsequenceDiagram\n  A->>B: hi\n```\n\nOutro'
 

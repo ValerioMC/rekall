@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PAPER_TOKENS, paperTokenReader } from '@/features/diagram/lib/diagram-palette'
 import { nativeThemeVariables } from '@/features/diagram/lib/mermaid/native-theme'
-import { drawingOf } from '@/features/diagram/lib/static-diagram'
+import { drawingOf } from '@/features/diagram/lib/drawing-cache'
 import { drawSource } from '@/features/diagram/lib/sheet-drawing'
 
 vi.mock('@/features/diagram/lib/sheet-drawing', () => ({ drawSource: vi.fn(async () => ({ drawing: 'native', svg: '', bounds: { x: 0, y: 0, width: 1, height: 1 } })) }))

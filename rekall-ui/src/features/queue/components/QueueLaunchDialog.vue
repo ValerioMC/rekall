@@ -22,7 +22,7 @@ import {
   queueModelOptions,
   queueSessionState,
   type QueueLaunchDraft
-} from '@/features/queue/model/queue-launch'
+} from '@/features/queue/lib/queue-launch'
 import { isQueued, type QueueTaskRequest } from '@/features/queue/model/runQueue'
 import { useRunQueueStore } from '@/features/queue/store/runQueue.store'
 

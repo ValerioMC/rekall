@@ -36,7 +36,7 @@ export class MermaidWidget extends WidgetType {
   }
 
   private async draw(canvas: HTMLElement, view: EditorView): Promise<void> {
-    const { showStaticDiagram } = await import('@/features/diagram/lib/static-diagram')
+    const { showStaticDiagram } = await import('@/features/diagram/components/static/show-static-diagram')
     await showStaticDiagram(canvas, this.source, this.lifetime.signal)
     view.requestMeasure()
   }

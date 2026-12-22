@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { markMermaidFences, sourceOfMermaidFrame } from '@/common/markdown/mermaid-fence'
 import AppMarkdownEditor from '@/components/ui/AppMarkdownEditor.vue'
-import { showStaticDiagram } from '@/features/diagram/lib/static-diagram'
+import { showStaticDiagram } from '@/features/diagram/components/static/show-static-diagram'
 
-vi.mock('@/features/diagram/lib/static-diagram', () => ({ showStaticDiagram: vi.fn() }))
+vi.mock('@/features/diagram/components/static/show-static-diagram', () => ({ showStaticDiagram: vi.fn() }))
 
 const PAGE = 'Intro\n\n```mermaid\nsequenceDiagram\n  A->>B: "hi" <ok>\n```\n\n```java\nclass A {}\n```\n'
 

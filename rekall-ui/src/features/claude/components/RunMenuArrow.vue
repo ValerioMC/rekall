@@ -5,7 +5,7 @@ import SessionProviderMark from '@/features/claude/components/SessionProviderMar
 import { useSessionProviderOptions } from '@/features/claude/composables/useSessionProviderOptions'
 import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
-import { queueSessionState } from '@/features/queue/model/queue-launch'
+import { queueSessionState } from '@/features/queue/lib/queue-launch'
 import type { RunMenuAction } from '@/features/claude/model/runMenu'
 import type { TaskId } from '@/model/branded'
 

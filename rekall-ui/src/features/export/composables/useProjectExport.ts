@@ -80,7 +80,7 @@ export function useProjectExport(project: Project, initial: ExportSelection) {
     const sources = diagramSourcesOf(markdown)
     if (sources.length === 0) return []
     phase.value = { kind: 'drawing', finished: 0, total: sources.length }
-    return drawDiagramImages(sources, signal, ({ finished, total }) => (phase.value = { kind: 'drawing', finished, total }))
+    return drawDiagramImages(sources, signal, ({ finished, total }) => (phase.value = { kind: 'drawing', finished, total }), renderInBrowser)
   }
 
   function cancel(): void {
@@ -88,6 +88,11 @@ export function useProjectExport(project: Project, initial: ExportSelection) {
   }
 
   return { format, selection, ticked, busy, phase, toggleSection, toggleComponent, setSections, setComponents, setBlueprint: (on: boolean) => (blueprint.value = on), start, cancel }
+}
+
+async function renderInBrowser(source: string, scale: number): Promise<Uint8Array> {
+  const { renderDiagramPng } = await import('./diagram-png')
+  return renderDiagramPng(source, scale)
 }
 
 function toggled<Id>(ids: readonly Id[], id: Id): Id[] {

@@ -11,7 +11,7 @@ import { SESSION_PROVIDER_LABEL, sessionViewLabel, type SessionProvider } from '
 import type { Terminal } from '@/features/claude/model/terminal'
 import AppButton from '@/components/ui/AppButton.vue'
 import QueueBead from '@/features/queue/components/QueueBead.vue'
-import { ACCOUNT_DEFAULT, queueLaunchLabels } from '@/features/queue/model/queue-launch'
+import { ACCOUNT_DEFAULT, queueLaunchLabels } from '@/features/queue/lib/queue-launch'
 import QueueStepList from '@/features/queue/components/QueueStepList.vue'
 import {
   finishedNote,
