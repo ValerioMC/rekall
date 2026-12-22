@@ -151,7 +151,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     commands: [
       { line: '/rk task:{task} plan', does: 'Turns the task into steps, open and ready to work. A fixed sequence becomes a checklist; routes between steps are added only where a result decides what is next. Each step explains itself to you, pitched to your developer profile, and instructs the session apart.', calls: ['rekall_propose_step', 'rekall_propose_flow'] },
       { line: '/rk task:{task} replan "also cover the csv export"', does: 'Redesigns the draft and open steps. The quoted text is what the plan missed.', calls: ['rekall_replan'] },
-      { line: '/rk task:{task} discuss', does: 'A talk you lead about the work still to do. What you agree is written to the task; nothing is executed.', calls: ['rekall_read_steps', 'rekall_edit_step', 'rekall_description'] },
+      { line: '/rk task:{task} discuss', does: 'A discussion you lead about the work still to do. What you agree is written to the task; nothing is executed. Talk, on the task’s page, opens the same session in a panel that follows you around the console.', calls: ['rekall_read_steps', 'rekall_edit_step', 'rekall_description'] },
       { line: '/rk task:{task} step:3 start', does: 'Marks step 3 running.', calls: ['rekall_step'] },
       { line: '/rk task:{task} step:3 done', does: 'Claims step 3 for your review. It does not tick it.', calls: ['rekall_step'] },
       { line: '/rk task:{task} step:3 done outcome:failed report:"job test: expected 1.2, got 1.3"', does: 'On a flow, claims the step with the route that happened and what was seen.', calls: ['rekall_step'] }

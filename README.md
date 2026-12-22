@@ -23,6 +23,7 @@ Rekall stores companies, projects, tasks, checklists and notes, and loads a task
 - The run queue can switch providers when enabled, and queueing a task with an open unstarted planning session closes that session on confirmation before saving the entry. The usage ceiling applies at launch and claim checkpoints. Confirmed hard quota can restart unfinished work in the same folder.
 - In a task chat, check the header for the active model, permission mode and connection use.
 - **Voice dictation** runs on compatible Macs with macOS 27 or later. Choose Italiano (Italia) or English (US) in **Settings → Voice**, then focus a console field and click the header microphone. The header shows a live preview and confirmed phrases go into the field. **Stop** finishes the remaining audio. Apple may download the model the first time you use a language. Transcription runs on the Mac and Rekall keeps no audio files.
+- **Talk** opens from a task's page: say what you want to change while you move around the console, point at things, and send it all to the task's discuss session, which answers in the same panel. It listens in the desktop app, with the limits and languages of Voice dictation. Elsewhere you type. A reload loses what you have not sent.
 - One binary, `rekall-server`, serves the console, the REST API and `/mcp`. The database is a SQLite file in a folder chosen on first run.
 - Source-available, not open source: see [License](#license).
 

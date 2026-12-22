@@ -214,7 +214,7 @@ is found by opening one folder per crate:
 | `tracker` | the issue a task was written to in its project's task manager, why the last write failed, and the pictures already uploaded there (`tracker_picture`): the console creates it for a task imported with its issue, `rekall-core`'s `TaskTrackerService` keeps it on every write, with a fingerprint of the content written, and removes the issue when `TaskDeletedEvent` says its task was deleted (`rekall-store` only) |
 | `workingset` | the tasks a person keeps open, in the order they were opened, and the place last seen in each project; saved on the server and read by the console's two-level bar. Only a person opening or closing a task changes it: no session, queue or review does |
 | `telemetry` | where Claude Code's OpenTelemetry traces are sent (a self-hosted Langfuse), and the variables a terminal's `claude` starts with when they are on |
-| `voice` | on-device dictation on compatible Macs with macOS 27 or later. The `VoiceTranscriber` port lives in `rekall-core`, `VoiceService` lives in `rekall-console`, and `rekall-app` injects the Apple adapter from `rekall-infra` into the Tauri window. The adapter links Swift into the desktop process and feeds continuous microphone audio through `SpeechAnalyzer` and `SpeechTranscriber`. It checks the selected locale (`it-IT` or `en-US`) and installs the Apple asset when needed. Tauri sends provisional text and final segments through an ordered channel. The console keeps provisional text in the header preview, inserts final segments into the focused field and keeps the field selected at **Stop** for the last results. The native session drains buffered audio on **Stop** and cancels on page reload. There is no HTTP or MCP interface and no audio persistence. The language is stored locally in `rekall.voice.language` and **Settings → Voice** is shown only when the Mac supports dictation. The existing macOS bundle declares the microphone purpose and signs with the audio-input entitlement. |
+| `voice` | on-device dictation on compatible Macs with macOS 27 or later. The `VoiceTranscriber` port lives in `rekall-core`, `VoiceService` lives in `rekall-console`, and `rekall-app` injects the Apple adapter from `rekall-infra` into the Tauri window. The adapter links Swift into the desktop process and feeds continuous microphone audio through `SpeechAnalyzer` and `SpeechTranscriber`. It checks the selected locale (`it-IT` or `en-US`) and installs the Apple asset when needed. Tauri sends provisional text and final segments through an ordered channel. The console keeps provisional text in the header preview, inserts final segments into the focused field and keeps the field selected at **Stop** for the last results. A run can be started with a destination, a name and a function that takes each final segment: the header then names it and draws no provisional text, which the destination shows itself. One run exists at a time. The native session drains buffered audio on **Stop** and cancels on page reload. There is no HTTP or MCP interface and no audio persistence. The language is stored locally in `rekall.voice.language` and **Settings → Voice** is shown only when the Mac supports dictation. The existing macOS bundle declares the microphone purpose and signs with the audio-input entitlement. |
 
 `diagram` also has `rekall-diagram`, the one domain with a crate of its own, because the format
 depends on nothing of Rekall's. A domain gets a crate only on that condition.
@@ -330,6 +330,16 @@ The last two carry a list of known exceptions in the test. It fails on a violati
 listed and on an entry that no longer happens, so the lists only shrink. The router, the stores,
 `src/composables`, `components/shell`, `components/console`, `App.vue` and `Bootstrap.vue` put
 features together and are outside the second rule.
+
+**Talk.** `talk` exists only in the console: no crate folder, no route, nothing stored. It opens or
+joins the task's chat in `DISCUSS` mode and sends plain text over the chat's own route. A draft is a
+list of passages, each with the screen it was said on (named by the history's `namePlace`), its address
+and anchor, and what was pointed at. `lib/talk-message.ts` writes the draft as a `[Talk]` message and
+reads it back for the panel. `.claude/rk/discussing.md` tells the session how to read it, so the two
+change together. `Bootstrap.vue` mounts the panel once, outside the router's page, and loads it when a
+talk first opens. `talk` imports `voice` for the microphone, `chat` and `thread` for the conversation
+and approvals, and `claude` to open the session. None of them imports `talk`; `task` hosts its key, and
+the dock leaves out the session a talk already shows.
 
 **Events.** A domain announces a change by implementing `StreamEvent` for its own type (a frame
 name and a serialisable payload) and publishing it on its transaction. `events` imports no domain, so

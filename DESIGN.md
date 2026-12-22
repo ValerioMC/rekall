@@ -257,6 +257,10 @@ The session provider selector is a 36px square beside the status capsule: an ico
 
 The launch dialog sets provider, model and effort for one entry. Use a labelled radio group and the provider marks, with the plan's next provider visible beside the choice. Keep catalog status close to the fields and make confirmation the single amber key. Stack the providers and fields below 26rem of dialog content. The queue puts Order above Settings below 44rem of panel width. Below 25rem of row content, the row actions move beneath the title, saved launch and live provider. Titles and quota messages wrap at every scale. Use the shared dialog transition and focus restoration.
 
+### Header Microphone
+
+The microphone expands to say what dictation is doing and where the words go, `into` a name. With a focused field the name is the field's and the header previews the words still being recognised. When dictation writes to a destination of its own, such as Talk, the header shows that name and no preview, because the destination draws the words itself. The three bars are one component, shared with the Talk panel.
+
 ### Plan Tube and Step Seal
 The plan tube is a glossy gold fill in a sunk trough, green when complete, with a sheen while a session works. The step seal is a ring that stays open on a claimed step and closes on hover, ripples and pops once on acceptance, and shows a comet and ticks while running. Only a person marks a step done.
 
@@ -273,6 +277,16 @@ Running work, command updates and live sessions share one pill bar, 36px high wi
 A panel is 420px wide and its list at most 480px high, or two thirds of a short window. Both panels draw the same entry, parted by hairlines: a paired mark (the company logo at 36px with the project icon at 22px on its bottom-right corner), a `Company / Project` line, the title on up to two lines, then the anchor. A session entry follows with its provider, a `chat` or `approve` tag, `live` or `skip perms`, the keys to log the latest commit and to stop, and its connection chips; a running entry sets elapsed time and stop beside the anchor. A session entry also carries its provider's mark as a watermark: half again as tall as the entry, cut by its right edge, under the text, at 9% for Claude and 6% for Codex and brighter while the entry is hovered. Pressing anywhere else on an entry jumps to the work. A session segment reads, left to right, the provider's mark with its state dot, the task code, a short state word (`Working`, `Approve`, `Review`, `Stuck`, `Idle`, `Ended`), the plan tube and the step count `3/5`. Order is the rank: the bar shows as many session segments as its measured width allows, following the text scale, in the order of what needs you most, and folds the least urgent into `+N`. When the order changes the segments slide to their new places and keep their size; under Reduced motion they land at once. Only the first session draws an action, `Approve` or `Review`, as a 24px amber pill in place of its state word, so there is at most one amber key on screen; a second session in review shows the word as plain text. Pressing any segment opens a peek of its own thread, whose head carries the task title and the newest line; `+N` and the peek's All sessions footer open the list, and so does a project session with no task. The Review key of a claimed step opens that step on its task's Plan tab. Under the head, one row of actions: Full thread, Open task, Open terminal (a live terminal session only) and Close session, parted from the others and in the danger tone. A finished plan session whose task has open steps adds a band with Start steps, which runs the whole task in that session; it is the gold key unless a segment holds the amber one, then slate. Below 56rem the tubes leave and the count stays.
 
 While the server replaces a stale `/rk` command at startup, a status segment at the bar's left end reads `rk commands updating` beside the running step seal. It is not a button and leaves when the update ends. The Claude Code section of Settings shows the same seal and words in place of its status badge and Repair, and the Settings key shows no warning triangle meanwhile.
+
+### Talk Panel
+
+The open talk is a sheet at the bottom right, above the dock and under dialogs: 26rem wide, 22rem when the window is narrower than about 56rem, and at most 37rem high. It never dims the page, holds the focus or locks the scroll. From the top it carries the task, the conversation, the draft on the canvas tone, and a foot with the screen the next words are filed under, the field and the keys. The draft joins the screens walked through with one vertical hairline. Words still being recognised are Subtle with a dotted underline.
+
+Folded, it is a 36px pill at the right end of the dock's row that keeps the live bars and marks news in indigo: `1 answer`, or `Asks approval`. The dock leaves its session out meanwhile.
+
+The panel takes the amber while it asks for something: Send with a draft, Allow on an approval, Start again after the session ended. The page's own gold keys turn slate for that time. While pointing, the amber is the outline around what a click would pick, with its name on a tag, and Send is slate too.
+
+The sheet arrives from its corner and leaves faster, a sent message rises out of the draft, and the outline slides between elements at the quick tempo but follows a scroll at once. Opening, folding and closing by keyboard do not move.
 
 ## Do's and Don'ts
 
