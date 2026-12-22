@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addPointed, addWords, editWords, removePassage } from '@/features/talk/lib/passages'
+import { addPointed, addWords, editWords, removePassage, withoutSent } from '@/features/talk/lib/passages'
 import type { PointedElement, TalkPlace } from '@/features/talk/model/talk'
 
 const WRAPUP: TalkPlace = { title: 'RV-298 · Wrapup', context: 'VFORGE / Rekall vR', anchor: 'task:RV-298', address: '/task/t-298/wrapup' }
@@ -49,5 +49,20 @@ describe('the passages of a draft', () => {
 
     expect(editWords(draft, second!.id, 'changed').map(({ words }) => words)).toEqual(['first', 'changed'])
     expect(removePassage(draft, first!.id)).toEqual([second])
+  })
+
+  it('keeps only the words that joined a passage after it was sent, without its pick', () => {
+    const sent = addWords(addPointed(addWords([], REVIEW, 'first'), WRAPUP, LIST), WRAPUP, 'this one')
+    const since = addWords(sent, WRAPUP, 'and that')
+
+    expect(withoutSent(sent, sent)).toEqual([])
+    expect(withoutSent(since, sent).map(({ pointed, words }) => [pointed, words])).toEqual([[null, 'and that']])
+  })
+
+  it('keeps a passage whose words were changed while it was being sent', () => {
+    const sent = addWords([], REVIEW, 'the same summary')
+    const since = editWords(sent, sent[0]!.id, 'another summary')
+
+    expect(withoutSent(since, sent)).toEqual(since)
   })
 })

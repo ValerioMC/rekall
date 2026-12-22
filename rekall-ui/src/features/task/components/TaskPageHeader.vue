@@ -7,6 +7,8 @@ import EpicGlyph from '@/features/catalog/components/epic/EpicGlyph.vue'
 import PullRequestMark from '@/features/catalog/components/PullRequestMark.vue'
 import TaskTrackerMark from '@/features/catalog/components/TaskTrackerMark.vue'
 import TaskLabelsStrip from '@/features/catalog/components/TaskLabelsStrip.vue'
+import { useTalkRefusal } from '@/features/talk/composables/useTalkRefusal'
+import { useTalkStore } from '@/features/talk/store/talk.store'
 import TaskActions from '@/features/task/components/TaskActions.vue'
 import { TASK_WITHOUT_FOLDER } from '@/features/knowledge/lib/task-session-refusal'
 
@@ -16,6 +18,9 @@ import { TASK_WITHOUT_FOLDER } from '@/features/knowledge/lib/task-session-refus
  */
 const props = defineProps<{ task: Task }>()
 const epic = computed(() => isEpic(props.task))
+const refusal = useTalkRefusal(() => props.task)
+const talk = useTalkStore()
+const talkRefusal = computed(() => (talk.taskId === props.task.id ? null : refusal.value))
 </script>
 
 <template>
@@ -35,6 +40,7 @@ const epic = computed(() => isEpic(props.task))
     <p v-if="!task.projectRepoFolder" class="mt-1 text-right text-caption text-text-muted" data-testid="task-folder-reason">
       {{ TASK_WITHOUT_FOLDER }}
     </p>
+    <p v-else-if="talkRefusal" class="mt-1 text-right text-caption text-text-muted" data-testid="talk-reason">{{ talkRefusal }}</p>
 
     <div class="mt-0.5 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
       <div class="flex min-w-0 flex-[1_1_18rem] items-center gap-2">

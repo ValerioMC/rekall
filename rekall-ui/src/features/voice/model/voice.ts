@@ -5,6 +5,8 @@ export const VOICE_LANGUAGES = [
 
 export type VoiceLanguage = (typeof VOICE_LANGUAGES)[number]['value']
 
+export type VoiceLevel = 'still' | 'starting' | 'live' | 'warn' | 'settling'
+
 export type VoiceEvent =
   | { kind: 'downloading' | 'listening' | 'finished' }
   | { kind: 'provisional' | 'final' | 'failed'; text: string }

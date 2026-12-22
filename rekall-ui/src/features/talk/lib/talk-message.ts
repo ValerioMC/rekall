@@ -1,5 +1,5 @@
 import { isSilent } from '@/features/talk/lib/passages'
-import type { Passage, PointedElement, TalkPlace } from '@/features/talk/model/talk'
+import type { Passage, PointedElement, SaidPassage, TalkPlace } from '@/features/talk/model/talk'
 
 const TALK_MARK = '[Talk]'
 
@@ -24,4 +24,39 @@ function pointedLines(pointed: PointedElement | null): string[] {
   const { label, tag, testId, text } = pointed
   const source = testId === null ? tag : `${tag}, ${testId}`
   return [`Pointed at: "${label}" (${source})`, ...(text === null ? [] : [`Text: "${text}"`])]
+}
+
+export function isTalkMessage(text: string): boolean {
+  return text.startsWith(`${TALK_MARK}\n`)
+}
+
+/** The passages of a message `talkMessage` wrote, to show it by its places and words. */
+export function saidPassages(message: string): readonly SaidPassage[] {
+  return message.slice(TALK_MARK.length).trim().split(/\n\n(?=At: )/).map(saidPassage)
+}
+
+function saidPassage(block: string): SaidPassage {
+  const wordsStart = block.search(/^Said: /m)
+  const heading = wordsStart < 0 ? block : block.slice(0, wordsStart)
+  return {
+    place: saidPlace(heading),
+    pointed: saidPointed(heading),
+    words: wordsStart < 0 ? '' : block.slice(wordsStart + 'Said: '.length).trim()
+  }
+}
+
+function saidPlace(heading: string): TalkPlace {
+  const at = lineOf(heading, 'At') ?? ''
+  const [, title = at, context = null] = /^(.*) \(([^()]*)\)$/.exec(at) ?? []
+  return { title, context, anchor: lineOf(heading, 'Anchor'), address: lineOf(heading, 'Address') ?? '' }
+}
+
+function saidPointed(heading: string): PointedElement | null {
+  const [, label, tag, testId = null] = /^"(.*)" \(([^,()]+)(?:, (.*))?\)$/.exec(lineOf(heading, 'Pointed at') ?? '') ?? []
+  if (label === undefined || tag === undefined) return null
+  return { label, tag, testId, text: lineOf(heading, 'Text')?.slice(1, -1) ?? null }
+}
+
+function lineOf(heading: string, name: string): string | null {
+  return new RegExp(`^${name}: (.*)$`, 'm').exec(heading)?.[1] ?? null
 }

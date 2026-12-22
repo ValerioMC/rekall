@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { talkMessage } from '@/features/talk/lib/talk-message'
+import { isTalkMessage, saidPassages, talkMessage } from '@/features/talk/lib/talk-message'
 import type { Passage, TalkPlace } from '@/features/talk/model/talk'
 
 const WRAPUP: TalkPlace = { title: 'RV-298 · Wrapup', context: 'VFORGE / Rekall vR', anchor: 'task:RV-298', address: '/task/t-298/wrapup' }
@@ -47,5 +47,15 @@ Pointed at: "Accept" (button)`
   it('is empty when nothing was said or pointed at', () => {
     expect(talkMessage([])).toBe('')
     expect(talkMessage([passage(REVIEW, '  ')])).toBe('')
+  })
+
+  it('reads back the passages it wrote, words over several lines included', () => {
+    const list = { label: 'Pieces', tag: 'ul', testId: 'pieces', text: 'Store "Panel"' }
+    const key = { label: 'Accept (all)', tag: 'button', testId: null, text: null }
+    const passages = [passage(WRAPUP, 'Too long.\n\nOnly what changed.', list), passage(REVIEW, '', key), passage(REVIEW, 'Same here.')]
+    const message = talkMessage(passages)
+
+    expect(isTalkMessage(message)).toBe(true)
+    expect(saidPassages(message)).toEqual(passages.map(({ place, pointed, words }) => ({ place, pointed, words })))
   })
 })

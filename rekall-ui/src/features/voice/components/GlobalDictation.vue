@@ -3,7 +3,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useModalGate } from '@/composables/useModalGate'
 import { useFocusedFieldName } from '@/features/voice/composables/useFocusedFieldName'
-import { VOICE_LANGUAGES } from '@/features/voice/model/voice'
+import DictationLevel from '@/features/voice/components/DictationLevel.vue'
+import { VOICE_LANGUAGES, type VoiceLevel } from '@/features/voice/model/voice'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
 
 /**
@@ -45,12 +46,11 @@ const pendingLabel = computed(() => {
   }
 })
 
-const eqStateClass = computed(() => {
-  if (noField.value) return 'dictation-eq--warn'
-  if (isListening.value) return 'dictation-eq--live'
-  if (isStarting.value) return 'dictation-eq--starting'
-  if (isFinishing.value) return 'dictation-eq--settling'
-  return ''
+const level = computed<VoiceLevel>(() => {
+  if (noField.value) return 'warn'
+  if (isListening.value) return 'live'
+  if (isStarting.value) return 'starting'
+  return isFinishing.value ? 'settling' : 'still'
 })
 
 const liftedFoldClasses = computed(() => {
@@ -161,11 +161,7 @@ onUnmounted(() => {
           <div class="dictation-expand" :aria-hidden="!dictation.isOn">
             <div class="dictation-expand-inner">
               <div class="dictation-expand-content">
-                <span class="dictation-eq" :class="eqStateClass" aria-hidden="true">
-                  <span class="dictation-eq-bar" />
-                  <span class="dictation-eq-bar" />
-                  <span class="dictation-eq-bar" />
-                </span>
+                <DictationLevel :level="level" />
 
                 <div class="dictation-phases">
                   <div class="dictation-phase" :class="{ 'is-shown': Boolean(pendingLabel) }">
@@ -448,64 +444,6 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-/* 3-bar acoustic level indicator: compositor scaleY only */
-.dictation-eq {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 0.75rem;
-  flex-shrink: 0;
-}
-
-.dictation-eq-bar {
-  width: 2px;
-  height: 0.75rem;
-  border-radius: 9999px;
-  background: var(--color-session-strong);
-  transform-origin: center;
-  transform: scaleY(0.28);
-  transition:
-    background-color var(--motion-quick) var(--ease-move),
-    opacity var(--motion-quick) var(--ease-move),
-    transform var(--motion-quick) var(--ease-enter);
-}
-
-.dictation-eq--live .dictation-eq-bar:nth-child(1) {
-  animation: dictation-eq-wave var(--motion-spin) var(--ease-move) infinite alternate;
-}
-
-.dictation-eq--live .dictation-eq-bar:nth-child(2) {
-  animation: dictation-eq-wave-tall var(--motion-spin) var(--ease-move) 160ms infinite alternate;
-}
-
-.dictation-eq--live .dictation-eq-bar:nth-child(3) {
-  animation: dictation-eq-wave var(--motion-spin) var(--ease-move) 320ms infinite alternate;
-}
-
-.dictation-eq--starting .dictation-eq-bar {
-  animation: dictation-eq-wait var(--motion-loop) var(--ease-move) infinite alternate;
-}
-
-.dictation-eq--starting .dictation-eq-bar:nth-child(2) {
-  animation-delay: 180ms;
-}
-
-.dictation-eq--starting .dictation-eq-bar:nth-child(3) {
-  animation-delay: 360ms;
-}
-
-.dictation-eq--warn .dictation-eq-bar {
-  animation: none;
-  background: var(--color-warn);
-  transform: scaleY(0.24);
-}
-
-.dictation-eq--settling .dictation-eq-bar {
-  animation: none;
-  opacity: 0.65;
-  transform: scaleY(0.22);
 }
 
 .dictation-target-pip {

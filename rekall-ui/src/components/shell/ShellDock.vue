@@ -17,6 +17,7 @@ import { useOpenFullThread } from '@/features/thread/composables/useOpenFullThre
 import { DOCK_FIXED_SEGMENT, DOCK_TRACK_MORE, DOCK_TRACK_SEGMENT, useDockFit } from '@/features/thread/composables/useDockFit'
 import type { TaskStatus } from '@/features/thread/lib/status-of-task'
 import { useStatuses } from '@/features/thread/composables/useStatuses'
+import { useTalkStore } from '@/features/talk/store/talk.store'
 import RunningTasksPanel from './RunningTasksPanel.vue'
 import TerminalFloat from './TerminalFloat.vue'
 import TerminalSessionsPanel from './TerminalSessionsPanel.vue'
@@ -33,6 +34,7 @@ const { terminals: allTerminals, floatingId } = storeToRefs(terminals)
 const { updating: updatingCommands } = storeToRefs(useClaudeCommandUpdateStore())
 const { isModalOpen } = useModalGate()
 const chat = useChatStore()
+const talk = useTalkStore()
 const openFullThread = useOpenFullThread()
 const root = ref<HTMLElement | null>(null)
 type SessionPiece = { focusWhatWaits: () => void; focusCapsule: () => void }
@@ -49,7 +51,10 @@ const chatShown = useChatPaneShown()
 const onSessionPane = computed(() => terminalShown.value || chatShown.value)
 
 const shownKey = computed<string | null>(() => (onSessionPane.value ? (store.selectedTaskId ?? store.projectChatId) : null))
-const { statuses, now } = useStatuses(shownKey)
+const { statuses: liveWork, now } = useStatuses(shownKey)
+/** The talk's own panel, or its folded bar, already shows that session. */
+const statuses = computed(() => liveWork.value.filter((status) => status.key !== talk.taskId))
+const sharesRow = computed(() => talk.taskId !== null && talk.folded)
 const primary = computed(() => statuses.value[0] ?? null)
 const peeked = computed(() => statuses.value.find((status) => status.key === peekedKey.value) ?? null)
 
@@ -185,7 +190,7 @@ onUnmounted(() => {
         <TerminalFloat v-if="floating" :terminal="floating" />
       </Transition>
     </div>
-    <div v-if="showsBar || showsSessions" ref="row" class="pointer-events-auto relative flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-1.5" data-testid="shell-dock-controls">
+    <div v-if="showsBar || showsSessions" ref="row" class="pointer-events-auto relative flex flex-wrap items-center gap-2 border-t border-border bg-surface py-1.5 pl-4" :class="sharesRow ? 'pr-72' : 'pr-4'" data-testid="shell-dock-controls">
       <div
         ref="bar"
         class="dock-bar flex h-row max-w-full items-stretch overflow-hidden rounded-full border border-border-strong bg-surface shadow-lift"

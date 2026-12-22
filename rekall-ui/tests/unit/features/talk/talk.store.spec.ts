@@ -29,18 +29,31 @@ describe('the talk store', () => {
     expect(draftWords()).toEqual(['for the first'])
   })
 
-  it('clears the draft of the named task only', () => {
+  it('clears what was sent from the named task only', () => {
     const talk = useTalkStore()
     talk.open(FIRST)
     talk.hear(REVIEW, 'for the first')
+    const sent = talk.draft
     talk.open(SECOND)
     talk.hear(REVIEW, 'for the second')
 
-    talk.clearDraft(FIRST)
+    talk.clearSent(FIRST, sent)
 
     expect(draftWords()).toEqual(['for the second'])
     talk.open(FIRST)
     expect(draftWords()).toEqual([])
+  })
+
+  it('files late words under the task they were said for', () => {
+    const talk = useTalkStore()
+    talk.open(FIRST)
+    talk.open(SECOND)
+
+    talk.hear(REVIEW, 'last words', FIRST)
+
+    expect(draftWords()).toEqual([])
+    talk.open(FIRST)
+    expect(draftWords()).toEqual(['last words'])
   })
 
   it('can send once something was said or pointed at', () => {

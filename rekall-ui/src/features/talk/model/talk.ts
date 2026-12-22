@@ -20,3 +20,6 @@ export interface Passage {
   readonly pointed: PointedElement | null
   readonly words: string
 }
+
+/** A passage read back from a message that was already sent. */
+export type SaidPassage = Omit<Passage, 'id'>

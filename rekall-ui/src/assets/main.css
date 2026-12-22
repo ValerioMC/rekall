@@ -608,6 +608,13 @@
   cursor: progress;
 }
 
+/* One amber key per screen: while the talk panel asks for something, the page under it steps back to slate. */
+.console-page:has(~ .talk-dock .key-gold:not(:disabled)) .key-gold:not(:disabled, [aria-modal='true'] *) {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong), var(--shadow-key);
+}
+
 /* Destructive key: {@link key-slate} with a red label; the face stays neutral. */
 @utility key-danger {
   @apply key-slate;
@@ -1434,6 +1441,16 @@
   pointer-events: none;
 }
 
+.talk-sheet-enter-active,
+.talk-sheet-leave-active {
+  transform-origin: 100% 100%;
+}
+
+.talk-sheet-leave-active,
+.talk-sheet-leave-active * {
+  pointer-events: none;
+}
+
 :root:not([data-motion='reduced']) {
   .dialog-enter-active {
     transition: opacity var(--motion-quick) ease-out;
@@ -1524,6 +1541,43 @@
 
   .peek-leave-to {
     opacity: 0;
+  }
+
+  /* The talk panel and its folded bar, each from the corner it lives in; a leaving one is quicker. */
+  .talk-sheet-enter-active {
+    transition:
+      opacity var(--motion-move) var(--ease-enter),
+      transform var(--motion-move) var(--ease-enter);
+  }
+
+  .talk-sheet-leave-active {
+    transition:
+      opacity var(--motion-quick) var(--ease-exit),
+      transform var(--motion-quick) var(--ease-exit);
+  }
+
+  .talk-sheet-enter-from,
+  .talk-sheet-leave-to {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.97);
+  }
+
+  .talk-bar-enter-active {
+    transition:
+      opacity var(--motion-move) var(--ease-enter) var(--motion-press),
+      transform var(--motion-move) var(--ease-enter) var(--motion-press);
+  }
+
+  .talk-bar-leave-active {
+    transition:
+      opacity var(--motion-press) var(--ease-exit),
+      transform var(--motion-press) var(--ease-exit);
+  }
+
+  .talk-bar-enter-from,
+  .talk-bar-leave-to {
+    opacity: 0;
+    transform: translateY(0.375rem);
   }
 
   .toast-enter-active {

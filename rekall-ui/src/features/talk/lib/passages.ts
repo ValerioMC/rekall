@@ -1,4 +1,4 @@
-import type { Passage, PointedElement, TalkPlace } from '@/features/talk/model/talk'
+import type { Passage, PointedElement, SaidPassage, TalkPlace } from '@/features/talk/model/talk'
 
 /** Words said where the last passage was said continue it; anywhere else they start a new one. */
 export function addWords(passages: readonly Passage[], place: TalkPlace, words: string): readonly Passage[] {
@@ -24,7 +24,27 @@ export function removePassage(passages: readonly Passage[], id: string): readonl
   return passages.filter((passage) => passage.id !== id)
 }
 
-export function isSilent(passage: Passage): boolean {
+/** What is left to send after `sent` went out: words that joined a sent passage meanwhile stay, without its pick. */
+export function withoutSent(passages: readonly Passage[], sent: readonly Passage[]): readonly Passage[] {
+  return passages.flatMap((passage) => {
+    const before = sent.find(({ id }) => id === passage.id)
+    return before ? unsentPart(passage, before) : [passage]
+  })
+}
+
+function unsentPart(passage: Passage, before: Passage): readonly Passage[] {
+  if (passage.pointed !== before.pointed || !passage.words.startsWith(before.words)) return [passage]
+  const words = passage.words.slice(before.words.length).trim()
+  return words === '' ? [] : [{ ...passage, pointed: null, words }]
+}
+
+/** A pick on the screen of the passage before it, which has already named that screen. */
+export function repeatsScreen(passages: readonly SaidPassage[], index: number): boolean {
+  const passage = passages[index]
+  return Boolean(passage?.pointed) && passages[index - 1]?.place.address === passage?.place.address
+}
+
+export function isSilent(passage: SaidPassage): boolean {
   return passage.words.trim() === ''
 }
 

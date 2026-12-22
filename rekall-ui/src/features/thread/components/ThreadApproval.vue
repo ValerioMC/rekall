@@ -20,8 +20,10 @@ const props = withDefaults(
     error: string | null
     /** The peek's card: the command shows four lines, not twelve. */
     compact?: boolean
+    /** False where the person is busy elsewhere on the page: the card then waits to be reached. */
+    takeFocus?: boolean
   }>(),
-  { decision: null, compact: false }
+  { decision: null, compact: false, takeFocus: true }
 )
 
 const emit = defineEmits<{ allow: []; deny: [] }>()
@@ -42,7 +44,9 @@ function onKeydown(event: KeyboardEvent): void {
   else emit('deny')
 }
 
-onMounted(() => card.value?.focus())
+onMounted(() => {
+  if (props.takeFocus) card.value?.focus()
+})
 </script>
 
 <template>

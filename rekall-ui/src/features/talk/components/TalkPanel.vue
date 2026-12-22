@@ -1,0 +1,200 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { runsOnMac } from '@/common/shell/history-shortcut'
+import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import { useCurrentPlace } from '@/composables/useCurrentPlace'
+import { useModalGate } from '@/composables/useModalGate'
+import { useChatReplies } from '@/features/chat/composables/useChatReplies'
+import { useChatStore } from '@/features/chat/store/chat.store'
+import type { Terminal } from '@/features/claude/model/terminal'
+import TalkBar from '@/features/talk/components/TalkBar.vue'
+import TalkControls from '@/features/talk/components/TalkControls.vue'
+import TalkConversation from '@/features/talk/components/TalkConversation.vue'
+import TalkDraft from '@/features/talk/components/TalkDraft.vue'
+import TalkGlyph from '@/features/talk/components/TalkGlyph.vue'
+import { useStartTalk } from '@/features/talk/composables/useStartTalk'
+import { useTalkMicrophone } from '@/features/talk/composables/useTalkMicrophone'
+import { useUnreadAnswers } from '@/features/talk/composables/useUnreadAnswers'
+import { draftRows } from '@/features/talk/lib/draft-rows'
+import { sendShortcutLabel, sendsTalk } from '@/features/talk/lib/send-shortcut'
+import { answerCount, talkEntries } from '@/features/talk/lib/talk-entries'
+import { talkMessage } from '@/features/talk/lib/talk-message'
+import { useTalkStore } from '@/features/talk/store/talk.store'
+import ThreadApproval from '@/features/thread/components/ThreadApproval.vue'
+import { usePeekedChat } from '@/features/thread/composables/usePeekedChat'
+import type { TaskId } from '@/model/branded'
+import { useConsoleStore } from '@/stores/console.store'
+
+/**
+ * The open talk, over every screen: the conversation with the task's session, the draft and the
+ * microphone. It never takes the focus or dims the page. Closing it leaves the session alive.
+ */
+const props = defineProps<{ taskId: TaskId; session: Terminal }>()
+
+const store = useConsoleStore()
+const chat = useChatStore()
+const talk = useTalkStore()
+const place = useCurrentPlace()
+const { isModalOpen } = useModalGate()
+
+const typed = ref('')
+const sheet = ref<HTMLElement | null>(null)
+const bar = ref<InstanceType<typeof TalkBar> | null>(null)
+const mac = runsOnMac(navigator.platform)
+
+const task = computed(() => store.tasks.find(({ id }) => id === props.taskId) ?? null)
+const title = computed(() => task.value?.title ?? props.session.taskTitle ?? 'Talk')
+const code = computed(() => task.value?.code ?? props.session.taskCode ?? '')
+
+const status = usePeekedChat(() => props.session)
+const timeline = computed(() => chat.timelineOf(props.session.id))
+const entries = computed(() => talkEntries(timeline.value, props.session.provider))
+const unread = useUnreadAnswers(
+  () => answerCount(timeline.value),
+  () => talk.folded
+)
+const { sendError, answerError, answeredDecision, stopRequested, pending, answering, send, stopTurn, answer } = useChatReplies(
+  () => props.session,
+  () => undefined
+)
+
+const { state: microphone, provisional, problem: microphoneProblem, listen, mute } = useTalkMicrophone(props.taskId)
+const { refusal, isOpening, start } = useStartTalk(() => task.value)
+
+const rows = computed(() => draftRows(talk.draft, place.value, provisional.value))
+const takesMessages = computed(() => (status.value === 'idle' || status.value === 'working') && !chat.sending)
+const canSend = computed(() => takesMessages.value && (talk.canSend || typed.value.trim() !== ''))
+
+function addTyped(): void {
+  talk.hear(place.value, typed.value)
+  typed.value = ''
+}
+
+async function sendDraft(): Promise<void> {
+  if (!canSend.value) return
+  addTyped()
+  const sent = talk.draft
+  if (await send(talkMessage(sent))) talk.clearSent(props.taskId, sent)
+}
+
+async function fold(fromKeyboard: boolean): Promise<void> {
+  const heldFocus = sheet.value?.contains(document.activeElement) ?? false
+  talk.fold(fromKeyboard)
+  await nextTick()
+  if (heldFocus) bar.value?.focus()
+}
+
+async function unfold(fromKeyboard: boolean): Promise<void> {
+  talk.unfold(fromKeyboard)
+  await nextTick()
+  sheet.value?.focus()
+}
+
+/** A bare key pressed in the panel is the panel's: the page under it has shortcuts of its own. */
+function onPanelKey(event: KeyboardEvent): void {
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+  event.stopPropagation()
+  if (event.key === 'Escape' && !event.isComposing) void fold(true)
+}
+
+function onSendShortcut(event: KeyboardEvent): void {
+  if (!sendsTalk(event, mac) || event.repeat || isModalOpen.value > 0 || !canSend.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  void sendDraft()
+}
+
+onMounted(() => document.addEventListener('keydown', onSendShortcut, { capture: true }))
+onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { capture: true }))
+</script>
+
+<template>
+  <div class="talk-dock pointer-events-none fixed inset-0 z-(--z-overlay)" data-testid="talk">
+    <div class="@container/talk absolute inset-x-4 top-[calc(var(--spacing-header)+0.5rem)] bottom-14 flex flex-col items-end justify-end">
+      <Transition name="talk-sheet" :css="!talk.instant" @before-leave="(element) => element.setAttribute('inert', '')">
+        <section
+          v-if="!talk.folded"
+          ref="sheet"
+          class="focus-ring pointer-events-auto flex max-h-[min(100%,37rem)] w-[26rem] max-w-full flex-col overflow-hidden rounded-card border border-border-strong bg-surface text-text-muted shadow-modal @max-[56rem]/talk:w-[22rem]"
+          role="region"
+          :aria-label="`Talk about ${code}`"
+          tabindex="-1"
+          data-testid="talk-panel"
+          @keydown="onPanelKey"
+        >
+          <header class="flex h-11 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-3.5">
+            <h2 class="min-w-0 flex-1 truncate text-body font-semibold text-text" :title="title">{{ title }}</h2>
+            <span class="shrink-0 font-mono text-caption text-text-subtle">{{ code }}</span>
+            <button type="button" class="talk-corner focus-ring" title="Fold" aria-label="Fold the talk" data-testid="talk-fold" @click="fold($event.detail === 0)">
+              <TalkGlyph name="fold" class="!size-3.5" />
+            </button>
+            <button type="button" class="talk-corner focus-ring" title="Close" aria-label="Close the talk" data-testid="talk-close" @click="talk.close($event.detail === 0)">
+              <CloseGlyph />
+            </button>
+          </header>
+
+          <TalkConversation :entries="entries" :provider="session.provider" :status="status" :stopping="stopRequested" @stop="stopTurn">
+            <ThreadApproval
+              v-if="pending"
+              :key="pending.requestId"
+              class="thread-arrive shrink-0"
+              :request="pending"
+              :provider="session.provider"
+              :busy="answering"
+              :decision="answeredDecision"
+              :error="answerError"
+              compact
+              :take-focus="false"
+              @allow="answer(true)"
+              @deny="answer(false)"
+            />
+          </TalkConversation>
+
+          <TalkDraft v-if="rows.length > 0" :rows="rows" @edit="talk.edit" @remove="talk.remove" />
+
+          <TalkControls
+            v-model="typed"
+            :place="place"
+            :microphone="microphone"
+            :microphone-problem="microphoneProblem"
+            :can-send="canSend"
+            :sending="chat.sending"
+            :send-error="sendError"
+            :send-shortcut="sendShortcutLabel(mac)"
+            :ended="status === 'ended'"
+            :restart-refusal="refusal"
+            :restarting="isOpening"
+            @add="addTyped"
+            @send="sendDraft"
+            @listen="listen"
+            @mute="mute"
+            @restart="start()"
+          />
+        </section>
+      </Transition>
+    </div>
+    <Transition name="talk-bar" :css="!talk.instant">
+      <TalkBar v-if="talk.folded" ref="bar" :code="code" :microphone="microphone" :unread="unread" :asks-approval="pending !== null" @unfold="unfold" />
+    </Transition>
+  </div>
+</template>
+
+<style scoped>
+.talk-corner {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-control);
+  color: var(--color-text-subtle);
+  transition:
+    background-color var(--motion-quick) ease,
+    color var(--motion-quick) ease;
+}
+
+.talk-corner:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+</style>

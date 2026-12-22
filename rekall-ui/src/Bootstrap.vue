@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import FirstRunSetup from '@/features/settings/components/FirstRunSetup.vue'
 import DatabaseUnreachable from '@/features/settings/components/DatabaseUnreachable.vue'
 import ShellDock from '@/components/shell/ShellDock.vue'
@@ -34,13 +34,19 @@ import WorkingSetBar from '@/features/workingset/components/WorkingSetBar.vue'
 import { useWorkingSetFollowsRoute } from '@/features/workingset/composables/useWorkingSetFollowsRoute'
 import { useWorkingSetStore } from '@/features/workingset/store/workingSet.store'
 import { useFollowSelectedChat } from '@/features/chat/composables/useFollowSelectedChat'
+import { useTalkSession } from '@/features/talk/composables/useTalkSession'
+import { useTalkStore } from '@/features/talk/store/talk.store'
 import type { DatabaseStatus } from '@/features/settings/model/settings'
+
+const TalkPanel = defineAsyncComponent(() => import('@/features/talk/components/TalkPanel.vue'))
 
 const store = useConsoleStore()
 const palette = usePaletteStore()
 const terminals = useTerminalStore()
 const update = useUpdateStore()
 const toast = useToastStore()
+const talk = useTalkStore()
+const talkSession = useTalkSession()
 const status = ref<DatabaseStatus | null>(null)
 const failed = ref(false)
 
@@ -113,7 +119,7 @@ onUnmounted(() => {
   <AppToaster />
   <template v-if="status">
     <template v-if="status.status === 'READY'">
-      <div class="flex h-full flex-col">
+      <div class="console-page flex h-full flex-col">
         <AppHeaderChrome />
         <ConsoleHeaderHost />
         <WorkingSetBar />
@@ -126,6 +132,9 @@ onUnmounted(() => {
         </div>
         <ShellDock />
       </div>
+      <Transition name="talk-sheet" :css="!talk.instant" @before-leave="(element) => element.setAttribute('inert', '')">
+        <TalkPanel v-if="talk.taskId && talkSession" :key="talk.taskId" :task-id="talk.taskId" :session="talkSession" />
+      </Transition>
       <Transition name="dialog">
         <CommandPalette v-if="palette.isOpen" />
       </Transition>

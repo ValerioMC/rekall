@@ -5,6 +5,7 @@ import TaskPreviewControl from '@/features/preview/components/TaskPreviewControl
 import ConvertToEpicButton from '@/features/task/components/ConvertToEpicButton.vue'
 import LogCommitButton from '@/features/commits/components/LogCommitButton.vue'
 import AddToKnowledgeKey from '@/features/knowledge/components/AddToKnowledgeKey.vue'
+import TalkKey from '@/features/talk/components/TalkKey.vue'
 import TaskEditButton from '@/features/task/components/TaskEditButton.vue'
 import TaskDeleteButton from '@/features/task/components/TaskDeleteButton.vue'
 import { isEpic, type Task } from '@/features/catalog/model/catalog'
@@ -27,6 +28,7 @@ defineProps<{ task: Task }>()
       missing-hint="Set this project's folder on its page to open a session from it"
     />
     <TaskPreviewControl :task="task" />
+    <TalkKey :task="task" />
     <OpenTerminalButton v-if="task.status !== 'DONE'" :task-id="task.id" :folder="task.projectRepoFolder" :tone="isEpic(task) ? 'secondary' : 'primary'" />
     <ConvertToEpicButton v-if="!isEpic(task)" :task="task" />
     <TaskDeleteButton :task="task" />

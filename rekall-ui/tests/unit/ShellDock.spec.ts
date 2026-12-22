@@ -6,6 +6,7 @@ import ShellDock from '@/components/shell/ShellDock.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useClaudeCommandUpdateStore } from '@/features/claude/store/claudeCommandUpdate.store'
+import { useTalkStore } from '@/features/talk/store/talk.store'
 import { useToastStore } from '@/stores/toast.store'
 import { useOpenSession } from '@/features/claude/composables/useOpenSession'
 import type { Terminal } from '@/features/claude/model/terminal'
@@ -255,6 +256,19 @@ describe('ShellDock', () => {
       const { wrapper } = await mountDock([terminal()])
       expect(wrapper.find('[data-testid="terminal-dock-toggle"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="running-dock-toggle"]').exists()).toBe(false)
+    })
+
+    it('leaves out the session of an open talk, which its own panel shows, until the talk closes', async () => {
+      const { wrapper } = await mountDock([terminal({ kind: 'CHAT', mode: 'DISCUSS' })])
+      const talk = useTalkStore()
+      talk.open(TASK)
+      await flushPromises()
+      expect(wrapper.find('[data-testid="terminal-dock-toggle"]').exists()).toBe(false)
+
+      talk.close()
+      await flushPromises()
+      expect(wrapper.find('[data-testid="terminal-dock-toggle"]').exists()).toBe(true)
+      wrapper.unmount()
     })
 
     it('shows only the running segment when timers alone are live', async () => {
