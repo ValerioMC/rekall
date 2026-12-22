@@ -139,6 +139,7 @@ fn packaged_reader_contract_opens_on_the_standard_for_every_text() {
 fn packaged_wrapup_contract_explains_one_concept_per_section_and_keeps_out_pieces_and_trivia() {
     let wrapup = packaged_mode("wrapping-up.md").to_ascii_lowercase();
     assert!(wrapup.contains("one `###` section per concept"));
+    assert!(wrapup.contains("### in the knowledge base"));
     assert!(wrapup.contains("### for the next session"));
     assert!(wrapup.contains("bare filename"));
     assert!(wrapup.contains("### pieces"));

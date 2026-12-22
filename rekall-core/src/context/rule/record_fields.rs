@@ -13,9 +13,10 @@ const AUTO_APPROVE: &str = "on. A step claimed with `rekall_step`, or a task wit
      nobody reviews it in the console. The task's status is not changed.";
 
 const KNOWLEDGE: &str = "propose. Before the wrapup that ends this session (before the claim that closes it; on a flow, before the final \
-     wrapup), propose what the session adds to the project's knowledge base: **At the end of a session** in the `/rk` \
-     file `enriching.md`. Proposals capture durable principles, behaviour and high-level design — never source file \
-     names, enum types or low-level code details.";
+     wrapup), propose what the session adds to the project's knowledge base, and when it finishes the task, every \
+     lasting concept the task built: **At the end of a session** in the `/rk` file `enriching.md`. The wrapup then names \
+     those pages under `### In the knowledge base`. Proposals capture durable principles, behaviour and high-level \
+     design — never source file names, enum types or low-level code details.";
 
 const LIVE_PREVIEW: &str = "on. Any work that changes what a person sees starts with a mockup, designed with the project's design skill where it names \
      one. Plans place a mockup step before the first step that changes a screen, and screen steps build from the approved files in \

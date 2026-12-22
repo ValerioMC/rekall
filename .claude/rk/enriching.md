@@ -31,10 +31,16 @@ When the project's context carries `knowledge: propose`, a session that worked a
 without being asked, around the wrapup that ends it.
 
 1. Before that wrapup (before the claim that closes the session; on a flow, before the final wrapup),
-   follow steps 2 to 5 above and call `rekall_propose_knowledge` with what the session adds, without
-   `covered`. The session that finishes the task also proposes whatever else the whole task holds
-   that the knowledge base still lacks. Nothing worth keeping means no call.
-2. Write the wrapup.
+   follow steps 2 to 5 above and call `rekall_propose_knowledge`, without `covered`. Nothing worth
+   keeping means no call. A session that leaves steps for another proposes only what it added. The
+   session that finishes the task answers for all of it:
+   - List the concepts the task built, the same ones the wrapup will explain.
+   - Keep the lasting ones: behaviour, rules and design that stay true after the task. A one-time fix
+     or a temporary state is not lasting.
+   - For each, find the page that owns it. If that page or a change already waiting on it says it,
+     there is nothing to propose. Otherwise propose a rewrite of that page, or a new page when none
+     owns the concept.
+2. Write the wrapup, naming those pages under `### In the knowledge base` as `wrapping-up.md` says.
 3. If no step is left for another session, mark the task read: `rekall_propose_knowledge` with the
    task anchor and only `covered`. It comes after the wrapup, because a wrapup written later makes
    the task count as unread again.

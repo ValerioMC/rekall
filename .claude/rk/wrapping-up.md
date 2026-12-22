@@ -26,6 +26,16 @@ checklist, the one before the claim that closes it; on a flow, the final one; wi
 only one), propose the session's knowledge before writing it: **At the end of a session** in
 `enriching.md`.
 
+The wrapup then names the pages that hold what the task built, under `### In the knowledge base`:
+
+- One line per page: `[[page:Title]]`, then what it covers in a few words. List a page the task
+  changed or added, and one that already explained a concept of the task.
+- A change nobody has accepted yet ends with "waiting for review". `rekall_read_knowledge` lists what
+  waits: check every line you keep from the current wrapup against it, and drop a new page that was
+  rejected.
+- Each concept keeps its own short explanation in the wrapup, because a proposal can be rejected.
+- Leave the section out when the context has no `knowledge: propose`, or when no page applies.
+
 ### The directive
 
 Without one, the wrapup is yours to write: the implementation as this session and the code leave it,
@@ -93,6 +103,7 @@ and vocabulary to `<developer>` when the context carries one.
 |---|---|
 | Opening (no heading) | One or two sentences: what a person can do now, or what now exists |
 | One `###` section per concept | The heading names the concept in plain words ("Choosing a value"). The section says what it does and why it works that way. How to use it belongs here when a person uses it: the screen, or the one command they type |
+| `### In the knowledge base` | The pages that hold the task's lasting concepts, one line each, as **Knowledge** says. Omitted when there are none |
 | `### For the next session` | Last, omitted when empty. Test and build commands with the folder they run from, the few entry files a change starts in, traps, unfinished, uncommitted or undeployed work, and, when a routed flow hit failures, a table of one row per failure, what fixed it and where the fix lives |
 
 - **Which part a fact goes in.** A rule that someone using the feature would notice is a concept. A fact

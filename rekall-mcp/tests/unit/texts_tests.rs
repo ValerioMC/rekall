@@ -81,6 +81,7 @@ fn wrapup_prompt_explains_one_concept_per_section_and_keeps_out_pieces_and_trivi
     let wrapup = WRAPUP.to_ascii_lowercase();
     assert!(wrapup.contains("one `###` section per concept"));
     assert!(wrapup.contains("`<developer>`"));
+    assert!(wrapup.contains("### in the knowledge base"));
     assert!(wrapup.contains("### for the next session"));
     assert!(wrapup.contains("bare filename"));
     assert!(wrapup.contains("### pieces"));
