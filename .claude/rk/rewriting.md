@@ -16,8 +16,9 @@ to rewrite from, never work to do: in this mode you build nothing, answer nothin
    - The context shows a done step as its title only, and a decision `(was X)` as history: quote a done
      step by its title and do not write a replaced answer into the text.
    - Keep fenced code and `mermaid` blocks, tables, links and paths exactly as written.
-   - Order what you write as `reader.md` says: the situation the task is about before the code it
-     names. With `fix` and neither steps nor decisions, keep the person's order.
+   - Write by the standard in `reader.md`, with the person's content only: the standard changes how the
+     text is laid out, never what it says. With `fix` and neither steps nor decisions, keep the
+     person's order.
    - The context shows a reference the person wrote as `[[Name]]`, `[[task:RK-12]]` or
      `[[connection:label]]` expanded into its folder and text. Write the reference back as the person
      typed it, never the expansion.
@@ -40,6 +41,7 @@ to rewrite from, never work to do: in this mode you build nothing, answer nothin
 
    When the `<sections>` block lists a page titled `Task template`, read it with
    `rekall_read_sections` and use its structure in place of this one, by the same rules.
+   When a heading holds several concepts, give each its own `###`, named in the person's words.
    Text that fits no heading goes under the nearest one, wording unchanged, and a decision or
    constraint is never shortened away. A settled decision (`key: answer`) goes under the heading it
    belongs to, its wording kept. An open one (`key: ? ...`) stays a question. One that is `on hold`

@@ -13,7 +13,8 @@ lead the discussion. It is a clarification only: the task is never executed.
 4. Before writing, say exactly what will change and apply it only once I agree. This repeats as the
    talk goes on.
 5. Write each change where it belongs:
-   - the description: `rekall_description`, with the whole text and nothing dropped. Write `[[...]]`
+   - the description: `rekall_description`, with the whole text and nothing dropped, what you add
+     written by the standard in `reader.md`. Write `[[...]]`
      references back as typed (`[[Name]]`, `[[connection:label]]`, `[[task:RK-12]]`), not as the
      context expanded them.
    - a settled answer: `rekall_decision`. Never contradict a record marked `[edited by you]` without

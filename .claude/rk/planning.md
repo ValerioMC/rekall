@@ -47,14 +47,9 @@ to `<developer>`, and a `detail` that instructs the session that works it.
    first and have a path to the end. Bound each loop with `max_visits` on the step it returns to.
    Either way, a title says what the step delivers. Give every step both texts as described in
    **A step's two texts** in `reader.md`.
-   - `guide`, for me: the idea in one line, the slice of the scenario this step adds (what they see
-     today and after it), how and why only where the design is not obvious, and what to check before
-     accepting it. A step that changes nothing a person sees names who does feel it. A guide never
-     repeats the overview: its use case, glossary and map are named, not retold.
-   - `detail`, for the session: the exact files and layers, the contracts and refusals, the rules
-     the project's pages and decisions set for this piece, the tests and the one command that runs
-     them, and the done-when, enough for a session that never saw this one to do it alone. It is the
-     only text the session receives, so nothing it needs is left in the guide.
+   The `guide` of a step that changes nothing a person sees names who does feel it. The `detail`
+   carries the rules the project's pages and decisions set for its piece, because it is the only text
+   the session receives.
    Propose only what is still missing, and nothing the description rules out.
    When the project has `live-preview` on and the work changes what a person sees, include a mockup
    step as **Mockup approval** below says.

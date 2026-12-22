@@ -216,7 +216,7 @@ may not do it silently.
 
 When a step or the description asks for something to be kept as a note (an analysis, a list, a
 draft, a runbook, "put the result in a note"), or the task exists to write one, that output goes
-to `rekall_note` on this task, not into the wrapup. The wrapup can say the note exists; it does not
+to `rekall_note` on this task, one note per subject, not into the wrapup. The wrapup can say the note exists; it does not
 carry it. See `noting.md`.
 
 When a step or the description asks for documentation about the project as a whole in a section

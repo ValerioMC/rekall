@@ -148,7 +148,8 @@ scenario; a change that crosses four layers gets a paragraph and a map.
 | **What to check.** Two to four checks a person can open and see before accepting: what to open, what to do, what to see. | **Contracts.** Types and signatures, state transitions, validation and the status of each refusal, edge cases, and the rules from project pages and settled decisions that apply here. |
 | | **Tests and done when.** The tests to add or change, the one command that runs only those, and done-when criteria a session can check without asking. |
 
-A diagram goes in the guide. The detail carries one too when the session has to build that exact
+The detail groups its facts under headings by concern, as the right column names them, and never runs
+them together in one paragraph. A diagram goes in the guide. The detail carries one too when the session has to build that exact
 shape (a lifecycle, an order of calls). A step whose piece is one function gets no diagram.
 
 ### Each kind of text
@@ -156,9 +157,9 @@ shape (a lifecycle, an order of calls). A step whose piece is one function gets 
 | Text | How it follows the order |
 |---|---|
 | A step's guide and detail | As **A step's two texts** says. |
-| A plan or analysis note | Opens with the use cases the task touches, each a short scenario, and the terms it uses. A **finding** is the steps that reproduce it (where you are, what you do, what you see), then its consequence for the person, then the code that causes it. |
+| A note | One subject; a note about two subjects is two notes. A plan or an analysis opens with the use cases the task touches, each a short scenario, and the terms it uses. A **finding** is the steps that reproduce it (where you are, what you do, what you see), then its consequence for the person, then the code that causes it. A runbook opens with the situation it is for. |
 | A deviation | Opens with the situation where the plan and the code differ, then what was planned, what was built and why. |
-| The question of a decision | Says the situation the choice changes and what the person would see with each answer, before the answers. |
+| The question of a decision | Covers one choice. Says the situation the choice changes and what the person would see with each answer, before the answers. |
 | The wrapup | Opens with what a person can do now, explains what was built in one section per concept, and keeps commands, paths, traps and open work in a last section, **For the next session**. The state only (`wrapping-up.md`). |
 | A diagram's scenario | `situation` is who does what and where, `example` the concrete values, `outcome` what they see or get at the end. |
 | A walkthrough message | Its first message is the trigger the scenario names. `explain` says what happens to the example at this call; `input` and `output` carry the example's values as they are at that call, not the type's shape, wherever the code makes them concrete. |

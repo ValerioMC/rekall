@@ -23,9 +23,9 @@ Not a trace of every call.
    to trigger it. Follow the calls through the layers and read every method you are going to show,
    the places that refuse or degrade included.
 3. Write `explanation.answer` before drawing anything: the direct answer in at most about 150 words
-   (1 200 characters), in short paragraphs pitched to `<developer>` as `reader.md` says. Open with the
-   mechanism, never with the task history. Say what it does, which parts own which decision, and why
-   it is split that way, naming the parts by their names in the code. End each paragraph with
+   (1 200 characters), pitched to `<developer>` as `reader.md` says, one concept per short paragraph.
+   Open with the mechanism, never with the task history. Say what it does, which parts own which
+   decision, and why it is split that way: what a part does first, then its name in the code. End each paragraph with
    `[[chapter:N]]` for every chapter that expands it, N counted from 1 in `chapters` order. A reader
    who stops here has understood the feature.
 4. When the context or the code shows which tasks introduced and later moved the feature, write that

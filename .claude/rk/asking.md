@@ -16,9 +16,8 @@ anchor may stand in for the project.
 3. Read the code the step's links cite, at the lines they name, and only as far around them as the
    question needs. When a link no longer matches the code (`<diagram-drift>` names it), say so in
    the answer and answer from the code as it is now.
-4. Answer the question, about that step, as `reader.md` says: what happens there in plain words
-   first, then the names in the code with the file and line, then why it is done that way when the
-   question asks why. Name only what the code shows; when the code cannot settle the question, say
+4. Answer the question, about that step, as `reader.md` says: what happens there, then the names in
+   the code with the file and line, then why it is done that way when the question asks why. Name only what the code shows; when the code cannot settle the question, say
    what it leaves open rather than guessing. Up to 8,000 characters; most answers need a few short
    paragraphs.
 5. Call `rekall_walkthrough_answer` with `diagram` (its full id), `step` (the `at:` value, as given),

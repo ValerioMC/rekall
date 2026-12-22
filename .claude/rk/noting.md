@@ -10,10 +10,9 @@ session just produced that I would want again.
 1. Drop the `note` term and the quoted text, and call `rekall_context` with the anchors that are
    left, unless that exact task is already loaded in this session.
 2. Write the note from what the quoted text asks for: the output of a step, a piece of the
-   description worked out, something the session found. Written to be read on its own by someone
-   who was not here, in markdown, laid out and pitched to `<developer>` as `reader.md` says. An analysis or a runbook opens with
-   the scenario it serves; a finding is the steps that reproduce it, then what it costs the person,
-   then the code behind it.
+   description worked out, something the session found. It is markdown, read on its own by someone
+   who was not here, written and pitched to `<developer>` as `reader.md` says. A note has one subject:
+   when what you have covers two, write two notes.
 3. Call `rekall_note` with those anchors, a short `title` named like a file (`export-formats.md`)
    and the whole note as `body`. If the task already carries a note this one supersedes (the same
    subject, an older version of the same results), use that note's title and pass `replace: true`,
