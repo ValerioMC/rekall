@@ -57,8 +57,8 @@ no other closed step. Those are exactly what the current text is missing, and it
 the one step this session closed: a step ticked in an earlier session that never got a wrapup is
 still marked, and it goes in too. Do not stop at the piece you just built.
 
-- Yes: the piece the step built is now part of what the wrapup says the task is, named where it
-  lives, next to what was already there.
+- Yes: the piece the step built is now part of what the wrapup explains, in the section of the concept
+  it belongs to, or in a new one.
 - No: a section per step, a heading with the step's title on it, "then I did", anything that lets a
   reader reconstruct the order the pieces arrived in. That is a changelog, and it is what this
   replaces.
@@ -68,56 +68,46 @@ both is how a wrapup starts contradicting itself.
 
 **Write it fresh.** A wrapup does not grow. It is rewritten from the code every time. Read the current
 wrapup as a list of claims to check, not as a text to extend: a sentence stays only if the code
-still makes it true and the next session needs it to start work. Open points that are closed,
-decisions nobody will revisit and detail about finished, stable pieces all go. The new text still
+still makes it true and it helps the developer understand the feature or the next session continue
+it. Open points that are closed, decisions nobody will revisit and working notes on finished pieces
+all go. The new text still
 covers the whole task, not only the part you touched.
 
 **Write the state, not the session.** The wrapup describes the system as it stands, for a reader who
 was not here and does not care what it looked like before.
 
-- Yes: what exists, what it does, how the parts fit, which decisions are settled, what is still open,
-  where the sharp edges are.
+- Yes: what exists, what it does, why it works that way, which decisions are settled, what is still
+  open, where the sharp edges are.
 - No: "added", "changed", "now also", "previously", "fixed", "refactored", "before/after", anything
   dated, anything phrased as a step you took, anything that reads as a changelog entry.
 
 If a sentence only makes sense to someone who watched the change happen, it does not belong in the
 wrapup. That is what the notes are for.
 
-**Write a developer handoff, not a code tour or build report.** A wrapup is read by the developer
-returning to run, inspect, edit or deploy the feature, and by the next session resuming it. Follow
-`reader.md` and pitch depth and vocabulary to `<developer>` when the context carries one.
+**Explain what was built, then leave the working notes.** A wrapup has two readers. The developer reads
+the top to understand what the task built. The next session reads the end to continue the work. Write
+both by the standard in `reader.md`, whose first example is a wrapup before and after, and pitch depth
+and vocabulary to `<developer>` when the context carries one.
 
-- **Show how to run or use it.** Whenever the task produces scripts, CLIs, pipelines or jobs, give
-  exact, copy-pasteable commands from the repo or component root with the subcommands, key flags,
-  prerequisites and environment variables needed to run them. For a UI or API feature, name the
-  route, screen, setting or endpoint that exercises it.
-- **Give real paths for outputs and editable entry points.** Say where generated files or artefacts
-  land and which few entry or config files a developer edits for common changes, always as paths
-  from the repo or named component root. Never cite a bare filename without its path (never
-  `record.py` alone), and never write a generic `### Pieces` table listing internal helper files.
-- **Keep only non-obvious constraints and gotchas.** State invariants, edge cases, environment or
-  path traps, and external dependencies that would trip someone running or modifying the feature.
-- **Cut trivia and vanity metrics.** Never include runtime durations, output file sizes, dimensions,
-  test-pass counts or internal UI micro-details (such as `aria-current`) unless an active limit or
-  failure makes them a real constraint. Never write a `### Checked` metrics table.
-- **Do not transcribe code.** Never list object fields, database columns, method signatures,
-  parameter lists or a directory tree: that belongs in the code and rots within a week.
-
-**Shape it to be scanned.** Use `###` headings only for the blocks below that carry real information
-and omit any that would be empty:
-
-| Block | What goes in it |
+| Part | What goes in it |
 |---|---|
-| Opening (no heading) | One or two sentences: what exists now and which repo or component owns it |
-| `### How to run` (or `### How to use`) | Copy-pasteable commands from the repo/component root, key flags, env vars and prerequisites — or the UI route, setting or endpoint to exercise it |
-| `### Outputs and key files` | Exact repo/component-relative paths where generated outputs land and the few entry or config files edited for common changes |
-| `### Constraints and gotchas` | Bullets for non-obvious rules, invariants, traps or external dependencies; omit when none |
-| `### Flow failures` | Only when a routed flow hit failures: a table of one row per failure, what fixed it and where the fix lives |
-| `### Open` | Bullets for unfinished work, uncommitted/undeployed changes or remaining checks, last; omit when nothing is open |
+| Opening (no heading) | One or two sentences: what a person can do now, or what now exists |
+| One `###` section per concept | The heading names the concept in plain words ("Choosing a value"). The section says what it does and why it works that way. How to use it belongs here when a person uses it: the screen, or the one command they type |
+| `### For the next session` | Last, omitted when empty. Test and build commands with the folder they run from, the few entry files a change starts in, traps, unfinished, uncommitted or undeployed work, and, when a routed flow hit failures, a table of one row per failure, what fixed it and where the fix lives |
 
-Prose is only for what connects the parts. It fits on one screen: about 200–400 words suits most
-tasks. Past 600 the tool says so, because the text is carrying history or detail that belongs in a
-note.
+- **Which part a fact goes in.** A rule that someone using the feature would notice is a concept. A fact
+  that matters only to someone changing the code is for the next session.
+- **Real paths.** A file is named by its path from the repo or component root, never as a bare filename
+  (never `record.py` alone).
+- **No file inventory.** Never write a `### Pieces` table of internal helper files.
+- **No trivia or vanity metrics.** Leave out runtime durations, output file sizes, dimensions,
+  test-pass counts and internal UI micro-details (such as `aria-current`), unless an active limit or
+  failure makes one a real constraint. Never write a `### Checked` table.
+- **No code transcription.** Never list object fields, database columns, method signatures, parameter
+  lists or a directory tree: that belongs in the code and rots within a week.
+
+The whole text fits on one screen: about 200–400 words suits most tasks. Past 600 the tool says so,
+because the text is carrying history or detail that belongs in a note.
 
 If the tool answers that the version you replaced had been edited by hand, tell me: those were my
 words, and only the Versions panel in the console still holds them.

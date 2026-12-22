@@ -46,9 +46,9 @@ impl McpTool for WrapupTool {
             )
             .required_string(
                 "body",
-                "The complete wrapup, in markdown. Replaces what was there. A concise developer handoff describing the \
-                 current state—how to run or use it, exact repo- or component-relative paths for outputs and key files, \
-                 non-obvious constraints and open items—not what changed in this session.",
+                "The complete wrapup, in markdown. Replaces what was there. It explains the current \
+                 state in plain words, one section per concept, and ends with `### For the next session` for commands, \
+                 paths, traps and open work. It never says what changed in this session.",
             )
             .optional_string(
                 "commit_message",
@@ -117,8 +117,8 @@ fn length_nudge(body: &str) -> Option<String> {
     let words = body.split_whitespace().count();
     (words > WORDS_BEFORE_NUDGE).then(|| {
         format!(
-            "It is {words} words, past the {WORDS_BEFORE_NUDGE} a wrapup should stay under. Rewrite it shorter: drop what \
-             is finished and stable, and move detail into a note with `rekall_note`."
+            "It is {words} words, past the {WORDS_BEFORE_NUDGE} a wrapup should stay under. Rewrite it shorter: drop \
+             working notes on what is finished, and move detail into a note with `rekall_note`."
         )
     })
 }

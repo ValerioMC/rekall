@@ -121,12 +121,10 @@ fn packaged_reader_contract_opens_on_the_standard_for_every_text() {
 }
 
 #[test]
-fn packaged_wrapup_contract_enforces_developer_handoff_over_pieces_and_trivia() {
+fn packaged_wrapup_contract_explains_one_concept_per_section_and_keeps_out_pieces_and_trivia() {
     let wrapup = packaged_mode("wrapping-up.md").to_ascii_lowercase();
-    assert!(wrapup.contains("developer handoff"));
-    assert!(wrapup.contains("### how to run"));
-    assert!(wrapup.contains("### outputs and key files"));
-    assert!(wrapup.contains("### constraints and gotchas"));
+    assert!(wrapup.contains("one `###` section per concept"));
+    assert!(wrapup.contains("### for the next session"));
     assert!(wrapup.contains("bare filename"));
     assert!(wrapup.contains("### pieces"));
     assert!(wrapup.contains("vanity metrics"));
@@ -138,5 +136,5 @@ fn packaged_wrapup_contract_enforces_developer_handoff_over_pieces_and_trivia() 
 
     let reader = packaged_mode("reader.md").to_ascii_lowercase();
     assert!(!reader.contains("its table of pieces"));
-    assert!(reader.contains("developer handoff"));
+    assert!(reader.contains("one section per concept"));
 }

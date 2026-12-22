@@ -70,13 +70,11 @@ fn knowledge_and_component_prompts_enforce_functional_over_implementation_detail
 }
 
 #[test]
-fn wrapup_prompt_enforces_developer_handoff_over_pieces_and_trivia() {
+fn wrapup_prompt_explains_one_concept_per_section_and_keeps_out_pieces_and_trivia() {
     let wrapup = WRAPUP.to_ascii_lowercase();
-    assert!(wrapup.contains("developer handoff"));
+    assert!(wrapup.contains("one `###` section per concept"));
     assert!(wrapup.contains("`<developer>`"));
-    assert!(wrapup.contains("### how to run"));
-    assert!(wrapup.contains("### outputs and key files"));
-    assert!(wrapup.contains("### constraints and gotchas"));
+    assert!(wrapup.contains("### for the next session"));
     assert!(wrapup.contains("bare filename"));
     assert!(wrapup.contains("### pieces"));
     assert!(wrapup.contains("vanity metrics"));
