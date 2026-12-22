@@ -261,16 +261,16 @@ dash means the crate has no such domain:
 | `adherence` | - | - | `deviation`, `flow`, `step`, `task` | nothing | - |
 | `antigravity` | - | nothing | nothing | nothing | - |
 | `backup` | - | nothing | nothing | nothing | - |
-| `catalog` | `task` | - | `commit`, `feedback`, `note`, `review`, `step`, `tag`, `task`, `timeentry`, `tracker`, `wrapup` | `step` | - |
+| `catalog` | `task` | - | `commit`, `feedback`, `note`, `review`, `step`, `tag`, `task`, `timeentry`, `tracker`, `worktree`, `wrapup` | `step` | - |
 | `check` | `catalog`, `step`, `task` | nothing | nothing | nothing | nothing |
 | `chat` | - | `claude` | `claude` | nothing | - |
 | `claude` | - | `catalog`, `connection`, `flow`, `knowledge`, `step`, `task` | nothing | `skill` | - |
 | `codex` | - | nothing | nothing | nothing | - |
 | `commit` | `component`, `step`, `task` | `catalog`, `component`, `flow`, `step`, `task` | - | nothing | nothing |
 | `component` | `catalog`, `knowledge` | `catalog`, `connection`, `task` | nothing | nothing | `context`, `knowledge` |
-| `connection` | `catalog`, `task` | `picture`, `task`, `tracker` | `catalog`, `commit`, `component`, `section`, `task` | `catalog`, `section` | - |
+| `connection` | `catalog`, `task` | `picture`, `task`, `tracker` | `catalog`, `commit`, `component`, `section`, `task`, `worktree` | `catalog`, `section` | - |
 | `context` | - | `catalog`, `commit`, `component`, `connection`, `decision`, `dependency`, `deviation`, `diagram`, `feedback`, `note`, `picture`, `preview`, `profile`, `step`, `tag`, `task`, `wrapup` | - | nothing | nothing |
-| `context_fill` | `step`, `task` | `chat` | - | - | - |
+| `context_fill` | `step`, `task` | `chat` | - | nothing | - |
 | `decision` | `task` | `deviation`, `step` | `context`, `deviation`, `step` | nothing | nothing |
 | `dependency` | `task` | `claude` | `queue`, `task` | nothing | - |
 | `deviation` | `task` | `step` | nothing | nothing | nothing |
@@ -294,20 +294,21 @@ dash means the crate has no such domain:
 | `section` | `catalog`, `connection`, `knowledge`, `task` | `catalog`, `note` | nothing | nothing | `context`, `knowledge`, `note` |
 | `settings` | - | nothing | nothing | nothing | - |
 | `skill` | `step`, `tag`, `task` | `claude` | nothing | nothing | - |
-| `step` | `task` | `flow`, `preview`, `task`, `timeentry` | - | nothing | `commit`, `context`, `flow` |
+| `step` | `task` | `flow`, `preview`, `task`, `timeentry` | - | nothing | `check`, `commit`, `context`, `flow` |
 | `stream` | - | - | - | nothing | - |
 | `tag` | `task` | - | nothing | nothing | - |
 | `task` | `catalog`, `note`, `step`, `tag`, `wrapup` | `flow`, `step` | - | - | `flow` |
-| `telemetry` | - | `claude`, `connection` | - | nothing | - |
+| `telemetry` | nothing | `claude`, `connection` | - | nothing | - |
 | `terminal` | - | - | `claude`, `knowledge`, `worktree` | `claude`, `diagram`, `knowledge`, `vulnerability` | - |
 | `timeentry` | `task` | `catalog`, `task` | - | nothing | - |
 | `token` | `step`, `task` | nothing | - | nothing | - |
 | `tracker` | `task` | - | - | - | - |
 | `version` | - | nothing | nothing | nothing | - |
+| `voice` | - | nothing | nothing | - | - |
 | `vulnerability` | `catalog`, `task` | `catalog`, `commit`, `connection`, `inventory` | `catalog`, `step`, `task` | `catalog` | nothing |
 | `workingset` | `catalog`, `task` | - | nothing | nothing | - |
 | `worktree` | - | `claude`, `commit`, `connection`, `task`, `tracker` | nothing | nothing | - |
-| `wrapup` | `task` | `catalog`, `commit`, `preview`, `review`, `task` | - | nothing | `commit` |
+| `wrapup` | `task` | `catalog`, `commit`, `preview`, `review`, `task` | - | nothing | `check`, `commit` |
 
 Each crate's foundations are modules every domain may use and are no domain: `ctx`, `events`,
 `file_list`, `load`, `project_ref`, `services`, `text_rule` and `tx` in `rekall-core`; `constraints`, `enums`, `prelude`,
