@@ -19,7 +19,7 @@ struct LayeredCrate {
     facades: &'static [&'static str],
     allowed: Edges,
     /// False for the entities alone, whose SeaORM relations are declared from both ends.
-    refuses_mutual_use: bool,
+    refuses_loops: bool,
 }
 
 const STORE: LayeredCrate = LayeredCrate {
@@ -62,7 +62,7 @@ const STORE: LayeredCrate = LayeredCrate {
         ("workingset", &["catalog", "task"]),
         ("wrapup", &["task"]),
     ],
-    refuses_mutual_use: false,
+    refuses_loops: false,
 };
 
 const CORE: LayeredCrate = LayeredCrate {
@@ -80,25 +80,25 @@ const CORE: LayeredCrate = LayeredCrate {
         ("commit", &["catalog", "component", "flow", "step", "task"]),
         ("component", &["catalog", "connection", "task"]),
         ("connection", &["picture", "task", "tracker"]),
-        ("context", &["catalog", "commit", "component", "connection", "decision", "dependency", "deviation", "diagram", "feedback", "note", "picture", "preview", "profile", "section", "step", "tag", "task", "wrapup"]),
+        ("context", &["catalog", "commit", "component", "connection", "decision", "dependency", "deviation", "diagram", "feedback", "note", "picture", "preview", "profile", "step", "tag", "task", "wrapup"]),
         ("context_fill", &["chat"]),
         ("decision", &["deviation", "step"]),
         ("dependency", &["claude"]),
-        ("deviation", &["step", "task"]),
+        ("deviation", &["step"]),
         ("diagram", &["catalog", "commit", "task"]),
-        ("feedback", &["task"]),
+        ("feedback", &[]),
         ("flow", &["step"]),
         ("guard", &[]),
         ("inventory", &["catalog"]),
         ("knowledge", &["catalog", "component", "connection", "decision", "deviation", "note", "section", "step", "task", "wrapup"]),
         ("note", &["task"]),
         ("picture", &[]),
-        ("preview", &["claude", "task"]),
+        ("preview", &["task"]),
         ("profile", &[]),
         ("queue", &["catalog", "claude", "dependency", "task"]),
         ("review", &["step", "task", "timeentry"]),
         ("search", &["catalog", "section", "task"]),
-        ("section", &["catalog", "connection", "note", "task"]),
+        ("section", &["catalog", "note"]),
         ("settings", &[]),
         ("skill", &["claude"]),
         ("step", &["flow", "preview", "task", "timeentry"]),
@@ -112,7 +112,7 @@ const CORE: LayeredCrate = LayeredCrate {
         ("worktree", &["claude", "commit", "connection", "task", "tracker"]),
         ("wrapup", &["catalog", "commit", "preview", "review", "task"]),
     ],
-    refuses_mutual_use: true,
+    refuses_loops: true,
 };
 
 const CONSOLE: LayeredCrate = LayeredCrate {
@@ -126,23 +126,23 @@ const CONSOLE: LayeredCrate = LayeredCrate {
         ("backup", &[]),
         ("catalog", &["commit", "feedback", "note", "review", "step", "tag", "task", "timeentry", "tracker", "worktree", "wrapup"]),
         ("chat", &["claude"]),
-        ("check", &["catalog", "step", "task"]),
+        ("check", &[]),
         ("claude", &[]),
         ("codex", &[]),
         ("component", &[]),
         ("connection", &["catalog", "commit", "component", "section", "task", "worktree"]),
         ("decision", &["context", "deviation", "step"]),
         ("dependency", &["queue", "task"]),
-        ("deviation", &["task"]),
+        ("deviation", &[]),
         ("diagram", &[]),
         ("export", &["catalog", "component", "picture", "section"]),
-        ("feedback", &["step", "task", "wrapup"]),
+        ("feedback", &["task"]),
         ("filesystem", &[]),
         ("graph", &["catalog", "flow", "step", "task"]),
-        ("guard", &["catalog", "claude", "step", "task", "worktree"]),
+        ("guard", &["catalog", "claude", "task", "worktree"]),
         ("knowledge", &["catalog", "component", "section"]),
         ("note", &[]),
-        ("picture", &["catalog", "component", "section", "task"]),
+        ("picture", &[]),
         ("preview", &[]),
         ("queue", &["claude"]),
         ("quick", &["catalog", "claude", "terminal"]),
@@ -157,7 +157,7 @@ const CONSOLE: LayeredCrate = LayeredCrate {
         ("workingset", &[]),
         ("worktree", &[]),
     ],
-    refuses_mutual_use: true,
+    refuses_loops: true,
 };
 
 const HTTP: LayeredCrate = LayeredCrate {
@@ -193,7 +193,7 @@ const HTTP: LayeredCrate = LayeredCrate {
         ("knowledge", &[]),
         ("note", &[]),
         ("picture", &[]),
-        ("preview", &["claude"]),
+        ("preview", &[]),
         ("profile", &[]),
         ("queue", &[]),
         ("quick", &["catalog", "claude"]),
@@ -214,7 +214,7 @@ const HTTP: LayeredCrate = LayeredCrate {
         ("worktree", &[]),
         ("wrapup", &[]),
     ],
-    refuses_mutual_use: true,
+    refuses_loops: true,
 };
 
 const MCP: LayeredCrate = LayeredCrate {
@@ -243,7 +243,7 @@ const MCP: LayeredCrate = LayeredCrate {
         ("vulnerability", &[]),
         ("wrapup", &["check", "commit"]),
     ],
-    refuses_mutual_use: true,
+    refuses_loops: true,
 };
 
 const CRATES: [&LayeredCrate; 5] = [&STORE, &CORE, &CONSOLE, &HTTP, &MCP];
@@ -344,6 +344,24 @@ impl LayeredCrate {
         }
         edges
     }
+
+    fn own_edges(&self, indexes: &BTreeMap<String, DomainIndex>) -> BTreeMap<String, BTreeSet<String>> {
+        let own = self.crate_name();
+        self.actual_edges(indexes)
+            .into_iter()
+            .map(|(domain, used)| (domain, used.into_iter().filter(|other| other.crate_name == own).map(|other| other.domain).collect()))
+            .collect()
+    }
+}
+
+fn reachable_from(start: &str, edges: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
+    let mut reached = BTreeSet::new();
+    let mut pending = vec![start.to_string()];
+    while let Some(domain) = pending.pop() {
+        pending.extend(edges[&domain].iter().filter(|other| !reached.contains(*other)).cloned());
+        reached.insert(domain);
+    }
+    reached
 }
 
 fn domain_indexes() -> BTreeMap<String, DomainIndex> {
@@ -495,20 +513,28 @@ fn domains_use_only_the_domains_they_are_allowed_to() {
 }
 
 #[test]
-fn no_two_domains_of_a_crate_use_each_other() {
+fn every_allowed_edge_is_used() {
     let indexes = domain_indexes();
-    let mut cycles = Vec::new();
-    for layered in CRATES.into_iter().filter(|layered| layered.refuses_mutual_use) {
-        let own = layered.crate_name();
-        let edges: BTreeMap<String, BTreeSet<String>> = layered
-            .actual_edges(&indexes)
-            .into_iter()
-            .map(|(domain, used)| (domain, used.into_iter().filter(|other| other.crate_name == own).map(|other| other.domain).collect()))
-            .collect();
-        for (domain, used) in &edges {
-            let mutual = used.iter().filter(|other| *other > domain && edges.get(*other).is_some_and(|back| back.contains(domain)));
-            cycles.extend(mutual.map(|other| format!("{}: {domain} <-> {other}", layered.folder)));
+    let mut unused = Vec::new();
+    for layered in CRATES {
+        for (domain, used) in layered.actual_edges(&indexes) {
+            let used: BTreeSet<&str> = used.iter().map(|other| other.domain.as_str()).collect();
+            unused.extend(layered.allowed_uses(&domain).difference(&used).map(|other| format!("{}: {domain} -> {other}", layered.folder)));
         }
     }
-    assert!(cycles.is_empty(), "domains that depend on each other: {cycles:#?}");
+    assert!(unused.is_empty(), "allowed edges no code uses, remove them from the crate's table and DESIGN.md: {unused:#?}");
+}
+
+#[test]
+fn no_domains_of_a_crate_form_a_loop() {
+    let indexes = domain_indexes();
+    let mut loops = Vec::new();
+    for layered in CRATES.into_iter().filter(|layered| layered.refuses_loops) {
+        let edges = layered.own_edges(&indexes);
+        for (domain, used) in &edges {
+            let closing = used.iter().filter(|other| reachable_from(other, &edges).contains(domain));
+            loops.extend(closing.map(|other| format!("{}: {domain} -> {other}", layered.folder)));
+        }
+    }
+    assert!(loops.is_empty(), "domains that depend on each other in a loop, remove one of these edges: {loops:#?}");
 }

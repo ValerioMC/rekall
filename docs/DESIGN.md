@@ -251,9 +251,10 @@ from its table:
 
 `domain_edges.rs` fails on a domain that names another one it is not listed for, wherever the path
 points: into its own crate or into another Rekall crate's domain (`rekall_store::task` in a `note`
-file is `note -> task`). It also fails on a domain missing from its crate's table, and on two
-domains of one crate whose own code uses each other; `rekall-store` is exempt from that last rule,
-because SeaORM declares a relation from both ends. A dash means the crate has no such domain:
+file is `note -> task`). It also fails on a domain missing from its crate's table, on a listed use
+no code makes, and on domains of one crate whose own code forms a loop of any length;
+`rekall-store` is exempt from that last rule, because SeaORM declares a relation from both ends. A
+dash means the crate has no such domain:
 
 | Domain | `rekall-store` | `rekall-core` | `rekall-console` | `rekall-http` | `rekall-mcp` |
 |---|---|---|---|---|---|
@@ -261,36 +262,36 @@ because SeaORM declares a relation from both ends. A dash means the crate has no
 | `antigravity` | - | nothing | nothing | nothing | - |
 | `backup` | - | nothing | nothing | nothing | - |
 | `catalog` | `task` | - | `commit`, `feedback`, `note`, `review`, `step`, `tag`, `task`, `timeentry`, `tracker`, `wrapup` | `step` | - |
-| `check` | `catalog`, `step`, `task` | nothing | `catalog`, `step`, `task` | nothing | - |
+| `check` | `catalog`, `step`, `task` | nothing | nothing | nothing | nothing |
 | `chat` | - | `claude` | `claude` | nothing | - |
 | `claude` | - | `catalog`, `connection`, `flow`, `knowledge`, `step`, `task` | nothing | `skill` | - |
 | `codex` | - | nothing | nothing | nothing | - |
 | `commit` | `component`, `step`, `task` | `catalog`, `component`, `flow`, `step`, `task` | - | nothing | nothing |
 | `component` | `catalog`, `knowledge` | `catalog`, `connection`, `task` | nothing | nothing | `context`, `knowledge` |
 | `connection` | `catalog`, `task` | `picture`, `task`, `tracker` | `catalog`, `commit`, `component`, `section`, `task` | `catalog`, `section` | - |
-| `context` | - | `catalog`, `commit`, `component`, `connection`, `decision`, `dependency`, `deviation`, `diagram`, `feedback`, `note`, `picture`, `preview`, `profile`, `section`, `step`, `tag`, `task`, `wrapup` | - | nothing | nothing |
+| `context` | - | `catalog`, `commit`, `component`, `connection`, `decision`, `dependency`, `deviation`, `diagram`, `feedback`, `note`, `picture`, `preview`, `profile`, `step`, `tag`, `task`, `wrapup` | - | nothing | nothing |
 | `context_fill` | `step`, `task` | `chat` | - | - | - |
 | `decision` | `task` | `deviation`, `step` | `context`, `deviation`, `step` | nothing | nothing |
 | `dependency` | `task` | `claude` | `queue`, `task` | nothing | - |
-| `deviation` | `task` | `step`, `task` | `task` | nothing | nothing |
+| `deviation` | `task` | `step` | nothing | nothing | nothing |
 | `diagram` | `catalog`, `task` | `catalog`, `commit`, `task` | nothing | nothing | nothing |
 | `export` | `catalog` | - | `catalog`, `component`, `picture`, `section` | nothing | - |
-| `feedback` | `task` | `task` | `step`, `task`, `wrapup` | nothing | nothing |
+| `feedback` | `task` | nothing | `task` | nothing | nothing |
 | `filesystem` | - | - | nothing | nothing | - |
 | `flow` | `step`, `task` | `step` | - | `step` | `step` |
 | `graph` | `catalog`, `flow`, `step` | - | `catalog`, `flow`, `step`, `task` | `step` | - |
-| `guard` | - | nothing | `catalog`, `claude`, `step`, `task`, `worktree` | nothing | - |
+| `guard` | - | nothing | `catalog`, `claude`, `task`, `worktree` | nothing | - |
 | `inventory` | `catalog` | `catalog` | - | nothing | `vulnerability` |
 | `knowledge` | `catalog`, `task` | `catalog`, `component`, `connection`, `decision`, `deviation`, `note`, `section`, `step`, `task`, `wrapup` | `catalog`, `component`, `section` | nothing | `context`, `section` |
 | `note` | `task` | `task` | nothing | nothing | nothing |
-| `picture` | nothing | nothing | `catalog`, `component`, `section`, `task` | nothing | - |
-| `preview` | `step`, `task` | `claude`, `task` | nothing | `claude` | nothing |
+| `picture` | nothing | nothing | nothing | nothing | - |
+| `preview` | `step`, `task` | `task` | nothing | nothing | nothing |
 | `profile` | nothing | nothing | - | nothing | - |
 | `queue` | `task` | `catalog`, `claude`, `dependency`, `task` | `claude` | nothing | - |
 | `quick` | - | - | `catalog`, `claude`, `terminal` | `catalog`, `claude` | - |
 | `review` | - | `step`, `task`, `timeentry` | - | - | - |
 | `search` | - | `catalog`, `section`, `task` | - | nothing | nothing |
-| `section` | `catalog`, `connection`, `knowledge`, `task` | `catalog`, `connection`, `note`, `task` | nothing | nothing | `context`, `knowledge`, `note` |
+| `section` | `catalog`, `connection`, `knowledge`, `task` | `catalog`, `note` | nothing | nothing | `context`, `knowledge`, `note` |
 | `settings` | - | nothing | nothing | nothing | - |
 | `skill` | `step`, `tag`, `task` | `claude` | nothing | nothing | - |
 | `step` | `task` | `flow`, `preview`, `task`, `timeentry` | - | nothing | `commit`, `context`, `flow` |

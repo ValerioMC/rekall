@@ -1,7 +1,6 @@
 use rekall_kernel::Id;
+use rekall_store::SessionKind;
 use serde::{Deserialize, Serialize};
-
-use crate::claude::SessionKind;
 
 /// Result of dispatching a preview comment into the task's live session.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
