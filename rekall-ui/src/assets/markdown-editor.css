@@ -41,9 +41,10 @@
 }
 
 /*
- * Selected text keeps its own colour. The global ::selection paints dark ink, but CodeMirror draws
- * the selection itself on a separate layer, so that ink landed on a dark ground. Both the layer
- * and the native selection (code blocks, tables, the read page) take one translucent accent wash.
+ * Selected text is painted in the primary text colour. The global ::selection paints dark ink, and
+ * a selection inherits its colour from the parent's selection, not from the text, so `inherit`
+ * kept that ink on a dark ground. Both CodeMirror's selection layer and the native selection
+ * (code blocks, tables, the read page) take one translucent accent wash.
  */
 .rekall-md {
   --rk-selection: color-mix(in srgb, var(--color-accent) 38%, transparent);
@@ -63,7 +64,7 @@
 .rekall-md ::selection,
 .rekall-md .md-editor .cm-content ::selection {
   background: var(--rk-selection);
-  color: inherit;
+  color: var(--color-text);
 }
 
 @keyframes caret-fade {
