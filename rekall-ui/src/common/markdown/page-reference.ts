@@ -7,6 +7,8 @@ export interface ReferencePage {
   readonly title: string
   readonly contextTitle: string
   readonly characters: number
+  /** A proposed page nobody has accepted yet. */
+  readonly waiting?: boolean
 }
 
 /** The page title a reference names, or `null` when it names something else. */
@@ -26,6 +28,7 @@ export function pageChipHtml(escapedTitle: string): string {
 }
 
 export function pageTitle(page: ReferencePage): string {
+  if (page.waiting) return `${page.contextTitle}\n${page.title}\nNew page, waiting for review`
   return `${page.contextTitle}\n${page.title}\n${page.characters.toLocaleString('en-US')} characters`
 }
 
@@ -38,9 +41,24 @@ export function pageNamed(pages: readonly ReferencePage[], title: string): Refer
   return pages.find((page) => pageTitleKey(page.title) === pageTitleKey(title))
 }
 
+/** The chip an event landed on, when it opens something. */
+export function openablePageChip(target: EventTarget | null): HTMLElement | null {
+  return target instanceof Element ? target.closest<HTMLElement>(`.${PAGE_CHIP_CLASS}[role='link']`) : null
+}
+
+function setLink(chip: HTMLElement, opens: boolean): void {
+  if (opens) {
+    chip.setAttribute('role', 'link')
+    chip.tabIndex = 0
+  } else {
+    chip.removeAttribute('role')
+    chip.removeAttribute('tabindex')
+  }
+}
+
 /**
- * Settles every page chip under `root` against the project's pages: found (context, title and size
- * on hover, and a click opens it), missing, or plain when the text has no project (`null`).
+ * Settles every page chip under `root` against the project's pages: found or waiting for review
+ * (both links), missing, or plain when the text has no project (`null`). The first page of a title wins.
  */
 export function paintPageReferences(root: ParentNode, pages: readonly ReferencePage[] | null): void {
   for (const chip of root.querySelectorAll<HTMLElement>(`.${PAGE_CHIP_CLASS}`)) {
@@ -50,11 +68,12 @@ export function paintPageReferences(root: ParentNode, pages: readonly ReferenceP
       chip.dataset['state'] = 'plain'
       chip.removeAttribute('title')
     } else if (found) {
-      chip.dataset['state'] = 'found'
+      chip.dataset['state'] = found.waiting ? 'waiting' : 'found'
       chip.title = pageTitle(found)
     } else {
       chip.dataset['state'] = 'missing'
       chip.title = missingPageTitle(title)
     }
+    setLink(chip, found !== undefined)
   }
 }

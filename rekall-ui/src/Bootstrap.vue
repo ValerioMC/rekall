@@ -11,6 +11,7 @@ import { subscribeToFrame } from '@/common/stream/consoleEventStream'
 import { startChecklistRecovery } from '@/features/steps/composables/useChecklistRecovery'
 import { usePreferenceEffects } from '@/features/settings/composables/usePreferenceEffects'
 import CommandPalette from '@/features/search/components/CommandPalette.vue'
+import { usePageVisits } from '@/composables/usePageVisits'
 import { usePaletteShortcut } from '@/features/search/composables/usePaletteShortcut'
 import { usePaletteStore } from '@/features/search/store/palette.store'
 import UpdateDialog from '@/components/shell/UpdateDialog.vue'
@@ -53,6 +54,7 @@ const failed = ref(false)
 useFollowSelectedChat()
 usePaletteShortcut()
 usePreferenceEffects()
+const { routeTransition } = usePageVisits()
 useWorkingSetFollowsRoute()
 
 let refreshing = false
@@ -123,9 +125,9 @@ onUnmounted(() => {
         <AppHeaderChrome />
         <ConsoleHeaderHost />
         <WorkingSetBar />
-        <div class="relative flex min-h-0 flex-1 flex-col">
+        <div class="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
           <router-view v-slot="{ Component }">
-            <Transition name="route-pane" @leave="(_element, done) => done()">
+            <Transition v-bind="routeTransition()">
               <component :is="Component" />
             </Transition>
           </router-view>

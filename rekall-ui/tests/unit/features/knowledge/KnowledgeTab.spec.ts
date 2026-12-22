@@ -16,10 +16,13 @@ import { useProjectSectionsStore } from '@/features/project/store/projectSection
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 import { useConsoleStore } from '@/stores/console.store'
+import { usePageVisitStore } from '@/stores/pageVisit.store'
 import { useToastStore } from '@/stores/toast.store'
 import type { Project } from '@/features/catalog/model/catalog'
 import type { Terminal } from '@/features/claude/model/terminal'
 import type { KnowledgeAddress } from '@/features/knowledge/model/knowledge-address'
+import { asTaskId } from '@/model/branded'
+import { taskFixture } from '../../support/taskFixture'
 import { component, entry, operations, page, pageRewrite, pageVersion, PROJECT } from './knowledge-fixtures'
 
 vi.mock('@/features/knowledge/api/entries.api')
@@ -103,6 +106,21 @@ describe('the Knowledge tab', () => {
     expect(tab.get('[data-testid="rail-entry-count"]').text()).toBe('2')
     expect(tab.get('[data-testid="history-count"]').text()).toBe('1')
     expect(tab.get('[data-testid="coverage-line"]').text()).toBe('20 of 40 tasks read')
+  })
+
+  it('offers the way back to the wrapup only when one of its links opened it', async () => {
+    const taskId = asTaskId('VG-12')
+    useConsoleStore().tasks = [taskFixture(taskId)]
+    const tab = await render()
+    expect(tab.find('[data-testid="wrapup-return"]').exists()).toBe(false)
+
+    usePageVisitStore().arrived = { taskId, page: 'Monitoring', linkIndex: 0, scrollTop: 0 }
+    await flushPromises()
+    const back = vi.spyOn(router, 'back')
+    await tab.get('[data-testid="wrapup-return-key"]').trigger('click')
+
+    expect(tab.get('[data-testid="wrapup-return"]').text()).toContain('VG-12')
+    expect(back).toHaveBeenCalledOnce()
   })
 
   it('marks the entry the address names beside its page', async () => {

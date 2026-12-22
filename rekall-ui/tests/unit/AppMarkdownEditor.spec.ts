@@ -284,6 +284,20 @@ describe('AppMarkdownEditor', () => {
     expect(wrapper.findAll('.rk-component-ref').map((chip) => chip.attributes('data-state'))).toEqual(['missing', 'missing'])
   })
 
+  it('asks to open a page from a click on its link, and from Enter', async () => {
+    const pages = [{ title: 'Deployment', contextTitle: 'Operations', characters: 90 }]
+    const wrapper = mount(AppMarkdownEditor, { props: { modelValue: 'See [[page:Deployment]] and [[page:Ghost]].', readonly: true, pages } })
+    await flushPromises()
+    await nextTick()
+    const [deployment, ghost] = wrapper.findAll('.rk-page-ref')
+
+    await deployment!.trigger('click')
+    await deployment!.trigger('keydown', { key: 'Enter' })
+    await ghost!.trigger('click')
+
+    expect(wrapper.emitted('openPage')?.map(([title]) => title)).toEqual(['Deployment', 'Deployment'])
+  })
+
   it('leaves a [[Name]] plain when the text belongs to no project', async () => {
     const wrapper = mount(AppMarkdownEditor, { props: { modelValue: 'See [[Auth Service]].', readonly: true } })
     await flushPromises()

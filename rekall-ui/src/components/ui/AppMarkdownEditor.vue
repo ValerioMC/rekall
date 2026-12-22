@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue'
 import { MdEditor, MdPreview, NormalToolbar, type ExposeParam, type ToolbarNames } from 'md-editor-v3'
 import '@/common/config/markdown-editor'
 import PathPicker from '@/components/ui/PathPicker.vue'
@@ -14,7 +14,7 @@ import { connectionCompletion } from '@/common/markdown/connection-completion'
 import { paintConnectionReferences } from '@/common/markdown/connection-reference'
 import { taskCompletion } from '@/common/markdown/task-completion'
 import { pageCompletion } from '@/common/markdown/page-completion'
-import { PAGE_CHIP_CLASS, paintPageReferences, type ReferencePage } from '@/common/markdown/page-reference'
+import { openablePageChip, paintPageReferences, type ReferencePage } from '@/common/markdown/page-reference'
 import { paintTaskReferences } from '@/common/markdown/task-reference'
 import { useReferenceChips } from '@/composables/useReferenceChips'
 import { useEditorPathPicker } from '@/composables/useEditorPathPicker'
@@ -77,7 +77,7 @@ const props = withDefaults(
     connections?: readonly ProjectConnection[] | null
     /** The project's other tasks, for `[[task:label]]`; offered only once `[[task:` is typed. */
     tasks?: readonly Task[] | null
-    /** The project's pages, for `[[page:Title]]`; offered only once `[[page:` is typed. A click on one in the read view asks to open it. */
+    /** The project's pages, for `[[page:Title]]`; offered only once `[[page:` is typed. A click or Enter on one in the read view asks to open it. */
     pages?: readonly ReferencePage[] | null
   }>(),
   {
@@ -99,7 +99,8 @@ const props = withDefaults(
   }
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: string]; openPage: [title: string] }>()
+/** `painted` follows each render of the read view, once its references are settled. */
+const emit = defineEmits<{ 'update:modelValue': [value: string]; openPage: [title: string, link: HTMLElement]; painted: [] }>()
 
 const body = computed({
   get: () => props.modelValue,
@@ -164,6 +165,7 @@ function paintChips(): void {
   pageChips.paint()
   mermaidFences.paint()
   shortTableColumns.paint()
+  void nextTick(() => emit('painted'))
 }
 
 // One source each for the editor's life; they read the props when asked, so a new list needs no reconfigure.
@@ -177,10 +179,9 @@ const completions = [
 // A card-sized read view has no room for a bar; ⌘F there is left to the page.
 const flush = computed(() => props.compact || props.bare)
 
-function openPageClicked(event: MouseEvent): void {
-  if (!props.readonly || !(event.target instanceof Element)) return
-  const chip = event.target.closest<HTMLElement>(`.${PAGE_CHIP_CLASS}[data-state='found']`)
-  if (chip?.dataset['page']) emit('openPage', chip.dataset['page'])
+function openPage(event: Event): void {
+  const link = props.readonly ? openablePageChip(event.target) : null
+  if (link?.dataset['page']) emit('openPage', link.dataset['page'], link)
 }
 
 const search = useReadModeSearch(root, { enabled: () => props.readonly && !flush.value })
@@ -238,7 +239,8 @@ const toolbars = computed(() =>
     }"
     :style="readonly && !flush ? readStyle : undefined"
     @keydown.capture="onEditorKeydown"
-    @click="openPageClicked"
+    @click="openPage"
+    @keydown.enter="openPage"
     @rk-table-menu="tableMenu.open"
     @rk-picture-menu="pictureMenu.open"
   >

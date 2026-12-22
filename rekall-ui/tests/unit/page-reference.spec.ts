@@ -45,6 +45,33 @@ describe('page references', () => {
     expect(missing.chip.title).toContain('no page titled')
   })
 
+  it('settles a title on the project’s page first, then on one that waits, then on missing', () => {
+    const waiting: ReferencePage = { title: 'Monitoring', contextTitle: 'Operations', characters: 90, waiting: true }
+    const pages = [...PAGES, { ...waiting, title: 'deployment' }, waiting]
+
+    const stateOf = (title: string): string | undefined => {
+      const { root, chip } = chipFor(title)
+      paintPageReferences(root, pages)
+      return chip.dataset['state']
+    }
+
+    expect(stateOf('Deployment')).toBe('found')
+    expect(stateOf('monitoring')).toBe('waiting')
+    expect(stateOf('Ghost')).toBe('missing')
+  })
+
+  it('makes a link of a chip only while it opens something', () => {
+    const { root, chip } = chipFor('Deployment')
+
+    paintPageReferences(root, PAGES)
+    expect(chip.getAttribute('role')).toBe('link')
+    expect(chip.tabIndex).toBe(0)
+
+    paintPageReferences(root, [])
+    expect(chip.hasAttribute('role')).toBe(false)
+    expect(chip.hasAttribute('tabindex')).toBe(false)
+  })
+
   it('leaves a chip as plain text when the text has no project', () => {
     const plain = chipFor('Deployment')
 

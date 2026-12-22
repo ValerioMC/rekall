@@ -24,12 +24,17 @@ export function useProjectPageReferences(projectId: () => ProjectId | undefined)
     { immediate: true }
   )
 
-  function openProjectPage(title: string): void {
+  function addressOfPage(title: string): string | null {
     const id = projectId()
-    if (!id) return
+    if (!id) return null
     const page = store.sectionsOf(id).find((section) => pageTitleKey(section.title) === pageTitleKey(title))
-    if (page) void router.push(knowledgePath(id, { view: 'page', pageId: page.id, history: false }))
+    return page ? knowledgePath(id, { view: 'page', pageId: page.id, history: false }) : null
   }
 
-  return { projectPages, openProjectPage }
+  function openProjectPage(title: string): void {
+    const address = addressOfPage(title)
+    if (address) void router.push(address)
+  }
+
+  return { projectPages, addressOfPage, openProjectPage }
 }

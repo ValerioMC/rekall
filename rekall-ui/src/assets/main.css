@@ -1256,6 +1256,48 @@
   }
 }
 
+/*
+ * A visit from a wrapup's link to a knowledge page or proposal: the page arrives from the right while
+ * the wrapup leaves to the left, and Back mirrors it.
+ */
+:root:not([data-motion='reduced']) :is(.visit-forward-enter-active, .visit-back-enter-active) {
+  z-index: 1;
+  transition:
+    opacity var(--motion-move) var(--ease-enter),
+    transform var(--motion-move) var(--ease-enter);
+}
+
+:root:not([data-motion='reduced']) :is(.visit-forward-leave-active, .visit-back-leave-active) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-press) var(--ease-exit),
+    transform var(--motion-press) var(--ease-exit);
+}
+
+:root:not([data-motion='reduced']) :is(.visit-forward-enter-from, .visit-back-leave-to) {
+  opacity: 0;
+  transform: translateX(24px);
+}
+
+:root:not([data-motion='reduced']) :is(.visit-forward-leave-to, .visit-back-enter-from) {
+  opacity: 0;
+  transform: translateX(-24px);
+}
+
+/* The link a visit came back to, ringed until the reader has found it again. */
+:root:not([data-motion='reduced']) .rk-page-ref-mark {
+  animation: visit-mark calc(var(--motion-move) + 2 * var(--motion-slow)) var(--ease-move);
+}
+
+@keyframes visit-mark {
+  from,
+  45% {
+    opacity: 1;
+  }
+}
+
 :root:not([data-motion='reduced']) .disclosure-enter-active {
   transition:
     opacity var(--motion-quick) ease-out,

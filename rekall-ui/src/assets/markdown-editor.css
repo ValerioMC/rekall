@@ -671,15 +671,62 @@
 }
 
 /* A page reference is a document, not a part of the code or a piece of work: the text colour on a raised chip, and a click opens it. */
-.rekall-md .md-editor-preview .rk-page-ref[data-state='found'] {
+.rekall-md .md-editor-preview .rk-page-ref:is([data-state='found'], [data-state='waiting']) {
+  position: relative;
   color: var(--color-text);
   background: var(--color-surface-raised);
   border-color: var(--color-border-strong);
   cursor: pointer;
+  transition:
+    background-color var(--motion-quick) ease,
+    border-color var(--motion-quick) ease;
 }
 
-.rekall-md .md-editor-preview .rk-page-ref[data-state='found']:hover {
+.rekall-md .md-editor-preview .rk-page-ref:is([data-state='found'], [data-state='waiting']):hover {
   background: var(--color-surface-hover);
+  border-color: var(--color-border-field);
+}
+
+.rekall-md .md-editor-preview .rk-page-ref:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* A page that waits for review says so with the mark of Changes and a word, never with colour. */
+.rekall-md .md-editor-preview .rk-page-ref[data-state='waiting']:not(:hover) {
+  background: transparent;
+}
+
+.rekall-md .md-editor-preview .rk-page-ref[data-state='waiting']::before {
+  content: '';
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.4em;
+  vertical-align: -0.12em;
+  background: var(--color-text-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M5 2.5v7M1.5 6h7M8 12.5h6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.rekall-md .md-editor-preview .rk-page-ref[data-state='waiting']::after {
+  content: 'waiting';
+  margin-left: 0.55em;
+  padding-left: 0.5em;
+  border-left: 1px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+}
+
+.rekall-md .md-editor-preview .rk-page-ref-mark {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--color-text-muted);
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rekall-md .md-editor-preview .rk-page-ref:focus-visible .rk-page-ref-mark {
+  visibility: hidden;
 }
 
 /* A task reference reads as work, not as a part of the code: the accent, where components and connections take the anchor colour. */

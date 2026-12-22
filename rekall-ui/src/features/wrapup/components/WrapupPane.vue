@@ -9,6 +9,8 @@ import AppModeToggle from '@/components/ui/AppModeToggle.vue'
 import WrapupHereDialog from '@/features/wrapup/components/WrapupHereDialog.vue'
 import WrapupFreshnessTag from '@/features/wrapup/components/WrapupFreshnessTag.vue'
 import WrapupVersionsPanel from '@/features/wrapup/components/WrapupVersionsPanel.vue'
+import { useWrapupPageReferences } from '@/features/wrapup/composables/useWrapupPageReferences'
+import { useWrapupVisit } from '@/features/wrapup/composables/useWrapupVisit'
 import TaskTitleRow from '@/features/catalog/components/TaskTitleRow.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
@@ -33,6 +35,15 @@ const openSession = useOpenSession()
 const { selectedTask, selectedWrapup, wrapupIsBehind } = storeToRefs(store)
 const { run } = useAsyncAction()
 const { run: runSend, isRunning: sendingWrapupHere } = useAsyncAction()
+
+const scroller = ref<HTMLElement | null>(null)
+const { pages, addressOf } = useWrapupPageReferences(() => selectedTask.value?.projectId)
+const { visit, settleReturn } = useWrapupVisit(scroller, () => selectedTask.value?.id)
+
+function openPage(title: string, link: HTMLElement): void {
+  const address = addressOf(title)
+  if (address) visit(address, title, link)
+}
 
 const liveTerminal = computed(() => terminals.terminalForTask(selectedTask.value?.id ?? null))
 const wrapupHereOpen = ref(false)
@@ -254,7 +265,7 @@ async function sendWrapupHere(message: string): Promise<void> {
         >
           This saves itself. Describe the state, not the session.
         </p>
-        <div class="min-h-0 flex-1 page-scroll p-4">
+        <div ref="scroller" class="min-h-0 flex-1 page-scroll p-4">
           <Transition name="fade-quick" mode="out-in">
             <AppMarkdownEditor
               v-if="mode === 'write'"
@@ -263,9 +274,19 @@ async function sendWrapupHere(message: string): Promise<void> {
               height="100%"
               :path-root="selectedTask?.projectRepoFolder"
               :picture-owner="selectedTask && { kind: 'TASK', id: selectedTask.id }"
+              :pages="pages"
               @update:model-value="scheduleSave"
             />
-            <AppMarkdownEditor v-else key="read" :model-value="draft" readonly :read-settings="!embedded" />
+            <AppMarkdownEditor
+              v-else
+              key="read"
+              :model-value="draft"
+              :pages="pages"
+              readonly
+              :read-settings="!embedded"
+              @open-page="openPage"
+              @painted="settleReturn"
+            />
           </Transition>
         </div>
       </div>
