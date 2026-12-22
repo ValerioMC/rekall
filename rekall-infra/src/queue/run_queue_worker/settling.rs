@@ -4,10 +4,10 @@
 use rekall_kernel::{Id, Result};
 use rekall_store::RunQueueItemState;
 use rekall_core::claude::TaskWork;
+use rekall_core::queue::Verdict;
 use tracing::{info, warn};
 
 use super::review::finished;
-use super::super::usage_ceiling::Verdict;
 use super::{Active, Worker};
 
 impl Worker {

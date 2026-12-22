@@ -2,6 +2,7 @@
 
 use rekall_kernel::{RekallError, Result};
 use rekall_core::claude::{TaskWork, TerminalOpening, TerminalView};
+use rekall_core::queue::Verdict;
 use rekall_store::RunQueueItemState;
 use tracing::{info, warn};
 
@@ -194,7 +195,7 @@ impl Worker {
         &mut self,
         current: &Active,
         deferred: DeferredOpening,
-        limit: super::super::usage_ceiling::Verdict,
+        limit: Verdict,
     ) -> Result<()> {
         self.forget(current.generation);
         let detail = match &deferred.interrupted {

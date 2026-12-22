@@ -4,9 +4,9 @@ use chrono::TimeDelta;
 use rekall_core::claude::{
     SessionKind, TaskWork, TerminalEnded, TerminalMode, TerminalOpening, TerminalQuota,
 };
+use rekall_core::queue::{Assessment, Threshold, Verdict, NO_RESET_RECHECK, RESET_GRACE};
 use rekall_kernel::{Id, Result};
 
-use super::super::usage_ceiling::{Assessment, Threshold, Verdict, NO_RESET_RECHECK, RESET_GRACE};
 use super::switching::switch_detail;
 use super::{Active, DeferredOpening, Worker};
 

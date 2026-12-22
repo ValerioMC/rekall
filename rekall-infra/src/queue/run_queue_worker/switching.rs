@@ -1,10 +1,9 @@
 use std::collections::HashMap;
 
 use rekall_core::claude::{SessionProvider, TerminalOpening};
-use rekall_core::queue::{replacement_providers, Snapshot};
+use rekall_core::queue::{replacement_providers, unreadable, Assessment, Snapshot, Threshold, Verdict};
 use rekall_kernel::Instant;
 
-use super::super::usage_ceiling::{unreadable, Assessment, Threshold, Verdict};
 use super::{DeferredOpening, Worker};
 
 pub(super) enum OpeningDecision {

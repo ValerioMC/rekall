@@ -1,7 +1,7 @@
 use super::*;
-use rekall_core::claude::{Limit, Severity};
-use rekall_core::antigravity::{AntigravityUsageBucket, AntigravityUsageEvidence};
-use rekall_core::codex::{CodexUsageEvidence, CodexUsageWindow};
+use crate::claude::{Limit, Severity};
+use crate::antigravity::{AntigravityUsageBucket, AntigravityUsageEvidence};
+use crate::codex::{CodexUsageEvidence, CodexUsageWindow};
 
 fn now() -> Instant {
     Instant::parse("2026-09-23T10:00:00Z").unwrap()

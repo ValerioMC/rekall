@@ -16,9 +16,8 @@ use rekall_core::Clock;
 use tokio::sync::{mpsc, oneshot};
 use tracing::{info, warn};
 
-use super::usage_ceiling::Verdict;
 use super::RunQueueUsage;
-use rekall_core::queue::{NextTurn, RunQueueService, RunQueueView, Snapshot};
+use rekall_core::queue::{NextTurn, RunQueueService, RunQueueView, Snapshot, Verdict};
 use launch::queue_opening;
 use switching::OpeningDecision;
 

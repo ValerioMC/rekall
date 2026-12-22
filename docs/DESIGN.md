@@ -287,7 +287,7 @@ dash means the crate has no such domain:
 | `picture` | nothing | nothing | nothing | nothing | - |
 | `preview` | `step`, `task` | `task` | nothing | nothing | nothing |
 | `profile` | nothing | nothing | - | nothing | - |
-| `queue` | `task` | `catalog`, `claude`, `dependency`, `task` | `claude` | nothing | - |
+| `queue` | `task` | `antigravity`, `catalog`, `claude`, `codex`, `dependency`, `task` | `claude` | nothing | - |
 | `quick` | - | - | `catalog`, `claude`, `terminal` | `catalog`, `claude` | - |
 | `review` | - | `step`, `task`, `timeentry` | - | - | - |
 | `search` | - | `catalog`, `section`, `task` | - | nothing | nothing |

@@ -4,20 +4,21 @@
 //! Without a reset time it checks again after fifteen minutes, and without a reading after five.
 
 use chrono::TimeDelta;
-use rekall_core::antigravity::{AntigravityUsage, AntigravityUsageBucket};
-use rekall_core::claude::{ClaudeUsageView, SessionProvider, UsageStatus};
-use rekall_core::codex::{CodexLimitReached, CodexUsage, CodexUsageBucket, CodexUsageEvidence, CodexUsageWindow};
 use rekall_kernel::Instant;
+
+use crate::antigravity::{AntigravityUsage, AntigravityUsageBucket};
+use crate::claude::{ClaudeUsageView, SessionProvider, UsageStatus};
+use crate::codex::{CodexLimitReached, CodexUsage, CodexUsageBucket, CodexUsageEvidence, CodexUsageWindow};
 
 pub const RESET_GRACE: TimeDelta = TimeDelta::minutes(1);
 pub const NO_RESET_RECHECK: TimeDelta = TimeDelta::minutes(15);
-pub const UNREADABLE_RECHECK: TimeDelta = TimeDelta::minutes(5);
+const UNREADABLE_RECHECK: TimeDelta = TimeDelta::minutes(5);
 
 const ALWAYS: [&str; 2] = ["session", "weekly_all"];
 const MAX_SAMPLE_AGE: TimeDelta = TimeDelta::seconds(60);
 
 #[derive(Debug)]
-pub(super) enum Assessment {
+pub enum Assessment {
     Limit(Verdict),
     Headroom,
     Unavailable,
@@ -25,13 +26,13 @@ pub(super) enum Assessment {
 }
 
 #[derive(Clone, Copy)]
-pub(super) enum Threshold {
+pub enum Threshold {
     Ceiling(i32),
     HardQuota,
 }
 
 impl Threshold {
-    pub(super) fn percent(self) -> i32 {
+    pub fn percent(self) -> i32 {
         match self {
             Self::Ceiling(percent) => percent,
             Self::HardQuota => 100,
@@ -57,7 +58,7 @@ impl Verdict {
     }
 }
 
-pub(super) fn check_claude(usage: &ClaudeUsageView, ceiling: i32, model: Option<&str>, now: Instant) -> Verdict {
+pub fn check_claude(usage: &ClaudeUsageView, ceiling: i32, model: Option<&str>, now: Instant) -> Verdict {
     if usage.status != UsageStatus::Ok || usage.limits.is_empty() {
         return unreadable("Claude", ceiling, now);
     }
@@ -73,7 +74,7 @@ fn claude_windows<'a>(usage: &'a ClaudeUsageView, model: Option<&'a str>) -> imp
 }
 
 /// A missing CLI goes through the launcher's failure path so the item records the setup reason.
-pub(super) fn check_codex(usage: CodexUsage, ceiling: i32, now: Instant) -> Verdict {
+pub fn check_codex(usage: CodexUsage, ceiling: i32, now: Instant) -> Verdict {
     let (primary, secondary) = match usage {
         CodexUsage::Ok { primary, secondary, .. } if primary.is_some() || secondary.is_some() => (primary, secondary),
         CodexUsage::CliMissing => return Verdict::go(),
@@ -96,7 +97,7 @@ fn codex_windows<'a>(
 }
 
 /// A missing CLI goes through the launcher's failure path so the item records the setup reason.
-pub(super) fn check_antigravity(
+pub fn check_antigravity(
     usage: AntigravityUsage,
     ceiling: i32,
     model: Option<&str>,
@@ -138,7 +139,7 @@ fn antigravity_windows<'a>(
     })
 }
 
-pub(super) fn assess_claude(usage: &ClaudeUsageView, threshold: Threshold, model: Option<&str>, now: Instant) -> Assessment {
+pub(in crate::queue) fn assess_claude(usage: &ClaudeUsageView, threshold: Threshold, model: Option<&str>, now: Instant) -> Assessment {
     if usage.status != UsageStatus::Ok || !usage.verified || usage.retry_at.is_some() || !fresh(usage.fetched_at, now) {
         return Assessment::Unavailable;
     }
@@ -153,7 +154,7 @@ pub(super) fn assess_claude(usage: &ClaudeUsageView, threshold: Threshold, model
     account
 }
 
-pub(super) fn assess_codex(usage: &CodexUsage, threshold: Threshold, model: Option<&str>, now: Instant) -> Assessment {
+pub(in crate::queue) fn assess_codex(usage: &CodexUsage, threshold: Threshold, model: Option<&str>, now: Instant) -> Assessment {
     let evidence = match usage {
         CodexUsage::Ok { evidence, .. } if evidence.fetched_at.is_some_and(|at| fresh(at, now)) => evidence,
         CodexUsage::CliMissing => return Assessment::CliMissing,
@@ -196,7 +197,7 @@ fn codex_hard_limit(bucket: &CodexUsageBucket, ordinary_usage_allowed: Option<bo
     !credits_can_continue && (explicit || (ordinary_usage_allowed == Some(false) && no_credits))
 }
 
-pub(super) fn assess_antigravity(usage: &AntigravityUsage, threshold: Threshold, model: Option<&str>, now: Instant) -> Assessment {
+pub(in crate::queue) fn assess_antigravity(usage: &AntigravityUsage, threshold: Threshold, model: Option<&str>, now: Instant) -> Assessment {
     let (buckets, evidence) = match usage {
         AntigravityUsage::Ok { buckets, fetched_at, evidence: Some(evidence) } if fresh(*fetched_at, now) => (buckets, evidence),
         AntigravityUsage::CliMissing => return Assessment::CliMissing,
@@ -245,7 +246,7 @@ fn fresh(at: Instant, now: Instant) -> bool {
     (TimeDelta::zero()..MAX_SAMPLE_AGE).contains(&age)
 }
 
-pub(super) fn unreadable(provider: &str, ceiling: i32, now: Instant) -> Verdict {
+pub fn unreadable(provider: &str, ceiling: i32, now: Instant) -> Verdict {
     Verdict::hold(
         now.plus(UNREADABLE_RECHECK),
         format!("{provider} usage can't be read, so the {ceiling}% ceiling can't be checked."),
@@ -297,5 +298,5 @@ fn is_of_family(model: &str, family: &str) -> bool {
 }
 
 #[cfg(test)]
-#[path = "../../tests/unit/queue/usage_ceiling_tests.rs"]
+#[path = "../../../tests/unit/queue/rule/usage_ceiling_tests.rs"]
 mod tests;
