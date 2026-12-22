@@ -69,7 +69,9 @@ rewrites one. I lead; nothing else is read or written, and no task is involved.
    Knowledge Changes.
 2. Read `knowledge.md`, beside this file, so revised wording stays functional and focused on
    principles, behaviour and high-level design — without source file names, enum types or
-   implementation clutter unless I explicitly ask for a specific reference.
+   implementation clutter unless I explicitly ask for a specific reference. The page keeps to one
+   concept: when I ask for something about another, name the page it belongs to, or the new page it
+   needs, because this mode writes only the page we are discussing.
 3. Say in a few lines what the page covers, then ask what I want to change and let me lead. Do not
    walk the page for gaps. Read code only to answer me or to word a change.
 4. Show me the revised wording as it would be saved: the whole page, not a diff, following

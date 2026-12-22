@@ -8,6 +8,8 @@ component and no task, write no wrapup and make no commit.
 1. Drop the `blueprint` term and call `rekall_context` with the anchors that are left: the current
    blueprint, the components and the page titles arrive there.
 2. Read `knowledge.md`, beside this file: what belongs in the knowledge base and how it is written.
+   The blueprint is the one text that spans the whole project, so **One concept per page** shapes what
+   it points to, not the blueprint itself: a concept that needs explaining is a page under `Read more`.
 3. Read what the blueprint will point to: `rekall_read_knowledge` on the project for the areas, the
    entries and the changes already waiting, `rekall_read_sections` for the pages whose titles name
    the stack, the layout, the build or the way a change is made, and `rekall_read_components` for

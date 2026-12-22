@@ -21,7 +21,30 @@ Rare references to a high-level implementation mechanism are allowed only when a
 boundary or constraint cannot be stated without it — still without citing source file names or enum
 types.
 
+### One concept per page
+
+A person opens a page to understand one thing about the application. When a page holds two, neither is
+easy to find or to follow.
+
+- **The title names the concept in plain words** ("How a claim is reviewed"), never a category
+  ("Rules", "Details").
+- **The page opens by explaining it.** One or two sentences say what the concept is and why it exists.
+  Every section after them covers an aspect of that concept and nothing else.
+- **A rule comes with what it means** for the person using or changing the application: what they see,
+  or what goes wrong without it. A bare list of rules is not a page.
+- **Extend or add.** A new fact about the page's concept extends the page. A fact about another concept
+  goes to the page that owns that one, or to a new page, and the two link with `[[page:Title]]`.
+- **One concept, one page.** Two pages on the same concept are merged. A fact is told once, on the page
+  that owns its concept, and other pages point there. The blueprint does not repeat a page.
+- **Leave the whole page clear.** When you extend a page, the result reads well from its first line, not
+  only in the lines you add. A page your work does not touch stays as it is, unless you are
+  restructuring.
+
 ### How to write it
+
+Write every page by the standard in `reader.md`, beside this file, and pitch it to `<developer>` when
+the context carries one. Someone who never saw the task understands the page without opening the code.
+What is particular to knowledge:
 
 - **Principles and behaviour, not an implementation graph.** Explain what the application does, the
   rules it enforces, why it is shaped that way and how its high-level parts fit. Never list source
@@ -32,11 +55,6 @@ types.
   code says whether the behaviour, rules and operational commands still hold now. What you cannot
   confirm is left out. Never use code reading as a reason to pull file names, types or internal
   symbols into a knowledge page.
-- **One fact, one place.** Extend the page that owns the subject instead of writing a second one, and
-  point to it with `[[page:Title]]`. The blueprint does not repeat a page.
-- **Short, clear and pitched to the reader.** Someone who never saw the task understands it without
-  opening the code. When the context carries `<developer>`, pitch depth and vocabulary to that
-  profile (`reader.md`). No introduction, no praise, no filler.
 - **Addresses become Where to find it entries.** A URL, command or path a developer opens is an entry
   on its page, with its environment and the connection that reaches it, not a line buried in prose.
 - **Never a credential.** No password, token, key or secret, and no address that holds one. Say which
@@ -48,9 +66,9 @@ types.
 
 `rekall_propose_knowledge` records changes that wait for a person. Nothing changes until they accept.
 
-- Read what is there first: the pages the subject touches with `rekall_read_sections`, the components
+- Read what is there first: the pages the concept touches with `rekall_read_sections`, the components
   with `rekall_read_components`, and the changes already waiting with `rekall_read_knowledge`.
-- Rewrite the page that owns the subject; add a page only for a subject none owns, and name its area.
+- Rewrite the page that owns the concept; add a page only for a concept none owns, and name its area.
 - A rewrite replaces the whole body: keep what is still true, since those may be the person's words.
 - A change already waiting on the same record is merged, never doubled: send the whole merged change
   with `replace: true`. A page still waiting to be added stays an `add`.

@@ -46,6 +46,13 @@ fn every_knowledge_writing_tool_ends_on_the_knowledge_contract() {
 }
 
 #[test]
+fn the_knowledge_contract_keeps_one_concept_per_page_explained_in_plain_words() {
+    let contract = knowledge!();
+    assert!(contract.contains("one concept per page"));
+    assert!(contract.contains("in plain words"));
+}
+
+#[test]
 fn knowledge_and_component_prompts_enforce_functional_over_implementation_detail() {
     let contract = knowledge!().to_ascii_lowercase();
     assert!(contract.contains("principles"));

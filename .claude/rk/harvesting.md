@@ -16,10 +16,11 @@ change no code, no task and no step, write no wrapup and make no commit.
 5. Condense the batch into functional changes: extract durable application principles, behaviour,
    rules and high-level design, and strip out implementation inventories (source file names, enum
    types, internal structs, functions, components and database columns) from step details, wrapups
-   and commits. Extend the pages and the waiting changes (`replace`) instead of adding near
-   duplicates. Where two tasks disagree the newer one wins, checked against the repository to verify
-   behaviour and rules, not code symbols. A one-time step of something already done, and a fact a
-   later task replaced, are not carried.
+   and commits. Sort them by concept, one page each: extend the page or the waiting change (`replace`)
+   that owns the concept instead of adding a near duplicate, and leave the whole page clear, not only
+   the lines you add. Where two tasks disagree the newer one wins, checked against the repository to
+   verify behaviour and rules, not code symbols. A one-time step of something already done, and a fact
+   a later task replaced, are not carried.
 6. Call `rekall_propose_knowledge` with the project anchor after **every** batch: the changes, each
    naming its `sources`, and `covered` with every code of the batch, also when there is no change.
 7. Go back to step 3. Stop earlier when your context grows long: the tasks not yet covered stay due.

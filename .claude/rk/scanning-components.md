@@ -8,7 +8,9 @@ what each part is, how it is wired and how to change it.
    no code, no checklist and no task.
 2. Read `knowledge.md`, beside this file: component descriptions explain what a part owns, how it
    behaves and how it interacts at its boundaries — never file-by-file path inventories, enum types
-   or internal function listings.
+   or internal function listings. A description covers one component and keeps the headings its tool
+   names. Under each heading, explain in plain words before naming anything, by the standard in
+   `reader.md`.
 3. Read the project's folder, never your memory of it. List its top levels and its manifests
    (`package.json`, `Cargo.toml`, `pom.xml`, `build.gradle`, `go.mod`, `pyproject.toml`,
    `*.csproj`, `Dockerfile`, `docker-compose*`, `Chart.yaml`, `*.tf`, workspace files), its CI,

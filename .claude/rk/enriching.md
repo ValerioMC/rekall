@@ -12,14 +12,16 @@ finished long ago too. You change no code, no checklist and no task.
    deviations and commits as raw material: distill the durable application principles, behaviour,
    rules and high-level design, and strip out implementation inventories (source file names, enum
    types, internal structs, functions, components and database columns).
-4. Read the pages the work touches with `rekall_read_sections` and the components with
-   `rekall_read_components`.
+4. Sort what you distilled by concept and find the page that owns each one: read those pages with
+   `rekall_read_sections` and the components the work touches with `rekall_read_components`. A concept
+   no page owns gets a page of its own.
 5. Check what the sources claim against the repository to confirm the behaviour, rules and
    operational commands still hold — not to copy code symbols into the page. An open step is a plan,
    not knowledge.
-6. Call `rekall_propose_knowledge` once, with the task anchor and every change. For a whole task pass
-   its code in `covered`, also when there is no change to propose. For one step never pass `covered`:
-   the rest of the task has not been read.
+6. Call `rekall_propose_knowledge` once, with the task anchor and every change. A page you extend is
+   sent whole and reads clearly from its first line, not only where you added to it. For a whole task
+   pass its code in `covered`, also when there is no change to propose. For one step never pass
+   `covered`: the rest of the task has not been read.
 7. Say in a few lines what you proposed, or that nothing was worth keeping, and that it waits for my
    review in the console. Then stop: no wrapup, no step, no commit.
 

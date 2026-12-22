@@ -110,6 +110,21 @@ fn packaged_consolidating_rewrites_implementation_heavy_pages() {
 }
 
 #[test]
+fn packaged_knowledge_contract_keeps_one_concept_per_page_explained_in_plain_words() {
+    let knowledge = packaged_mode("knowledge.md");
+    assert!(knowledge.contains("### One concept per page"));
+    assert!(knowledge.contains("in plain words"));
+    assert!(knowledge.contains("`reader.md`"));
+}
+
+#[test]
+fn packaged_consolidating_splits_mixed_pages_and_rewrites_the_ones_hard_to_read() {
+    let consolidating = packaged_mode("consolidating.md");
+    assert!(consolidating.contains("A page that mixes concepts"));
+    assert!(consolidating.contains("A page that is hard to read"));
+}
+
+#[test]
 fn packaged_reader_contract_opens_on_the_standard_for_every_text() {
     let reader = packaged_mode("reader.md");
     let standard = reader.find("### The standard").expect("reader.md states the standard");

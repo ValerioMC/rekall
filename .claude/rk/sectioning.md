@@ -20,10 +20,12 @@ documentation in a section named xxx" means: the name is the title, the rest of 
 3. Write the section from the code and from what the quoted text asks for, in markdown, to be read on
    its own by someone who was not here. Keep it at the level of application principles, behaviour,
    rules and high-level architecture — no source file names, enum types or low-level code graphs.
+   The section covers the one concept its title names. If the quoted text also asks for another
+   concept, write that one as a section of its own and link the two with `[[page:Title]]`.
 4. Call `rekall_project_section` with those anchors, the `title` and the whole section as `body`. If
    the project already has a section under that title and this one supersedes it, pass `replace: true`.
-5. Say in one line which section you wrote or rewrote and on which project, or that it waits for my
-   review. Then stop.
+5. Say in one line which section you wrote or rewrote, any second one included, and on which project,
+   or that it waits for my review. Then stop.
 
 `replace` overwrites the body outright (only the console restores a replaced text), so send the whole
 section, not the part that changed. Without it, a title the project already uses is refused. Nothing

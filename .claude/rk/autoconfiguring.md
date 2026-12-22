@@ -8,7 +8,8 @@ project's sections, so that every later session on the project follows it.
    no code, no checklist and no task.
 2. Read `knowledge.md`, beside this file: keep `Overview` and other pages functional and high-level
    (principles, behaviour and architecture, not file or type inventories), while `Contributing` and
-   `Development` keep the concrete contributor workflow commands and API calls.
+   `Development` keep the concrete contributor workflow commands and API calls. Each page covers one
+   concept and opens by explaining it, as that file says.
 3. Find the upstream repository: a GitHub or GitLab binding in `<connections>` (its target is the
    repository), else the `origin` remote of the repository in the working directory, else a
    repository URL in the project's description. If there is none, say so and stop.
@@ -39,7 +40,8 @@ project's sections, so that every later session on the project follows it.
      change follows (style, tests, docs).
    - `Release`: only when the project publishes how it releases.
 
-   Each rule says where it was read. A rule nothing states is left out, and named in step 8.
+   Each rule says what it means for someone making a change, and where it was read. A rule nothing
+   states is left out, and named in step 8.
 7. If no GitHub or GitLab connection with a credential reaches the repository, `Contributing` still
    says how to contribute, and you tell me the connection to create and bind so a session can file
    issues and open pull requests itself: its kind, its server URL and the repository as the target.
