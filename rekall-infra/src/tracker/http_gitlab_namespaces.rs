@@ -8,7 +8,7 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
 use super::http_task_tracker::{checked, gitlab_project, signature_of};
-use crate::probes::{client_through, failure_chain};
+use crate::outbound_http::{client_through, failure_chain};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 const TOTAL_HEADER: &str = "x-total";

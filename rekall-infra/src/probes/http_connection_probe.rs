@@ -11,6 +11,7 @@ use serde_json::json;
 
 use crate::confluence::rest_root;
 use crate::jira::{authorization, jira_client};
+use crate::outbound_http::{builder_through, failure_chain};
 use rekall_core::connection::{ConnectionProbe, ProbeOutcome};
 
 const TIMEOUT: Duration = Duration::from_secs(8);
@@ -229,11 +230,6 @@ async fn identity(client: &Client, access: &KubeAccess) -> Result<Option<String>
     }
 }
 
-/// A client for a site reached through the connection's proxy when it names one.
-pub(crate) fn client_through(proxy_url: Option<&str>, timeout: Duration) -> Result<Client, String> {
-    builder_through(proxy_url, timeout)?.build().map_err(|failure| failure_chain(&failure))
-}
-
 /// Not verifying the certificate also accepts an expired one or one for another host: it is the choice
 /// of someone who knows the instance serves a self-signed certificate.
 fn grafana_client(instance: &GrafanaInstance, timeout: Duration) -> Result<Client, String> {
@@ -241,14 +237,6 @@ fn grafana_client(instance: &GrafanaInstance, timeout: Duration) -> Result<Clien
         .danger_accept_invalid_certs(instance.accept_self_signed)
         .build()
         .map_err(|failure| failure_chain(&failure))
-}
-
-fn builder_through(proxy_url: Option<&str>, timeout: Duration) -> Result<reqwest::ClientBuilder, String> {
-    let builder = Client::builder().timeout(timeout);
-    match proxy_url {
-        Some(proxy) => Ok(builder.proxy(reqwest::Proxy::all(proxy).map_err(|_| "the connection's proxy is not a usable proxy address".to_string())?)),
-        None => Ok(builder),
-    }
 }
 
 fn kube_client(access: &KubeAccess, timeout: Duration) -> Result<Client, String> {
@@ -293,19 +281,6 @@ async fn accepted(answer: reqwest::Result<Response>) -> Result<Response, ProbeOu
 
 fn unreachable(failure: &reqwest::Error) -> ProbeOutcome {
     ProbeOutcome::Unreachable { reason: failure_chain(failure) }
-}
-
-/// reqwest's own message says only that sending failed; the cause (a timeout, a refused connection, a
-/// certificate) is in its sources.
-pub(crate) fn failure_chain(failure: &reqwest::Error) -> String {
-    let mut reason = failure.to_string();
-    let mut source = std::error::Error::source(failure);
-    while let Some(cause) = source {
-        reason.push_str(": ");
-        reason.push_str(&cause.to_string());
-        source = cause.source();
-    }
-    reason
 }
 
 #[cfg(test)]

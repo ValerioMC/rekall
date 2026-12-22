@@ -12,7 +12,7 @@ use rekall_store::ConnectionKind;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
-use crate::probes::{client_through, failure_chain};
+use crate::outbound_http::{client_through, failure_chain};
 
 use super::http_task_tracker::{checked, gitlab_project, jira_api, jira_deployment, not_a_task_manager, signature_of};
 

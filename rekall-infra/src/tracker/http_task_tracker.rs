@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tracing::warn;
 
-use crate::probes::{client_through, failure_chain};
+use crate::outbound_http::{client_through, failure_chain};
 
 use super::http_picture_upload::PictureUpload;
 

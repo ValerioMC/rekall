@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::http_task_tracker::{checked, gitlab_project, said_by, signature_of, Refusal};
-use crate::probes::{client_through, failure_chain};
+use crate::outbound_http::{client_through, failure_chain};
 
 const TIMEOUT: Duration = Duration::from_secs(15);
 const CHECK_INTERVAL: Duration = Duration::from_secs(1);

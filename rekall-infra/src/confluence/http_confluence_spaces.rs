@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use super::storage_format::to_markdown;
 use crate::jira::{authorization, jira_client};
-use crate::probes::failure_chain;
+use crate::outbound_http::failure_chain;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 const REST_API: &str = "/rest/api";

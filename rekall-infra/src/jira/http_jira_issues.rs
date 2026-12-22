@@ -8,7 +8,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::atlassian_document::AdfNode;
-use crate::probes::{client_through, failure_chain};
+use crate::outbound_http::{client_through, failure_chain};
 
 const TIMEOUT: Duration = Duration::from_secs(15);
 const CLOUD_SEARCH: &str = "/rest/api/3/search/jql";

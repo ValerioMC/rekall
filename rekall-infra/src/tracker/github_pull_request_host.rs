@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use tracing::warn;
 
 use super::http_task_tracker::{checked, said_by, signature_of, Refusal};
-use crate::probes::{client_through, failure_chain};
+use crate::outbound_http::{client_through, failure_chain};
 
 const TIMEOUT: Duration = Duration::from_secs(15);
 const CONFLICTING_STATE: &str = "dirty";
