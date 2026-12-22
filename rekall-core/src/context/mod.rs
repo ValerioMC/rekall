@@ -5,6 +5,7 @@
 
 mod model;
 mod render;
+mod rule;
 mod service;
 mod view;
 
