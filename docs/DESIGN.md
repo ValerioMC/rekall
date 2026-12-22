@@ -763,7 +763,7 @@ filenames, and not a build report of vanity metrics (durations, byte sizes, reso
 counts). A sentence that only makes sense to a reader who watched the change happen belongs in a
 note. The working notes come last because a text that opens on commands and paths is a reference sheet:
 accurate, and read by nobody. The reason a wrapup exists is the failure it replaces — twenty minutes
-spent hunting through a repository for what the code already does and how to run it, because notes
+spent hunting through a repository for what was built and why it works that way, because notes
 describe how things were decided and never what they became.
 
 | Decision | Why |
