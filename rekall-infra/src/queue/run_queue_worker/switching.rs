@@ -33,94 +33,97 @@ impl Worker {
         deferred: Option<&DeferredOpening>,
     ) -> OpeningDecision {
         if !snapshot.auto_switch_provider {
-            let verdict = self
-                .usage
-                .check(
-                    intended.provider,
-                    snapshot.ceiling_percent,
-                    intended.model.as_deref(),
-                    refresh,
-                    &self.clock,
-                )
+            return self
+                .opening_under_ceiling(intended, snapshot.ceiling_percent, refresh)
                 .await;
-            return if verdict.clear {
-                OpeningDecision::open(intended)
-            } else {
-                OpeningDecision::Hold(verdict)
-            };
         }
         let threshold = snapshot
             .ceiling_percent
             .map_or(Threshold::HardQuota, Threshold::Ceiling);
         let ceiling = threshold.percent();
-        let evidence = if let Some(limit) = deferred.and_then(|deferred| {
-            held_for_provider(&deferred.exhausted, intended.provider, (self.clock)())
-        }) {
-            Assessment::Limit(limit.clone())
-        } else {
-            let reading = self.usage.sample(intended.provider, refresh).await;
-            reading.assess(threshold, intended.model.as_deref(), (self.clock)())
-        };
+        let provider = intended.provider.label();
         let interruption = deferred.and_then(|deferred| deferred.interrupted.as_deref());
-        match evidence {
+        match self.evidence(&intended, threshold, refresh, deferred).await {
             Assessment::Limit(limit) => {
-                match self
-                    .replacement(
-                        &intended,
-                        current,
-                        ceiling,
-                        deferred.map(|deferred| &deferred.exhausted),
-                    )
+                self.switch_or_hold(&intended, current, ceiling, limit, deferred)
                     .await
-                {
-                    Some(opening) => OpeningDecision::Open {
-                        detail: Some(switch_detail(
-                            intended.provider,
-                            opening.provider,
-                            &limit,
-                            interruption,
-                        )),
-                        opening,
-                    },
-                    None => OpeningDecision::Hold(limit),
-                }
             }
             Assessment::Unavailable | Assessment::CliMissing if interruption.is_some() => {
-                let limit = unreadable(intended.provider.label(), ceiling, (self.clock)());
-                match self
-                    .replacement(
-                        &intended,
-                        None,
-                        ceiling,
-                        deferred.map(|deferred| &deferred.exhausted),
-                    )
+                let limit = unreadable(provider, ceiling, (self.clock)());
+                self.switch_or_hold(&intended, None, ceiling, limit, deferred)
                     .await
-                {
-                    Some(opening) => OpeningDecision::Open {
-                        detail: Some(switch_detail(
-                            intended.provider,
-                            opening.provider,
-                            &limit,
-                            interruption,
-                        )),
-                        opening,
-                    },
-                    None => OpeningDecision::Hold(limit),
-                }
             }
-            Assessment::Unavailable if snapshot.ceiling_percent.is_some() => OpeningDecision::Hold(
-                unreadable(intended.provider.label(), ceiling, (self.clock)()),
-            ),
+            Assessment::Unavailable if snapshot.ceiling_percent.is_some() => {
+                OpeningDecision::Hold(unreadable(provider, ceiling, (self.clock)()))
+            }
             Assessment::Unavailable | Assessment::CliMissing | Assessment::Headroom => {
                 OpeningDecision::Open {
                     opening: intended,
-                    detail: interruption.map(|work| {
-                        format!(
-                            "Resuming {work} in the same working directory after the quota wait."
-                        )
-                    }),
+                    detail: interruption.map(resume_detail),
                 }
             }
+        }
+    }
+
+    async fn opening_under_ceiling(
+        &self,
+        intended: TerminalOpening,
+        ceiling: Option<i32>,
+        refresh: bool,
+    ) -> OpeningDecision {
+        let model = intended.model.as_deref();
+        let verdict = self
+            .usage
+            .check(intended.provider, ceiling, model, refresh, &self.clock)
+            .await;
+        if verdict.clear {
+            OpeningDecision::open(intended)
+        } else {
+            OpeningDecision::Hold(verdict)
+        }
+    }
+
+    async fn evidence(
+        &self,
+        intended: &TerminalOpening,
+        threshold: Threshold,
+        refresh: bool,
+        deferred: Option<&DeferredOpening>,
+    ) -> Assessment {
+        let known_limit = deferred.and_then(|deferred| {
+            held_for_provider(&deferred.exhausted, intended.provider, (self.clock)())
+        });
+        if let Some(limit) = known_limit {
+            return Assessment::Limit(limit.clone());
+        }
+        let reading = self.usage.sample(intended.provider, refresh).await;
+        reading.assess(threshold, intended.model.as_deref(), (self.clock)())
+    }
+
+    async fn switch_or_hold(
+        &self,
+        intended: &TerminalOpening,
+        current: Option<&TerminalOpening>,
+        ceiling: i32,
+        limit: Verdict,
+        deferred: Option<&DeferredOpening>,
+    ) -> OpeningDecision {
+        let exhausted = deferred.map(|deferred| &deferred.exhausted);
+        let Some(opening) = self
+            .replacement(intended, current, ceiling, exhausted)
+            .await
+        else {
+            return OpeningDecision::Hold(limit);
+        };
+        let interruption = deferred.and_then(|deferred| deferred.interrupted.as_deref());
+        OpeningDecision::Open {
+            detail: Some(switch_detail(
+                intended.provider,
+                opening.provider,
+                &limit,
+                interruption,
+            )),
+            opening,
         }
     }
 
@@ -170,6 +173,10 @@ fn held_for_provider(
     exhausted
         .get(&provider)
         .filter(|limit| limit.resume_at.is_some_and(|at| now.is_before(&at)))
+}
+
+fn resume_detail(work: &str) -> String {
+    format!("Resuming {work} in the same working directory after the quota wait.")
 }
 
 pub(super) fn switch_detail(

@@ -197,6 +197,124 @@ async fn a_quota_wait_and_retry_do_not_spend_another_flow_visit() {
     runner.stop().await.unwrap();
 }
 
+struct QuotaQueue {
+    queue: RunQueueService,
+    runner: RunQueueRunner,
+    host: Arc<rekall_infra::pty::PtyTerminalManager>,
+}
+
+async fn started_quota_queue(world: &World, usage: &Arc<QuotaUsage>, provider: SessionProvider, ceiling: Option<i32>) -> QuotaQueue {
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let task = world.task(&project, "switching").await;
+    world.step(&task, "First", 0, TaskStepState::Open).await;
+    let host = world.terminals(8);
+    let (queue, runner) = quota_runner(
+        world, Arc::new(rekall_infra::pty::PtyTerminals::new(host.clone())), usage, SessionKind::Terminal, ceiling,
+    ).await;
+    queue.add(task.id, chosen_launch(provider)).await.unwrap();
+    runner.start(&queue, None).await.unwrap();
+    QuotaQueue { queue, runner, host }
+}
+
+async fn claude_work_waiting_for_quota(world: &World, usage: &Arc<QuotaUsage>) -> QuotaQueue {
+    usage.set(SessionProvider::Claude, 10.0);
+    let started = started_quota_queue(world, usage, SessionProvider::Claude, None).await;
+    eventually("the Claude session", || async { started.host.live_count() == 1 }).await;
+    world.services.steps.transition(Some("alpha"), "switching", Some("1"), TaskStepState::Running).await.unwrap();
+    usage.advance(16);
+    usage.set(SessionProvider::Claude, 100.0);
+    started.runner.nudge();
+    eventually("the interrupted work waits", || async { started.queue.view().await.unwrap().state == RunQueueState::Holding }).await;
+    started
+}
+
+#[tokio::test]
+async fn interrupted_work_whose_usage_turns_unreadable_waits_until_another_provider_has_headroom() {
+    let world = world().await;
+    world.install_codex(support::STUB_CLAUDE);
+    let usage = QuotaUsage::new();
+    let waiting = claude_work_waiting_for_quota(&world, &usage).await;
+
+    usage.advance(181);
+    waiting.runner.nudge();
+    eventually("a hold for the unreadable usage", || async {
+        waiting.queue.view().await.unwrap().hold_reason.as_deref()
+            == Some("Claude Code usage can't be read, so the 100% ceiling can't be checked.")
+    }).await;
+    assert!(waiting.host.list().is_empty());
+
+    usage.advance(301);
+    usage.set(SessionProvider::Codex, 10.0);
+    waiting.runner.nudge();
+    eventually("Codex takes the interrupted work", || async {
+        waiting.queue.view().await.unwrap().items[0].detail.as_deref() == Some(
+            "Switched from Claude Code to Codex. Claude Code usage can't be read, so the 100% ceiling can't be checked. \
+             Resuming step 1 in the same working directory.",
+        )
+    }).await;
+    assert_eq!(waiting.host.list()[0].provider, SessionProvider::Codex);
+    waiting.runner.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn interrupted_work_resumes_on_its_provider_once_the_quota_wait_ends() {
+    let world = world().await;
+    let usage = QuotaUsage::new();
+    let waiting = claude_work_waiting_for_quota(&world, &usage).await;
+
+    usage.advance(181);
+    usage.set(SessionProvider::Claude, 10.0);
+    waiting.runner.nudge();
+    eventually("the item says what it resumes", || async {
+        waiting.queue.view().await.unwrap().items[0].detail.as_deref()
+            == Some("Resuming step 1 in the same working directory after the quota wait.")
+    }).await;
+    assert_eq!(waiting.host.list()[0].provider, SessionProvider::Claude);
+    waiting.runner.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn unreadable_usage_under_a_ceiling_holds_an_opt_in_queue_though_another_provider_has_headroom() {
+    let world = world().await;
+    world.install_codex(support::STUB_CLAUDE);
+    let usage = QuotaUsage::new();
+    usage.set(SessionProvider::Codex, 10.0);
+    let started = started_quota_queue(&world, &usage, SessionProvider::Claude, Some(80)).await;
+
+    eventually("the hold", || async { started.queue.view().await.unwrap().state == RunQueueState::Holding }).await;
+    assert_eq!(
+        started.queue.view().await.unwrap().hold_reason.as_deref(),
+        Some("Claude Code usage can't be read, so the 80% ceiling can't be checked."),
+    );
+    assert!(started.host.list().is_empty());
+}
+
+#[tokio::test]
+async fn unreadable_usage_without_a_ceiling_opens_the_saved_provider_of_an_opt_in_queue() {
+    let world = world().await;
+    world.install_codex(support::STUB_CLAUDE);
+    let usage = QuotaUsage::new();
+    usage.set(SessionProvider::Codex, 10.0);
+    let started = started_quota_queue(&world, &usage, SessionProvider::Claude, None).await;
+
+    eventually("the saved provider opens", || async { started.host.live_count() == 1 }).await;
+    assert_eq!(started.host.list()[0].provider, SessionProvider::Claude);
+    assert_eq!(started.queue.view().await.unwrap().items[0].detail, None);
+    started.runner.stop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_missing_cli_fails_its_item_in_an_opt_in_queue_though_another_provider_has_headroom() {
+    let world = world().await;
+    let usage = QuotaUsage::new();
+    usage.set(SessionProvider::Claude, 10.0);
+    let started = started_quota_queue(&world, &usage, SessionProvider::Codex, Some(80)).await;
+
+    eventually("the failed item", || async { item_states(&started.queue).await[0].0 == RunQueueItemState::Failed }).await;
+    assert!(item_states(&started.queue).await[0].1.as_deref().unwrap().contains("Codex CLI was not found"));
+    assert!(started.host.list().is_empty());
+}
+
 #[tokio::test]
 async fn a_lower_ceiling_defers_to_a_claim_boundary_and_a_new_running_step_wins_the_grace() {
     let world = world().await;
