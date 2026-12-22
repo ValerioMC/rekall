@@ -1,6 +1,6 @@
 import { computed, onUnmounted, readonly, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useRouter, type NavigationFailure } from 'vue-router'
-import { namePlace, type Place, type PlaceCatalog, type PlaceName } from '@/common/shell/history-place'
+import { namePlace, type Place, type PlaceName } from '@/common/shell/history-place'
 import {
   EMPTY_TRAIL,
   nameUnnamed,
@@ -13,8 +13,7 @@ import {
   type TrailEntry,
   type TrailRecord
 } from '@/common/shell/history-trail'
-import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
-import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
+import { usePlaceCatalog } from '@/composables/usePlaceCatalog'
 import { useConsoleStore } from '@/stores/console.store'
 
 export interface TrailPlace {
@@ -49,8 +48,7 @@ const TRAIL_STORAGE_KEY = 'rekall.history-trail.v1'
 export function useNavigationHistory(): NavigationHistory {
   const router = useRouter()
   const store = useConsoleStore()
-  const sections = useProjectSectionsStore()
-  const components = useProjectComponentsStore()
+  const catalog = usePlaceCatalog()
   const canGoBack = ref(false)
   const canGoForward = ref(false)
   const trail = ref<TrailRecord>(readTrail())
@@ -65,18 +63,6 @@ export function useNavigationHistory(): NavigationHistory {
   function currentPosition(): number | null {
     const position = router.options.history.state.position
     return typeof position === 'number' ? position : null
-  }
-
-  function catalog(): PlaceCatalog {
-    return {
-      loaded: !store.isLoading,
-      tasks: store.tasks,
-      projects: store.projects,
-      companies: store.companies,
-      documents: store.documents,
-      sectionsOf: sections.sectionsOf,
-      componentsOf: components.componentsOf
-    }
   }
 
   function placeOf(address: TrailAddress, stored: PlaceName | null): Place {
