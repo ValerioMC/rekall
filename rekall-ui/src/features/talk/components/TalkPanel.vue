@@ -112,7 +112,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
 </script>
 
 <template>
-  <div class="talk-dock pointer-events-none fixed inset-0 z-(--z-overlay)" data-testid="talk">
+  <div class="talk-dock pointer-events-none fixed inset-0" :class="isPointing ? 'z-(--z-toast)' : 'z-(--z-overlay)'" data-testid="talk">
     <div class="@container/talk absolute inset-x-4 top-[calc(var(--spacing-header)+0.5rem)] bottom-14 flex flex-col items-end justify-end">
       <Transition name="talk-sheet" :css="!talk.instant" @before-leave="(element) => element.setAttribute('inert', '')">
         <section

@@ -284,7 +284,7 @@ The open talk is a sheet at the bottom right, above the dock and under dialogs: 
 
 Folded, it is a 36px pill at the right end of the dock's row that keeps the live bars and marks news in indigo: `1 answer`, or `Asks approval`. The dock leaves its session out meanwhile.
 
-The panel takes the amber while it asks for something: Send with a draft, Allow on an approval, Start again after the session ended. The page's own gold keys turn slate for that time. While pointing, the amber is the outline around what a click would pick, with its name on a tag, and Send is slate too.
+The panel takes the amber while it asks for something: Send with a draft, Allow on an approval, Start again after the session ended. The page's own gold keys turn slate for that time. While pointing, the amber is the outline around what a click would pick, with its name on a tag, and Send is slate too. The panel then rises over the outline, so a large pick never tints it.
 
 The sheet arrives from its corner and leaves faster, a sent message rises out of the draft, and the outline slides between elements at the quick tempo but follows a scroll at once. Opening, folding and closing by keyboard do not move.
 
