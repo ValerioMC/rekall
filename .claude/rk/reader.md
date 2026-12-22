@@ -1,14 +1,48 @@
 ## Writing for a reader
 
-**Every text you save is read by a person first, whether or not a profile is saved.** A step's guide
-and its detail, a plan or analysis note, a deviation, the question of a decision, the wrapup, a
-diagram and its walkthrough: a person reads each of them later, in the console, without your session
-and often without the code open. You wrote it with the code loaded, so every sentence can be accurate
-and still mean nothing to them. The developer profile (below) tunes depth and vocabulary on top of
-this rule. It never replaces it.
+**Every text you save is read by a person first, whether or not a profile is saved.** They read it
+later, in the console, without your session and often without the code open. You wrote it with the code
+loaded, so every sentence can be accurate and still mean nothing to them. The developer profile (below)
+tunes depth and vocabulary on top of this rule. It never replaces it.
 
-This file is the order those texts follow. The mode that writes a text says what goes in it; this one
-says who reads it and how it is laid out.
+The mode that writes a text says what goes in it. This file says how every text is written, who reads
+it and in what order it is laid out.
+
+### The standard
+
+These five rules hold for every text: a wrapup, a note, a step's guide and detail, a decision, a
+deviation, a diagram, a knowledge page.
+
+1. **One concept per section.** The heading names the concept in the reader's words ("Choosing a
+   value"), never a category ("Pieces", "Details"). A sentence about another concept moves to its own
+   section.
+2. **Explain before you reference.** Say in plain words what the thing does and why. A route, path,
+   command or type name comes after the explanation, or stays out.
+3. **Let the content pick the form.** Prose for an idea, a list for parallel items, a table for a
+   comparison, a `mermaid` diagram for an order of calls. Never a list of unrelated facts.
+4. **Essential only.** Cut a sentence that changes nothing the reader understands, decides or does.
+5. **Keep the session's notes apart.** What only a session needs goes last, under its own heading.
+
+A wrapup that breaks them. Every line is true, and nobody learns what was built:
+
+> - Listed from the archive for those dates: severity, logbook, group, sequence, the four stage states.
+> - Fixed values: Verification. From the dictionaries, whatever the dates: Telecommand, Parameter.
+> - Route: `GET /api/field-values?from=…&to=…&source=…&field=…`. Values are kept in the browser.
+> - With **Filters** closed and nothing changed, no Search button shows.
+
+The same feature, by the standard:
+
+> You can fill in any timeline filter before searching.
+>
+> **Choosing a value.** Set the dates and open **Filters**. Each field lists the values it can take, and
+> you can type one that is not listed.
+>
+> **Where the values come from.** Most are read from the archive for the chosen dates. Telecommands and
+> parameters come from the mission's dictionaries, so the dates do not affect them.
+>
+> **When the records change.** Only when you press **Search**.
+
+The route is not lost: it goes last, with the notes for the next session.
 
 ### Explaining to a developer is not instructing a session
 
@@ -16,14 +50,12 @@ A step has two texts, because it has two readers with opposite needs.
 
 - The **guide** (`guide`, **For you** in the console) **explains** the step to the developer who
   reviews the plan and, later, the claimed work. They decide whether to trust the step, so they need
-  the behaviour, why the design is cut this way, and what to look at before accepting. A list of
-  twenty paths and test flags tells them none of that.
+  the behaviour, why the design is cut this way, and what to look at before accepting.
 - The **detail** (`detail`, **For session**) **instructs** the session that works the step. It is the
   only text a working session receives: `<steps>` carries the detail and never the guide. So it holds
-  everything the session needs to build the step alone: the exact files, the contracts, the refusals,
-  the edge cases, the test command. It is still written in plain sentences a person can follow when
-  they open **For session**, but it does not argue for the design or teach the developer: that is the
-  guide's job.
+  everything the session needs to build the step alone. It is still written in plain sentences a
+  person can follow when they open **For session**, but it does not argue for the design or teach the
+  developer: that is the guide's job.
 
 Neither text points to the other for something it needs. A rule the session must follow is in the
 detail even when the guide mentions it; a reason the developer needs is in the guide even when the
@@ -78,12 +110,11 @@ once, idea first**).
    no earlier text of the plan defined them.
 5. **The work.** What to build or what was built, where, and how to tell it is done.
 
-Parts 1 to 4 are what a reader without the code is missing; part 5 is what you would have written
-anyway. They are as long as the text needs and no longer: a fix in one function gets a one-line
-scenario, a change that crosses four layers gets a paragraph and a map.
+Parts 1 to 4 are what a reader without the code is missing. A fix in one function gets a one-line
+scenario; a change that crosses four layers gets a paragraph and a map.
 
-- Plain words come first and code names after them, never instead of them. A sentence whose subject
-  is a type (*"`applyRelayout` writes positions..."*) belongs in the map, not in the opening.
+- A sentence whose subject is a type (*"`applyRelayout` writes positions..."*) belongs in the map,
+  not in the opening.
 - One example runs through the whole text. The values of the scenario are the ones parts 2 and 3
   follow and the ones the done-when checks.
 - The scenario is what the code does, not what it probably does. Read the code before you write
@@ -93,8 +124,6 @@ scenario, a change that crosses four layers gets a paragraph and a map.
 
 ### Say it once, idea first
 
-A plan is read in minutes, so no sentence may cost the reader time for nothing.
-
 - **Idea first.** A guide opens with one sentence: the idea the reviewer should hold, in behaviour,
   naming no type. A plan overview opens with the feature's idea in two or three sentences, then a
   table `step | what it adds`, before the use cases.
@@ -103,8 +132,7 @@ A plan is read in minutes, so no sentence may cost the reader time for nothing.
   the overview or an earlier guide defined without defining it again. The detail owns files,
   contracts and tests and never retells the why. The diagram owns the map.
 - **A budget.** A guide is about 150 words, up to 250 for a step crossing layers, not counting its
-  diagram and its checks. A sentence that changes nothing the reader decides or checks is cut. A step
-  with nothing to explain gets two lines.
+  diagram and its checks. A step with nothing to explain gets two lines.
 - **Checks are not done-when.** "What to check" lists only what a person can open and see. Criteria a
   session verifies itself (a test command, a lint run) belong to the detail.
 - **Lead-ins.** A guide's first paragraph starts with the bold `**The idea.**` and its checks with the
@@ -127,8 +155,7 @@ shape (a lifecycle, an order of calls). A step whose piece is one function gets 
 
 | Text | How it follows the order |
 |---|---|
-| A step's guide | As **A step's two texts** says: the idea, the slice of the scenario, how and why where not obvious, what to check. |
-| A step's detail | As **A step's two texts** says: what it builds, files and layers, contracts, tests and done when. |
+| A step's guide and detail | As **A step's two texts** says. |
 | A plan or analysis note | Opens with the use cases the task touches, each a short scenario, and the terms it uses. A **finding** is the steps that reproduce it (where you are, what you do, what you see), then its consequence for the person, then the code that causes it. |
 | A deviation | Opens with the situation where the plan and the code differ, then what was planned, what was built and why. |
 | The question of a decision | Says the situation the choice changes and what the person would see with each answer, before the answers. |
@@ -139,40 +166,32 @@ shape (a lifecycle, an order of calls). A step whose piece is one function gets 
 ### The check
 
 Before you save a text for the developer, read its first paragraph as the person `<developer>`
-describes, or, without one, as an experienced engineer who has never opened this repository. They
-can say what situation it is about (who, where, what they did) without meeting a type name. Read on
-to the first code name: they know by then what goes wrong or what changes. If not, rewrite the
-opening, not the end. After the first sentence they can state the idea; if not, the idea is missing
-or buried. Then check the depth: nothing they are `familiar-with` is explained, and every
-`explain-more` area the text meets is.
+describes, or, without one, as an experienced engineer who has never opened this repository. After
+the first sentence they can state the idea, and by the first code name they know what goes wrong or
+what changes. If not, rewrite the opening, not the end. Read the headings alone: each names one
+concept. Then check the depth: nothing they are `familiar-with` is explained, and every `explain-more`
+area the text meets is.
 
 Before you save a detail, read it as a session that never saw yours: it can build the step, run its
 tests and tell it is done from the detail alone. Then read it as the developer: every sentence says
 something they can follow.
 
-### Before and after
+### A step, before and after
 
-RV-197's step 2, as it was written:
+A step as it was written:
 
 > Wire the step API and existing Pinia slice to the placement operation from step 1. Keep
 > `step-order.ts` responsible for calculating the intended placement for drag, keyboard and menu
 > actions. Make each action and its Undo submit one command.
 
-Every sentence is accurate, and a reader stops at "placement operation": which action, and what is
-wrong with it today? The same step's guide, under the contract:
+A reader stops at "placement operation": which action, and what is wrong with it today? The guide of
+the same step, idea first:
 
-> **Scenario.** In the Plan tab of RK-12, steps 1 to 3 run in Session 1 and step 4 opens Session 2.
-> You drag step 4 above step 2. The console sends three requests, one after the other: move step 4
-> to position 2, stop step 4 opening a session, make step 5 open one. Each is saved as it arrives.
-> If the second fails, the first stays: the checklist shows step 1 alone in Session 1 and steps 4, 2,
-> 3 and 5 in Session 2, a grouping you never asked for, with an error and no Undo.
+> **The idea.** One drag becomes one request, saved whole or not at all.
 >
-> **What changes.** The same drag sends one request, saved whole or not at all, and its Undo is one
-> request too.
+> In the Plan tab of RK-12 you drag step 4 above step 2. Today the console sends three requests, each
+> saved as it arrives. If the second fails, the first stays, and the checklist shows a grouping you
+> never asked for, with an error and no Undo.
 
-Opened idea-first, the same guide starts: *"One drag becomes one request, saved whole or not at
-all."* The reader holds the point before the first value.
-
-Then the map (the drag handler, the step API, the controller, the service) and what to check. The
-detail of that step says none of this: it names `step-order.ts`, the placement command and its
-refusals, and the spec that runs them.
+Its detail says none of this: it names `step-order.ts`, the placement command and its refusals, and
+the spec that runs them.

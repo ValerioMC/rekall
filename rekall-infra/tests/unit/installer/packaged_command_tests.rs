@@ -110,6 +110,17 @@ fn packaged_consolidating_rewrites_implementation_heavy_pages() {
 }
 
 #[test]
+fn packaged_reader_contract_opens_on_the_standard_for_every_text() {
+    let reader = packaged_mode("reader.md");
+    let standard = reader.find("### The standard").expect("reader.md states the standard");
+    let step_texts = reader.find("### Explaining to a developer").expect("reader.md tells the two step texts apart");
+    assert!(standard < step_texts);
+    assert!(reader.contains("One concept per section"));
+    assert!(reader.contains("Explain before you reference"));
+    assert!(reader.contains("Essential only"));
+}
+
+#[test]
 fn packaged_wrapup_contract_enforces_developer_handoff_over_pieces_and_trivia() {
     let wrapup = packaged_mode("wrapping-up.md").to_ascii_lowercase();
     assert!(wrapup.contains("developer handoff"));

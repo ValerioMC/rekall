@@ -24,6 +24,14 @@ fn the_reader_contract_asks_for_the_idea_first_each_fact_once_and_a_short_guide(
 }
 
 #[test]
+fn the_reader_contract_keeps_one_concept_per_section_and_explains_before_it_references() {
+    let contract = reader!();
+    assert!(contract.contains("one concept per section"));
+    assert!(contract.contains("Explain before you reference"));
+    assert!(contract.contains("only what is essential"));
+}
+
+#[test]
 fn the_reader_contract_names_the_two_lead_ins_the_console_reads() {
     let contract = reader!();
     assert!(contract.contains("`**The idea.**`"));
