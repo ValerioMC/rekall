@@ -25,13 +25,24 @@ describe('knowledge_page_discussion targets', () => {
   })
 
   it('clashes a page discussion with another subject or mode in either direction, never with itself', () => {
-    const running = { discussion: pageTargetOf(SAVED) }
+    const running = { mode: 'DISCUSS_PAGE', discussion: pageTargetOf(SAVED) } as const
 
     expect(clashesAsDiscussion(running, { mode: 'DISCUSS_PAGE', discussion: pageTargetOf(SAVED) })).toBe(false)
     expect(clashesAsDiscussion(running, { mode: 'DISCUSS_PAGE', discussion: changeTargetOf(rewrite) })).toBe(true)
     expect(clashesAsDiscussion(running, { mode: 'HARVEST' })).toBe(true)
-    expect(clashesAsDiscussion({ discussion: undefined }, { mode: 'DISCUSS_PAGE', discussion: pageTargetOf(SAVED) })).toBe(true)
-    expect(clashesAsDiscussion({ discussion: undefined }, { mode: 'HARVEST' })).toBe(false)
+    expect(clashesAsDiscussion({ mode: 'HARVEST' }, { mode: 'DISCUSS_PAGE', discussion: pageTargetOf(SAVED) })).toBe(true)
+    expect(clashesAsDiscussion({ mode: 'HARVEST' }, { mode: 'HARVEST' })).toBe(false)
+  })
+
+  it('clashes a knowledge discussion with any other session in either direction, never with itself', () => {
+    const running = { mode: 'DISCUSS_KNOWLEDGE' } as const
+    const onPage = { mode: 'DISCUSS_PAGE', discussion: pageTargetOf(SAVED) } as const
+
+    expect(clashesAsDiscussion(running, { mode: 'DISCUSS_KNOWLEDGE' })).toBe(false)
+    expect(clashesAsDiscussion(running, { mode: 'CONSOLIDATE' })).toBe(true)
+    expect(clashesAsDiscussion(running, onPage)).toBe(true)
+    expect(clashesAsDiscussion({ mode: 'CONSOLIDATE' }, { mode: 'DISCUSS_KNOWLEDGE' })).toBe(true)
+    expect(clashesAsDiscussion(onPage, { mode: 'DISCUSS_KNOWLEDGE' })).toBe(true)
   })
 })
 

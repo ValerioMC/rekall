@@ -12,9 +12,10 @@ import type { ConnectionId, KnowledgeChangeId, ProjectId, ProjectSectionId, Task
  * to propose the project's blueprint, `ENRICH` types `/rk <anchor> enrich` (or
  * `/rk <anchor> step:<n> enrich`) to propose what the task adds to the knowledge base, `HARVEST` types
  * `/rk <anchor> harvest` to build it from the project's executed tasks, `SCAN_COMPONENTS` types `/rk <anchor> components` to record its parts, `MERGE` types
- * `/rk <anchor> merge` to resolve the conflicts of an accepted task's branch, `DISCUSS_PAGE` types `/rk <anchor> discuss page:<id>` or `... discuss change:<id>` to talk over a knowledge page or a waiting proposal.
+ * `/rk <anchor> merge` to resolve the conflicts of an accepted task's branch, `DISCUSS_PAGE` types `/rk <anchor> discuss page:<id>` or `... discuss change:<id>` to talk over a knowledge page or a waiting proposal,
+ * `DISCUSS_KNOWLEDGE` types `/rk <anchor> discuss knowledge` to talk over the project's whole knowledge base.
  */
-export type TerminalMode = 'WORK' | 'PLAN' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'RECONCILE_DIAGRAM' | 'ASK_STEP' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'CONSOLIDATE' | 'BLUEPRINT' | 'SCAN_COMPONENTS' | 'MERGE' | 'ENRICH' | 'HARVEST' | 'DISCUSS_PAGE'
+export type TerminalMode = 'WORK' | 'PLAN' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'RECONCILE_DIAGRAM' | 'ASK_STEP' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'CONSOLIDATE' | 'BLUEPRINT' | 'SCAN_COMPONENTS' | 'MERGE' | 'ENRICH' | 'HARVEST' | 'DISCUSS_PAGE' | 'DISCUSS_KNOWLEDGE'
 
 /**
  * A terminal that acts on a task's plan or thread: a plan the session shapes as a checklist or a flow, a replan that swaps the task's draft and open steps for a new plan, or a revise

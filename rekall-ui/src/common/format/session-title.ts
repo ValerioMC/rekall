@@ -29,6 +29,8 @@ function projectWorkTitle(mode: Terminal['mode'], projectLabel: string): string 
       return `Scan tasks of ${projectLabel}`
     case 'DISCUSS_PAGE':
       return `Page discussion in ${projectLabel}`
+    case 'DISCUSS_KNOWLEDGE':
+      return `Knowledge discussion in ${projectLabel}`
     default:
       return `Diagram for ${projectLabel}`
   }

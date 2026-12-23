@@ -598,6 +598,25 @@ async fn knowledge_page_discussion_terminal_refuses_another_subject_or_mode_in_e
 }
 
 #[tokio::test]
+async fn a_knowledge_discussion_terminal_types_its_line_once_however_often_it_is_asked() {
+    let world = world().await;
+    let project = world.project("alpha", Some(world.folder.path())).await;
+    let terminals = world.terminals(8);
+    let opening = TerminalOpening { mode: TerminalMode::DiscussKnowledge, ..opening_on(TerminalTarget::Project(project.id)) };
+    let view = terminals.open(opening.clone()).await.unwrap();
+    let recorder = Arc::new(Recorder::default());
+    terminals.attach(view.id, recorder.clone()).unwrap();
+    eventually("the knowledge discussion line", || async { recorder.text().contains("ARGS:/rk project:alpha discuss knowledge") }).await;
+
+    let reused = terminals.open(opening).await.unwrap();
+
+    assert_eq!(reused.id, view.id);
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!recorder.text().contains("GOT:/rk project:alpha discuss"), "the opening line is not typed a second time");
+    terminals.close(view.id, "done").await;
+}
+
+#[tokio::test]
 async fn a_plan_terminal_reports_works_steps_false_until_work_is_typed_into_it() {
     let world = world().await;
     let project = world.project("alpha", Some(world.folder.path())).await;

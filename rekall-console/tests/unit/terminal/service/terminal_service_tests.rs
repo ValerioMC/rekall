@@ -307,3 +307,16 @@ async fn knowledge_page_discussion_is_refused_on_a_task() {
     assert!(matches!(refused, Err(RekallError::IllegalArgument(_))));
     assert!(host.openings.lock().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn a_knowledge_discussion_opens_on_the_project_and_is_refused_on_a_task() {
+    let (service, host, seed) = service().await;
+    let task_id = seed.task("report").await;
+
+    let refused = service.open(command(TerminalTarget::Task(task_id), TerminalMode::DiscussKnowledge)).await;
+    service.open(command(TerminalTarget::Project(seed.project_id), TerminalMode::DiscussKnowledge)).await.unwrap();
+
+    assert!(matches!(refused, Err(RekallError::IllegalArgument(_))));
+    let openings = host.openings.lock().unwrap();
+    assert_eq!(openings.iter().map(|opening| &opening.mode).collect::<Vec<_>>(), [&TerminalMode::DiscussKnowledge]);
+}

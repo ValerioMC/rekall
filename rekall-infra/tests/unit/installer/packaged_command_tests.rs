@@ -154,3 +154,16 @@ fn packaged_wrapup_contract_explains_one_concept_per_section_and_keeps_out_piece
     assert!(!reader.contains("its table of pieces"));
     assert!(reader.contains("one section per concept"));
 }
+
+#[test]
+fn packaged_discussing_covers_the_whole_knowledge_base_and_submits_only_after_agreement() {
+    let discussing = packaged_mode("discussing.md");
+    let section = discussing.split("### Discussing the knowledge base\n").nth(1).expect("discussing.md covers the whole knowledge base");
+
+    assert!(section.contains("After an explicit yes, submit everything with one `rekall_propose_knowledge` call"));
+    assert!(section.contains("Propose only what we agreed"));
+    assert!(section.contains("When I mention a task, read it whole before you answer"));
+    assert!(section.contains("Never send `covered`"));
+    assert!(section.contains("`consolidating.md`"));
+    assert!(PACKAGED_COMMAND.contains("[discuss [page:<id>|change:<id>|knowledge]]"));
+}

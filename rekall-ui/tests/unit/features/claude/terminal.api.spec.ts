@@ -88,4 +88,8 @@ describe('reading a terminal mode', () => {
   it('keeps rejecting a mode it never knew', () => {
     expect(TerminalSchema.safeParse({ ...stored, mode: 'PLAN_ALL' }).success).toBe(false)
   })
+
+  it('reads a session that discusses the whole knowledge base', () => {
+    expect(TerminalSchema.parse({ ...stored, mode: 'DISCUSS_KNOWLEDGE' }).mode).toBe('DISCUSS_KNOWLEDGE')
+  })
 })

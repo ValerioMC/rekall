@@ -14,7 +14,7 @@ export interface CurrentScreen {
   readonly query: LocationQuery
 }
 
-const KNOWLEDGE_MODES: ReadonlySet<TerminalMode> = new Set(['AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'HARVEST', 'DISCUSS_PAGE'])
+const KNOWLEDGE_MODES: ReadonlySet<TerminalMode> = new Set(['AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'HARVEST', 'DISCUSS_PAGE', 'DISCUSS_KNOWLEDGE'])
 const SECURITY_MODES: ReadonlySet<TerminalMode> = new Set(['INVENTORY', 'ASSESS', 'ASSESS_ALL'])
 
 export function sessionHome(mode: TerminalMode): SessionHome {

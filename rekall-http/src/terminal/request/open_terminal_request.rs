@@ -19,7 +19,7 @@ use crate::terminal::TerminalModeName;
 /// needs the GHSA id of the `advisory` to judge, and `ASSESS_ALL` judges every one not judged yet;
 /// `AUTOCONFIGURE` has a project's session learn how to contribute to it; `CONSOLIDATE` has it propose how to restructure what the project already says; `BLUEPRINT` has it propose the project's blueprint; `SCAN_COMPONENTS` has it record the project's components; `ENRICH` has a task's session propose what the task, or its `step` (its number on the checklist), adds to the knowledge base; `HARVEST` has a project's session build it from the executed tasks; `REWRITE_FIX` and
 /// `REWRITE_RESTRUCTURE` have a task's session replace its description, whatever else the request carries; `DISCUSS_PAGE` has a project's
-/// session talk over the knowledge page or waiting proposal its `discussion` names, and needs it.
+/// session talk over the knowledge page or waiting proposal its `discussion` names, and needs it; `DISCUSS_KNOWLEDGE` has it talk over the whole knowledge base.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct OpenTerminalRequest {
@@ -77,6 +77,7 @@ impl OpenTerminalRequest {
             Some(TerminalModeName::RewriteFix) => Ok(TerminalMode::Rewrite { style: RewriteStyle::Fix }),
             Some(TerminalModeName::RewriteRestructure) => Ok(TerminalMode::Rewrite { style: RewriteStyle::Restructure }),
             Some(TerminalModeName::DiscussPage) => Ok(TerminalMode::DiscussPage { target: self.discussed_page()? }),
+            Some(TerminalModeName::DiscussKnowledge) => Ok(TerminalMode::DiscussKnowledge),
         }
     }
 

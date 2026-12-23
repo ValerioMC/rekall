@@ -213,3 +213,8 @@ fn knowledge_page_discussion_refuses_a_missing_or_malformed_target() {
 fn knowledge_page_discussion_leaves_the_task_discuss_mode_as_it_was() {
     assert_eq!(parsed(r#"{"mode":"DISCUSS"}"#).mode().unwrap(), TerminalMode::Discuss);
 }
+
+#[test]
+fn a_knowledge_discussion_request_needs_no_other_field() {
+    assert_eq!(parsed(r#"{"mode":"DISCUSS_KNOWLEDGE"}"#).mode().unwrap(), TerminalMode::DiscussKnowledge);
+}

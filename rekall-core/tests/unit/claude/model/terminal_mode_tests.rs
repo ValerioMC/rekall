@@ -219,3 +219,13 @@ fn knowledge_page_discussion_names_the_page_or_the_change_and_works_on_the_proje
     assert_eq!(change.page_discussion(), Some(PageDiscussionTarget::Change { id }));
     assert_eq!(TerminalMode::Discuss.page_discussion(), None);
 }
+
+#[test]
+fn a_knowledge_discussion_names_the_whole_knowledge_base_and_works_on_the_project_without_marking_work() {
+    let mode = TerminalMode::DiscussKnowledge;
+
+    assert_eq!(mode.first_line("project:vega"), "/rk project:vega discuss knowledge");
+    assert!(mode.works_on_a_project() && !mode.follows_steps() && !mode.marks_running_in_terminal());
+    assert_eq!(mode.to_string(), "DISCUSS_KNOWLEDGE");
+    assert_eq!(mode.page_discussion(), None);
+}

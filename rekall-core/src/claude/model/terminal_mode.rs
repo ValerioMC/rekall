@@ -28,7 +28,8 @@ pub const REQUEST_MAX_CHARACTERS: usize = 2000;
 /// `MergePullRequest` does the same for a task whose pull request conflicts with `base`, then
 /// pushes the branch;
 /// `Rewrite` has it replace the task's description, correcting its wording or restructuring it;
-/// `DiscussPage` has it talk one knowledge page, or one waiting page proposal, over with the person on a project alone.
+/// `DiscussPage` has it talk one knowledge page, or one waiting page proposal, over with the person on a project alone;
+/// `DiscussKnowledge` has it talk the project's whole knowledge base over, proposing only what they agree.
 /// `Work` and `Revise` can work steps across session boundaries.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum TerminalMode {
@@ -57,6 +58,7 @@ pub enum TerminalMode {
     MergePullRequest { base: String },
     Rewrite { style: RewriteStyle },
     DiscussPage { target: PageDiscussionTarget },
+    DiscussKnowledge,
 }
 
 impl TerminalMode {
@@ -92,6 +94,7 @@ impl TerminalMode {
             TerminalMode::MergePullRequest { base } => format!("/rk {anchors} merge pull-request base:{}", base.split_whitespace().collect::<String>()),
             TerminalMode::Rewrite { style } => format!("/rk {anchors} rewrite {}", style.term()),
             TerminalMode::DiscussPage { target } => format!("/rk {anchors} discuss {}", discussion_term(*target)),
+            TerminalMode::DiscussKnowledge => format!("/rk {anchors} discuss knowledge"),
         }
     }
 
@@ -113,7 +116,7 @@ impl TerminalMode {
     pub fn works_on_a_project(&self) -> bool {
         matches!(
             self,
-            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::ReconcileDiagram { .. } | TerminalMode::AskStep { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Blueprint | TerminalMode::Harvest | TerminalMode::ScanComponents | TerminalMode::DiscussPage { .. }
+            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::ReconcileDiagram { .. } | TerminalMode::AskStep { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Blueprint | TerminalMode::Harvest | TerminalMode::ScanComponents | TerminalMode::DiscussPage { .. } | TerminalMode::DiscussKnowledge
         )
     }
 
@@ -122,7 +125,12 @@ impl TerminalMode {
     }
 
     pub fn marks_running_in_terminal(&self) -> bool {
-        !matches!(self, TerminalMode::Discuss | TerminalMode::DiscussPage { .. } | TerminalMode::Refine | TerminalMode::Enrich { .. } | TerminalMode::AskStep { .. })
+        !matches!(self, TerminalMode::Discuss | TerminalMode::DiscussPage { .. } | TerminalMode::DiscussKnowledge | TerminalMode::Refine | TerminalMode::Enrich { .. } | TerminalMode::AskStep { .. })
+    }
+
+    /// Whether the session talks over a project's knowledge, one page of it or the whole.
+    pub fn discusses_knowledge(&self) -> bool {
+        matches!(self, TerminalMode::DiscussPage { .. } | TerminalMode::DiscussKnowledge)
     }
 
     pub fn page_discussion(&self) -> Option<PageDiscussionTarget> {
@@ -183,6 +191,7 @@ impl std::fmt::Display for TerminalMode {
             TerminalMode::Rewrite { style: RewriteStyle::Fix } => "REWRITE_FIX",
             TerminalMode::Rewrite { style: RewriteStyle::Restructure } => "REWRITE_RESTRUCTURE",
             TerminalMode::DiscussPage { .. } => "DISCUSS_PAGE",
+            TerminalMode::DiscussKnowledge => "DISCUSS_KNOWLEDGE",
         })
     }
 }

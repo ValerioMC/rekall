@@ -7,7 +7,7 @@ const SESSION = { id: 'term-1' as TerminalId, projectId: 'p-1' as ProjectId }
 
 describe('the screen a session on a project alone opens on', () => {
   it.each([
-    [['AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'HARVEST', 'DISCUSS_PAGE'], 'knowledge'],
+    [['AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'HARVEST', 'DISCUSS_PAGE', 'DISCUSS_KNOWLEDGE'], 'knowledge'],
     [['INVENTORY', 'ASSESS', 'ASSESS_ALL'], 'security'],
     [['GENERATE', 'EXPLAIN', 'RECONCILE_DIAGRAM', 'ASK_STEP'], 'diagrams']
   ] as const)('%s open on %s', (modes, home) => {
