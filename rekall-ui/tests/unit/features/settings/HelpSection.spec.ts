@@ -96,6 +96,16 @@ describe('the Help section', () => {
     expect(references.findAll('code').map((code) => code.text())).toEqual(['[[page:Deployment]]'])
   })
 
+  it('explains principles and finds them by keyword', async () => {
+    const help = mountHelp('principles')
+    expect(help.get('[data-testid="help-guidance"]').text()).toContain('adopt a whole set')
+    expect(help.get('[data-testid="help-guidance"]').text()).toContain('knowledge page')
+
+    const searchHelp = mountHelp('load')
+    await searchHelp.get('input[type="search"]').setValue('own principle')
+    expect(searchHelp.findAll('[data-testid="help-panel"]').map((panel) => panel.attributes('aria-label'))).toContain('Principles')
+  })
+
   it('offers command fields when Help search leaves the references topic', async () => {
     const help = mountHelp('markdown-references')
     expect(help.find('input[placeholder="vega"]').exists()).toBe(false)

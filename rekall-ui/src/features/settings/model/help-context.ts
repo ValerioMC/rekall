@@ -36,6 +36,7 @@ export type HelpContextId =
   | 'steps'
   | 'wrapup'
   | 'notes'
+  | 'principles'
   | 'markdown-references'
   | 'revisions'
   | 'diagrams'
@@ -68,6 +69,11 @@ export interface HelpReference {
   readonly description: string
 }
 
+export interface HelpGuidance {
+  readonly title: string
+  readonly body: string
+}
+
 export interface HelpContext {
   readonly id: HelpContextId
   readonly group: HelpGroupId
@@ -78,6 +84,7 @@ export interface HelpContext {
   readonly directTools: readonly HelpToolName[]
   readonly examples: readonly HelpExample[]
   readonly references?: readonly HelpReference[]
+  readonly guidance?: readonly HelpGuidance[]
 }
 
 export const HELP_GROUPS: readonly Readonly<{ id: HelpGroupId; label: string }>[] = [
@@ -193,6 +200,31 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     ],
     directTools: ['rekall_read_sections'],
     examples: []
+  },
+  {
+    id: 'principles',
+    group: 'around',
+    label: 'Principles',
+    summary:
+      'Rules on how code must be written. Every session of a project receives the full text of every principle it uses, with no reference needed.',
+    commandsHeading: '',
+    commands: [],
+    directTools: [],
+    examples: [],
+    guidance: [
+      {
+        title: 'Sets, adopt and pick',
+        body: 'Write shared principles in named sets under Library → Principles, such as Rust application. In a project’s Principles tab, adopt a whole set so every principle in it applies now and later, or pick single principles from it. They stay linked, so correcting a principle corrects it in every project that uses it.'
+      },
+      {
+        title: 'Own principles and who writes them',
+        body: 'Write an own principle in a project’s Principles tab when a rule belongs to that project alone. An own principle wins over a shared one. Each principle holds up to 20,000 characters and is never cut. Only you write and choose principles in the console; sessions only read them.'
+      },
+      {
+        title: 'When to write a knowledge page instead',
+        body: 'Write a principle for how code must be built: module layout, dependency direction, error handling, naming. Write a knowledge page for what the application does and how it runs, read on demand when the work touches it.'
+      }
+    ]
   },
   {
     id: 'markdown-references',

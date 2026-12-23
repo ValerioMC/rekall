@@ -15,7 +15,7 @@ const query = ref('')
 
 const values = computed<HelpValues>(() => ({ project: project.value, task: task.value }))
 const context = computed(() => helpContextOf(props.contextId))
-const readingReferences = computed(() => context.value.id === 'markdown-references')
+const readingReferences = computed(() => context.value.id === 'markdown-references' || context.value.id === 'principles')
 const matches = computed(() => (query.value.trim() ? findInHelp(query.value) : null))
 const showCommandFields = computed(() =>
   !readingReferences.value || matches.value?.some((match) => match.commands.length > 0 || match.examples.length > 0)

@@ -19,6 +19,20 @@ defineProps<{ context: HelpContext; values: HelpValues; showSummary: boolean }>(
       Registration, and its repair, is in
       <RouterLink to="/settings/sessions" class="focus-ring rounded-key text-text underline underline-offset-2 hover:text-accent">Sessions and run queue</RouterLink>.
     </p>
+    <p v-if="context.id === 'principles'" class="-mt-3 text-small text-text-muted">
+      Shared sets live in
+      <RouterLink to="/principles" class="focus-ring rounded-key text-text underline underline-offset-2 hover:text-accent">Library → Principles</RouterLink>.
+    </p>
+    <div v-if="context.guidance?.length" class="flex max-w-[68ch] flex-col gap-3" data-testid="help-guidance">
+      <div
+        v-for="item in context.guidance"
+        :key="item.title"
+        class="rounded-card border border-border bg-surface px-4 py-3.5"
+      >
+        <h4 class="text-body font-semibold text-text">{{ item.title }}</h4>
+        <p class="mt-1 text-small leading-relaxed text-text-muted">{{ item.body }}</p>
+      </div>
+    </div>
     <HelpReferenceList v-if="context.references?.length" :references="context.references" />
     <HelpCommandList v-if="context.commands.length" :heading="context.commandsHeading" :commands="context.commands" :values="values" />
     <HelpExampleList v-if="context.examples.length" :examples="context.examples" :values="values" />
