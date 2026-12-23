@@ -9,12 +9,15 @@ import * as changesApi from '@/features/knowledge/api/changes.api'
 import * as versionsApi from '@/features/knowledge/api/versions.api'
 import * as sectionsApi from '@/features/project/api/project-sections.api'
 import * as componentsApi from '@/features/project/api/project-components.api'
-import { openTerminal } from '@/features/claude/api/terminal.api'
+import { ApiError } from '@/api/client'
+import { fetchTerminals, openTerminal } from '@/features/claude/api/terminal.api'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import { useKnowledgeSessions } from '@/features/knowledge/composables/useKnowledgeSessions'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
+import { useTalkStore } from '@/features/talk/store/talk.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { usePageVisitStore } from '@/stores/pageVisit.store'
 import { useToastStore } from '@/stores/toast.store'
@@ -209,7 +212,8 @@ describe('the Knowledge tab', () => {
 
     expect(tab.get('[data-testid="scan-tasks"]').attributes('disabled')).toBeDefined()
     expect(tab.get('[data-testid="restructure"]').attributes('disabled')).toBeDefined()
-    expect(tab.get('[data-testid="session-refusal"]').text()).toContain("Set this project's folder")
+    expect(tab.get('[data-testid="talk-key"]').attributes('disabled')).toBeDefined()
+    expect(tab.get('[data-testid="talk-reason"]').text()).toBe('Set this project’s folder in Settings to open a session from it.')
   })
 
   it('offers to show a scan that is running instead of starting another', async () => {
@@ -419,6 +423,20 @@ describe('the Knowledge tab', () => {
     expect(tab.get('[data-testid="notice-review"]').attributes('href')).toBe('/projects/p-1/knowledge/changes/c-1')
   })
 
+  it('settles the count when a change arrives while the tab is open, never on opening it', async () => {
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [pageRewrite('c-1', 'Monitoring')], settled: [] })
+    const tab = await render()
+    const count = () => tab.get('[data-testid="rail-change-count"]')
+    expect(count().classes()).not.toContain('count-settle')
+
+    vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [pageRewrite('c-1', 'Monitoring'), pageRewrite('c-2', 'Deployment')], settled: [] })
+    await useKnowledgeChangesStore().refresh(PROJECT)
+    await flushPromises()
+
+    expect(count().text()).toBe('2')
+    expect(count().classes()).toContain('count-settle')
+  })
+
   it('claims the amber only while one of its own keys asks to be pressed', async () => {
     const tab = await render()
     expect(tab.emitted('amber')?.at(-1)).toEqual([false])
@@ -600,5 +618,96 @@ describe('knowledge_page_discussion in the Knowledge tab', () => {
     await tab.get('[data-testid="discussion-submit"]').trigger('click')
 
     expect(sendMessage).toHaveBeenCalledWith('t-5', 'Submit the revision for review.')
+  })
+})
+
+describe('talking about the whole knowledge base from the Knowledge tab', () => {
+  const session = (over: Partial<Terminal> = {}): Terminal =>
+    ({ id: 't-7', projectId: PROJECT, taskId: null, mode: 'DISCUSS_KNOWLEDGE', provider: 'CLAUDE', kind: 'CHAT', live: true, startedAt: '', ...over }) as unknown as Terminal
+  const talkKey = (tab: VueWrapper) => tab.get('[data-testid="knowledge-rail"] [data-testid="talk-key"]')
+
+  it('opens a chat about the project’s knowledge, and leaves the page it is on', async () => {
+    vi.mocked(openTerminal).mockResolvedValue(session())
+    const tab = await render()
+
+    await talkKey(tab).trigger('click')
+    await flushPromises()
+
+    expect(openTerminal).toHaveBeenCalledWith({ projectId: PROJECT }, expect.objectContaining({ kind: 'CHAT', mode: 'DISCUSS_KNOWLEDGE' }))
+    expect(useTalkStore().subject).toEqual({ kind: 'knowledge', projectId: PROJECT })
+    expect(router.currentRoute.value.query.session).toBeUndefined()
+    expect(talkKey(tab).attributes('aria-pressed')).toBe('true')
+  })
+
+  it('brings a folded panel back without another session', async () => {
+    useTerminalStore().upsert(session())
+    const talk = useTalkStore()
+    talk.open({ kind: 'knowledge', projectId: PROJECT })
+    talk.fold()
+    const tab = await render()
+
+    await talkKey(tab).trigger('click')
+
+    expect(talk.folded).toBe(false)
+    expect(openTerminal).not.toHaveBeenCalled()
+  })
+
+  it('is off until the project has a page', async () => {
+    vi.mocked(sectionsApi.fetchProjectSections).mockResolvedValue([])
+    const tab = await render()
+
+    expect(talkKey(tab).attributes('disabled')).toBeDefined()
+    expect(tab.get('[data-testid="talk-reason"]').text()).toBe('Talk and Restructure need at least one page.')
+  })
+
+  it('is off while another session is open on the project', async () => {
+    useTerminalStore().upsert(session({ mode: 'CONSOLIDATE' }))
+    const tab = await render()
+
+    expect(talkKey(tab).attributes('disabled')).toBeDefined()
+    expect(tab.get('[data-testid="talk-reason"]').text()).toBe('Another session is open on this project. Close it to talk.')
+  })
+
+  it('never shows its session beside a page, and takes the amber from Discuss while it is open', async () => {
+    useTerminalStore().upsert(session())
+    const tab = await render()
+    const discuss = () => tab.get('[data-testid="section-pane"] [data-testid="discuss-key"]')
+    expect(discuss().text()).toBe('Discuss')
+    expect(discuss().classes()).toContain('key-gold')
+
+    await talkKey(tab).trigger('click')
+    await flushPromises()
+
+    expect(tab.find('[data-testid="knowledge-discussion"]').exists()).toBe(false)
+    expect(discuss().classes()).not.toContain('key-gold')
+  })
+})
+
+describe('starting other work on the project while its knowledge is talked about', () => {
+  const talking = { id: 't-7', projectId: PROJECT, taskId: null, mode: 'DISCUSS_KNOWLEDGE', provider: 'CLAUDE', kind: 'CHAT', live: true, startedAt: '' } as unknown as Terminal
+
+  it.each(['scan-tasks', 'restructure', 'discuss-key'])('asks what to do with the talk when %s is pressed', async (key) => {
+    const terminals = useTerminalStore()
+    terminals.upsert(talking)
+    vi.mocked(openTerminal).mockRejectedValue(new ApiError(409, 'A knowledge discussion cannot share this project’s session.', 'test'))
+    vi.mocked(fetchTerminals).mockResolvedValue([talking])
+    const tab = await render()
+
+    await tab.get(`[data-testid="${key}"]`).trigger('click')
+    await flushPromises()
+
+    expect(terminals.launchConflict?.session.id).toBe('t-7')
+  })
+
+  it('asks the same when the blueprint is generated', async () => {
+    const terminals = useTerminalStore()
+    vi.mocked(openTerminal).mockRejectedValue(new ApiError(409, 'A knowledge discussion cannot share this project’s session.', 'test'))
+    vi.mocked(fetchTerminals).mockResolvedValue([talking])
+    const project = { id: PROJECT, title: 'Vega', repoFolder: '/work' } as unknown as Project
+
+    void useKnowledgeSessions(() => project).generateBlueprint()
+    await flushPromises()
+
+    expect(terminals.launchConflict?.session.id).toBe('t-7')
   })
 })

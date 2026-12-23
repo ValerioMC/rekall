@@ -45,6 +45,7 @@ import { useProjectSectionActions } from '@/features/project/composables/useProj
 import { useProjectSectionStream } from '@/features/project/composables/useProjectSectionStream'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
+import { useTalkStore } from '@/features/talk/store/talk.store'
 import { useConsoleStore } from '@/stores/console.store'
 import type { Project } from '@/features/catalog/model/catalog'
 import type { CurrentKnowledge } from '@/features/knowledge/lib/change-detail'
@@ -52,6 +53,7 @@ import type { KnowledgeAddress } from '@/features/knowledge/model/knowledge-addr
 import type { PageState, RecordState } from '@/features/knowledge/model/version'
 import type { ProjectComponentInput } from '@/features/project/model/project-component'
 import type { ProjectSection } from '@/features/project/model/project-section'
+import type { TalkSubject } from '@/features/talk/model/talk'
 import type { ProjectSectionId } from '@/model/branded'
 
 /** The project's knowledge base: its index beside the one thing the address names, a page, a component, the entries, the waiting changes or a history. */
@@ -71,6 +73,7 @@ const runsStore = useKnowledgeRunsStore()
 const consoleStore = useConsoleStore()
 const connectionsStore = useConnectionsStore()
 const terminals = useTerminalStore()
+const talk = useTalkStore()
 const { run } = useAsyncAction()
 
 function show(address: KnowledgeAddress): void {
@@ -103,6 +106,7 @@ const replaceTarget = ref<ProjectSection | null>(null)
 const composing = ref(false)
 const entryFormOpen = ref(false)
 
+const talkSubject = computed<TalkSubject>(() => ({ kind: 'knowledge', projectId: props.project.id }))
 const entries = computed(() => entriesStore.entriesOf(props.project.id))
 const component = computed(() => {
   const address = props.address
@@ -311,6 +315,7 @@ watch(
       :changes-path="knowledgePath(project.id, { view: 'changes', changeId: null })"
       :changes-shown="changesShown"
       :waiting-count="changesStore.pendingCountOf(project.id)"
+      :changes-loaded="changesStore.changesOf(project.id) !== null"
       :on-trial-count="trialCountOf(runs)"
       :trial-page-ids="trialPageIds"
       :changed-page-ids="changedPageIds"
@@ -323,6 +328,7 @@ watch(
       :project-folder="project.repoFolder"
       :selected-component-id="composing ? null : (component?.id ?? null)"
       :loading-components="componentsStore.isLoading(project.id)"
+      :talk-subject="talkSubject"
       :coverage="coverageStore.coverageOf(project.id)"
       :scanning="scanSession !== null"
       :launching="launching"
@@ -429,7 +435,7 @@ watch(
                 :open="discussion.isLiveOn(pageTargetOf(page))"
                 :busy="discussion.launching.value"
                 :refusal="pageDiscussionRefusal"
-                :primary="!pageChange && !discussion.shown.value"
+                :primary="!pageChange && !discussion.shown.value && !talk.isAbout(talkSubject)"
                 @press="discussPage(savedAfterSettling)"
               />
             </template>

@@ -3,7 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { effectScope } from 'vue'
 import { useChatStore } from '@/features/chat/store/chat.store'
 import { useOpenSession } from '@/features/claude/composables/useOpenSession'
+import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import { useTalkStore } from '@/features/talk/store/talk.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { asProjectSectionId, type ProjectId, type TaskId, type TerminalId } from '@/model/branded'
 import { chatSession } from '../chat/support'
@@ -96,6 +98,36 @@ describe('opening a session', () => {
 
       expect(push).toHaveBeenCalledWith({ path: '/projects/p-1/knowledge/page/s-1', query: { session: TERMINAL } })
       expect(useConsoleStore().paneFocus).not.toBe('chat')
+    })
+  })
+
+  describe('a talk about a project’s knowledge', () => {
+    const talk = chatSession({ id: LOOSE, taskId: null, projectId: 'p-1' as ProjectId, mode: 'DISCUSS_KNOWLEDGE' })
+    const subject = { kind: 'knowledge', projectId: 'p-1' }
+
+    it('opens its panel over the page, unfolded, from anywhere a session is opened', () => {
+      useTalkStore().open({ kind: 'knowledge', projectId: 'p-1' as ProjectId })
+      useTalkStore().fold()
+
+      open()(talk)
+
+      expect(useTalkStore()).toMatchObject({ subject, folded: false })
+      expect(push).not.toHaveBeenCalled()
+      expect(useConsoleStore().paneFocus).not.toBe('chat')
+    })
+
+    it('opens its panel from a session switcher too', () => {
+      effectScope().run(() => useOpenSessionInPane())!(talk)
+
+      expect(useTalkStore().subject).toEqual(subject)
+      expect(push).not.toHaveBeenCalled()
+    })
+
+    it('keeps the sheet of the Knowledge tab when it runs in a terminal', () => {
+      open()({ ...talk, kind: 'TERMINAL' })
+
+      expect(useTalkStore().subject).toBeNull()
+      expect(push).toHaveBeenCalledWith({ path: '/projects/p-1/knowledge', query: { session: LOOSE } })
     })
   })
 })

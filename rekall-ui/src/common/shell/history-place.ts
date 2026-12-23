@@ -161,18 +161,20 @@ function projectDetailParts(address: PlaceAddress, catalog: PlaceCatalog, projec
   const tab = projectTabOf(paramOf(address, 'tab'))
   if (tab !== 'knowledge') return [PROJECT_TAB_LABEL[tab]]
   const knowledge = knowledgeAddressOf({ view: paramOf(address, 'view'), record: paramOf(address, 'record'), sub: paramOf(address, 'sub') })
-  const recordTitle = knowledgeRecordTitleOf(knowledge, catalog, projectId)
-  if (recordTitle === undefined) return [PROJECT_TAB_LABEL.knowledge]
-  return recordTitle === null ? null : [PROJECT_TAB_LABEL.knowledge, recordTitle]
+  const viewTitle = knowledgeViewTitleOf(knowledge, catalog, projectId)
+  if (viewTitle === undefined) return [PROJECT_TAB_LABEL.knowledge]
+  return viewTitle === null ? null : [PROJECT_TAB_LABEL.knowledge, viewTitle]
 }
 
-/** Undefined when the address names no record, null when it names one the catalog does not hold. */
-function knowledgeRecordTitleOf(knowledge: KnowledgeAddress, catalog: PlaceCatalog, projectId: ProjectId): string | null | undefined {
+/** Undefined while the tab has no page to open on, null when the address names a record the catalog does not hold. */
+function knowledgeViewTitleOf(knowledge: KnowledgeAddress, catalog: PlaceCatalog, projectId: ProjectId): string | null | undefined {
   if (knowledge.view === 'page') return catalog.sectionsOf(projectId).find((section) => section.id === knowledge.pageId)?.title ?? null
   if (knowledge.view === 'component') {
     return catalog.componentsOf(projectId).find((component) => component.id === knowledge.componentId)?.name ?? null
   }
-  return undefined
+  if (knowledge.view === 'places') return 'Where to find it'
+  if (knowledge.view === 'changes' || knowledge.view === 'restructures') return 'Changes'
+  return catalog.sectionsOf(projectId)[0]?.title
 }
 
 function missingPlace(catalog: PlaceCatalog, stored: PlaceName | null, placeholder: PlaceName): Place {

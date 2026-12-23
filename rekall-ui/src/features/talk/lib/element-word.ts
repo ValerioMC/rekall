@@ -7,6 +7,7 @@ const WORDS: Readonly<Record<string, string>> = {
   ul: 'list',
   ol: 'list',
   li: 'list item',
+  p: 'paragraph',
   table: 'table',
   tr: 'row',
   img: 'picture',

@@ -1,15 +1,25 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useCurrentPlace } from '@/composables/useCurrentPlace'
 import type { Project } from '@/features/catalog/model/catalog'
+import * as componentsApi from '@/features/project/api/project-components.api'
+import * as sectionsApi from '@/features/project/api/project-sections.api'
+import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
+import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import type { TalkPlace } from '@/features/talk/model/talk'
 import { asProjectId, asTaskId } from '@/model/branded'
 import { router as appRouter } from '@/router'
 import { useConsoleStore } from '@/stores/console.store'
+import { component, page } from '../features/knowledge/knowledge-fixtures'
 import { taskFixture } from '../support/taskFixture'
+
+vi.mock('@/features/project/api/project-sections.api')
+vi.mock('@/features/project/api/project-components.api')
+
+const VEGA = asProjectId('p1')
 
 const Blank = { template: '<div />' }
 
@@ -39,6 +49,21 @@ describe('the current place', () => {
       anchor: 'task:RV-298',
       address: '/task/t-298/wrapup'
     })
+  })
+
+  it.each([
+    ['a page', 'page/s-1', 'Voice dictation'],
+    ['the first page, when the tab names none', '', 'Voice dictation'],
+    ['a component', 'component/ui', 'ui'],
+    ['Where to find it', 'places', 'Where to find it'],
+    ['Changes', 'changes/c-1', 'Changes']
+  ])('names %s of a knowledge base by its own title, with the project’s anchor', async (_name, view, title) => {
+    vi.mocked(sectionsApi.fetchProjectSections).mockResolvedValue([page('s-1', 'Voice dictation')])
+    vi.mocked(sectionsApi.fetchSectionContexts).mockResolvedValue([])
+    vi.mocked(componentsApi.fetchProjectComponents).mockResolvedValue([component('ui')])
+    await Promise.all([useProjectSectionsStore().load(VEGA), useProjectComponentsStore().load(VEGA)])
+
+    expect(await placeAt(`/projects/p1/knowledge/${view}`)).toMatchObject({ title: `Vega · Knowledge · ${title}`, context: 'acme', anchor: 'project:vega' })
   })
 
   it.each([

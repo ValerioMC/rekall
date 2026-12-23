@@ -11,6 +11,7 @@ import type { Direction } from '@/common/list-order'
 import type { ProjectComponent } from '@/features/project/model/project-component'
 import type { ProjectSection } from '@/features/project/model/project-section'
 import type { SectionContext } from '@/features/project/model/section-context'
+import type { TalkSubject } from '@/features/talk/model/talk'
 import type { ProjectComponentId, ProjectSectionId, SectionContextId } from '@/model/branded'
 
 /** The index of a knowledge base: Where to find it, the waiting changes, a switch between pages and components, and its upkeep at the foot. */
@@ -21,6 +22,7 @@ const props = defineProps<{
   changesPath: string
   changesShown: boolean
   waitingCount: number
+  changesLoaded: boolean
   /** The pages a waiting change would rewrite or remove. */
   changedPageIds: ReadonlySet<ProjectSectionId>
   /** The changes of a restructure that are applied and wait to be kept or reverted. */
@@ -36,6 +38,7 @@ const props = defineProps<{
   projectFolder: string | null
   selectedComponentId: ProjectComponentId | null
   loadingComponents: boolean
+  talkSubject: TalkSubject
   coverage: KnowledgeCoverage | null
   scanning: boolean
   launching: boolean
@@ -63,6 +66,14 @@ type RailView = 'pages' | 'components'
 
 const pagesRail = ref<InstanceType<typeof ProjectSectionRail> | null>(null)
 const railView = ref<RailView>(props.selectedComponentId !== null ? 'components' : 'pages')
+const waitingGrew = ref(false)
+
+watch(
+  () => ({ count: props.waitingCount, loaded: props.changesLoaded }),
+  (now, before) => {
+    waitingGrew.value = before.loaded && now.count > before.count
+  }
+)
 
 watch(
   () => props.selectedComponentId,
@@ -120,8 +131,12 @@ defineExpose({ startNewPage })
             <span class="min-w-0 flex-1">Changes</span>
             <StatusPill v-if="onTrialCount" tone="running" data-testid="rail-on-trial">trial</StatusPill>
             <span
+              :key="waitingCount"
               class="text-caption tabular-nums"
-              :class="waitingCount ? 'min-w-5 rounded-full bg-surface-hover px-1.5 text-center text-micro font-semibold text-text-muted' : 'text-text-subtle'"
+              :class="[
+                waitingCount ? 'min-w-5 rounded-full bg-surface-hover px-1.5 text-center text-micro font-semibold text-text-muted' : 'text-text-subtle',
+                waitingGrew && 'count-settle'
+              ]"
               data-testid="rail-change-count"
             >
               {{ waitingCount }}
@@ -194,6 +209,7 @@ defineExpose({ startNewPage })
       </div>
     </div>
     <KnowledgeUpkeep
+      :talk-subject="talkSubject"
       :coverage="coverage"
       :scanning="scanning"
       :launching="launching"
@@ -205,3 +221,16 @@ defineExpose({ startNewPage })
     />
   </nav>
 </template>
+
+<style scoped>
+:root:not([data-motion='reduced']) .count-settle {
+  animation: count-settle var(--motion-move) var(--ease-enter);
+}
+
+@keyframes count-settle {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+</style>

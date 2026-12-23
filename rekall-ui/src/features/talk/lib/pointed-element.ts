@@ -2,7 +2,8 @@ import type { PointedElement } from '@/features/talk/model/talk'
 
 const HEADINGS = 'h1, h2, h3, h4, h5, h6, [role="heading"]'
 const FIELDS = 'input, textarea, select'
-const MEANINGFUL = `[data-testid], button, a, ${FIELDS}, [role]:not([role="presentation"], [role="none"]), ${HEADINGS}, tr, li`
+const PARAGRAPH = '.md-editor-preview > p, .md-editor-preview :not(li) > p'
+const MEANINGFUL = `[data-testid], button, a, ${FIELDS}, [role]:not([role="presentation"], [role="none"]), ${HEADINGS}, tr, li, ${PARAGRAPH}`
 const WITHOUT_VISIBLE_TEXT = `${FIELDS}, script, style, template`
 
 const LABEL_LENGTH = 80

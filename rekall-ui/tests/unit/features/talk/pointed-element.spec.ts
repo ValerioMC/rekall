@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { elementWord } from '@/features/talk/lib/element-word'
 import { describeElement, meaningfulElement } from '@/features/talk/lib/pointed-element'
 
 function on(html: string, selector: string): Element {
@@ -17,6 +18,9 @@ describe('what was pointed at', () => {
     ['a role', '<div role="tab"><b>Plan</b></div>', '[role=tab]'],
     ['a list item', '<ul data-testid="list"><li><b>Store</b></li></ul>', 'li'],
     ['a table row', '<table data-testid="t"><tbody><tr><td><b>Store</b></td></tr></tbody></table>', 'tr'],
+    ['a paragraph of a page', '<article data-testid="page"><div class="md-editor-preview"><p>Open <b>Settings</b></p></div></article>', 'p'],
+    ['a link inside that paragraph', '<div class="md-editor-preview"><p>Open <a href="/x"><b>Settings</b></a></p></div>', 'a'],
+    ['a list item, not the paragraph it wraps', '<div class="md-editor-preview"><ul><li><p><b>Store</b></p></li></ul></div>', 'li'],
     ['itself when nothing around it does', '<div><b>Store</b></div>', 'b']
   ])('is the nearest thing that means something: %s', (_name, html, expected) => {
     const inner = on(html, 'b')
@@ -32,6 +36,13 @@ describe('what was pointed at', () => {
     ['its tag', '<section></section>', 'section']
   ])('is called by %s', (_name, html, label) => {
     expect(describeElement(on(html, 'section')).label).toBe(label)
+  })
+
+  it('calls a paragraph by its first words', () => {
+    const paragraph = on('<div class="md-editor-preview"><p>Open <strong>Settings</strong> to choose.</p></div>', 'p')
+
+    expect(describeElement(paragraph).label).toBe('Open Settings to choose.')
+    expect(elementWord(paragraph.localName)).toBe('paragraph')
   })
 
   it('collapses and cuts what it shows, and finds the nearest test id', () => {

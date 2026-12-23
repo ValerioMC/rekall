@@ -85,8 +85,21 @@ describe('naming a place of the trail', () => {
     expect(titleAt('/projects/p-vr')).toBe('Rekall vR · Tasks')
     expect(titleAt('/projects/p-vr/blueprint')).toBe('Rekall vR · Blueprint')
     expect(titleAt('/projects/p-vr/knowledge/component/c-ui')).toBe('Rekall vR · Knowledge · rekall-ui')
-    expect(titleAt('/projects/p-vr/knowledge/changes')).toBe('Rekall vR · Knowledge')
     expect(titleAt('/summary/p-vr')).toBe('Rekall vR · Summary')
+  })
+
+  it.each([
+    ['/places', 'Where to find it'],
+    ['/changes', 'Changes'],
+    ['/changes/change-1', 'Changes'],
+    ['/changes/restructures/run-1', 'Changes'],
+    ['', 'Panning diagram canvases']
+  ])('names the Knowledge view at %s, the tab itself by the page it opens on', (path, view) => {
+    expect(titleAt(`/projects/p-vr/knowledge${path}`)).toBe(`Rekall vR · Knowledge · ${view}`)
+  })
+
+  it('names the Knowledge tab alone while it has no page', () => {
+    expect(placeAt('/projects/p-vr/knowledge', { ...CATALOG, sectionsOf: () => [] }).title).toBe('Rekall vR · Knowledge')
   })
 
   it('gives a task page the kind of its tab', () => {
