@@ -47,6 +47,7 @@ const STORE: LayeredCrate = LayeredCrate {
         ("note", &["task"]),
         ("picture", &[]),
         ("preview", &["step", "task"]),
+        ("principle", &["catalog"]),
         ("profile", &[]),
         ("queue", &["task"]),
         ("section", &["catalog", "connection", "knowledge", "task"]),

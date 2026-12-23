@@ -40,6 +40,7 @@ pub mod knowledge;
 pub mod note;
 pub mod picture;
 pub mod preview;
+pub mod principle;
 pub mod profile;
 pub mod queue;
 pub mod section;
@@ -79,6 +80,7 @@ pub use knowledge::{
 pub use note::entity::document;
 pub use picture::repository::picture_text_repository::TextTable;
 pub use preview::entity::mockup_review;
+pub use principle::entity::{principle_set, project_principle, project_principle_set};
 pub use profile::entity::developer_profile;
 pub use queue::{entity::run_queue, entity::run_queue_item};
 pub use section::entity::{project_section, section_context, section_coordinate};
@@ -117,6 +119,10 @@ pub mod prelude {
     pub use super::knowledge_coverage::{Entity as KnowledgeCoverage, Model as KnowledgeCoverageModel};
     pub use super::knowledge_version::{Entity as KnowledgeVersion, Model as KnowledgeVersionModel};
     pub use super::mockup_review::{Entity as MockupReview, Model as MockupReviewModel};
+    pub use super::principle::{Entity as Principle, Model as PrincipleModel};
+    pub use super::principle_set::{Entity as PrincipleSet, Model as PrincipleSetModel};
+    pub use super::project_principle::{Entity as ProjectPrinciple, Model as ProjectPrincipleModel};
+    pub use super::project_principle_set::{Entity as ProjectPrincipleSet, Model as ProjectPrincipleSetModel};
     pub use super::project::{Entity as Project, Model as ProjectModel};
     pub use super::project_component::{Entity as ProjectComponent, Model as ProjectComponentModel};
     pub use super::project_dependency::{Entity as ProjectDependency, Model as ProjectDependencyModel};

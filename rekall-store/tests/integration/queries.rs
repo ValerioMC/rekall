@@ -1,7 +1,7 @@
 //! The queries whose rules live in SQL: label lookups, catalog order, and note and step search.
 
 use rekall_kernel::{Id, Instant};
-use rekall_store::{company, document, project, task, task_step, DocumentContextMode, ProjectStatus};
+use rekall_store::{company, document, principle, principle_set, project, task, task_step, DocumentContextMode, ProjectStatus};
 use rekall_store::repository as repo;
 use sea_orm::{ActiveModelTrait, ConnectionTrait, IntoActiveModel};
 
@@ -151,4 +151,95 @@ async fn a_projects_notes_are_those_on_its_tasks() {
     notes.sort();
 
     assert_eq!(notes, ["First", "Second"]);
+}
+
+async fn a_principle_set(db: &impl ConnectionTrait) -> principle_set::Model {
+    let now = Instant::now();
+    let set = principle_set::Model { id: Id::random(), name: "Rust application".into(), description: None, created_at: now, updated_at: now };
+    set.clone().into_active_model().insert(db).await.unwrap();
+    set
+}
+
+fn a_principle_of(set_id: Option<Id>, project_id: Option<Id>) -> principle::Model {
+    let now = Instant::now();
+    principle::Model { id: Id::random(), set_id, project_id, title: "How to divide modules".into(), body_markdown: "One per domain.".into(), created_at: now, updated_at: now }
+}
+
+async fn a_shared_principle(db: &impl ConnectionTrait, set: &principle_set::Model) -> principle::Model {
+    let principle = a_principle_of(Some(set.id), None);
+    principle.clone().into_active_model().insert(db).await.unwrap();
+    principle
+}
+
+#[tokio::test]
+async fn a_principle_has_exactly_one_owner() {
+    let database = rekall_store::open_temporary().await.unwrap();
+    let db = &database.conn;
+    let acme = a_company(db, "Acme").await;
+    let vega = a_project(db, &acme, "vega").await;
+    let set = a_principle_set(db).await;
+
+    assert!(a_principle_of(Some(set.id), Some(vega.id)).into_active_model().insert(db).await.is_err());
+    assert!(a_principle_of(None, None).into_active_model().insert(db).await.is_err());
+    assert!(a_principle_of(None, Some(vega.id)).into_active_model().insert(db).await.is_ok());
+}
+
+#[tokio::test]
+async fn deleting_a_set_takes_its_principles_adoptions_and_picks() {
+    let database = rekall_store::open_temporary().await.unwrap();
+    let db = &database.conn;
+    let acme = a_company(db, "Acme").await;
+    let vega = a_project(db, &acme, "vega").await;
+    let orion = a_project(db, &acme, "orion").await;
+    let set = a_principle_set(db).await;
+    let modules = a_shared_principle(db, &set).await;
+    repo::project_principle_set::replace_of_project(db, vega.id, &[set.id]).await.unwrap();
+    repo::project_principle::replace_of_project(db, orion.id, &[modules.id]).await.unwrap();
+
+    set.clone().into_active_model().delete(db).await.unwrap();
+
+    assert_eq!(repo::principle::find_by_id(db, modules.id).await.unwrap(), None);
+    assert!(repo::project_principle_set::set_ids_of_project(db, vega.id).await.unwrap().is_empty());
+    assert!(repo::project_principle::principle_ids_of_project(db, orion.id).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn the_projects_using_a_principle_are_found_through_a_pick_and_through_its_set() {
+    let database = rekall_store::open_temporary().await.unwrap();
+    let db = &database.conn;
+    let acme = a_company(db, "Acme").await;
+    let vega = a_project(db, &acme, "vega").await;
+    let orion = a_project(db, &acme, "orion").await;
+    a_project(db, &acme, "lyra").await;
+    let set = a_principle_set(db).await;
+    let modules = a_shared_principle(db, &set).await;
+    repo::project_principle_set::replace_of_project(db, vega.id, &[set.id]).await.unwrap();
+    repo::project_principle::replace_of_project(db, orion.id, &[modules.id, modules.id]).await.unwrap();
+    repo::project_principle::replace_of_project(db, vega.id, &[modules.id]).await.unwrap();
+
+    let using = repo::project_principle::projects_using(db, &modules).await.unwrap();
+
+    let mut labels: Vec<String> = using.into_iter().map(|project| project.label).collect();
+    labels.sort();
+    assert_eq!(labels, ["orion", "vega"]);
+}
+
+#[tokio::test]
+async fn replacing_a_choice_with_nothing_leaves_nothing() {
+    let database = rekall_store::open_temporary().await.unwrap();
+    let db = &database.conn;
+    let acme = a_company(db, "Acme").await;
+    let vega = a_project(db, &acme, "vega").await;
+    let set = a_principle_set(db).await;
+    let modules = a_shared_principle(db, &set).await;
+    repo::project_principle_set::replace_of_project(db, vega.id, &[set.id]).await.unwrap();
+    repo::project_principle::replace_of_project(db, vega.id, &[modules.id]).await.unwrap();
+    assert_eq!(repo::principle_set::list_adopted(db, vega.id).await.unwrap(), [set]);
+    assert_eq!(repo::principle::list_picked(db, vega.id).await.unwrap(), [modules]);
+
+    repo::project_principle_set::replace_of_project(db, vega.id, &[]).await.unwrap();
+    repo::project_principle::replace_of_project(db, vega.id, &[]).await.unwrap();
+
+    assert!(repo::principle_set::list_adopted(db, vega.id).await.unwrap().is_empty());
+    assert!(repo::principle::list_picked(db, vega.id).await.unwrap().is_empty());
 }

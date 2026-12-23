@@ -25,6 +25,7 @@ pub use crate::knowledge::repository::{knowledge_change_repository as knowledge_
 pub use crate::note::repository::document_repository as document;
 pub use crate::picture::repository::picture_text_repository as picture_text;
 pub use crate::preview::repository::mockup_review_repository as mockup_review;
+pub use crate::principle::repository::{principle_repository as principle, principle_set_repository as principle_set, project_principle_repository as project_principle, project_principle_set_repository as project_principle_set};
 pub use crate::profile::repository::developer_profile_repository as developer_profile;
 pub use crate::queue::repository::run_queue_repository as run_queue;
 pub use crate::section::repository::{project_section_repository as project_section, section_context_repository as section_context, section_coordinate_repository as section_coordinate};
