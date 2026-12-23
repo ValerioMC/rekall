@@ -39,6 +39,8 @@ async fn every_route_of_the_console_answers_with_the_application_on_a_refresh() 
         "/exports",
         "/security",
         "/claude",
+        "/principles",
+        "/principles/7d1c",
         "/settings",
         "/settings/appearance/width",
         "/calendar",

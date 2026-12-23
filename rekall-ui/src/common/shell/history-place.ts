@@ -94,6 +94,7 @@ const SCREEN_TITLE: Readonly<Record<string, string>> = {
   diagrams: 'Diagrams',
   exports: 'Exports',
   claude: 'Claude files',
+  principles: 'Principles',
   security: 'Security'
 }
 

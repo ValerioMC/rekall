@@ -41,6 +41,7 @@ const SCREENS: ReadonlyArray<readonly [string, string]> = [
   ['/exports', 'Exports'],
   ['/security', 'Security'],
   ['/claude', 'Claude files'],
+  ['/principles', 'Principles'],
   ['/settings', 'Settings · General'],
   ['/settings/help', 'Settings · Help'],
   ['/settings/help/steps', 'Settings · Help · Steps']

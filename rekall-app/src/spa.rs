@@ -53,7 +53,7 @@ impl Assets {
 const CLIENT_ROUTES: &[&str] = &[
     "/", "/work", "/work/board", "/task/{*rest}", "/review", "/review/{*rest}", "/console", "/projects", "/projects/", "/projects/{*rest}", "/companies",
     "/companies/", "/companies/{*rest}", "/summary/{*rest}", "/connections", "/connections/", "/connections/{*rest}", "/tasks", "/tasks/", "/tasks/{*rest}", "/search",
-    "/calendar", "/report", "/provider-report", "/diagrams", "/exports", "/security", "/claude", "/settings", "/settings/{*rest}",
+    "/calendar", "/report", "/provider-report", "/diagrams", "/exports", "/security", "/claude", "/principles", "/principles/{*rest}", "/settings", "/settings/{*rest}",
 ];
 
 pub fn routes(assets: Assets) -> Router {

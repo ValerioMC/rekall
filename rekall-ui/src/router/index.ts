@@ -88,6 +88,12 @@ export const router = createRouter({
       component: () => import('@/features/claude-resources/components/ClaudeResourcesPage.vue')
     },
     {
+      path: '/principles/:setId?',
+      name: 'principles',
+      meta: { customHeader: true },
+      component: () => import('@/features/principles/components/PrinciplesPage.vue')
+    },
+    {
       path: '/settings/:section?/:topic?',
       name: 'settings',
       component: () => import('@/features/settings/components/SettingsPage.vue')

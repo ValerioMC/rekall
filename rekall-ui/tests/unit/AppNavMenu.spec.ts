@@ -149,7 +149,7 @@ describe('the menu model', () => {
   it('keeps every view findable by name, each at an address its page owns', () => {
     expect(viewsOf(NAV_PAGES).map((view) => view.label)).toEqual([
       'Review', 'Review · Knowledge', 'Projects', 'Companies', 'Connections', 'Time', 'Provider tokens',
-      'Diagrams', 'Exports', 'Claude files', 'Security', 'Settings'
+      'Diagrams', 'Exports', 'Claude files', 'Principles', 'Security', 'Settings'
     ])
     NAV_PAGES.forEach((page) =>
       page.views.forEach((view) => expect(page.routes).toContain(consoleRouter.resolve(view.to).name))

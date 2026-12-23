@@ -66,13 +66,14 @@ export const NAV_PAGES: readonly NavPage[] = [
   {
     to: '/diagrams',
     label: 'Library',
-    holds: 'Diagrams, exports and Claude files',
+    holds: 'Diagrams, exports, Claude files and principles',
     icon: 'library',
-    routes: ['diagrams', 'exports', 'claude'],
+    routes: ['diagrams', 'exports', 'claude', 'principles'],
     views: [
       { to: '/diagrams', label: 'Diagrams', hint: 'Generated diagrams' },
       { to: '/exports', label: 'Exports', hint: 'PDF and Word files you exported' },
-      { to: '/claude', label: 'Claude files', hint: 'Instructions, memories and skills' }
+      { to: '/claude', label: 'Claude files', hint: 'Instructions, memories and skills' },
+      { to: '/principles', label: 'Principles', hint: 'Shared coding principles and sets' }
     ]
   },
   {
