@@ -29,6 +29,7 @@ pub mod knowledge;
 pub mod note;
 pub mod picture;
 pub mod preview;
+pub mod principle;
 pub mod profile;
 pub mod queue;
 pub mod review;

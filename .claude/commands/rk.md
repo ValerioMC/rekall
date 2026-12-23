@@ -75,6 +75,10 @@ Call `rekall_context` with `anchors` set to exactly the arguments above, unchang
   build to it. `key: ? ...` is open: ask me before building what depends on it. `key: on hold: ...`
   is not an answer. `(was X)` is what an answer replaced, and `[edited by you]` marks a record I wrote
   by hand, which wins over an earlier one of a session.
+- A `<principles>` block holds the rules for how code is written in this project, each one whole.
+  Follow every one in what you plan, build or change. Where two disagree, the project's own
+  (`own="true"`) wins. Where one contradicts the task, a step or the repository's instructions, say
+  so and ask.
 - A `<sections>` block lists the project's pages by title; their text is not loaded. When the work
   touches what one names, read it with `rekall_read_sections` and follow it: a `Contributing` page is
   how this project takes a change, so filing an issue, naming a branch or opening a pull request goes

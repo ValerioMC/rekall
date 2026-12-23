@@ -197,7 +197,7 @@ is found by opening one folder per crate:
 | `wrapup`, `review`, `timeentry` | the wrapup, the review line, logged time. In Review, `TaskStepService` and `TaskReviewService` accept, send back and undo against the saved revision. Undo restores the claim timestamp and removes the send-back pass or task feedback. Review decisions are console actions. |
 | `picture` | the pictures a markdown text shows, kept as files in `images/` beside the database (D11): `PicturePath` and the `PictureStore` port in `rekall-core`, the `PictureReference` rule that finds them in a markdown text, `PictureService` in `rekall-console`, which names the folder after the owner (a task, a project's blueprint, a page or a component), judges the format by the content and turns a picture into the PNG an export prints, `PictureCleanupService` beside it, which deletes the pictures no text shows (§4.7), and `FolderPictureStore` in `rekall-infra`. Called `picture` so no module shadows the `image` crate; no table behind it: its folder in `rekall-store` holds only the queries that read every text column (`picture_text`) |
 | `preview` | static mockup review for an opted-in task: `PreviewService` checks the task and project, and the `PreviewHost` port prepares, publishes and stops snapshots. `MockupReviewService` persists per-task review state (`mockup_review`, `WAITING` or `APPROVED`) so published mockups hold session claims and non-review step starts while `live_preview` is on, and `ContextService` renders `<mockup>` in task context. `LocalPreviewHost` serves snapshots on an ephemeral loopback listener, dispatches element comments to the task's active Chat or Terminal (appending each accepted comment to `comments.md`), handles browser **OK** approvals (`POST /__rekall_preview/approve`, exporting the published snapshot and `comments.md` to `approved/`, recording `APPROVED`, notifying any live session and stopping the listener), and announces changes using `preview-session`. The console reads and stops publications through REST. |
-| `principle` | a rule on how code is written (`principle`), owned by a shared set (`principle_set`) or by one project, never both; a project adopts whole sets (`project_principle_set`) or picks single principles (`project_principle`). Stored in `rekall-store`, with a title of at most 200 characters and a text of at most 20,000, the length a context shows whole |
+| `principle` | a rule on how code is written (`principle`), owned by a shared set (`principle_set`) or by one project, never both; a project adopts whole sets (`project_principle_set`) or picks single principles (`project_principle`). Stored in `rekall-store`, with a title of at most 200 characters and a text of at most 20,000, the length a context shows whole. In `rekall-core`, `ProjectPrincipleService` reads the ones that apply to a project (§5); `rekall-mcp` writes none |
 | `profile` | the one developer profile (`developer_profile`, a single row absent until first saved): who reads what sessions write for a developer, rendered as `<developer>` at the top of every context; Settings writes it, no session can |
 | `commit`, `diagram`, `token`, `search`, `context` | logged commits and what they and the working tree changed, stored diagrams and how far the code they cite drifted since the commit they were written at (`DiagramDriftService` reads `git diff -U0` against the working tree through `GitRepositoryInspector`), token usage, search (task descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries; no table of its own), context assembly and its size. `TaskChangesService` keeps up to sixteen task-scoped Changes snapshots for five minutes. The file index carries metadata from capped patches, and hunk reads parse the selected file spans from the same captured patches. |
 | `context_fill` | the last share of its context window a chat held at the end of a turn, per task and per step (`ContextFillService`, the only writer of `context_fill`; the console reads it with `GET /api/context-fill?taskId=`, which answers an empty list for a task with none) |
@@ -270,7 +270,7 @@ dash means the crate has no such domain:
 | `commit` | `component`, `step`, `task` | `catalog`, `component`, `flow`, `step`, `task` | - | nothing | nothing |
 | `component` | `catalog`, `knowledge` | `catalog`, `connection`, `task` | nothing | nothing | `context`, `knowledge` |
 | `connection` | `catalog`, `task` | `picture`, `task`, `tracker` | `catalog`, `commit`, `component`, `section`, `task`, `worktree` | `catalog`, `section` | - |
-| `context` | - | `catalog`, `commit`, `component`, `connection`, `decision`, `dependency`, `deviation`, `diagram`, `feedback`, `note`, `picture`, `preview`, `profile`, `step`, `tag`, `task`, `wrapup` | - | nothing | nothing |
+| `context` | - | `catalog`, `commit`, `component`, `connection`, `decision`, `dependency`, `deviation`, `diagram`, `feedback`, `note`, `picture`, `preview`, `principle`, `profile`, `step`, `tag`, `task`, `wrapup` | - | nothing | nothing |
 | `context_fill` | `step`, `task` | `chat` | - | nothing | - |
 | `decision` | `task` | `deviation`, `step` | `context`, `deviation`, `step` | nothing | nothing |
 | `dependency` | `task` | `claude` | `queue`, `task` | nothing | - |
@@ -287,7 +287,7 @@ dash means the crate has no such domain:
 | `note` | `task` | `task` | nothing | nothing | nothing |
 | `picture` | nothing | nothing | nothing | nothing | - |
 | `preview` | `step`, `task` | `task` | nothing | nothing | nothing |
-| `principle` | `catalog` | - | - | - | - |
+| `principle` | `catalog` | nothing | - | - | - |
 | `profile` | nothing | nothing | - | nothing | - |
 | `queue` | `task` | `antigravity`, `catalog`, `claude`, `codex`, `dependency`, `task` | `claude` | nothing | - |
 | `quick` | - | - | `catalog`, `claude`, `terminal` | `catalog`, `claude` | - |
@@ -962,6 +962,16 @@ console's order, with a line telling the session to read the one the work touche
 and only one matters to a given piece of work; the titles stay in because a page nobody knows exists
 is never read, and a `Contributing` page is how a project's procedure for an issue, a branch and a
 pull request reaches every task.
+
+A project's principles arrive the other way round, whole, as a `<principles>` block before its
+blueprint, and a task's context carries them once, with its project's record. They are rules that
+hold for every piece of code, so a session cannot be left to decide which one to read, and none is
+ever cut: a principle is at most as long as a context shows a text whole. `ProjectPrincipleService`
+groups them by where they come from: each adopted set in library order, then each set the project
+only picks from, then the project's own. A principle appears once, so a pick from an adopted set
+adds nothing. The block opens by telling the session to follow every one, that the project's own
+wins over a shared one, and to ask where one contradicts the task, a step or the repository's
+instructions.
 
 Scalars are rendered as bullets and bodies as tags, which is why a description is a `<description>` block rather than a `description` bullet. It is a document, with headings, lists and a scope section, and a document inlined into a list item stops being one: every line after the first falls outside the bullet, and its own headings outrank the record's.
 

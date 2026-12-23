@@ -9,6 +9,7 @@ use crate::context::{AnchorEntity, ContextRecord, ContextRenderer};
 use crate::decision::DecisionService;
 use crate::diagram::{DiagramDriftService, DiagramService};
 use crate::preview::MockupReviewService;
+use crate::principle::ProjectPrincipleService;
 use crate::profile::{DeveloperProfileService, DeveloperProfileView};
 use crate::wrapup::WrapupFreshnessService;
 use crate::{in_read, load, Ctx, Tx};
@@ -23,6 +24,7 @@ pub struct ContextService {
     freshness: WrapupFreshnessService,
     decisions: DecisionService,
     developer: DeveloperProfileService,
+    principles: ProjectPrincipleService,
     drift: DiagramDriftService,
     mockup_reviews: MockupReviewService,
 }
@@ -33,6 +35,7 @@ impl ContextService {
             freshness: WrapupFreshnessService::new(ctx.clone()),
             decisions: DecisionService::new(ctx.clone()),
             developer: DeveloperProfileService::new(ctx.clone()),
+            principles: ProjectPrincipleService::new(ctx.clone()),
             drift: DiagramDriftService::new(ctx.clone(), DiagramService::new(ctx.clone(), GitRepositoryInspector), GitRepositoryInspector),
             mockup_reviews: MockupReviewService::new(ctx.clone()),
             ctx,

@@ -109,6 +109,7 @@ impl ContextService {
             connection_lookup: connections.iter().map(|(binding, connection)| ConnectionView::of(binding, connection)).collect(),
             task_lookup: siblings.iter().map(TaskReferenceView::of).collect(),
             connections: Vec::new(),
+            principles: Vec::new(),
             blueprint: None,
             sections: Vec::new(),
             description: task.description.clone(),

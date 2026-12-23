@@ -10,6 +10,7 @@ mod description;
 mod connections;
 mod components;
 mod pages;
+mod principles;
 mod documents;
 mod deviations;
 mod diagrams;

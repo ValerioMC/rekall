@@ -53,6 +53,7 @@ impl ContextRenderer {
         out.push_str(&self.render_skills(&record.skills));
         out.push_str(&self.render_components(&record.components));
         out.push_str(&self.render_connections(&record.connections));
+        out.push_str(&self.render_principles(&record.principles));
         out.push_str(&self.render_blueprint(record.blueprint.as_deref()));
         out.push_str(&self.render_sections(&record.sections));
         out.push_str(&self.render_steps(&record.steps, &record.step_connections, record.wrapup.as_ref(), &mut references));
@@ -112,3 +113,7 @@ mod freshness_tests;
 #[cfg(test)]
 #[path = "../../../tests/unit/context/model/context_renderer_developer_tests.rs"]
 mod developer_tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/context/model/context_renderer_principles_tests.rs"]
+mod principles_tests;

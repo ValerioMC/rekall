@@ -42,6 +42,7 @@ impl ContextSizeService {
             add_part(&mut parts, "Developer profile", &renderer.render_developer(&developer), false);
             add_part(&mut parts, "Components", &renderer.render_components(&project.components), false);
             add_part(&mut parts, "Connections", &renderer.render_connections(&project.connections), false);
+            add_part(&mut parts, "Principles", &renderer.render_principles(&project.principles), false);
             add_part(&mut parts, "Description", &renderer.render_description(task.description.as_deref(), &mut references), false);
             add_part(&mut parts, "Review feedback", &renderer.render_review_feedback(task.review_feedback.as_deref()), false);
             add_part(&mut parts, "Mockup review", &renderer.render_mockup(task.mockup_review.as_ref()), false);

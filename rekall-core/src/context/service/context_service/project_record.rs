@@ -47,6 +47,7 @@ impl ContextService {
         let components = repo::project_component::list_of_project(tx.db(), project.id).await?;
         let connections = repo::project_connection::list_of_project(tx.db(), project.id).await?;
         let sections = repo::project_section::list_of_project(tx.db(), project.id).await?;
+        let principles = self.principles.of_project_in(tx, project.id).await?;
         Ok(ContextRecord {
             kind: "Project".into(),
             label: project.title.clone(),
@@ -56,6 +57,7 @@ impl ContextService {
             related: tasks.iter().map(|t| format!("task:{}", t.code)).collect(),
             components: components.iter().map(ProjectComponentView::of).collect(),
             connections: connections.iter().map(|(binding, connection)| ConnectionView::of(binding, connection)).collect(),
+            principles,
             blueprint: project.blueprint_markdown.clone(),
             sections: sections.into_iter().map(|section| section.title).collect(),
             description: project.description.clone(),

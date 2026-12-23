@@ -16,6 +16,8 @@ to `<developer>`, and a `detail` that instructs the session that works it.
      `rekall_read_sections`, and every component in `<components>` it touches, with
      `rekall_read_components`. A page that says how a change is made (a migration, a release) puts
      its rules into the detail of the steps it governs.
+   - Read `<principles>`. Cut every step to respect the rules there, and name in a step's detail
+     the ones that shape it.
    - Read `<decisions>`. Build every step to a settled answer. A step that depends on an open
      (`?`) or held decision says so in its detail and its guide, and the plan names the answer it
      assumed.

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::{check, claude, commit, component, context, context_fill, decision, deviation, diagram, feedback, flow, inventory, knowledge, note, preview, profile, review, search, section, step, task, timeentry, token, vulnerability, wrapup, Ctx};
+use crate::{check, claude, commit, component, context, context_fill, decision, deviation, diagram, feedback, flow, inventory, knowledge, note, preview, principle, profile, review, search, section, step, task, timeentry, token, vulnerability, wrapup, Ctx};
 
 /// Every service, built once over one context: what a controller or a tool is handed.
 #[derive(Clone)]
@@ -33,6 +33,7 @@ pub struct Services {
     pub knowledge_sources: knowledge::KnowledgeSourceService,
     pub components: component::ProjectComponentService,
     pub developer_profile: profile::DeveloperProfileService,
+    pub principles: principle::ProjectPrincipleService,
     pub preview: preview::PreviewService,
     pub mockup_reviews: preview::MockupReviewService,
     pub time_entries: timeentry::TimeEntryService,
@@ -98,6 +99,7 @@ impl Services {
             knowledge_sources: knowledge::KnowledgeSourceService::new(ctx.clone()),
             components: component::ProjectComponentService::new(ctx.clone()),
             developer_profile: profile::DeveloperProfileService::new(ctx.clone()),
+            principles: principle::ProjectPrincipleService::new(ctx.clone()),
             preview: preview::PreviewService::new(ctx.clone(), Arc::new(preview::UnavailablePreviewHost)),
             mockup_reviews: preview::MockupReviewService::new(ctx.clone()),
             renderer: context::ContextRenderer,

@@ -1,5 +1,5 @@
 use rekall_kernel::Instant;
-use rekall_store::{company, project, step_link, step_visit, task, task_dependency, task_step, ProjectStatus, TaskKind, TaskStatus, TaskStepState};
+use rekall_store::{company, principle, project, step_link, step_visit, task, task_dependency, task_step, ProjectStatus, TaskKind, TaskStatus, TaskStepState};
 use sea_orm::{ActiveModelTrait, DatabaseConnection, IntoActiveModel};
 
 use super::*;
@@ -115,6 +115,26 @@ async fn task_context_renders_waiting_and_approved_mockup_blocks() {
     let approved_md = ContextRenderer.render(&DeveloperProfileView::default(), &[approved_record]);
     assert!(approved_md.contains(&format!("<mockup state=\"approved\" revision=\"{rev}\" approved-path=\"/tmp/rekall/approved\">")), "{approved_md}");
     assert!(approved_md.contains("/tmp/rekall/approved"), "{approved_md}");
+}
+
+#[tokio::test]
+async fn a_tasks_context_carries_its_projects_principles_exactly_once() {
+    let database = rekall_store::open_temporary().await.unwrap();
+    let db = &database.conn;
+    let vega = a_project(db, |_| {}).await;
+    a_task(db, &vega, 1, |_| {}).await;
+    let now = Instant::now();
+    let own = principle::Model {
+        id: Id::random(), set_id: None, project_id: Some(vega.id), title: "How to name a channel".into(), body_markdown: "After its source.".into(),
+        created_at: now, updated_at: now,
+    };
+    own.into_active_model().insert(db).await.unwrap();
+
+    let records = [load_record(db, AnchorEntity::Task, "VG-1").await, load_record(db, AnchorEntity::Project, "vega").await];
+    let rendered = ContextRenderer.render(&DeveloperProfileView::default(), &records);
+
+    assert_eq!(rendered.matches("<principles count=\"1\">").count(), 1, "{rendered}");
+    assert_eq!(rendered.matches("After its source.").count(), 1, "{rendered}");
 }
 
 async fn a_project(db: &DatabaseConnection, configure: impl FnOnce(&mut project::Model)) -> project::Model {
