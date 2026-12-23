@@ -24,6 +24,7 @@ pub mod knowledge;
 pub mod note;
 pub mod picture;
 pub mod preview;
+pub mod principle;
 pub mod queue;
 pub mod quick;
 pub mod section;

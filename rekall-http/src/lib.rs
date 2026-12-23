@@ -47,6 +47,7 @@ pub mod step;
 pub mod stream;
 pub mod tag;
 pub mod profile;
+pub mod principle;
 pub mod telemetry;
 pub mod terminal;
 pub mod timeentry;

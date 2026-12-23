@@ -172,3 +172,7 @@ path = "tests/integration/e2e_feedback.rs"
 [[test]]
 name = "e2e_preview"
 path = "tests/integration/e2e_preview.rs"
+
+[[test]]
+name = "e2e_principles"
+path = "tests/integration/e2e_principles.rs"

@@ -1,7 +1,9 @@
 use rekall_kernel::Id;
 use rekall_store::principle;
+use serde::Serialize;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PrincipleView {
     pub id: Id,
     pub title: String,

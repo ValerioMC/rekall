@@ -1,0 +1,22 @@
+use rekall_kernel::{Id, Instant};
+use rekall_store::principle;
+use serde::Serialize;
+
+use crate::principle::PrincipleUseView;
+
+/// A shared principle as the library shows it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryPrincipleView {
+    pub id: Id,
+    pub title: String,
+    pub body_markdown: String,
+    pub updated_at: Instant,
+    pub used_by: Vec<PrincipleUseView>,
+}
+
+impl LibraryPrincipleView {
+    pub fn of(principle: principle::Model, used_by: Vec<PrincipleUseView>) -> Self {
+        Self { id: principle.id, title: principle.title, body_markdown: principle.body_markdown, updated_at: principle.updated_at, used_by }
+    }
+}

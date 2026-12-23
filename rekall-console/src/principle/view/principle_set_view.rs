@@ -1,0 +1,22 @@
+use rekall_kernel::Id;
+use rekall_store::principle_set;
+use serde::Serialize;
+
+use crate::principle::{LibraryPrincipleView, PrincipleUseView};
+
+/// A shared set with its principles and the projects that use any of it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PrincipleSetView {
+    pub id: Id,
+    pub name: String,
+    pub description: Option<String>,
+    pub principles: Vec<LibraryPrincipleView>,
+    pub used_by: Vec<PrincipleUseView>,
+}
+
+impl PrincipleSetView {
+    pub fn of(set: principle_set::Model, principles: Vec<LibraryPrincipleView>, used_by: Vec<PrincipleUseView>) -> Self {
+        Self { id: set.id, name: set.name, description: set.description, principles, used_by }
+    }
+}

@@ -22,7 +22,7 @@ use rekall_core::queue::RunQueueService;
 use rekall_core::skill::SkillGroupService;
 use rekall_core::Services;
 
-use rekall_console::{adherence, backup, catalog, chat, check, claude, component, connection, decision, dependency, deviation, diagram, export, feedback, filesystem, graph, guard, knowledge, note, picture, preview, queue, quick, section, settings, skill, tag, terminal, version, vulnerability, workingset, worktree};
+use rekall_console::{adherence, backup, catalog, chat, check, claude, component, connection, decision, dependency, deviation, diagram, export, feedback, filesystem, graph, guard, knowledge, note, picture, preview, principle, queue, quick, section, settings, skill, tag, terminal, version, vulnerability, workingset, worktree};
 
 use crate::{ApiPorts, StepEventStream};
 
@@ -54,6 +54,9 @@ pub struct ApiState {
     pub scan_settings: ScanSettingsService,
     pub telemetry: TelemetrySettingsService,
     pub developer_profile: DeveloperProfileService,
+    pub principle_sets: principle::PrincipleSetService,
+    pub principles: principle::PrincipleService,
+    pub principle_adoption: principle::PrincipleAdoptionService,
     pub vulnerability_fixes: vulnerability::VulnerabilityFixService,
     pub companies: catalog::CompanyService,
     pub logos: catalog::CompanyLogoService,
@@ -291,6 +294,9 @@ impl ApiState {
             scan_settings,
             telemetry: TelemetrySettingsService::new(ctx.clone(), ports.secrets.clone()),
             developer_profile: services.developer_profile,
+            principle_sets: principle::PrincipleSetService::new(ctx.clone()),
+            principles: principle::PrincipleService::new(ctx.clone()),
+            principle_adoption: principle::PrincipleAdoptionService::new(ctx.clone(), services.principles),
             vulnerability_fixes,
             chat: chat::ChatService::new(ports.terminals.clone(), ports.chat_pipe),
             terminals,

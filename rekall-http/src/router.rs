@@ -1,6 +1,6 @@
 use axum::Router;
 
-use crate::{adherence, backup, catalog, chat, check, claude, commit, component, connection, context, context_fill, decision, dependency, deviation, diagram, export, feedback, filesystem, flow, graph, guard, inventory, knowledge, note, picture, preview, profile, queue, quick, search, section, settings, skill, step, stream, tag, telemetry, terminal, timeentry, token, version, vulnerability, workingset, worktree, wrapup, ApiState};
+use crate::{adherence, backup, catalog, chat, check, claude, commit, component, connection, context, context_fill, decision, dependency, deviation, diagram, export, feedback, filesystem, flow, graph, guard, inventory, knowledge, note, picture, preview, principle, profile, queue, quick, search, section, settings, skill, step, stream, tag, telemetry, terminal, timeentry, token, version, vulnerability, workingset, worktree, wrapup, ApiState};
 
 /// Every `/api` route this module owns.
 pub fn router(state: ApiState) -> Router {
@@ -48,6 +48,7 @@ pub fn routes() -> Router<ApiState> {
         .merge(quick::routes())
         .merge(search::routes())
         .merge(section::routes())
+        .merge(principle::routes())
         .merge(skill::routes())
         .merge(step::routes())
         .merge(stream::routes())
