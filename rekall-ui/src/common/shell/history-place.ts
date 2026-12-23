@@ -77,6 +77,7 @@ const PROJECT_TAB_KIND: Readonly<Record<ProjectTab, PlaceKind>> = {
   tasks: 'project',
   blueprint: 'knowledge',
   knowledge: 'knowledge',
+  principles: 'knowledge',
   diagrams: 'diagram',
   deployment: 'project',
   connections: 'project',

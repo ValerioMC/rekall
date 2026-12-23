@@ -9,6 +9,7 @@ const quiet: SectionFacts = {
   pages: 0,
   components: 0,
   pendingChanges: 0,
+  principles: 0,
   diagrams: 0,
   graphs: 0,
   bindings: [],
@@ -22,7 +23,7 @@ const rowOf = (facts: Partial<SectionFacts>, tab: string) => sectionRows({ ...qu
 describe('sectionRows', () => {
   it('keeps the order and the names of the project tabs', () => {
     expect(sectionRows(quiet).map((row) => row.label)).toEqual([
-      'Tasks', 'Blueprint', 'Knowledge', 'Diagrams', 'Deployment', 'Connections', 'Settings'
+      'Tasks', 'Blueprint', 'Knowledge', 'Principles', 'Diagrams', 'Deployment', 'Connections', 'Settings'
     ])
   })
 

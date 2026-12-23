@@ -88,9 +88,9 @@ const metaLine = computed(() => {
         <Transition name="fade-quick" @leave="(_element, done) => done()">
           <div v-if="mode === 'write' || isCreating" key="write" class="flex min-h-full flex-col gap-4">
             <AppField label="Title" required>
-              <template #default="{ id }">
+              <template #default="{ fieldId }">
                 <AppInput
-                  :id="id"
+                  :id="fieldId"
                   :model-value="draftTitle"
                   placeholder="How to…"
                   :maxlength="PRINCIPLE_TITLE_MAX"

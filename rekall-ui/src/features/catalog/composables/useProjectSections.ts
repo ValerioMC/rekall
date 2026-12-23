@@ -4,6 +4,7 @@ import { useConnectionsStore } from '@/features/connection/store/connections.sto
 import { useDeploymentGraphsStore } from '@/features/graph/store/deploymentGraphs.store'
 import { useDiagramStore } from '@/features/diagram/store/diagram.store'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
+import { useProjectPrinciplesStore } from '@/features/principles/store/projectPrinciples.store'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { sectionRows, type SectionRow } from '@/features/catalog/lib/project-sections'
@@ -22,6 +23,7 @@ export function useProjectSections(
   const diagrams = useDiagramStore()
   const connections = useConnectionsStore()
   const changes = useKnowledgeChangesStore()
+  const principles = useProjectPrinciplesStore()
   const { run } = useAsyncAction()
 
   function loadProject(): void {
@@ -34,6 +36,7 @@ export function useProjectSections(
         graphs.load(shown.id),
         connections.loadProject(shown.id),
         changes.loadCounts(),
+        principles.load(shown.id),
         diagrams.loaded ? Promise.resolve() : diagrams.load()
       ])
     )
@@ -54,6 +57,7 @@ export function useProjectSections(
       pages: pages.sectionsOf(shown.id).length,
       components: components.componentsOf(shown.id).length,
       pendingChanges: changes.pendingCountOf(shown.id),
+      principles: principles.countOf(shown.id),
       diagrams: diagrams.summaries.filter((summary) => summary.projectId === shown.id).length,
       graphs: graphs.graphsOf(shown.id).length,
       bindings: connections

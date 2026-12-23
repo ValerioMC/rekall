@@ -7,6 +7,7 @@ const PATHS: Readonly<Record<ProjectTab, string>> = {
   tasks: 'M2.5 4h11M2.5 8h11M2.5 12h6.5',
   blueprint: 'M3 2.5h10a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5zM2.5 6.5h11M6.5 6.5v7',
   knowledge: 'M3.5 3.3A1.3 1.3 0 0 1 4.8 2H13v9.5H4.8a1.3 1.3 0 0 0-1.3 1.3zM3.5 12.8A1.3 1.3 0 0 0 4.8 14H13v-2.5M6.5 5.5h4',
+  principles: 'M3 4h6.5M3 8h10M3 12h8M12.5 3.5v2',
   diagrams: 'M2.5 2.5h4v3.5h-4zM9.5 10h4v3.5h-4zM4.5 6v2.5h5',
   deployment: 'M2.5 3.5h11v4h-11zM2.5 9h11v4h-11zM5 5.5h.01M5 11h.01',
   connections: 'M6.5 9.5l3-3M7.8 4.2l.9-.9a2.4 2.4 0 0 1 3.4 3.4l-1 .9M8.2 11.8l-.9.9a2.4 2.4 0 0 1-3.4-3.4l1-.9',

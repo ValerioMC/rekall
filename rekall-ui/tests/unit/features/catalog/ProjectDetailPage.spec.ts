@@ -15,6 +15,7 @@ import * as entriesApi from '@/features/knowledge/api/entries.api'
 import * as coverageApi from '@/features/knowledge/api/coverage.api'
 import * as versionsApi from '@/features/knowledge/api/versions.api'
 import * as changesApi from '@/features/knowledge/api/changes.api'
+import * as principlesApi from '@/features/principles/api/principles.api'
 import { pageRewrite } from '../knowledge/knowledge-fixtures'
 import { useConsoleStore } from '@/stores/console.store'
 import { mountWithHeaderChrome } from '../../support/mountWithHeaderChrome'
@@ -36,6 +37,7 @@ vi.mock('@/features/knowledge/api/entries.api')
 vi.mock('@/features/knowledge/api/coverage.api')
 vi.mock('@/features/knowledge/api/changes.api')
 vi.mock('@/features/knowledge/api/versions.api')
+vi.mock('@/features/principles/api/principles.api')
 vi.mock('@/features/catalog/api/catalog.api', () => ({ fetchProjectRepository: vi.fn().mockResolvedValue({ isRepository: false }) }))
 
 const PROJECT = 'p-1' as ProjectId
@@ -144,6 +146,13 @@ beforeEach(() => {
   vi.mocked(coverageApi.fetchCoverage).mockResolvedValue({ executed: 0, covered: 0, due: 0 })
   vi.mocked(versionsApi.fetchVersions).mockResolvedValue([])
   vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [], settled: [] })
+  vi.mocked(principlesApi.fetchProjectPrinciples).mockResolvedValue({
+    setIds: [],
+    principleIds: [],
+    groups: [],
+    totalCharacters: 0
+  })
+  vi.mocked(principlesApi.fetchPrincipleSets).mockResolvedValue([])
   vi.mocked(catalogApi.fetchProjectRepository).mockResolvedValue({ isRepository: false } as never)
 })
 

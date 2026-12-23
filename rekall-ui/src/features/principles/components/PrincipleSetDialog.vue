@@ -50,9 +50,9 @@ function submit(): void {
         <h2 class="text-title font-semibold text-text">{{ isEditing ? 'Edit set' : 'New set' }}</h2>
 
         <AppField label="Name" required>
-          <template #default="{ id }">
+          <template #default="{ fieldId }">
             <AppInput
-              :id="id"
+              :id="fieldId"
               v-model="name"
               placeholder="Rust application"
               :maxlength="PRINCIPLE_SET_NAME_MAX"
@@ -63,9 +63,9 @@ function submit(): void {
         </AppField>
 
         <AppField label="Short description">
-          <template #default="{ id }">
+          <template #default="{ fieldId }">
             <AppInput
-              :id="id"
+              :id="fieldId"
               v-model="description"
               placeholder="What these rules are for"
               :maxlength="PRINCIPLE_SET_DESCRIPTION_MAX"

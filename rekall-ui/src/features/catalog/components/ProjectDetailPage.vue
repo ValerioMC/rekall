@@ -17,6 +17,8 @@ import { useConsoleStore } from '@/stores/console.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
+import { useProjectPrinciplesStore } from '@/features/principles/store/projectPrinciples.store'
+import { usePrincipleStream } from '@/features/principles/composables/usePrincipleStream'
 import { useConnectionStream } from '@/features/connection/composables/useConnectionStream'
 import { useProjectComponentStream } from '@/features/project/composables/useProjectComponentStream'
 import { useProjectSectionStream } from '@/features/project/composables/useProjectSectionStream'
@@ -36,6 +38,7 @@ const ProjectTasksSection = defineAsyncComponent(() => import('@/features/projec
 const ProjectBlueprintPage = defineAsyncComponent(() => import('@/features/project/components/ProjectBlueprintPage.vue'))
 const KnowledgeHistory = defineAsyncComponent(() => import('@/features/knowledge/components/KnowledgeHistory.vue'))
 const KnowledgeTab = defineAsyncComponent(() => import('@/features/knowledge/components/KnowledgeTab.vue'))
+const ProjectPrinciplesTab = defineAsyncComponent(() => import('@/features/principles/components/ProjectPrinciplesTab.vue'))
 const ProjectSettingsPage = defineAsyncComponent(() => import('@/features/project/components/ProjectSettingsPage.vue'))
 const ProjectConnectionsPage = defineAsyncComponent(() => import('@/features/connection/components/ProjectConnectionsPage.vue'))
 const ProjectGraphsPage = defineAsyncComponent(() => import('@/features/graph/components/ProjectGraphsPage.vue'))
@@ -59,6 +62,7 @@ const graphsStore = useDeploymentGraphsStore()
 const diagramsStore = useDiagramStore()
 const componentsStore = useProjectComponentsStore()
 const connectionsStore = useConnectionsStore()
+const principlesStore = useProjectPrinciplesStore()
 const knowledgeChanges = useKnowledgeChangesStore()
 const recentProjects = useRecentProjectsStore()
 const taskList = useProjectTasksStore()
@@ -79,6 +83,7 @@ const tabItems = computed<SubNavItem<ProjectTab>[]>(() => {
   const counts: Partial<Record<ProjectTab, number>> = {
     tasks: projectTasks.value.length,
     knowledge: knowledgeChanges.pendingCountOf(projectId.value),
+    principles: principlesStore.countOf(projectId.value),
     diagrams: projectDiagrams.value.length,
     deployment: graphs.value.length,
     connections: bindings.value.length
@@ -95,6 +100,9 @@ const tabItems = computed<SubNavItem<ProjectTab>[]>(() => {
 
 useProjectSectionStream((event) => void sectionsStore.applyEvent(event.projectId))
 useProjectComponentStream((event) => void componentsStore.applyEvent(event.projectId))
+usePrincipleStream((event) => {
+  if (project.value) void principlesStore.applyEvent(event.projectId, project.value.id)
+})
 useConnectionStream((event) => {
   if (project.value && event.companyIds.includes(project.value.companyId)) void loadConnections()
 })
@@ -135,6 +143,7 @@ watch(
     void run(() => graphsStore.load(id))
     if (!diagramsStore.loaded) void run(() => diagramsStore.load())
     void run(() => componentsStore.load(id))
+    void run(() => principlesStore.load(id))
     void loadConnections()
   },
   { immediate: true }
@@ -213,6 +222,11 @@ watch([graphs, tab], () => {
               :project="project"
               :address="knowledgeAddress"
               @amber="knowledgeHoldsAmber = $event"
+            />
+            <ProjectPrinciplesTab
+              v-else-if="tab === 'principles'"
+              key="principles"
+              :project="project"
             />
             <ProjectDiagramsTab v-else-if="tab === 'diagrams'" key="diagrams" :project="project" />
             <ProjectGraphsPage

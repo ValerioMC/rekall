@@ -15,6 +15,7 @@ export interface SectionFacts {
   readonly pages: number
   readonly components: number
   readonly pendingChanges: number
+  readonly principles: number
   readonly diagrams: number
   readonly graphs: number
   readonly bindings: readonly SectionBinding[]
@@ -54,6 +55,12 @@ const RULES: Readonly<Record<ProjectTab, SectionRule>> = {
     line: facts.pages + facts.components === 0 ? 'Nothing written yet' : `${plural(facts.pages, 'page')} and ${plural(facts.components, 'component')}`,
     count: countOrBlank(facts.pages + facts.components),
     waiting: facts.pendingChanges,
+    attention: false
+  }),
+  principles: (facts) => ({
+    line: facts.principles ? plural(facts.principles, 'principle') : 'None yet',
+    count: countOrBlank(facts.principles),
+    waiting: 0,
     attention: false
   }),
   diagrams: (facts) => ({
