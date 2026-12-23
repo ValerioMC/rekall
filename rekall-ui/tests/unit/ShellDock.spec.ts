@@ -261,13 +261,31 @@ describe('ShellDock', () => {
     it('leaves out the session of an open talk, which its own panel shows, until the talk closes', async () => {
       const { wrapper } = await mountDock([terminal({ kind: 'CHAT', mode: 'DISCUSS' })])
       const talk = useTalkStore()
-      talk.open(TASK)
+      talk.open({ kind: 'task', taskId: TASK })
       await flushPromises()
       expect(wrapper.find('[data-testid="terminal-dock-toggle"]').exists()).toBe(false)
 
       talk.close()
       await flushPromises()
       expect(wrapper.find('[data-testid="terminal-dock-toggle"]').exists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('leaves out only the knowledge talk of a project, and brings it back when the talk closes', async () => {
+      const onProject: Partial<Terminal> = { taskId: null, taskCode: null, taskTitle: null, kind: 'CHAT' }
+      const { wrapper } = await mountDock([
+        terminal({ ...onProject, id: 'talk' as TerminalId, mode: 'DISCUSS_KNOWLEDGE' }),
+        terminal({ ...onProject, id: 'other' as TerminalId, mode: 'CONSOLIDATE', projectId: 'p-2' as ProjectId, projectLabel: 'lyra' })
+      ])
+      const talk = useTalkStore()
+      talk.open({ kind: 'knowledge', projectId: 'p-1' as ProjectId })
+      await flushPromises()
+      expect(wrapper.get('[data-testid="shell-dock-bar"]').text()).toContain('lyra')
+      expect(wrapper.get('[data-testid="shell-dock-controls"]').text()).not.toContain('vega')
+
+      talk.close()
+      await flushPromises()
+      expect(wrapper.get('[data-testid="shell-dock-controls"]').text()).toContain('vega')
       wrapper.unmount()
     })
 

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import TalkGlyph from '@/features/talk/components/TalkGlyph.vue'
 import type { MicrophoneState } from '@/features/talk/composables/useTalkMicrophone'
+import { placeTitle } from '@/features/talk/lib/place-title'
 import type { TalkPlace } from '@/features/talk/model/talk'
 import DictationLevel from '@/features/voice/components/DictationLevel.vue'
 import type { VoiceLevel } from '@/features/voice/model/voice'
@@ -65,7 +66,7 @@ function onEnter(event: KeyboardEvent): void {
       Now on
       <span class="talk-now grid min-w-0" data-testid="talk-now">
         <Transition name="talk-now">
-          <span :key="place.address" class="truncate font-medium text-text">{{ place.title }}</span>
+          <span :key="place.address" class="truncate font-medium text-text">{{ placeTitle(place) }}</span>
         </Transition>
       </span>
     </p>

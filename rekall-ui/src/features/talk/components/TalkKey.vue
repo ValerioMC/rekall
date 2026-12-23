@@ -3,15 +3,17 @@ import { computed } from 'vue'
 import type { Task } from '@/features/catalog/model/catalog'
 import TalkGlyph from '@/features/talk/components/TalkGlyph.vue'
 import { useStartTalk } from '@/features/talk/composables/useStartTalk'
+import type { TalkSubject } from '@/features/talk/model/talk'
 import { useTalkStore } from '@/features/talk/store/talk.store'
 
 /** Opens the talk of a task, or brings its folded panel back. The reason it is off is also a line under the task's actions. */
 const props = defineProps<{ task: Task }>()
 
 const talk = useTalkStore()
-const { refusal, isOpening, start } = useStartTalk(() => props.task)
+const subject = computed<TalkSubject>(() => ({ kind: 'task', taskId: props.task.id }))
+const { refusal, isOpening, start } = useStartTalk(() => subject.value)
 
-const isOpen = computed(() => talk.taskId === props.task.id)
+const isOpen = computed(() => talk.isAbout(subject.value))
 const reason = computed(() => (isOpen.value ? null : refusal.value))
 
 function press(event: MouseEvent): void {

@@ -1,8 +1,11 @@
 import type { PlaceKind } from '@/common/shell/history-place'
 import type { TalkPlace } from '@/features/talk/model/talk'
 
-/** The history's mark for a place, read from its anchor: a sent message carries no other hint. */
-export function placeKind({ anchor }: TalkPlace): PlaceKind {
+const KNOWLEDGE_ADDRESS = /^\/projects\/[^/]+\/knowledge(?=[/?#]|$)/
+
+/** The history's mark for a place, read from its anchor and address: a sent message carries no other hint. */
+export function placeKind({ anchor, address }: TalkPlace): PlaceKind {
   if (anchor === null) return 'screen'
-  return /\btask:/.test(anchor) ? 'task' : 'project'
+  if (/\btask:/.test(anchor)) return 'task'
+  return KNOWLEDGE_ADDRESS.test(address) ? 'knowledge' : 'project'
 }

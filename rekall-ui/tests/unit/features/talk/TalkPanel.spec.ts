@@ -3,20 +3,25 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import TalkPanel from '@/features/talk/components/TalkPanel.vue'
+import type { TalkSubject } from '@/features/talk/model/talk'
 import { useTalkStore } from '@/features/talk/store/talk.store'
 import { useChatStore } from '@/features/chat/store/chat.store'
 import type { Terminal } from '@/features/claude/model/terminal'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
+import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { CHAT_ID, FakeEventSource, MarkdownStub, chatSession } from '../chat/support'
+import { page } from '../knowledge/knowledge-fixtures'
 import { installStorage } from '../../support/memoryStorage'
-import { TASK, installVoice, talkTask } from './support'
+import { ON_KNOWLEDGE, ON_TASK, PROJECT, installVoice, projectSession, talkProject, talkTask } from './support'
 
 const chatApi = vi.hoisted(() => ({ sendMessage: vi.fn(), interrupt: vi.fn(), answerPermission: vi.fn() }))
 const closeTerminal = vi.hoisted(() => vi.fn())
+const sectionsApi = vi.hoisted(() => ({ fetchProjectSections: vi.fn(), fetchSectionContexts: vi.fn(async () => []) }))
 
 vi.mock('@/features/chat/api/chat.api', () => ({ ...chatApi, chatEventsUrl: () => '/events', parseChatEvent: () => null }))
+vi.mock('@/features/project/api/project-sections.api', () => sectionsApi)
 vi.mock('@/features/claude/api/terminal.api', () => ({
   fetchTerminals: vi.fn(async () => []),
   openTerminal: vi.fn(),
@@ -30,11 +35,11 @@ let pinia: Pinia
 let router: Router
 let panel: VueWrapper | null = null
 
-async function openPanel(session: Terminal = chatSession({ mode: 'DISCUSS' })): Promise<VueWrapper> {
-  useTalkStore().open(TASK)
+async function openPanel(session: Terminal = chatSession({ mode: 'DISCUSS' }), subject: TalkSubject = ON_TASK): Promise<VueWrapper> {
+  useTalkStore().open(subject)
   panel = mount(TalkPanel, {
     attachTo: document.body,
-    props: { taskId: TASK, session },
+    props: { subject, session },
     global: { plugins: [pinia, router], stubs: { AppMarkdownEditor: MarkdownStub } }
   })
   await flushPromises()
@@ -63,7 +68,8 @@ describe('the Talk panel', () => {
       history: createMemoryHistory(),
       routes: [
         { path: '/review', name: 'review', component: Blank },
-        { path: '/projects', name: 'projects', component: Blank }
+        { path: '/projects', name: 'projects', component: Blank },
+        { path: '/projects/:id/:tab?/:view?/:record?/:sub?', name: 'project-detail', component: Blank }
       ]
     })
     await router.push('/review')
@@ -245,6 +251,37 @@ describe('the Talk panel', () => {
     words.element.textContent = ''
     await words.trigger('input')
     await wrapper.get('[data-testid=talk-words]').trigger('blur')
+    expect(draftWords()).toEqual([])
+  })
+
+  it('names the knowledge base and its project, open and folded', async () => {
+    useConsoleStore().projects = [talkProject()]
+    const wrapper = await openPanel(projectSession(), ON_KNOWLEDGE)
+
+    expect(wrapper.get('[data-testid=talk-panel]').attributes('aria-label')).toBe('Talk about the knowledge base of Vega Platform')
+    expect(wrapper.get('h2').text()).toBe('Knowledge base')
+    expect(wrapper.get('[data-testid=talk-project]').text()).toBe('Vega Platform')
+    expect(wrapper.get('[data-testid=talk-intro]').text()).toContain('such as VG-12')
+    await wrapper.get('[data-testid=talk-fold]').trigger('click')
+
+    expect(wrapper.get('[data-testid=talk-bar]').text()).toContain('Knowledge base')
+  })
+
+  it('shows a page by its own title, and sends its full name', async () => {
+    chatApi.sendMessage.mockResolvedValue(undefined)
+    useConsoleStore().projects = [talkProject({ companyName: 'Acme' })]
+    sectionsApi.fetchProjectSections.mockResolvedValue([page('s-1', 'Voice dictation')])
+    await useProjectSectionsStore().load(PROJECT)
+    await router.push('/projects/p-1/knowledge/page/s-1')
+    const wrapper = await openPanel(projectSession(), ON_KNOWLEDGE)
+    await type(wrapper, 'None of this is true.')
+    expect(wrapper.get('[data-testid=talk-now]').text()).toBe('Voice dictation')
+    expect(wrapper.get('[data-testid=talk-passage-place]').text()).toBe('Voice dictation')
+
+    await wrapper.get('[data-testid=talk-send]').trigger('click')
+    await flushPromises()
+
+    expect(chatApi.sendMessage).toHaveBeenCalledWith(CHAT_ID, expect.stringContaining('At: Vega Platform · Knowledge · Voice dictation (Acme)\nAnchor: project:vega'))
     expect(draftWords()).toEqual([])
   })
 })

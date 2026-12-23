@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { runsOnMac } from '@/common/shell/history-shortcut'
 import CloseGlyph from '@/components/ui/CloseGlyph.vue'
+import ProjectMark from '@/components/ui/ProjectMark.vue'
 import { useCurrentPlace } from '@/composables/useCurrentPlace'
 import { useModalGate } from '@/composables/useModalGate'
 import { useChatReplies } from '@/features/chat/composables/useChatReplies'
@@ -15,25 +16,24 @@ import TalkPointer from '@/features/talk/components/TalkPointer.vue'
 import TalkGlyph from '@/features/talk/components/TalkGlyph.vue'
 import { usePointing } from '@/features/talk/composables/usePointing'
 import { useStartTalk } from '@/features/talk/composables/useStartTalk'
+import { useTalkHeading } from '@/features/talk/composables/useTalkHeading'
 import { useTalkMicrophone } from '@/features/talk/composables/useTalkMicrophone'
 import { useUnreadAnswers } from '@/features/talk/composables/useUnreadAnswers'
 import { draftRows } from '@/features/talk/lib/draft-rows'
 import { sendShortcutLabel, sendsTalk } from '@/features/talk/lib/send-shortcut'
 import { answerCount, talkEntries } from '@/features/talk/lib/talk-entries'
 import { talkMessage } from '@/features/talk/lib/talk-message'
+import type { TalkSubject } from '@/features/talk/model/talk'
 import { useTalkStore } from '@/features/talk/store/talk.store'
 import ThreadApproval from '@/features/thread/components/ThreadApproval.vue'
 import { usePeekedChat } from '@/features/thread/composables/usePeekedChat'
-import type { TaskId } from '@/model/branded'
-import { useConsoleStore } from '@/stores/console.store'
 
 /**
- * The open talk, over every screen: the conversation with the task's session, the draft and the
+ * The open talk, over every screen: the conversation with the subject's session, the draft and the
  * microphone. It never takes the focus or dims the page. Closing it leaves the session alive.
  */
-const props = defineProps<{ taskId: TaskId; session: Terminal }>()
+const props = defineProps<{ subject: TalkSubject; session: Terminal }>()
 
-const store = useConsoleStore()
 const chat = useChatStore()
 const talk = useTalkStore()
 const place = useCurrentPlace()
@@ -44,9 +44,10 @@ const sheet = ref<HTMLElement | null>(null)
 const bar = ref<InstanceType<typeof TalkBar> | null>(null)
 const mac = runsOnMac(navigator.platform)
 
-const task = computed(() => store.tasks.find(({ id }) => id === props.taskId) ?? null)
-const title = computed(() => task.value?.title ?? props.session.taskTitle ?? 'Talk')
-const code = computed(() => task.value?.code ?? props.session.taskCode ?? '')
+const heading = useTalkHeading(
+  () => props.subject,
+  () => props.session
+)
 
 const status = usePeekedChat(() => props.session)
 const timeline = computed(() => chat.timelineOf(props.session.id))
@@ -60,9 +61,9 @@ const { sendError, answerError, answeredDecision, stopRequested, pending, answer
   () => undefined
 )
 
-const { state: microphone, provisional, problem: microphoneProblem, listen, mute } = useTalkMicrophone(props.taskId)
+const { state: microphone, provisional, problem: microphoneProblem, listen, mute } = useTalkMicrophone(props.subject)
 const { isPointing, target: pointedAt, start: startPointing, stop: stopPointing } = usePointing(() => sheet.value)
-const { refusal, isOpening, start } = useStartTalk(() => task.value)
+const { refusal, isOpening, start } = useStartTalk(() => props.subject)
 
 const rows = computed(() => draftRows(talk.draft, place.value, provisional.value))
 const takesMessages = computed(() => (status.value === 'idle' || status.value === 'working') && !chat.sending)
@@ -77,7 +78,7 @@ async function sendDraft(): Promise<void> {
   if (!canSend.value) return
   addTyped()
   const sent = talk.draft
-  if (await send(talkMessage(sent))) talk.clearSent(props.taskId, sent)
+  if (await send(talkMessage(sent))) talk.clearSent(props.subject, sent)
 }
 
 async function fold(fromKeyboard: boolean): Promise<void> {
@@ -120,14 +121,18 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
           ref="sheet"
           class="focus-ring pointer-events-auto flex max-h-[min(100%,37rem)] w-[26rem] max-w-full flex-col overflow-hidden rounded-card border border-border-strong bg-surface text-text-muted shadow-modal @max-[56rem]/talk:w-[22rem]"
           role="region"
-          :aria-label="`Talk about ${code}`"
+          :aria-label="`Talk about ${heading.about}`"
           tabindex="-1"
           data-testid="talk-panel"
           @keydown="onPanelKey"
         >
           <header class="flex h-11 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-3.5">
-            <h2 class="min-w-0 flex-1 truncate text-body font-semibold text-text" :title="title">{{ title }}</h2>
-            <span class="shrink-0 font-mono text-caption text-text-subtle">{{ code }}</span>
+            <h2 class="truncate text-body font-semibold text-text" :class="heading.kind === 'task' ? 'min-w-0 flex-1' : 'shrink-0'" :title="heading.title">{{ heading.title }}</h2>
+            <span v-if="heading.kind === 'task'" class="shrink-0 font-mono text-caption text-text-subtle">{{ heading.owner }}</span>
+            <span v-else class="ml-auto flex min-w-0 items-center gap-1.5 text-caption text-text-subtle" :title="heading.owner" data-testid="talk-project">
+              <ProjectMark v-if="heading.project" :project-id="heading.project.id" :icon="heading.project.icon" :image-version="heading.project.iconImageVersion" :size="14" />
+              <span class="truncate">{{ heading.owner }}</span>
+            </span>
             <button type="button" class="talk-corner focus-ring" title="Fold" aria-label="Fold the talk" data-testid="talk-fold" @click="fold($event.detail === 0)">
               <TalkGlyph name="fold" class="!size-3.5" />
             </button>
@@ -136,7 +141,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
             </button>
           </header>
 
-          <TalkConversation :entries="entries" :provider="session.provider" :status="status" :stopping="stopRequested" @stop="stopTurn">
+          <TalkConversation :heading="heading" :entries="entries" :provider="session.provider" :status="status" :stopping="stopRequested" @stop="stopTurn">
             <ThreadApproval
               v-if="pending"
               :key="pending.requestId"
@@ -179,7 +184,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
       </Transition>
     </div>
     <Transition name="talk-bar" :css="!talk.instant">
-      <TalkBar v-if="talk.folded" ref="bar" :code="code" :microphone="microphone" :unread="unread" :asks-approval="pending !== null" @unfold="unfold" />
+      <TalkBar v-if="talk.folded" ref="bar" :heading="heading" :microphone="microphone" :unread="unread" :asks-approval="pending !== null" @unfold="unfold" />
     </Transition>
     <TalkPointer v-if="isPointing" :target="pointedAt" />
   </div>

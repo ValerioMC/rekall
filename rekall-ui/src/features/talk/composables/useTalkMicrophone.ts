@@ -1,9 +1,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue'
 import { useCurrentPlace } from '@/composables/useCurrentPlace'
+import type { TalkSubject } from '@/features/talk/model/talk'
 import { useTalkStore } from '@/features/talk/store/talk.store'
 import { nativeVoice } from '@/features/voice/api/voice.api'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
-import type { TaskId } from '@/model/branded'
 
 const DESTINATION = 'Talk'
 
@@ -19,10 +19,10 @@ export interface TalkMicrophone {
 }
 
 /**
- * Dictation into the draft of `taskId`, on from the moment the talk opens until it closes. Another
+ * Dictation into the draft of `subject`, on from the moment the talk opens until it closes. Another
  * run is stopped first, and listening starts once it has written its last words.
  */
-export function useTalkMicrophone(taskId: TaskId): TalkMicrophone {
+export function useTalkMicrophone(subject: TalkSubject): TalkMicrophone {
   const dictation = useDictationStore()
   const talk = useTalkStore()
   const place = useCurrentPlace()
@@ -37,7 +37,7 @@ export function useTalkMicrophone(taskId: TaskId): TalkMicrophone {
   })
 
   function begin(): void {
-    void dictation.start({ name: DESTINATION, write: (words) => talk.hear(place.value, words, taskId) })
+    void dictation.start({ name: DESTINATION, write: (words) => talk.hear(place.value, words, subject) })
   }
 
   function listen(): void {

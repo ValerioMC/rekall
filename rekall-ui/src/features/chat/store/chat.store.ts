@@ -8,7 +8,7 @@ import { trackSave } from '@/stores/console/rows'
 import type { ChatEvent } from '@/features/chat/model/chat-event'
 import type { Timeline } from '@/features/chat/model/timeline'
 import type { Terminal } from '@/features/claude/model/terminal'
-import type { TaskId, TerminalId } from '@/model/branded'
+import type { ProjectId, TaskId, TerminalId } from '@/model/branded'
 
 export interface ChatConnection {
   readonly connected: boolean
@@ -78,6 +78,11 @@ export const useChatStore = defineStore('chat', () => {
   function chatForTask(taskId: TaskId | null): Terminal | null {
     if (!taskId) return null
     return liveChats.value.find((terminal) => terminal.taskId === taskId) ?? null
+  }
+
+  /** The live chat about the project's whole knowledge base, never another session of the project. */
+  function knowledgeChatOf(projectId: ProjectId): Terminal | null {
+    return liveChats.value.find((terminal) => terminal.projectId === projectId && terminal.mode === 'DISCUSS_KNOWLEDGE') ?? null
   }
 
   /**
@@ -176,6 +181,7 @@ export const useChatStore = defineStore('chat', () => {
     executionRunning,
     select,
     chatForTask,
+    knowledgeChatOf,
     sessionFor,
     noteConnection,
     ingest,

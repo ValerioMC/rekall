@@ -36,6 +36,7 @@ import { useWorkingSetFollowsRoute } from '@/features/workingset/composables/use
 import { useWorkingSetStore } from '@/features/workingset/store/workingSet.store'
 import { useFollowSelectedChat } from '@/features/chat/composables/useFollowSelectedChat'
 import { useTalkSession } from '@/features/talk/composables/useTalkSession'
+import { talkKey } from '@/features/talk/lib/talk-subject'
 import { useTalkStore } from '@/features/talk/store/talk.store'
 import type { DatabaseStatus } from '@/features/settings/model/settings'
 
@@ -135,7 +136,7 @@ onUnmounted(() => {
         <ShellDock />
       </div>
       <Transition name="talk-sheet" :css="!talk.instant" @before-leave="(element) => element.setAttribute('inert', '')">
-        <TalkPanel v-if="talk.taskId && talkSession" :key="talk.taskId" :task-id="talk.taskId" :session="talkSession" />
+        <TalkPanel v-if="talk.subject && talkSession" :key="talkKey(talk.subject)" :subject="talk.subject" :session="talkSession" />
       </Transition>
       <Transition name="dialog">
         <CommandPalette v-if="palette.isOpen" />

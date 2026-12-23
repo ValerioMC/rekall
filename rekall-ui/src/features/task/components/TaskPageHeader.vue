@@ -8,6 +8,7 @@ import PullRequestMark from '@/features/catalog/components/PullRequestMark.vue'
 import TaskTrackerMark from '@/features/catalog/components/TaskTrackerMark.vue'
 import TaskLabelsStrip from '@/features/catalog/components/TaskLabelsStrip.vue'
 import { useTalkRefusal } from '@/features/talk/composables/useTalkRefusal'
+import type { TalkSubject } from '@/features/talk/model/talk'
 import { useTalkStore } from '@/features/talk/store/talk.store'
 import TaskActions from '@/features/task/components/TaskActions.vue'
 import { TASK_WITHOUT_FOLDER } from '@/features/knowledge/lib/task-session-refusal'
@@ -18,9 +19,10 @@ import { TASK_WITHOUT_FOLDER } from '@/features/knowledge/lib/task-session-refus
  */
 const props = defineProps<{ task: Task }>()
 const epic = computed(() => isEpic(props.task))
-const refusal = useTalkRefusal(() => props.task)
+const subject = computed<TalkSubject>(() => ({ kind: 'task', taskId: props.task.id }))
+const refusal = useTalkRefusal(() => subject.value)
 const talk = useTalkStore()
-const talkRefusal = computed(() => (talk.taskId === props.task.id ? null : refusal.value))
+const talkRefusal = computed(() => (talk.isAbout(subject.value) ? null : refusal.value))
 </script>
 
 <template>

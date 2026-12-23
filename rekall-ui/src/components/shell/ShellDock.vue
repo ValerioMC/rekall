@@ -17,6 +17,7 @@ import { useOpenFullThread } from '@/features/thread/composables/useOpenFullThre
 import { DOCK_FIXED_SEGMENT, DOCK_TRACK_MORE, DOCK_TRACK_SEGMENT, useDockFit } from '@/features/thread/composables/useDockFit'
 import type { TaskStatus } from '@/features/thread/lib/status-of-task'
 import { useStatuses } from '@/features/thread/composables/useStatuses'
+import { isTalkSession } from '@/features/talk/lib/talk-subject'
 import { useTalkStore } from '@/features/talk/store/talk.store'
 import RunningTasksPanel from './RunningTasksPanel.vue'
 import TerminalFloat from './TerminalFloat.vue'
@@ -53,8 +54,8 @@ const onSessionPane = computed(() => terminalShown.value || chatShown.value)
 const shownKey = computed<string | null>(() => (onSessionPane.value ? (store.selectedTaskId ?? store.projectChatId) : null))
 const { statuses: liveWork, now } = useStatuses(shownKey)
 /** The talk's own panel, or its folded bar, already shows that session. */
-const statuses = computed(() => liveWork.value.filter((status) => status.key !== talk.taskId))
-const sharesRow = computed(() => talk.taskId !== null && talk.folded)
+const statuses = computed(() => liveWork.value.filter(({ session }) => !talk.subject || !isTalkSession(session, talk.subject)))
+const sharesRow = computed(() => talk.subject !== null && talk.folded)
 const primary = computed(() => statuses.value[0] ?? null)
 const peeked = computed(() => statuses.value.find((status) => status.key === peekedKey.value) ?? null)
 

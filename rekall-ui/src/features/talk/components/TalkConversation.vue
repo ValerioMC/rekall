@@ -4,12 +4,14 @@ import ChatMessage from '@/features/chat/components/ChatMessage.vue'
 import { useStickToBottom } from '@/features/chat/composables/useStickToBottom'
 import type { ChatStatus } from '@/features/chat/lib/chat-status'
 import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
+import TalkIntro from '@/features/talk/components/TalkIntro.vue'
 import TalkSaid from '@/features/talk/components/TalkSaid.vue'
+import type { TalkHeading } from '@/features/talk/composables/useTalkHeading'
 import type { TalkEntry } from '@/features/talk/lib/talk-entries'
 import ThreadLiveDot from '@/features/thread/components/ThreadLiveDot.vue'
 
 /** What was sent and what came back. Tool work is one line that says the session is working. */
-const props = defineProps<{ entries: readonly TalkEntry[]; provider: SessionProvider; status: ChatStatus; stopping: boolean }>()
+const props = defineProps<{ heading: TalkHeading; entries: readonly TalkEntry[]; provider: SessionProvider; status: ChatStatus; stopping: boolean }>()
 
 const emit = defineEmits<{ stop: [] }>()
 
@@ -35,10 +37,7 @@ onMounted(jumpToLatest)
     data-testid="talk-conversation"
     @scroll="onScroll"
   >
-    <div v-if="entries.length === 0" data-testid="talk-intro">
-      <p class="text-text">Walk around Rekall and say what you want to change.</p>
-      <p class="mt-1.5 text-small text-text-muted">Your words are filed under the screen you are on. Press Point to pick one thing on it.</p>
-    </div>
+    <TalkIntro v-if="entries.length === 0" :heading="heading" />
     <template v-for="entry in entries" :key="entry.key">
       <TalkSaid v-if="entry.kind === 'said'" :class="!presentAtOpening.has(entry.key) && 'talk-lift'" :passages="entry.passages" />
       <ChatMessage v-else-if="entry.kind === 'typed'" role="user" :text="entry.text" complete />

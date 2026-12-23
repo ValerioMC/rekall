@@ -1,3 +1,10 @@
+import type { ProjectId, TaskId } from '@/model/branded'
+
+/** What a talk is about: a task, or the knowledge base of a project. */
+export type TalkSubject =
+  | { readonly kind: 'task'; readonly taskId: TaskId }
+  | { readonly kind: 'knowledge'; readonly projectId: ProjectId }
+
 /** A screen as the person saw it. `anchor` names the task or project it shows, when it shows one. */
 export interface TalkPlace {
   readonly title: string

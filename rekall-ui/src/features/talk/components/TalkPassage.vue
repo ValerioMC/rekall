@@ -6,6 +6,7 @@ import TalkGlyph from '@/features/talk/components/TalkGlyph.vue'
 import TalkPick from '@/features/talk/components/TalkPick.vue'
 import { isSilent } from '@/features/talk/lib/passages'
 import { placeKind } from '@/features/talk/lib/place-kind'
+import { placeTitle } from '@/features/talk/lib/place-title'
 import type { Passage } from '@/features/talk/model/talk'
 
 /** One passage of the draft. Its words are edited where they stand; the ones still being recognised follow them, dotted. */
@@ -15,6 +16,7 @@ const emit = defineEmits<{ edit: [words: string]; remove: [] }>()
 
 const words = ref<HTMLElement | null>(null)
 const editing = ref(false)
+const title = computed(() => placeTitle(props.passage.place))
 const showsWords = computed(() => editing.value || !isSilent(props.passage) || props.provisional !== '')
 
 /** New words are appended as text, so the caret of a person editing the passage stays where it is. */
@@ -52,7 +54,7 @@ watch(
       <HistoryPlaceGlyph v-else :kind="placeKind(passage.place)" class="!size-3.75" />
     </span>
     <div class="grid min-w-0 justify-items-start gap-0.5 pr-5">
-      <span v-if="!repeatsScreen" class="max-w-full truncate text-caption leading-[1.125rem] font-medium text-text-muted" data-testid="talk-passage-place">{{ passage.place.title }}</span>
+      <span v-if="!repeatsScreen" class="max-w-full truncate text-caption leading-[1.125rem] font-medium text-text-muted" data-testid="talk-passage-place">{{ title }}</span>
       <TalkPick v-if="passage.pointed" :pointed="passage.pointed" :bare="repeatsScreen" />
       <p v-if="showsWords" class="talk-words -ml-1 max-w-full rounded-key px-1 py-px leading-normal wrap-anywhere text-text">
         <span
@@ -63,7 +65,7 @@ watch(
           role="textbox"
           aria-multiline="true"
           spellcheck="false"
-          :aria-label="`Words said on ${passage.place.title}`"
+          :aria-label="`Words said on ${title}`"
           data-testid="talk-words"
           @focus="editing = true"
           @blur="finishEditing"
@@ -77,7 +79,7 @@ watch(
       type="button"
       class="focus-ring absolute -top-0.75 -right-1.5 grid size-6 place-items-center rounded-control text-text-subtle opacity-0 transition-[background-color,color,opacity] duration-(--motion-quick) group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-surface-raised hover:text-text"
       title="Remove"
-      :aria-label="`Remove what you said on ${passage.place.title}`"
+      :aria-label="`Remove what you said on ${title}`"
       data-testid="talk-passage-remove"
       @click="emit('remove')"
     >

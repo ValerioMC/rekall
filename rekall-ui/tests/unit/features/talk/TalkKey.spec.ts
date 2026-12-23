@@ -7,7 +7,7 @@ import type { Task } from '@/features/catalog/model/catalog'
 import type { TaskStep } from '@/features/steps/model/task-step'
 import { useConsoleStore } from '@/stores/console.store'
 import { installStorage } from '../../support/memoryStorage'
-import { TASK, talkTask } from './support'
+import { ON_TASK, TASK, talkTask } from './support'
 
 describe('the Talk key', () => {
   let wrapper: VueWrapper
@@ -20,7 +20,9 @@ describe('the Talk key', () => {
   afterEach(() => wrapper.unmount())
 
   function key(task: Partial<Task> = {}) {
-    wrapper = mount(TalkKey, { props: { task: talkTask(task) } })
+    const shown = talkTask(task)
+    useConsoleStore().tasks = [shown]
+    wrapper = mount(TalkKey, { props: { task: shown } })
     return wrapper.get<HTMLButtonElement>('[data-testid=talk-key]')
   }
 
@@ -32,7 +34,7 @@ describe('the Talk key', () => {
   it('stays on for the talk that is open, and brings its folded panel back', async () => {
     useConsoleStore().steps = [{ taskId: TASK, state: 'RUNNING' } as TaskStep]
     const talk = useTalkStore()
-    talk.open(TASK)
+    talk.open(ON_TASK)
     talk.fold()
 
     const opened = key()

@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useTalkStore } from '@/features/talk/store/talk.store'
-import type { TalkPlace } from '@/features/talk/model/talk'
-import { asTaskId } from '@/model/branded'
+import type { TalkPlace, TalkSubject } from '@/features/talk/model/talk'
+import { asProjectId, asTaskId } from '@/model/branded'
 
 const REVIEW: TalkPlace = { title: 'Review', context: null, anchor: null, address: '/review' }
-const FIRST = asTaskId('t-340')
-const SECOND = asTaskId('t-341')
+const FIRST: TalkSubject = { kind: 'task', taskId: asTaskId('r-1') }
+const SECOND: TalkSubject = { kind: 'task', taskId: asTaskId('r-2') }
+const PROJECT_OF_SAME_ID: TalkSubject = { kind: 'knowledge', projectId: asProjectId('r-1') }
 
 describe('the talk store', () => {
   beforeEach(() => setActivePinia(createPinia()))
@@ -27,6 +28,22 @@ describe('the talk store', () => {
     talk.open(FIRST)
 
     expect(draftWords()).toEqual(['for the first'])
+  })
+
+  it('keeps the drafts of a task and of a project apart, and both through a change of subject', () => {
+    const talk = useTalkStore()
+    talk.open(FIRST)
+    talk.hear(REVIEW, 'for the task')
+    talk.open(PROJECT_OF_SAME_ID)
+    expect(draftWords()).toEqual([])
+    talk.hear(REVIEW, 'for the project')
+
+    talk.open({ ...FIRST })
+    expect(draftWords()).toEqual(['for the task'])
+    talk.close()
+    talk.open({ ...PROJECT_OF_SAME_ID })
+
+    expect(draftWords()).toEqual(['for the project'])
   })
 
   it('clears what was sent from the named task only', () => {

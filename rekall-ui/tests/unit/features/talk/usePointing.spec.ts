@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { nextTick } from 'vue'
 import { usePointing, type Pointing } from '@/features/talk/composables/usePointing'
 import { useTalkStore } from '@/features/talk/store/talk.store'
-import { TASK } from './support'
+import { ON_TASK } from './support'
 
 const Blank = { template: '<div />' }
 
@@ -29,7 +29,7 @@ function picks(): (string | undefined)[] {
 describe('pointing at something on the page', () => {
   beforeEach(async () => {
     setActivePinia(createPinia())
-    useTalkStore().open(TASK)
+    useTalkStore().open(ON_TASK)
     onPage.mockReset()
     document.body.innerHTML = '<main><button>Accept</button></main><aside><button>Send</button></aside>'
     accept = document.querySelector('main button')!
