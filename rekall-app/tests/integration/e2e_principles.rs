@@ -51,6 +51,33 @@ async fn a_shared_principle_is_corrected_once_for_every_project_that_uses_it() {
 }
 
 #[tokio::test]
+async fn a_session_writes_a_principle_a_person_then_adopts() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let vega = app.a_project(&acme, "vega", "ACTIVE").await;
+    let draft = json!({ "set": "Rust application", "title": "How to define a method", "body": "Refuse early." });
+
+    let written = app.call_tool("rekall_principle", draft.clone()).await;
+    let library = app.get("/api/principle-sets").await;
+    let set_id = library.body[0]["id"].clone();
+    app.put(&format!("/api/projects/{vega}/principles/adoption"), json!({ "setIds": [set_id] })).await;
+    let own = app.call_tool("rekall_principle", json!({ "anchors": "project:vega", "title": "How to name a channel", "body": "By its source." })).await;
+
+    assert_contains!(written, "added to the new set \"Rust application\"");
+    assert_eq!(library.body[0]["principles"][0]["title"], json!("How to define a method"));
+    assert_contains!(own, "added to `project:vega`");
+    let applying = context(&app, "project:vega").await;
+    assert_contains!(applying, "<principles count=\"2\">", "Refuse early.", "By its source.");
+
+    assert_contains!(app.call_tool("rekall_principle", draft).await, "already exists");
+    let replaced = json!({ "set": "Rust application", "title": "How to define a method", "body": "One job.", "replace": true });
+    assert_contains!(app.call_tool("rekall_principle", replaced).await, "rewritten in the set");
+    let read = app.call_tool("rekall_read_principles", json!({ "set": "Rust application", "title": "how to define a method" })).await;
+    assert_contains!(read, "One job.");
+    assert_contains!(context(&app, "project:vega").await, "One job.");
+}
+
+#[tokio::test]
 async fn the_routes_refuse_what_the_caller_got_wrong() {
     let app = app().await;
     let acme = app.a_company("Acme").await;

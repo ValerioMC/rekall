@@ -56,7 +56,7 @@ async fn view_of(tx: &Tx, set: principle_set::Model) -> Result<SharedPrincipleSe
 fn no_such_set(wanted: &str, sets: &[principle_set::Model]) -> RekallError {
     let names: Vec<&str> = sets.iter().map(|set| set.name.as_str()).collect();
     let held = if names.is_empty() { "There are no sets yet".to_string() } else { format!("The sets are: {}", names.join(", ")) };
-    RekallError::not_found_msg(format!("No principle set named '{wanted}'. {held}."))
+    RekallError::unknown_anchor(format!("No principle set named '{wanted}'. {held}."))
 }
 
 #[cfg(test)]

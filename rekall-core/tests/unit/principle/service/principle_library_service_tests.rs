@@ -35,7 +35,7 @@ async fn an_unknown_set_names_the_ones_there_are() {
 
     let refused = world.library.set("Java").await;
 
-    assert!(matches!(refused, Err(RekallError::NotFound(message)) if message.contains("Rust application")));
+    assert!(matches!(refused, Err(RekallError::UnknownAnchor(message)) if message.contains("Rust application")));
 }
 
 #[tokio::test]

@@ -240,6 +240,7 @@ const MCP: LayeredCrate = LayeredCrate {
         ("knowledge", &["context", "section"]),
         ("note", &[]),
         ("preview", &[]),
+        ("principle", &[]),
         ("search", &[]),
         ("section", &["context", "knowledge", "note"]),
         ("step", &["check", "commit", "context", "flow"]),

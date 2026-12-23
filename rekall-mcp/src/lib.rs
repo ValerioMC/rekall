@@ -16,6 +16,7 @@ pub mod inventory;
 pub mod knowledge;
 pub mod note;
 pub mod preview;
+pub mod principle;
 pub mod protocol;
 pub mod search;
 pub mod section;
