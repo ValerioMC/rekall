@@ -242,7 +242,7 @@ onBeforeRouteLeave(() => askToLeave())
 
 <template>
   <div
-    class="@container/project-principles flex min-h-0 flex-1 overflow-hidden rounded-card border border-border bg-surface @max-[50rem]/project-principles:flex-col"
+    class="@container/project-principles flex min-h-0 flex-1 overflow-hidden rounded-card border border-border bg-surface @max-[42rem]/project-principles:flex-col"
     data-testid="project-principles-tab"
   >
     <ProjectPrinciplesRail

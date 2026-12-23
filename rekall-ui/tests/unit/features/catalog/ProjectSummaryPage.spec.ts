@@ -113,7 +113,7 @@ describe('the project summary', () => {
 
     const links = page.findAll('[data-testid="project-sections"] li a').map((link) => link.attributes('href'))
     expect(links).toEqual(
-      ['tasks', 'blueprint', 'knowledge', 'diagrams', 'deployment', 'connections', 'settings'].map((tab) => `/projects/vega/${tab}`)
+      ['tasks', 'blueprint', 'knowledge', 'principles', 'diagrams', 'deployment', 'connections', 'settings'].map((tab) => `/projects/vega/${tab}`)
     )
   })
 

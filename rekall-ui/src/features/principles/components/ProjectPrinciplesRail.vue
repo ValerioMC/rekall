@@ -75,7 +75,7 @@ function setInUse(set: PrincipleSet): boolean {
 
 <template>
   <nav
-    class="flex w-72 shrink-0 flex-col border-r border-border bg-surface @max-[50rem]/project-principles:w-full @max-[50rem]/project-principles:border-b @max-[50rem]/project-principles:border-r-0"
+    class="flex w-72 shrink-0 flex-col border-r border-border bg-surface @max-[52rem]/project-principles:w-60 @max-[42rem]/project-principles:max-h-[45%] @max-[42rem]/project-principles:w-full @max-[42rem]/project-principles:border-b @max-[42rem]/project-principles:border-r-0"
     aria-label="Choose principles"
   >
     <div class="flex items-center justify-between gap-2 px-4 pb-2 pt-3.5">
