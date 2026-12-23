@@ -1,8 +1,7 @@
-//! What a person does to principles: writes the shared sets and a project's own, and chooses
-//! which shared ones a project follows. Console-only, so a session can write none of it.
+//! What a person does to principles: writes, renames and deletes the shared sets and a project's
+//! own, and chooses which shared ones a project follows. A session writes only through core.
 
 mod command;
-mod rule;
 mod service;
 mod view;
 

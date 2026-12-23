@@ -1,11 +1,10 @@
-use rekall_core::principle::PrincipleStreamEvent;
+use rekall_core::principle::{kept, kept_description, PrincipleStreamEvent};
 use rekall_core::{in_read, in_write, Ctx, Tx};
 use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::repository::{self as repo, equals_ignore_case};
 use rekall_store::{principle, principle_set, project};
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
-use crate::principle::rule::title_rules;
 use crate::principle::{LibraryPrincipleView, PrincipleSetCommand, PrincipleSetView, PrincipleUseView};
 
 #[derive(Clone)]
@@ -34,8 +33,8 @@ impl PrincipleSetService {
             let now = self.ctx.now();
             let set = principle_set::Model {
                 id: Id::random(),
-                name: title_rules::kept(command.name.as_deref()),
-                description: description_of(command.description.as_deref()),
+                name: kept(command.name.as_deref()),
+                description: kept_description(command.description.as_deref()),
                 created_at: now,
                 updated_at: now,
             };
@@ -77,16 +76,12 @@ impl PrincipleSetService {
 fn edited(before: &principle_set::Model, command: &PrincipleSetCommand) -> principle_set::Model {
     let mut after = before.clone();
     if let Some(name) = command.name.as_deref() {
-        after.name = title_rules::kept(Some(name));
+        after.name = kept(Some(name));
     }
     if let Some(description) = command.description.as_deref() {
-        after.description = description_of(Some(description));
+        after.description = kept_description(Some(description));
     }
     after
-}
-
-fn description_of(written: Option<&str>) -> Option<String> {
-    Some(title_rules::kept(written)).filter(|description| !description.is_empty())
 }
 
 async fn require_name_free(tx: &Tx, name: &str, except: Option<Id>) -> Result<()> {

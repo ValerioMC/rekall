@@ -1,11 +1,10 @@
-use rekall_core::principle::PrincipleStreamEvent;
+use rekall_core::principle::{clashing, kept, PrincipleStreamEvent};
 use rekall_core::{in_write, Ctx, Tx};
 use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::principle;
 use rekall_store::repository as repo;
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
-use crate::principle::rule::title_rules;
 use crate::principle::{PrincipleCommand, PrincipleRecordView};
 
 /// Writes one principle, whether a set owns it or a project does.
@@ -75,7 +74,7 @@ impl PrincipleService {
             id: Id::random(),
             set_id,
             project_id,
-            title: title_rules::kept(command.title.as_deref()),
+            title: kept(command.title.as_deref()),
             body_markdown: command.body_markdown.unwrap_or_default(),
             created_at: now,
             updated_at: now,
@@ -91,7 +90,7 @@ impl PrincipleService {
 fn edited(before: &principle::Model, command: PrincipleCommand) -> principle::Model {
     let mut after = before.clone();
     if let Some(title) = command.title.as_deref() {
-        after.title = title_rules::kept(Some(title));
+        after.title = kept(Some(title));
     }
     if let Some(body) = command.body_markdown {
         after.body_markdown = body;
@@ -109,7 +108,7 @@ async fn require_title_free(tx: &Tx, owner: Option<Owner>, title: &str, except: 
         Some(Owner::Project(project_id)) => repo::principle::list_of_project(tx.db(), project_id).await?,
         None => Vec::new(),
     };
-    match title_rules::clashing(&owned, title, except) {
+    match clashing(&owned, title, except) {
         Some(existing) => Err(RekallError::conflict(format!("A principle titled '{}' already exists there.", existing.title))),
         None => Ok(()),
     }
