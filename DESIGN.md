@@ -282,11 +282,15 @@ While the server replaces a stale `/rk` command at startup, a status segment at 
 
 ### Talk Panel
 
-The open talk is a sheet at the bottom right, above the dock and under dialogs: 26rem wide, 22rem when the window is narrower than about 56rem, and at most 37rem high. It never dims the page, holds the focus or locks the scroll. From the top it carries the task, the conversation, the draft on the canvas tone, and a foot with the screen the next words are filed under, the field and the keys. The draft joins the screens walked through with one vertical hairline. Words still being recognised are Subtle with a dotted underline.
+The open talk is a sheet at the bottom right, above the dock and under dialogs: 26rem wide, 22rem when the window is narrower than about 56rem, and at most 37rem high. It never dims the page, holds the focus or locks the scroll. From the top it carries its subject, the conversation, the draft on the canvas tone, and a foot with the screen the next words are filed under, the field and the keys. The draft joins the screens walked through with one vertical hairline. Words still being recognised are Subtle with a dotted underline.
+
+The subject is a task, by its title, or a project's pages, as `Knowledge base` with the project's icon and name beside it. A knowledge page is named by its own title with the book mark, never with the project and tab before it.
+
+The knowledge talk starts at the foot of the page list, the group of keys that act on the whole knowledge base: `Talk about all pages` across the full width, Scan tasks and Restructure as a pair below it, then the coverage line with its bar. The talk key is slate at rest and in the session tone while its talk is open or folded. When it is off, the reason is a caption under it, not only a tooltip. The icons of the pair leave when the foot is narrower than 14rem. The count beside Changes settles in at the move tempo when it grows, never when the tab opens.
 
 Folded, it is a 36px pill at the right end of the dock's row that keeps the live bars and marks news in indigo: `1 answer`, or `Asks approval`. The dock leaves its session out meanwhile.
 
-The panel takes the amber while it asks for something: Send with a draft, Allow on an approval, Start again after the session ended. The page's own gold keys turn slate for that time. While pointing, the amber is the outline around what a click would pick, with its name on a tag, and Send is slate too. The panel then rises over the outline, so a large pick never tints it.
+The panel takes the amber while it asks for something: Send with a draft, Allow on an approval, Start again after the session ended. The page's own gold keys turn slate for that time, and Discuss on a knowledge page stays slate as long as its project's talk is open. While pointing, the amber is the outline around what a click would pick, with its name on a tag, and Send is slate too. The panel then rises over the outline, so a large pick never tints it.
 
 The sheet arrives from its corner and leaves faster, a sent message rises out of the draft, and the outline slides between elements at the quick tempo but follows a scroll at once. Opening, folding and closing by keyboard do not move.
 

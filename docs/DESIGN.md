@@ -331,14 +331,23 @@ listed and on an entry that no longer happens, so the lists only shrink. The rou
 `src/composables`, `components/shell`, `components/console`, `App.vue` and `Bootstrap.vue` put
 features together and are outside the second rule.
 
-**Talk.** `talk` exists only in the console: no crate folder, no route, nothing stored. It opens or
-joins the task's chat in `DISCUSS` mode and sends plain text over the chat's own route. A draft is a
-list of passages, each with the screen it was said on (named by the history's `namePlace`), its address
-and anchor, and what was pointed at. `lib/talk-message.ts` writes the draft as a `[Talk]` message and
-reads it back for the panel. `.claude/rk/discussing.md` tells the session how to read it, so the two
-change together. `Bootstrap.vue` mounts the panel once, outside the router's page, and loads it when a
-talk first opens. `talk` imports `voice` for the microphone, `chat` and `thread` for the conversation
-and approvals, and `claude` to open the session. None of them imports `talk`; `task` hosts its key, and
+**Talk.** `talk` exists only in the console: no crate folder, no route, nothing stored. A talk is about
+a subject, a task or a project's whole knowledge base (`TalkSubject`), and opens or joins the live chat of
+that subject: `DISCUSS` on the task, `DISCUSS_KNOWLEDGE` on the project. It sends plain text over the
+chat's own route. Each subject keeps its own draft, a list of passages, each with the screen it was said on
+(named by the history's `namePlace`), its address and anchor, and what was pointed at.
+`lib/talk-message.ts` writes the draft as a `[Talk]` message and reads it back for the panel.
+`.claude/rk/discussing.md` tells the session how to read it, so the two change together.
+
+A knowledge discussion holds its project's session alone: asking for it again returns the live one, and it
+and any other session on that project refuse each other with a 409, as a page discussion does. Otherwise a
+second request would be typed into the conversation. `TerminalOpening` (`rekall-core`) decides it and
+`page-discussion.ts` mirrors it for the console.
+
+`Bootstrap.vue` mounts the panel once, outside the router's page, and loads it when a talk first opens.
+`talk` imports `voice` for the microphone, `chat` and `thread` for the conversation and approvals, and
+`claude` to open the session. None of them imports `talk`; `task` and `knowledge` host its keys. A live
+knowledge chat opened from anywhere else shows the panel, through `src/composables/useShowInTalk.ts`, and
 the dock leaves out the session a talk already shows.
 
 **Events.** A domain announces a change by implementing `StreamEvent` for its own type (a frame
