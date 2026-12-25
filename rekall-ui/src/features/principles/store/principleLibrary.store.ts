@@ -1,11 +1,12 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import {
   createPrincipleSet,
   createSetPrinciple,
   deletePrinciple,
   deletePrincipleSet,
   fetchPrincipleSets,
+  fetchPrincipleTopics,
   updatePrinciple,
   updatePrincipleSet
 } from '@/features/principles/api/principles.api'
@@ -14,21 +15,27 @@ import type {
   PrincipleInput,
   PrincipleRecord,
   PrincipleSet,
-  PrincipleSetInput
+  PrincipleSetInput,
+  PrincipleTopic
 } from '@/features/principles/model/principles'
+import { languagesOf } from '@/features/principles/lib/principle-library'
 import type { PrincipleId, PrincipleSetId } from '@/model/branded'
 import { replaceById, upsertById } from '@/stores/console/rows'
 
-/** The shared sets and their principles, kept in step with the server across edits and stream frames. */
+/** The library's languages, frameworks, topics and principles, kept in step with the server. */
 export const usePrincipleLibraryStore = defineStore('principle-library', () => {
   const sets = ref<PrincipleSet[]>([])
+  const topics = ref<PrincipleTopic[]>([])
+  const languages = computed(() => languagesOf(sets.value))
   const loaded = ref(false)
   const loading = ref(false)
 
   async function load(): Promise<void> {
     loading.value = true
     try {
-      sets.value = await fetchPrincipleSets()
+      const [nextSets, nextTopics] = await Promise.all([fetchPrincipleSets(), fetchPrincipleTopics()])
+      sets.value = nextSets
+      topics.value = nextTopics
       loaded.value = true
     } finally {
       loading.value = false
@@ -38,7 +45,6 @@ export const usePrincipleLibraryStore = defineStore('principle-library', () => {
   async function createSet(input: PrincipleSetInput): Promise<PrincipleSet> {
     const created = await createPrincipleSet(input)
     sets.value = upsertById(sets.value, created, 'last')
-    loaded.value = true
     return created
   }
 
@@ -59,10 +65,12 @@ export const usePrincipleLibraryStore = defineStore('principle-library', () => {
     if (owner) {
       const entry: LibraryPrinciple = {
         id: created.id,
+        topicId: created.topicId,
         title: created.title,
         bodyMarkdown: created.bodyMarkdown,
         updatedAt: created.updatedAt,
-        usedBy: owner.usedBy.filter((use) => use.adoptsSet)
+        usedBy: owner.usedBy.filter((use) => use.adoptsSet),
+        leftOutBy: []
       }
       sets.value = replaceById(sets.value, {
         ...owner,
@@ -83,6 +91,7 @@ export const usePrincipleLibraryStore = defineStore('principle-library', () => {
     if (owner && existing) {
       const next: LibraryPrinciple = {
         ...existing,
+        topicId: updated.topicId,
         title: updated.title,
         bodyMarkdown: updated.bodyMarkdown,
         updatedAt: updated.updatedAt
@@ -113,6 +122,8 @@ export const usePrincipleLibraryStore = defineStore('principle-library', () => {
 
   return {
     sets,
+    topics,
+    languages,
     loaded,
     loading,
     load,

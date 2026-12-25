@@ -1,9 +1,11 @@
-import type { PrincipleId, PrincipleSetId, ProjectId } from '@/model/branded'
+import type { PrincipleId, PrincipleSetId, PrincipleTopicId, ProjectId } from '@/model/branded'
 
 export const PRINCIPLE_SET_NAME_MAX = 200
 export const PRINCIPLE_SET_DESCRIPTION_MAX = 500
 export const PRINCIPLE_TITLE_MAX = 200
 export const PRINCIPLE_BODY_MAX = 20_000
+export const PRINCIPLE_TOPIC_NAME_MAX = 80
+export const PRINCIPLE_TOPIC_HINT_MAX = 200
 
 /** A project that uses a shared set or principle, either by adopting the whole set or by picking from it. */
 export interface PrincipleUse {
@@ -12,26 +14,43 @@ export interface PrincipleUse {
   readonly adoptsSet: boolean
 }
 
+export interface PrincipleTopic {
+  readonly id: PrincipleTopicId
+  readonly name: string
+  readonly hint: string | null
+  readonly position: number
+}
+
 export interface LibraryPrinciple {
   readonly id: PrincipleId
+  readonly topicId: PrincipleTopicId
   readonly title: string
   readonly bodyMarkdown: string
   readonly updatedAt: string
   readonly usedBy: readonly PrincipleUse[]
+  readonly leftOutBy: readonly PrincipleUse[]
 }
 
+/** A language, or a framework of one when it has a parent. */
 export interface PrincipleSet {
   readonly id: PrincipleSetId
+  readonly parentId: PrincipleSetId | null
   readonly name: string
   readonly description: string | null
   readonly principles: readonly LibraryPrinciple[]
   readonly usedBy: readonly PrincipleUse[]
 }
 
+export interface PrincipleLanguage {
+  readonly language: PrincipleSet
+  readonly frameworks: readonly PrincipleSet[]
+}
+
 export interface PrincipleRecord {
   readonly id: PrincipleId
   readonly setId: PrincipleSetId | null
   readonly projectId: ProjectId | null
+  readonly topicId: PrincipleTopicId
   readonly title: string
   readonly bodyMarkdown: string
   readonly updatedAt: string
@@ -39,12 +58,20 @@ export interface PrincipleRecord {
 
 export interface PrincipleView {
   readonly id: PrincipleId
+  readonly topicId: PrincipleTopicId
+  readonly topic: string
   readonly title: string
   readonly bodyMarkdown: string
 }
 
 export type PrincipleOrigin =
-  | { readonly kind: 'SET'; readonly id: PrincipleSetId; readonly name: string; readonly adopted: boolean }
+  | {
+      readonly kind: 'SET'
+      readonly id: PrincipleSetId
+      readonly name: string
+      readonly language: string | null
+      readonly adopted: boolean
+    }
   | { readonly kind: 'PROJECT' }
 
 export interface PrincipleGroup {
@@ -55,6 +82,7 @@ export interface PrincipleGroup {
 export interface ProjectPrinciples {
   readonly setIds: readonly PrincipleSetId[]
   readonly principleIds: readonly PrincipleId[]
+  readonly leftOutIds: readonly PrincipleId[]
   readonly groups: readonly PrincipleGroup[]
   readonly totalCharacters: number
 }
@@ -62,16 +90,20 @@ export interface ProjectPrinciples {
 export interface PrincipleSetInput {
   readonly name?: string
   readonly description?: string
+  readonly parentId?: PrincipleSetId
 }
 
 export interface PrincipleInput {
   readonly title?: string
   readonly bodyMarkdown?: string
+  readonly topicId?: PrincipleTopicId
+  readonly setId?: PrincipleSetId
 }
 
 export interface PrincipleChoiceInput {
   readonly setIds: readonly PrincipleSetId[]
   readonly principleIds: readonly PrincipleId[]
+  readonly leftOutIds: readonly PrincipleId[]
 }
 
 export interface PrincipleStreamEvent {

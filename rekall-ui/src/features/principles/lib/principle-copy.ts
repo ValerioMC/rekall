@@ -7,10 +7,6 @@ export function formatCount(value: number): string {
   return NUMBER_FORMAT.format(value)
 }
 
-export function setCharacters(set: PrincipleSet): number {
-  return set.principles.reduce((sum, principle) => sum + principle.bodyMarkdown.length, 0)
-}
-
 export function formatProjectList(names: readonly string[]): string {
   if (names.length === 0) return ''
   if (names.length === 1) return names[0] ?? ''
@@ -22,12 +18,6 @@ export function pickedPrinciplesByProject(set: PrincipleSet, projectId: ProjectI
   return set.principles.filter((principle) =>
     principle.usedBy.some((use) => use.projectId === projectId && !use.adoptsSet)
   )
-}
-
-export function setUseDetail(set: PrincipleSet, use: PrincipleUse): string {
-  if (use.adoptsSet) return 'Whole set'
-  const picked = pickedPrinciplesByProject(set, use.projectId).length
-  return `${picked} of ${set.principles.length} picked`
 }
 
 export function setDeleteBlast(set: PrincipleSet): string {

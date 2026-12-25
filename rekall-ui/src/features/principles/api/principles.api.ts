@@ -3,6 +3,7 @@ import {
   PrincipleRecordSchema,
   PrincipleSetListSchema,
   PrincipleSetSchema,
+  PrincipleTopicListSchema,
   ProjectPrinciplesSchema
 } from './schemas/principles.schema'
 import type {
@@ -11,12 +12,17 @@ import type {
   PrincipleRecord,
   PrincipleSet,
   PrincipleSetInput,
+  PrincipleTopic,
   ProjectPrinciples
 } from '@/features/principles/model/principles'
 import type { PrincipleId, PrincipleSetId, ProjectId } from '@/model/branded'
 
 export async function fetchPrincipleSets(): Promise<PrincipleSet[]> {
   return request(async () => PrincipleSetListSchema.parse(await apiClient('/api/principle-sets')))
+}
+
+export async function fetchPrincipleTopics(): Promise<PrincipleTopic[]> {
+  return request(async () => PrincipleTopicListSchema.parse(await apiClient('/api/principle-topics')))
 }
 
 export async function createPrincipleSet(input: PrincipleSetInput): Promise<PrincipleSet> {

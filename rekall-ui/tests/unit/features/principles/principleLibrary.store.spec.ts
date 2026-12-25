@@ -2,80 +2,86 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
 import * as api from '@/features/principles/api/principles.api'
-import { asPrincipleId, asPrincipleSetId, asProjectId } from '@/model/branded'
+import { asPrincipleId } from '@/model/branded'
 import type { PrincipleRecord, PrincipleSet } from '@/features/principles/model/principles'
+import { MODULES_ID, REST_ID, RUST_ID, SQL_ID, TAURI_ID, library, rust, topics, vegaWhole } from './principle-fixtures'
 
 vi.mock('@/features/principles/api/principles.api')
 
-const SET_ID = asPrincipleSetId('11111111-1111-4111-8111-111111111111')
-const P1_ID = asPrincipleId('22222222-2222-4222-8222-222222222222')
-const P2_ID = asPrincipleId('33333333-3333-4333-8333-333333333333')
-const VEGA_ID = asProjectId('44444444-4444-4444-8444-444444444444')
-
-const rustSet: PrincipleSet = {
-  id: SET_ID,
-  name: 'Rust application',
-  description: 'How Rust services are written.',
-  principles: [
-    {
-      id: P1_ID,
-      title: 'How to divide modules',
-      bodyMarkdown: 'Cut by domain.',
-      updatedAt: '2026-12-23T10:00:00Z',
-      usedBy: [{ projectId: VEGA_ID, projectTitle: 'Vega', adoptsSet: true }]
-    }
-  ],
-  usedBy: [{ projectId: VEGA_ID, projectTitle: 'Vega', adoptsSet: true }]
-}
+const P2_ID = asPrincipleId('77777777-7777-4777-8777-777777777777')
 
 describe('principleLibrary store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.resetAllMocks()
+    vi.mocked(api.fetchPrincipleTopics).mockResolvedValue(topics)
+  })
+
+  it('loads topics and sets together and offers each language with its frameworks', async () => {
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue(library)
+    const store = usePrincipleLibraryStore()
+
+    await store.load()
+
+    expect(store.topics).toEqual(topics)
+    expect(store.languages.map((entry) => entry.language.id)).toEqual([RUST_ID, SQL_ID])
+    expect(store.languages[0]?.frameworks.map((framework) => framework.id)).toEqual([REST_ID, TAURI_ID])
+  })
+
+  it('reads the library again after a session changed it', async () => {
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValueOnce([rust]).mockResolvedValueOnce(library)
+    const store = usePrincipleLibraryStore()
+
+    await store.load()
+    await store.load()
+
+    expect(store.sets).toHaveLength(library.length)
   })
 
   it('loads sets and updates them in place on create, edit and delete', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rustSet])
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rust])
     const store = usePrincipleLibraryStore()
 
     await store.load()
     expect(store.loaded).toBe(true)
     expect(store.sets).toHaveLength(1)
 
-    const updatedSet: PrincipleSet = { ...rustSet, name: 'Rust services' }
+    const updatedSet: PrincipleSet = { ...rust, name: 'Rust services' }
     vi.mocked(api.updatePrincipleSet).mockResolvedValue(updatedSet)
-    await store.updateSet(SET_ID, { name: 'Rust services' })
-    expect(store.setById(SET_ID)?.name).toBe('Rust services')
+    await store.updateSet(RUST_ID, { name: 'Rust services' })
+    expect(store.setById(RUST_ID)?.name).toBe('Rust services')
 
     const createdRecord: PrincipleRecord = {
       id: P2_ID,
-      setId: SET_ID,
+      setId: RUST_ID,
       projectId: null,
+      topicId: MODULES_ID,
       title: 'How to handle errors',
       bodyMarkdown: 'Return Result.',
       updatedAt: '2026-12-23T11:00:00Z'
     }
     vi.mocked(api.createSetPrinciple).mockResolvedValue(createdRecord)
-    await store.createPrinciple(SET_ID, { title: 'How to handle errors', bodyMarkdown: 'Return Result.' })
-    expect(store.setById(SET_ID)?.principles.map((p) => p.title)).toEqual([
-      'How to divide modules',
+    await store.createPrinciple(RUST_ID, { title: 'How to handle errors', bodyMarkdown: 'Return Result.' })
+    expect(store.setById(RUST_ID)?.principles.map((p) => p.title)).toEqual([
+      'Divide modules by domain',
+      'Return errors as values',
       'How to handle errors'
     ])
-    expect(store.setById(SET_ID)?.principles[1]?.usedBy).toEqual([
-      { projectId: VEGA_ID, projectTitle: 'Vega', adoptsSet: true }
+    expect(store.setById(RUST_ID)?.principles[2]?.usedBy).toEqual([
+      vegaWhole
     ])
 
     const editedRecord: PrincipleRecord = { ...createdRecord, bodyMarkdown: 'Return RekallError.' }
     vi.mocked(api.updatePrinciple).mockResolvedValue(editedRecord)
-    await store.savePrinciple(SET_ID, P2_ID, { title: 'How to handle errors', bodyMarkdown: 'Return RekallError.' })
-    expect(store.setById(SET_ID)?.principles[1]?.bodyMarkdown).toBe('Return RekallError.')
+    await store.savePrinciple(RUST_ID, P2_ID, { title: 'How to handle errors', bodyMarkdown: 'Return RekallError.' })
+    expect(store.setById(RUST_ID)?.principles[2]?.bodyMarkdown).toBe('Return RekallError.')
 
     vi.mocked(api.deletePrinciple).mockResolvedValue()
-    await store.removePrinciple(SET_ID, P2_ID)
-    expect(store.setById(SET_ID)?.principles).toHaveLength(1)
+    await store.removePrinciple(RUST_ID, P2_ID)
+    expect(store.setById(RUST_ID)?.principles).toHaveLength(2)
 
     vi.mocked(api.deletePrincipleSet).mockResolvedValue()
-    await store.removeSet(SET_ID)
+    await store.removeSet(RUST_ID)
     expect(store.sets).toEqual([])
   })
 })

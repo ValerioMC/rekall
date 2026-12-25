@@ -34,6 +34,7 @@ export type KnowledgeVersionId = Brand<string, 'KnowledgeVersionId'>
 export type KnowledgeChangeId = Brand<string, 'KnowledgeChangeId'>
 export type KnowledgeRunId = Brand<string, 'KnowledgeRunId'>
 export type PrincipleSetId = Brand<string, 'PrincipleSetId'>
+export type PrincipleTopicId = Brand<string, 'PrincipleTopicId'>
 export type PrincipleId = Brand<string, 'PrincipleId'>
 
 export const asCompanyId = (value: string): CompanyId => value as CompanyId
@@ -70,4 +71,5 @@ export const asKnowledgeVersionId = (value: string): KnowledgeVersionId => value
 export const asKnowledgeChangeId = (value: string): KnowledgeChangeId => value as KnowledgeChangeId
 export const asKnowledgeRunId = (value: string): KnowledgeRunId => value as KnowledgeRunId
 export const asPrincipleSetId = (value: string): PrincipleSetId => value as PrincipleSetId
+export const asPrincipleTopicId = (value: string): PrincipleTopicId => value as PrincipleTopicId
 export const asPrincipleId = (value: string): PrincipleId => value as PrincipleId

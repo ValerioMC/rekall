@@ -18,6 +18,7 @@ import type { PrincipleId, ProjectId } from '@/model/branded'
 const EMPTY: ProjectPrinciples = {
   setIds: [],
   principleIds: [],
+  leftOutIds: [],
   groups: [],
   totalCharacters: 0
 }

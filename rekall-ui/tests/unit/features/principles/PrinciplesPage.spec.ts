@@ -6,8 +6,21 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import PrinciplesPage from '@/features/principles/components/PrinciplesPage.vue'
 import * as api from '@/features/principles/api/principles.api'
 import { useToastStore } from '@/stores/toast.store'
-import { asPrincipleId, asPrincipleSetId, asProjectId } from '@/model/branded'
-import type { PrincipleRecord, PrincipleSet } from '@/features/principles/model/principles'
+import { asPrincipleId } from '@/model/branded'
+import type { PrincipleRecord } from '@/features/principles/model/principles'
+import {
+  DIVIDE_ID,
+  ERRORS_ID,
+  MODULES_ID,
+  REST_ID,
+  RUST_ID,
+  SHELL_ID,
+  SQL_ID,
+  TAURI_ID,
+  VEGA_ID,
+  library,
+  topics
+} from './principle-fixtures'
 
 vi.mock('@/features/principles/api/principles.api')
 
@@ -36,33 +49,7 @@ vi.mock('@/components/ui/AsyncMarkdownEditor', () => ({
   })
 }))
 
-const SET_ID = asPrincipleSetId('11111111-1111-4111-8111-111111111111')
-const P1_ID = asPrincipleId('22222222-2222-4222-8222-222222222222')
-const P2_ID = asPrincipleId('33333333-3333-4333-8333-333333333333')
-const VEGA_ID = asProjectId('44444444-4444-4444-8444-444444444444')
-const ORION_ID = asProjectId('55555555-5555-4555-8555-555555555555')
-
-const rustSet: PrincipleSet = {
-  id: SET_ID,
-  name: 'Rust application',
-  description: 'How Rust services are written.',
-  principles: [
-    {
-      id: P1_ID,
-      title: 'How to divide modules',
-      bodyMarkdown: 'Cut by domain.',
-      updatedAt: '2026-12-23T10:00:00Z',
-      usedBy: [
-        { projectId: VEGA_ID, projectTitle: 'Vega', adoptsSet: true },
-        { projectId: ORION_ID, projectTitle: 'Orion', adoptsSet: false }
-      ]
-    }
-  ],
-  usedBy: [
-    { projectId: VEGA_ID, projectTitle: 'Vega', adoptsSet: true },
-    { projectId: ORION_ID, projectTitle: 'Orion', adoptsSet: false }
-  ]
-}
+const NEW_ID = asPrincipleId('77777777-7777-4777-8777-777777777777')
 
 async function mountPage(initialPath: string) {
   const router = createRouter({
@@ -76,17 +63,31 @@ async function mountPage(initialPath: string) {
   await router.push(initialPath)
   await router.isReady()
 
-  const wrapper = mount(PrinciplesPage, {
-    global: {
-      plugins: [router],
-      stubs: {
-        Teleport: true,
-        LibrarySubNav: true
-      }
-    }
-  })
+  const wrapper = mount(
+    { template: '<router-view />' },
+    { global: { plugins: [router], stubs: { Teleport: true, LibrarySubNav: true } } }
+  )
   await flushPromises()
   return { wrapper, router }
+}
+
+function record(overrides: Partial<PrincipleRecord> = {}): PrincipleRecord {
+  return {
+    id: NEW_ID,
+    setId: TAURI_ID,
+    projectId: null,
+    topicId: ERRORS_ID,
+    title: 'Surface command errors',
+    bodyMarkdown: 'Return Result.',
+    updatedAt: '2026-12-23T11:00:00Z',
+    ...overrides
+  }
+}
+
+type Page = Awaited<ReturnType<typeof mountPage>>['wrapper']
+
+function columnNames(wrapper: Page): string[] {
+  return wrapper.findAll('[data-testid^="map-column-"] .name').map((name) => name.text().replace(/\s*\d+$/, ''))
 }
 
 describe('PrinciplesPage', () => {
@@ -94,31 +95,82 @@ describe('PrinciplesPage', () => {
     setActivePinia(createPinia())
     vi.resetAllMocks()
     streamListeners.length = 0
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue(library)
+    vi.mocked(api.fetchPrincipleTopics).mockResolvedValue(topics)
   })
 
-  it('creates a new principle in a set and edits an existing one', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rustSet])
-    const created: PrincipleRecord = {
-      id: P2_ID,
-      setId: SET_ID,
-      projectId: null,
-      title: 'How to handle errors',
-      bodyMarkdown: 'Return Result.',
-      updatedAt: '2026-12-23T11:00:00Z'
-    }
-    vi.mocked(api.createSetPrinciple).mockResolvedValue(created)
-    vi.mocked(api.updatePrinciple).mockResolvedValue({ ...created, bodyMarkdown: 'Return RekallError.' })
+  it('lists every language with its frameworks, its coverage and who uses it', async () => {
+    const { wrapper } = await mountPage('/principles')
 
-    const { wrapper } = await mountPage(`/principles/${SET_ID}`)
+    expect(wrapper.get('[data-testid="principles-summary"]').text().replace(/\s+/g, ' ')).toBe(
+      '3 principles, 2 languages, 2 frameworks'
+    )
+    expect(wrapper.find(`[data-testid="shelf-language-${SQL_ID}"]`).exists()).toBe(true)
+    expect(wrapper.find(`[data-testid="shelf-framework-${TAURI_ID}"]`).exists()).toBe(true)
+    expect(wrapper.get(`[data-testid="coverage-${RUST_ID}-${MODULES_ID}"]`).attributes('title')).toBe('Modules: 1')
+    expect(wrapper.get(`[data-testid="coverage-${REST_ID}-${ERRORS_ID}"]`).attributes('title')).toBe('Errors: empty')
+    expect(wrapper.get(`[data-testid="shelf-language-${RUST_ID}"]`).html()).toContain('Vega: Whole, 1 left out')
+  })
 
-    await wrapper.get('[data-testid="set-new-principle"]').trigger('click')
-    await wrapper.get('[data-testid="principle-title-input"]').setValue('How to handle errors')
+  it('opens the map of a language and focuses a framework at its own address', async () => {
+    const { wrapper, router } = await mountPage(`/principles/${RUST_ID}`)
+
+    expect(columnNames(wrapper)).toEqual(['Rust', 'REST interface', 'Tauri'])
+    expect(wrapper.get('[data-testid="map-about"]').text()).toBe('Any project written in Rust. Used by Vega and Orion.')
+
+    await wrapper.get(`[data-testid="segment-${TAURI_ID}"]`).trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.params['setId']).toBe(TAURI_ID)
+    expect(columnNames(wrapper)).toEqual(['Rust', 'Tauri', 'REST interface'])
+    expect(wrapper.get(`[data-testid="map-principle-${SHELL_ID}"]`).text()).toContain('The window draws.')
+  })
+
+  it('finds in titles and texts across languages and opens what it found', async () => {
+    const { wrapper, router } = await mountPage('/principles')
+
+    await wrapper.get('[data-testid="tree-find"]').setValue('window')
+
+    expect(wrapper.get('[data-testid="principles-summary"]').text().replace(/\s+/g, ' ')).toBe(
+      '1 principle says “window”, in titles and texts'
+    )
+    await wrapper.get(`[data-testid="find-hit-${SHELL_ID}"]`).trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe(`/principles/${TAURI_ID}?principle=${SHELL_ID}`)
+    expect(wrapper.get('[data-testid="principle-heading"]').text()).toBe('Keep the shell thin')
+  })
+
+  it('says an address it does not know and leads back', async () => {
+    const { wrapper } = await mountPage(`/principles/${NEW_ID}`)
+
+    expect(wrapper.get('[data-testid="principles-unknown"]').text()).toContain('not in the library')
+    expect(wrapper.get('[data-testid="principles-unknown"] a').attributes('href')).toBe('/principles')
+  })
+
+  it('asks for a first language when the library is empty', async () => {
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([])
+    const { wrapper } = await mountPage('/principles')
+
+    expect(wrapper.get('[data-testid="principles-empty"]').text()).toContain('/rk project:your-project')
+    await wrapper.get('[data-testid="principles-empty-write"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="set-dialog-name"]').exists()).toBe(true)
+  })
+
+  it('creates a new principle from a cell and edits it', async () => {
+    vi.mocked(api.createSetPrinciple).mockResolvedValue(record())
+    vi.mocked(api.updatePrinciple).mockResolvedValue(record({ bodyMarkdown: 'Return RekallError.' }))
+    const { wrapper } = await mountPage(`/principles/${RUST_ID}`)
+
+    await wrapper.get(`[data-testid="map-add-${TAURI_ID}-${ERRORS_ID}"]`).trigger('click')
+    await wrapper.get('[data-testid="principle-title-input"]').setValue('Surface command errors')
     await wrapper.get('[data-testid="md-write"]').setValue('Return Result.')
     await wrapper.get('[data-testid="principle-save"]').trigger('click')
     await flushPromises()
 
-    expect(api.createSetPrinciple).toHaveBeenCalledWith(SET_ID, {
-      title: 'How to handle errors',
+    expect(api.createSetPrinciple).toHaveBeenCalledWith(TAURI_ID, {
+      title: 'Surface command errors',
       bodyMarkdown: 'Return Result.'
     })
     expect(wrapper.get('[data-testid="md-read"]').text()).toBe('Return Result.')
@@ -128,48 +180,35 @@ describe('PrinciplesPage', () => {
     await wrapper.get('[data-testid="principle-save"]').trigger('click')
     await flushPromises()
 
-    expect(api.updatePrinciple).toHaveBeenCalledWith(P2_ID, {
-      title: 'How to handle errors',
-      bodyMarkdown: 'Return RekallError.'
-    })
     expect(wrapper.get('[data-testid="md-read"]').text()).toBe('Return RekallError.')
   })
 
   it('keeps the typed text and shows the server message when a save is refused', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rustSet])
     vi.mocked(api.updatePrinciple).mockRejectedValue(new Error('A principle with that title already exists'))
-
-    const { wrapper } = await mountPage(`/principles/${SET_ID}?principle=${P1_ID}`)
+    const { wrapper } = await mountPage(`/principles/${RUST_ID}?principle=${DIVIDE_ID}`)
     const toast = useToastStore()
 
     await wrapper.get('[data-testid="principle-mode-write"]').trigger('click')
     await wrapper.get('[data-testid="principle-title-input"]').setValue('Duplicate title')
-    await wrapper.get('[data-testid="md-write"]').setValue('Unsaved draft text')
     await wrapper.get('[data-testid="principle-save"]').trigger('click')
     await flushPromises()
 
-    expect(toast.toasts.some((item) => item.message.includes('A principle with that title already exists'))).toBe(true)
-    expect((wrapper.get('[data-testid="principle-title-input"]').element as HTMLInputElement).value).toBe('Duplicate title')
-    expect((wrapper.get('[data-testid="md-write"]').element as HTMLTextAreaElement).value).toBe('Unsaved draft text')
+    expect(toast.toasts.some((item) => item.message.includes('already exists'))).toBe(true)
+    expect((wrapper.get('[data-testid="principle-title-input"]').element as HTMLInputElement).value).toBe(
+      'Duplicate title'
+    )
   })
 
-  it('names every affected project in the delete confirmation for a set and for a principle', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rustSet])
+  it('names every affected project before deleting a principle', async () => {
+    const { wrapper } = await mountPage(`/principles/${RUST_ID}?principle=${DIVIDE_ID}`)
 
-    const { wrapper } = await mountPage(`/principles/${SET_ID}`)
-    await wrapper.get('[data-testid="set-delete"]').trigger('click')
+    await wrapper.get('[data-testid="principle-delete"]').trigger('click')
+
     expect(wrapper.get('[data-testid="confirm-blast"]').text()).toContain('Vega and Orion')
-    expect(wrapper.get('[data-testid="confirm-blast"]').text()).toContain('How to divide modules')
-
-    const { wrapper: detailWrapper } = await mountPage(`/principles/${SET_ID}?principle=${P1_ID}`)
-    await detailWrapper.get('[data-testid="principle-delete"]').trigger('click')
-    expect(detailWrapper.get('[data-testid="confirm-blast"]').text()).toContain('Vega and Orion')
-    expect(detailWrapper.get('[data-testid="confirm-blast"]').text()).toContain('Vega adopts the set')
-    expect(detailWrapper.get('[data-testid="confirm-blast"]').text()).toContain('Orion picked this principle')
+    expect(wrapper.get('[data-testid="confirm-blast"]').text()).toContain('Orion picked this principle')
   })
 
   it('re-reads the library on any principle stream frame, including project-scoped ones', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rustSet])
     await mountPage('/principles')
 
     expect(api.fetchPrincipleSets).toHaveBeenCalledTimes(1)

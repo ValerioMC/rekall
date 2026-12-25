@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import ProjectPrinciplesTab from '@/features/principles/components/ProjectPrinciplesTab.vue'
 import * as api from '@/features/principles/api/principles.api'
 import { useToastStore } from '@/stores/toast.store'
-import { asPrincipleId, asPrincipleSetId, asProjectId } from '@/model/branded'
+import { asPrincipleId, asPrincipleSetId, asPrincipleTopicId, asProjectId } from '@/model/branded'
 import type { PrincipleRecord, PrincipleSet, ProjectPrinciples } from '@/features/principles/model/principles'
 
 vi.mock('@/features/principles/api/principles.api')
@@ -36,6 +36,7 @@ vi.mock('@/components/ui/AsyncMarkdownEditor', () => ({
   })
 }))
 
+const TOPIC_ID = asPrincipleTopicId('99999999-9999-4999-8999-111111111111')
 const PROJECT_ID = asProjectId('44444444-4444-4444-8444-444444444444')
 const SET_ID = asPrincipleSetId('11111111-1111-4111-8111-111111111111')
 const P1_ID = asPrincipleId('22222222-2222-4222-8222-222222222222')
@@ -44,22 +45,27 @@ const OWN_ID = asPrincipleId('66666666-6666-4666-8666-666666666666')
 
 const rustSet: PrincipleSet = {
   id: SET_ID,
+  parentId: null,
   name: 'Rust application',
   description: 'How Rust services are written.',
   principles: [
     {
       id: P1_ID,
+      topicId: TOPIC_ID,
       title: 'How to divide modules',
       bodyMarkdown: 'Cut by domain.',
       updatedAt: '2026-12-23T10:00:00Z',
-      usedBy: []
+      usedBy: [],
+      leftOutBy: []
     },
     {
       id: P2_ID,
+      topicId: TOPIC_ID,
       title: 'How to handle errors',
       bodyMarkdown: 'Return Result.',
       updatedAt: '2026-12-23T10:00:00Z',
-      usedBy: []
+      usedBy: [],
+      leftOutBy: []
     }
   ],
   usedBy: []
@@ -68,6 +74,7 @@ const rustSet: PrincipleSet = {
 const emptyChoice: ProjectPrinciples = {
   setIds: [],
   principleIds: [],
+  leftOutIds: [],
   groups: [],
   totalCharacters: 0
 }
@@ -75,12 +82,13 @@ const emptyChoice: ProjectPrinciples = {
 const adoptedChoice: ProjectPrinciples = {
   setIds: [SET_ID],
   principleIds: [],
+  leftOutIds: [],
   groups: [
     {
-      origin: { kind: 'SET', id: SET_ID, name: 'Rust application', adopted: true },
+      origin: { kind: 'SET', id: SET_ID, name: 'Rust application', language: null, adopted: true },
       principles: [
-        { id: P1_ID, title: 'How to divide modules', bodyMarkdown: 'Cut by domain.' },
-        { id: P2_ID, title: 'How to handle errors', bodyMarkdown: 'Return Result.' }
+        { id: P1_ID, topicId: TOPIC_ID, topic: 'Modules', title: 'How to divide modules', bodyMarkdown: 'Cut by domain.' },
+        { id: P2_ID, topicId: TOPIC_ID, topic: 'Modules', title: 'How to handle errors', bodyMarkdown: 'Return Result.' }
       ]
     }
   ],
@@ -90,10 +98,11 @@ const adoptedChoice: ProjectPrinciples = {
 const pickedChoice: ProjectPrinciples = {
   setIds: [],
   principleIds: [P1_ID],
+  leftOutIds: [],
   groups: [
     {
-      origin: { kind: 'SET', id: SET_ID, name: 'Rust application', adopted: false },
-      principles: [{ id: P1_ID, title: 'How to divide modules', bodyMarkdown: 'Cut by domain.' }]
+      origin: { kind: 'SET', id: SET_ID, name: 'Rust application', language: null, adopted: false },
+      principles: [{ id: P1_ID, topicId: TOPIC_ID, topic: 'Modules', title: 'How to divide modules', bodyMarkdown: 'Cut by domain.' }]
     }
   ],
   totalCharacters: 14
@@ -139,7 +148,8 @@ describe('ProjectPrinciplesTab', () => {
 
     expect(api.replaceProjectPrinciplesAdoption).toHaveBeenCalledWith(PROJECT_ID, {
       setIds: [SET_ID],
-      principleIds: []
+      principleIds: [],
+      leftOutIds: []
     })
     expect(wrapper.get(`[data-testid="adopt-set-${SET_ID}"]`).attributes('aria-checked')).toBe('true')
     const p1Checkbox = wrapper.get(`[data-testid="pick-principle-${P1_ID}"] input`).element as HTMLInputElement
@@ -152,7 +162,8 @@ describe('ProjectPrinciplesTab', () => {
 
     expect(api.replaceProjectPrinciplesAdoption).toHaveBeenLastCalledWith(PROJECT_ID, {
       setIds: [],
-      principleIds: []
+      principleIds: [],
+      leftOutIds: []
     })
     expect(wrapper.get(`[data-testid="adopt-set-${SET_ID}"]`).attributes('aria-checked')).toBe('false')
   })
@@ -169,7 +180,8 @@ describe('ProjectPrinciplesTab', () => {
 
     expect(api.replaceProjectPrinciplesAdoption).toHaveBeenCalledWith(PROJECT_ID, {
       setIds: [],
-      principleIds: [P1_ID]
+      principleIds: [P1_ID],
+      leftOutIds: []
     })
     expect(wrapper.get('[data-testid="project-principles-summary"]').text()).toContain('1 principle, 14 characters')
   })
@@ -179,10 +191,11 @@ describe('ProjectPrinciplesTab', () => {
     const withOwn: ProjectPrinciples = {
       setIds: [],
       principleIds: [],
+      leftOutIds: [],
       groups: [
         {
           origin: { kind: 'PROJECT' },
-          principles: [{ id: OWN_ID, title: 'Telemetry channels', bodyMarkdown: 'Use kebab-case.' }]
+          principles: [{ id: OWN_ID, topicId: TOPIC_ID, topic: 'Modules', title: 'Telemetry channels', bodyMarkdown: 'Use kebab-case.' }]
         }
       ],
       totalCharacters: 15
@@ -195,6 +208,7 @@ describe('ProjectPrinciplesTab', () => {
       id: OWN_ID,
       setId: null,
       projectId: PROJECT_ID,
+      topicId: TOPIC_ID,
       title: 'Telemetry channels',
       bodyMarkdown: 'Use kebab-case.',
       updatedAt: '2026-12-23T12:00:00Z'

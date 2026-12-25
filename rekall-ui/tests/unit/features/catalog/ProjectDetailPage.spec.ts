@@ -149,6 +149,7 @@ beforeEach(() => {
   vi.mocked(principlesApi.fetchProjectPrinciples).mockResolvedValue({
     setIds: [],
     principleIds: [],
+    leftOutIds: [],
     groups: [],
     totalCharacters: 0
   })

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { asPrincipleId, asPrincipleSetId, asProjectId } from '@/model/branded'
+import { asPrincipleId, asPrincipleSetId, asPrincipleTopicId, asProjectId } from '@/model/branded'
 
 export const PrincipleUseSchema = z.object({
   projectId: z.string().uuid().transform(asProjectId),
@@ -7,16 +7,28 @@ export const PrincipleUseSchema = z.object({
   adoptsSet: z.boolean()
 })
 
+export const PrincipleTopicSchema = z.object({
+  id: z.string().uuid().transform(asPrincipleTopicId),
+  name: z.string(),
+  hint: z.string().nullable(),
+  position: z.number().int()
+})
+
+export const PrincipleTopicListSchema = z.array(PrincipleTopicSchema)
+
 export const LibraryPrincipleSchema = z.object({
   id: z.string().uuid().transform(asPrincipleId),
+  topicId: z.string().uuid().transform(asPrincipleTopicId),
   title: z.string(),
   bodyMarkdown: z.string(),
   updatedAt: z.string(),
-  usedBy: z.array(PrincipleUseSchema)
+  usedBy: z.array(PrincipleUseSchema),
+  leftOutBy: z.array(PrincipleUseSchema)
 })
 
 export const PrincipleSetSchema = z.object({
   id: z.string().uuid().transform(asPrincipleSetId),
+  parentId: z.string().uuid().transform(asPrincipleSetId).nullable(),
   name: z.string(),
   description: z.string().nullable(),
   principles: z.array(LibraryPrincipleSchema),
@@ -29,6 +41,7 @@ export const PrincipleRecordSchema = z.object({
   id: z.string().uuid().transform(asPrincipleId),
   setId: z.string().uuid().transform(asPrincipleSetId).nullable(),
   projectId: z.string().uuid().transform(asProjectId).nullable(),
+  topicId: z.string().uuid().transform(asPrincipleTopicId),
   title: z.string(),
   bodyMarkdown: z.string(),
   updatedAt: z.string()
@@ -36,6 +49,8 @@ export const PrincipleRecordSchema = z.object({
 
 export const PrincipleViewSchema = z.object({
   id: z.string().uuid().transform(asPrincipleId),
+  topicId: z.string().uuid().transform(asPrincipleTopicId),
+  topic: z.string(),
   title: z.string(),
   bodyMarkdown: z.string()
 })
@@ -45,6 +60,7 @@ export const PrincipleOriginSchema = z.discriminatedUnion('kind', [
     kind: z.literal('SET'),
     id: z.string().uuid().transform(asPrincipleSetId),
     name: z.string(),
+    language: z.string().nullable(),
     adopted: z.boolean()
   }),
   z.object({
@@ -60,6 +76,7 @@ export const PrincipleGroupSchema = z.object({
 export const ProjectPrinciplesSchema = z.object({
   setIds: z.array(z.string().uuid().transform(asPrincipleSetId)),
   principleIds: z.array(z.string().uuid().transform(asPrincipleId)),
+  leftOutIds: z.array(z.string().uuid().transform(asPrincipleId)),
   groups: z.array(PrincipleGroupSchema),
   totalCharacters: z.number().int().nonnegative()
 })

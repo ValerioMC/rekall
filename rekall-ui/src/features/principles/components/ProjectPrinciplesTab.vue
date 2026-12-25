@@ -126,7 +126,8 @@ async function saveChoice(nextSetIds: readonly PrincipleSetId[], nextPrincipleId
     await run(() =>
       projectStore.replaceAdoption(props.project.id, {
         setIds: nextSetIds,
-        principleIds: nextPrincipleIds
+        principleIds: nextPrincipleIds,
+        leftOutIds: current.value.leftOutIds
       })
     )
   } finally {

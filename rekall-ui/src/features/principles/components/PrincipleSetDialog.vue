@@ -14,9 +14,11 @@ import {
 const props = withDefaults(
   defineProps<{
     existing?: PrincipleSet | null
+    /** The language a new framework goes under; null creates a language. */
+    parent?: PrincipleSet | null
     sending?: boolean
   }>(),
-  { existing: null, sending: false }
+  { existing: null, parent: null, sending: false }
 )
 
 const emit = defineEmits<{
@@ -28,33 +30,39 @@ const name = ref(props.existing?.name ?? '')
 const description = ref(props.existing?.description ?? '')
 const isEditing = computed(() => props.existing !== null)
 const canSubmit = computed(() => name.value.trim().length > 0 && !props.sending)
+const kind = computed(() => (props.parent ? 'framework' : 'language'))
+const heading = computed(() => {
+  if (isEditing.value) return `Edit ${props.existing?.parentId ? 'framework' : 'language'}`
+  return props.parent ? `New framework in ${props.parent.name}` : 'New language'
+})
 
 function submit(): void {
   if (!canSubmit.value) return
   emit('submit', {
     name: name.value.trim(),
-    description: description.value.trim()
+    description: description.value.trim(),
+    ...(props.parent ? { parentId: props.parent.id } : {})
   })
 }
 </script>
 
 <template>
   <AppDialog
-    :label="isEditing ? 'Edit set' : 'New set'"
+    :label="heading"
     panel-class="max-w-[440px]"
     return-focus
     @dismiss="emit('cancel')"
   >
     <form @submit.prevent="submit">
       <div class="space-y-4 p-5">
-        <h2 class="text-title font-semibold text-text">{{ isEditing ? 'Edit set' : 'New set' }}</h2>
+        <h2 class="text-title font-semibold text-text">{{ heading }}</h2>
 
         <AppField label="Name" required>
           <template #default="{ fieldId }">
             <AppInput
               :id="fieldId"
               v-model="name"
-              placeholder="Rust application"
+              :placeholder="parent ? 'Tauri' : 'Rust'"
               :maxlength="PRINCIPLE_SET_NAME_MAX"
               autofocus
               data-testid="set-dialog-name"
@@ -67,7 +75,7 @@ function submit(): void {
             <AppInput
               :id="fieldId"
               v-model="description"
-              placeholder="What these rules are for"
+              :placeholder="parent ? 'A desktop window over a Rust core' : 'Any project written in Rust'"
               :maxlength="PRINCIPLE_SET_DESCRIPTION_MAX"
               data-testid="set-dialog-description"
             />
@@ -85,7 +93,7 @@ function submit(): void {
           :loading="sending"
           data-testid="set-dialog-submit"
         >
-          {{ isEditing ? 'Save set' : 'Create set' }}
+          {{ isEditing ? 'Save' : `Create ${kind}` }}
         </AppButton>
       </div>
     </form>
