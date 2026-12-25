@@ -1,16 +1,19 @@
 import type {
+  PlaceKind,
   PrincipleImportEntry,
   PrincipleImportPreview,
   PrincipleImportSource
 } from '@/features/principles/model/principles'
 import type { PrincipleId } from '@/model/branded'
 
+const GENERAL = 'General'
+
 export const IMPORT_FILE_MAX_BYTES = 8 * 1024 * 1024
 
 export interface ImportPlace {
   readonly key: string
   readonly name: string
-  readonly kind: 'language' | 'framework' | 'own'
+  readonly kind: PlaceKind
   readonly isNew: boolean
   readonly whole: boolean
   readonly beyondFile: number
@@ -40,7 +43,7 @@ export interface ImportDifference {
 }
 
 export function importPlaces(preview: PrincipleImportPreview, projectTitle: string): ImportPlace[] {
-  const shared = preview.sources.map((source) => sharedPlace(source, preview))
+  const shared = generalFirst(preview.sources.map((source) => sharedPlace(source, preview)))
   if (preview.own.length === 0) return shared
   const own: ImportPlace = {
     key: 'own',
@@ -86,15 +89,26 @@ export function wouldChange(preview: PrincipleImportPreview, overwriteIds: reado
   )
 }
 
+function generalFirst(places: readonly ImportPlace[]): ImportPlace[] {
+  const isGeneral = (place: ImportPlace): boolean => place.kind === 'general'
+  return [...places.filter(isGeneral), ...places.filter((place) => !isGeneral(place))]
+}
+
+function sourceKind(source: PrincipleImportSource): PlaceKind {
+  if (source.framework !== null) return 'framework'
+  return sameName(source.language, GENERAL) ? 'general' : 'language'
+}
+
 function sharedPlace(source: PrincipleImportSource, preview: PrincipleImportPreview): ImportPlace {
   const name = source.framework ?? source.language
   const created = source.framework === null ? preview.newLanguages : preview.newFrameworks
+  const kind = sourceKind(source)
   const known = source.applyingBeyondFile > 0 || source.principles.some((entry) => entry.held !== null)
   return {
     key: `${source.language}/${source.framework ?? ''}`,
     name,
-    kind: source.framework === null ? 'language' : 'framework',
-    isNew: !known && created.some((other) => sameName(other, name)),
+    kind,
+    isNew: kind !== 'general' && !known && created.some((other) => sameName(other, name)),
     whole: source.use === 'WHOLE',
     beyondFile: source.applyingBeyondFile,
     principles: source.principles

@@ -4,9 +4,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import NewProjectPrinciples from '@/features/principles/components/NewProjectPrinciples.vue'
 import * as api from '@/features/principles/api/principles.api'
+import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
 import { useToastStore } from '@/stores/toast.store'
 import type { PrincipleSetId } from '@/model/branded'
-import { RUST_ID, TAURI_ID, VEGA_ID, library, topics } from './principle-fixtures'
+import { GENERAL_ID, RUST_ID, TAURI_ID, VEGA_ID, general, library, rust, topics } from './principle-fixtures'
 
 vi.mock('@/features/principles/api/principles.api')
 
@@ -49,10 +50,35 @@ describe('NewProjectPrinciples', () => {
 
     await set(wrapper, RUST_ID, true)
     await set(wrapper, TAURI_ID, true)
-    expect(chosen.value).toEqual([RUST_ID, TAURI_ID])
-    expect(wrapper.get('[data-testid="new-project-sum"]').text()).toContain('will receive 3 principles')
+    expect(chosen.value).toEqual([GENERAL_ID, RUST_ID, TAURI_ID])
+    expect(wrapper.get('[data-testid="new-project-sum"]').text()).toContain('will receive 4 principles')
 
     await set(wrapper, RUST_ID, false)
+    expect(chosen.value).toEqual([GENERAL_ID])
+  })
+
+  it('ticks General once the library is read', async () => {
+    const { wrapper } = await mountField()
+
+    expect(chosen.value).toEqual([GENERAL_ID])
+    expect(wrapper.get('[data-testid="new-project-sum"]').text()).toContain('will receive 1 principle,')
+  })
+
+  it('leaves General unticked while it holds nothing', async () => {
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([{ ...general, principles: [] }, rust])
+
+    await mountField()
+
+    expect(chosen.value).toEqual([])
+  })
+
+  it('never ticks General again after the person unticks it', async () => {
+    const { wrapper } = await mountField()
+    await set(wrapper, GENERAL_ID, false)
+
+    await usePrincipleLibraryStore().load()
+    await flushPromises()
+
     expect(chosen.value).toEqual([])
   })
 
@@ -66,6 +92,7 @@ describe('NewProjectPrinciples', () => {
 
   it('takes the chosen ones whole for the created project', async () => {
     const { wrapper, field } = await mountField()
+    await set(wrapper, GENERAL_ID, false)
     await field.value!.apply(VEGA_ID)
     expect(api.replaceProjectPrinciplesAdoption).not.toHaveBeenCalled()
 

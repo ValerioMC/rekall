@@ -25,7 +25,7 @@ import { usePrincipleStream } from '@/features/principles/composables/usePrincip
 import { placeGroups } from '@/features/principles/lib/places'
 import { principleDeleteBlast } from '@/features/principles/lib/principle-copy'
 import { findPrinciples } from '@/features/principles/lib/principle-find'
-import { languageHolding, libraryTotals } from '@/features/principles/lib/principle-library'
+import { generalOf, languageHolding, libraryTotals } from '@/features/principles/lib/principle-library'
 import type { PrincipleSet } from '@/features/principles/model/principles'
 import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
 import { asPrincipleId, asPrincipleSetId, type PrincipleId, type PrincipleSetId, type PrincipleTopicId } from '@/model/branded'
@@ -42,13 +42,13 @@ claimCustomHeader()
 const route = useRoute()
 const router = useRouter()
 const store = usePrincipleLibraryStore()
-const { sets, topics, languages, loaded } = storeToRefs(store)
+const { topics, languages, loaded } = storeToRefs(store)
 const consoleStore = useConsoleStore()
 const { run, isRunning } = useAsyncAction()
 
 const loadFailed = ref(false)
 const needle = ref('')
-const setDialog = ref<{ readonly parent: PrincipleSet | null } | null>(null)
+const setDialog = ref<{ readonly parent: PrincipleSet | null; readonly existing?: PrincipleSet } | null>(null)
 const deletingPrinciple = ref(false)
 const writing = ref<Writing | null>(null)
 const dirty = ref(false)
@@ -80,6 +80,7 @@ const focusedId = computed<PrincipleSetId | null>(() => {
 })
 
 const totals = computed(() => libraryTotals(languages.value))
+const untouched = computed(() => totals.value.principles + totals.value.languages === 0)
 const hits = computed(() => findPrinciples(languages.value, topics.value, needle.value))
 const finding = computed(() => needle.value.trim().length > 0)
 const exampleProject = computed(() => consoleStore.projects[0]?.label ?? null)
@@ -159,9 +160,9 @@ function move(setId: PrincipleSetId, principleId: PrincipleId, target: MoveTarge
   if (from && principle) request(principle, from, target)
 }
 
-function openCreated(created: PrincipleSet): void {
+function showSet(saved: PrincipleSet): void {
   setDialog.value = null
-  openSet(created.id)
+  if (saved.id !== routeSetId.value) openSet(saved.id)
 }
 
 async function confirmDeletePrinciple(): Promise<void> {
@@ -241,9 +242,9 @@ onMounted(() => void loadLibrary())
       />
 
       <div v-else-if="routeSetId && !language" data-testid="principles-unknown">
-        <AppEmptyState title="This is not in the library" description="The language or framework at this address does not exist, or it was deleted.">
+        <AppEmptyState title="This is not in the library" description="Nothing in the library has this address, or it was deleted.">
           <RouterLink :to="{ name: 'principles' }" class="focus-ring rounded-key text-text underline underline-offset-4">
-            All languages
+            All principles
           </RouterLink>
         </AppEmptyState>
       </div>
@@ -251,6 +252,7 @@ onMounted(() => void loadLibrary())
       <PrincipleReadView
         v-else-if="language && routeSet && selectedPrinciple"
         :key="selectedPrinciple.id"
+        :general="generalOf(languages)"
         :language="language"
         :set="routeSet"
         :principle="selectedPrinciple"
@@ -274,15 +276,18 @@ onMounted(() => void loadLibrary())
         @write="write"
         @move="move"
         @new-framework="setDialog = { parent: language.language }"
+        @describe="setDialog = { parent: null, existing: language.language }"
       />
 
       <ManageLibrary v-else-if="managing" :languages="languages" :topics="topics" />
 
-      <PrincipleLibraryEmpty
-        v-else-if="sets.length === 0"
-        :project-label="exampleProject"
-        @write="setDialog = { parent: null }"
-      />
+      <LibraryShelf v-else-if="untouched" :languages="languages" :topics="topics">
+        <PrincipleLibraryEmpty
+          :project-label="exampleProject"
+          @write="write(null, null)"
+          @new-language="setDialog = { parent: null }"
+        />
+      </LibraryShelf>
 
       <template v-else>
         <div class="mb-4 flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
@@ -303,17 +308,17 @@ onMounted(() => void loadLibrary())
             </svg>
             Manage
           </RouterLink>
-          <AppButton data-testid="principles-write" :disabled="languages.length === 0" @click="write(null, null)">
-            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Write a principle
-          </AppButton>
-          <AppButton v-if="!finding" variant="primary" data-testid="principles-new-language" @click="setDialog = { parent: null }">
+          <AppButton v-if="!finding" variant="ghost" data-testid="principles-new-language" @click="setDialog = { parent: null }">
             <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
             New language
+          </AppButton>
+          <AppButton variant="primary" data-testid="principles-write" :disabled="languages.length === 0" @click="write(null, null)">
+            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3" />
+            </svg>
+            Write a principle
           </AppButton>
         </div>
         <PrincipleFindResults v-if="finding" :hits="hits" @open="openPrinciple" />
@@ -325,8 +330,9 @@ onMounted(() => void loadLibrary())
       <PrincipleSetDialog
         v-if="setDialog !== null"
         :parent="setDialog.parent"
+        :existing="setDialog.existing ?? null"
         @cancel="setDialog = null"
-        @saved="openCreated"
+        @saved="showSet"
       />
     </Transition>
 

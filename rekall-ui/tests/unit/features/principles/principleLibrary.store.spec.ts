@@ -4,7 +4,7 @@ import { usePrincipleLibraryStore } from '@/features/principles/store/principleL
 import * as api from '@/features/principles/api/principles.api'
 import { asPrincipleId } from '@/model/branded'
 import type { PrincipleRecord, PrincipleSet } from '@/features/principles/model/principles'
-import { DIVIDE_ID, ERRORS_ID, MODULES_ID, REST_ID, RUST_ID, SQL_ID, TAURI_ID, library, rust, set, topics, vegaWhole } from './principle-fixtures'
+import { DIVIDE_ID, ERRORS_ID, GENERAL_ID, MODULES_ID, REST_ID, RUST_ID, SQL_ID, TAURI_ID, library, rust, set, topics, vegaWhole } from './principle-fixtures'
 
 vi.mock('@/features/principles/api/principles.api')
 
@@ -24,8 +24,8 @@ describe('principleLibrary store', () => {
     await store.load()
 
     expect(store.topics).toEqual(topics)
-    expect(store.languages.map((entry) => entry.language.id)).toEqual([RUST_ID, SQL_ID])
-    expect(store.languages[0]?.frameworks.map((framework) => framework.id)).toEqual([REST_ID, TAURI_ID])
+    expect(store.languages.map((entry) => entry.language.id)).toEqual([GENERAL_ID, RUST_ID, SQL_ID])
+    expect(store.languages[1]?.frameworks.map((framework) => framework.id)).toEqual([REST_ID, TAURI_ID])
   })
 
   it('reads the library again after a session changed it', async () => {

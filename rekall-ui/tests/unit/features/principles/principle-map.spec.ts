@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { languageLayers } from '@/features/principles/lib/language-layers'
 import { findPrinciples, markRuns } from '@/features/principles/lib/principle-find'
 import { coverageOf, languagesOf, libraryTotals, useMarksOf } from '@/features/principles/lib/principle-library'
+import { placeGroups } from '@/features/principles/lib/places'
 import { principleMap } from '@/features/principles/lib/principle-map'
+import { projectLayers } from '@/features/principles/lib/project-layers'
 import {
   ERRORS_ID,
+  GENERAL_ID,
   MODULES_ID,
   REST_ID,
   RUST_ID,
@@ -12,15 +15,43 @@ import {
   TAURI_ID,
   library,
   rust,
+  set,
   topics
 } from './principle-fixtures'
 
-const [rustLanguage, sqlLanguage] = languagesOf(library)
+const [generalLanguage, rustLanguage, sqlLanguage] = languagesOf(library)
 
 describe('the principle map', () => {
-  it('puts languages by name, each with its frameworks by name', () => {
-    expect(languagesOf(library).map((entry) => entry.language.id)).toEqual([RUST_ID, SQL_ID])
+  it('puts General first, then languages by name, each with its frameworks by name', () => {
+    expect(languagesOf(library).map((entry) => entry.language.id)).toEqual([GENERAL_ID, RUST_ID, SQL_ID])
     expect(rustLanguage!.frameworks.map((framework) => framework.id)).toEqual([REST_ID, TAURI_ID])
+  })
+
+  it('puts General first whatever its name sorts to', () => {
+    const renamed = [set({ id: SQL_ID, name: 'Ada' }), set({ id: GENERAL_ID, name: 'Zeta', general: true })]
+
+    expect(languagesOf(renamed).map((entry) => entry.language.name)).toEqual(['Zeta', 'Ada'])
+  })
+
+  it('names General as a place of its own kind', () => {
+    const [column] = placeGroups(languagesOf(library))[0]!.columns
+    const [layer] = languageLayers(generalLanguage!, null)
+
+    expect(column).toMatchObject({ id: GENERAL_ID, name: 'General', kind: 'general' })
+    expect(layer).toMatchObject({ id: GENERAL_ID, kind: 'general', group: 'Any language' })
+  })
+
+  it('starts what a project follows with General and ends with its own', () => {
+    const origin = { kind: 'SET', name: '', language: null, adopted: true } as const
+    const groups = [
+      { origin: { ...origin, id: RUST_ID, general: false }, principles: [] },
+      { origin: { ...origin, id: GENERAL_ID, general: true }, principles: [] }
+    ]
+
+    const layers = projectLayers(languagesOf(library), groups, 'Vega')
+
+    expect(layers.map((layer) => layer.kind)).toEqual(['general', 'language', 'own'])
+    expect(layers.map((layer) => layer.group)).toEqual(['Any language', 'Language', 'This project'])
   })
 
   it('gives one row per topic in topic order, with one cell per column from general to specific', () => {
@@ -49,7 +80,7 @@ describe('the principle map', () => {
 
   it('counts coverage, totals and how each project uses a set', () => {
     expect(coverageOf(rust, topics).map((entry) => entry.count)).toEqual([1, 1])
-    expect(libraryTotals(languagesOf(library))).toEqual({ principles: 3, languages: 2, frameworks: 2 })
+    expect(libraryTotals(languagesOf(library))).toEqual({ principles: 4, languages: 2, frameworks: 2 })
     expect(useMarksOf(rust).map((mark) => mark.detail)).toEqual(['Whole, 1 left out', 'Chosen, 1'])
   })
 

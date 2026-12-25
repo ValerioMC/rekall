@@ -9,6 +9,7 @@ import { asPrincipleId, asPrincipleSetId, asPrincipleTopicId, asProjectId } from
 export const VEGA_ID = asProjectId('44444444-4444-4444-8444-444444444444')
 export const ORION_ID = asProjectId('55555555-5555-4555-8555-555555555555')
 
+export const GENERAL_ID = asPrincipleSetId('11111111-1111-4111-8111-000000000000')
 export const RUST_ID = asPrincipleSetId('11111111-1111-4111-8111-111111111111')
 export const TAURI_ID = asPrincipleSetId('11111111-1111-4111-8111-222222222222')
 export const REST_ID = asPrincipleSetId('11111111-1111-4111-8111-333333333333')
@@ -17,6 +18,7 @@ export const SQL_ID = asPrincipleSetId('11111111-1111-4111-8111-444444444444')
 export const MODULES_ID = asPrincipleTopicId('99999999-9999-4999-8999-111111111111')
 export const ERRORS_ID = asPrincipleTopicId('99999999-9999-4999-8999-222222222222')
 
+export const MISTAKE_ID = asPrincipleId('22222222-2222-4222-8222-000000000000')
 export const DIVIDE_ID = asPrincipleId('22222222-2222-4222-8222-222222222222')
 export const VALUES_ID = asPrincipleId('33333333-3333-4333-8333-333333333333')
 export const SHELL_ID = asPrincipleId('66666666-6666-4666-8666-666666666666')
@@ -48,11 +50,29 @@ export function set(overrides: Partial<PrincipleSet> = {}): PrincipleSet {
     parentId: null,
     name: 'Rust',
     description: 'Any project written in Rust',
+    general: false,
     principles: [],
     usedBy: [],
     ...overrides
   }
 }
+
+export const general = set({
+  id: GENERAL_ID,
+  name: 'General',
+  description: 'Principles for any application, whatever its language.',
+  general: true,
+  principles: [
+    principle({
+      id: MISTAKE_ID,
+      topicId: ERRORS_ID,
+      title: 'Say whose mistake a failure is',
+      bodyMarkdown: 'Keep what the caller can correct apart.',
+      usedBy: [vegaWhole]
+    })
+  ],
+  usedBy: [vegaWhole]
+})
 
 export const rust = set({
   principles: [
@@ -80,4 +100,4 @@ export const rest = set({ id: REST_ID, parentId: RUST_ID, name: 'REST interface'
 
 export const sql = set({ id: SQL_ID, name: 'SQL', description: 'Schemas and migrations' })
 
-export const library: PrincipleSet[] = [sql, tauri, rust, rest]
+export const library: PrincipleSet[] = [sql, tauri, rust, general, rest]

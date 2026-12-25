@@ -7,7 +7,7 @@ import ProjectReceivers from './ProjectReceivers.vue'
 import TopicLayers, { type TopicLayer } from './TopicLayers.vue'
 import { leftOutLines, receiversOf } from '@/features/principles/lib/move-impact'
 import type { PlaceGroup } from '@/features/principles/lib/places'
-import { setsOf } from '@/features/principles/lib/principle-library'
+import { kindOf, setsOf } from '@/features/principles/lib/principle-library'
 import type {
   LibraryPrinciple,
   PrincipleLanguage,
@@ -17,6 +17,7 @@ import type {
 import { asPrincipleSetId, type PrincipleSetId, type PrincipleTopicId } from '@/model/branded'
 
 const props = defineProps<{
+  general: PrincipleSet | null
   language: PrincipleLanguage
   set: PrincipleSet
   principle: LibraryPrinciple
@@ -40,11 +41,16 @@ const tags = computed(() => [
 const receivers = computed(() => receiversOf(props.set, props.principle))
 const leftOut = computed(() => leftOutLines(props.set, props.principle))
 
+const layered = computed(() => [
+  ...(props.general && !props.language.language.general ? [props.general] : []),
+  ...setsOf(props.language)
+])
+
 const layers = computed((): TopicLayer[] =>
-  setsOf(props.language).map((set) => ({
+  layered.value.map((set) => ({
     id: set.id,
     name: set.name,
-    kind: set.parentId ? 'framework' : 'language',
+    kind: kindOf(set),
     principles: set.principles.filter((principle) => principle.topicId === props.principle.topicId)
   }))
 )
@@ -59,7 +65,7 @@ const heading = computed(() => {
 <template>
   <div data-testid="principle-read-view">
     <p class="mb-2.5 flex flex-wrap items-center gap-1.5 text-small text-text-subtle">
-      <RouterLink :to="{ name: 'principles' }" class="focus-ring rounded-key hover:text-text">All languages</RouterLink>
+      <RouterLink :to="{ name: 'principles' }" class="focus-ring rounded-key hover:text-text">All principles</RouterLink>
       <span aria-hidden="true">›</span>
       <RouterLink :to="{ name: 'principles', params: { setId: language.language.id } }" class="focus-ring rounded-key hover:text-text" data-testid="read-crumb-language">
         {{ language.language.name }}

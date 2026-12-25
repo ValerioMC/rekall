@@ -15,7 +15,7 @@ const counts = computed(() => countByTopic(props.languages.flatMap(setsOf).flatM
 <template>
   <div data-testid="manage-library">
     <p class="mb-2.5 flex items-center gap-1.5 text-small text-text-subtle">
-      <RouterLink :to="{ name: 'principles' }" class="focus-ring rounded-key hover:text-text">All languages</RouterLink>
+      <RouterLink :to="{ name: 'principles' }" class="focus-ring rounded-key hover:text-text">All principles</RouterLink>
       <span aria-hidden="true">›</span>
       <span>Manage</span>
     </p>

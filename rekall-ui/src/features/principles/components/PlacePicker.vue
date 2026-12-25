@@ -2,10 +2,15 @@
 import { computed, ref, useId, watch } from 'vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
 import type { PlaceGroup } from '@/features/principles/lib/places'
-import type { PrincipleTopic } from '@/features/principles/model/principles'
+import type { PlaceKind, PrincipleTopic } from '@/features/principles/model/principles'
 import type { PrincipleTopicId } from '@/model/branded'
 
-const KIND_LABEL = { language: 'language', framework: 'framework', own: 'project' } as const
+const KIND_LABEL: Readonly<Record<PlaceKind, string>> = {
+  general: 'any language',
+  language: 'language',
+  framework: 'framework',
+  own: 'project'
+}
 
 const props = defineProps<{
   groups: readonly PlaceGroup[]
@@ -47,7 +52,7 @@ function switchGroup(next: string): void {
       class="w-56"
       :model-value="groupId"
       :options="groupOptions"
-      aria-label="Language"
+      aria-label="General or a language"
       data-testid="place-language"
       @update:model-value="switchGroup"
     />

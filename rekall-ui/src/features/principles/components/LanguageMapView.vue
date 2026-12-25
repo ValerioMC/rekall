@@ -27,11 +27,14 @@ const emit = defineEmits<{
   open: [setId: PrincipleSetId, principleId: PrincipleId]
   write: [setId: PrincipleSetId, topicId: PrincipleTopicId | null]
   newFramework: []
+  describe: []
   move: [setId: PrincipleSetId, principleId: PrincipleId, target: MoveTarget]
 }>()
 
 const layers = computed(() => languageLayers(props.language, props.focusedId))
 const rows = computed(() => principleMap(layers.value, props.topics))
+
+const general = computed(() => props.language.language.general)
 
 const focusOptions = computed(() => [
   { value: ALL, label: 'All' },
@@ -63,7 +66,7 @@ function writeHere(): void {
       <div class="min-w-0 flex-[1_1_320px]">
         <p class="flex flex-wrap items-center gap-1.5 text-small text-text-subtle">
           <RouterLink :to="{ name: 'principles' }" class="focus-ring rounded-key hover:text-text" data-testid="map-crumb">
-            All languages
+            All principles
           </RouterLink>
           <span aria-hidden="true">›</span>
           <span>{{ language.language.name }}</span>
@@ -73,25 +76,32 @@ function writeHere(): void {
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
         <SegmentedControl v-if="language.frameworks.length > 0" v-model="focus" :options="focusOptions" label="Focus" size="sm" />
-        <AppButton variant="ghost" data-testid="map-new-framework" @click="emit('newFramework')">
+        <AppButton v-if="general" variant="ghost" data-testid="map-describe" @click="emit('describe')">
+          <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3" /></svg>
+          Edit description
+        </AppButton>
+        <AppButton v-else variant="ghost" data-testid="map-new-framework" @click="emit('newFramework')">
           <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           New framework
         </AppButton>
         <AppButton variant="primary" data-testid="map-write" @click="writeHere">
-          <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3" /></svg>
           Write a principle
         </AppButton>
       </div>
     </div>
 
-    <p v-if="layers.length > 1" class="mb-2 mt-3.5 flex items-center gap-2.5 text-caption text-text-subtle">
-      <span>General</span>
+    <p v-if="general" class="mb-2 mt-3.5 text-caption text-text-subtle" data-testid="map-general-note">
+      Every language and framework adds to these. Where one of them says something else on a topic, it wins.
+    </p>
+    <p v-else-if="layers.length > 1" class="mb-2 mt-3.5 flex items-center gap-2.5 text-caption text-text-subtle">
+      <span>{{ language.language.name }}</span>
       <span class="direction" aria-hidden="true" />
-      <span>Specific. Where two disagree, the one further right wins.</span>
+      <span>Its frameworks. Where two disagree, the one further right wins.</span>
     </p>
 
     <PrincipleMapGrid
-      :class="layers.length > 1 ? '' : 'mt-4'"
+      :class="general || layers.length > 1 ? '' : 'mt-4'"
       :layers="layers"
       :rows="rows"
       :focused-id="focusedId"

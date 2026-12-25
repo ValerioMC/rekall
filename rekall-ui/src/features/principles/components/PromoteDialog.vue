@@ -50,7 +50,7 @@ function confirm(): void {
       </div>
 
       <fieldset>
-        <legend class="mb-1.5 text-caption font-semibold text-text-subtle">Language or framework</legend>
+        <legend class="mb-1.5 text-caption font-semibold text-text-subtle">Place</legend>
         <ul class="max-h-52 overflow-y-auto rounded-control border border-border">
           <li v-for="set in sets" :key="set.id" class="border-t border-border first:border-t-0">
             <label class="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 hover:bg-surface-raised" :class="set.parentId && 'pl-8'">

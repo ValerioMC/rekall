@@ -28,6 +28,7 @@ interface Spot {
   readonly topicId: PrincipleTopicId
 }
 
+const solo = computed(() => props.layers.length === 1 && props.layers[0]?.kind === 'general')
 const topics = computed(() => props.rows.map((row) => row.topic))
 const winners = computed(() => (props.ranked ? props.rows.map((row) => winningLayers(row.cells)) : []))
 const dragging = ref<(Spot & { readonly principleId: PrincipleId }) | null>(null)
@@ -70,6 +71,7 @@ function drop(layerId: string, topicId: PrincipleTopicId): void {
 }
 
 function trackOf(layer: MapLayer): string {
+  if (solo.value) return 'minmax(0, 1fr)'
   if (!props.focusedId) return 'minmax(196px, 1fr)'
   return layer.id === props.focusedId ? 'minmax(360px, 2.2fr)' : 'minmax(150px, 0.7fr)'
 }
@@ -82,7 +84,7 @@ const tracks = computed(() => ({
 
 <template>
   <div class="mapwrap overflow-x-auto rounded-card border border-border bg-surface" data-testid="principle-map">
-    <div class="map" :style="tracks">
+    <div class="map" :class="solo && 'solo'" :style="tracks">
       <div class="col topics">
         <div class="colhead">
           <span class="group" />
@@ -99,6 +101,7 @@ const tracks = computed(() => ({
         :key="layer.id"
         class="col"
         :class="{
+          general: layer.kind === 'general',
           framework: layer.kind === 'framework',
           closes: layer.kind === 'framework' && layer.closesGroup,
           own: layer.kind === 'own',
@@ -145,7 +148,7 @@ const tracks = computed(() => ({
               @dragend="settle"
             >
               <span class="title">{{ principle.title }}</span>
-              <span v-if="layer.id === focusedId" class="excerpt">{{ excerptOf(principle.bodyMarkdown) }}</span>
+              <span v-if="solo || layer.id === focusedId" class="excerpt">{{ excerptOf(principle.bodyMarkdown) }}</span>
             </button>
             <MoveMenu
               v-if="places"
@@ -223,6 +226,7 @@ const tracks = computed(() => ({
   background: var(--color-canvas);
 }
 
+.col.general,
 .col.focus {
   background: var(--color-surface-raised);
 }
@@ -359,17 +363,12 @@ const tracks = computed(() => ({
   text-align: left;
   transition:
     border-color var(--motion-quick) var(--ease-move),
-    background-color var(--motion-quick) var(--ease-move),
-    transform var(--motion-quick) var(--ease-enter);
+    background-color var(--motion-quick) var(--ease-move);
 }
 
 .principle:hover {
   border-color: var(--color-border-field);
   background: var(--color-surface-hover);
-}
-
-:root:not([data-motion='reduced']) .principle:hover {
-  transform: translateY(-1px);
 }
 
 .title {
@@ -379,6 +378,15 @@ const tracks = computed(() => ({
   overflow: hidden;
 }
 
+.solo .principle {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.42fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 16px;
+  padding: 8px 28px 8px 12px;
+}
+
+.general .principle,
 .focus .principle {
   border-color: var(--color-border-strong);
   background: var(--color-surface);
@@ -399,6 +407,14 @@ const tracks = computed(() => ({
   font-size: var(--text-caption);
 }
 
+.solo .title {
+  font-weight: 500;
+}
+
+.solo .excerpt {
+  margin: 0;
+}
+
 .wins {
   align-self: flex-end;
   padding: 0 7px;
@@ -414,27 +430,33 @@ const tracks = computed(() => ({
 }
 
 .addin {
-  height: 0;
-  overflow: hidden;
+  flex: none;
+  height: 20px;
+  margin-top: auto;
+  margin-bottom: -4px;
   padding-inline: 8px;
   color: var(--color-text-muted);
   font-size: var(--text-caption);
   text-align: left;
   opacity: 0;
+  transition: opacity var(--motion-quick) var(--ease-move);
 }
 
 .cell:hover .addin,
 .addin:focus-visible {
-  height: auto;
-  padding-block: 3px;
   opacity: 1;
 }
 
+@media (hover: none) {
+  .addin {
+    opacity: 1;
+  }
+}
+
 .slot {
-  display: flex;
+  display: grid;
   flex: 1;
-  align-items: center;
-  justify-content: center;
+  place-items: center;
   min-height: 36px;
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-control);
@@ -445,8 +467,18 @@ const tracks = computed(() => ({
     color var(--motion-quick) var(--ease-move);
 }
 
+.slot .rest,
 .slot .offer {
-  display: none;
+  grid-area: 1 / 1;
+}
+
+.slot .offer {
+  opacity: 0;
+}
+
+.solo .slot {
+  width: 100%;
+  max-width: 320px;
 }
 
 .slot:hover,
@@ -459,12 +491,19 @@ const tracks = computed(() => ({
 
 .slot:hover .rest,
 .slot:focus-visible .rest {
-  display: none;
+  opacity: 0;
 }
 
 .slot:hover .offer,
 .slot:focus-visible .offer {
-  display: inline;
+  opacity: 1;
+}
+
+@container principles (width < 50rem) {
+  .solo .principle {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
 }
 
 @container principles (width < 39rem) {
@@ -509,6 +548,10 @@ const tracks = computed(() => ({
 
   .slot {
     min-height: 28px;
+  }
+
+  .solo .slot {
+    max-width: none;
   }
 }
 </style>

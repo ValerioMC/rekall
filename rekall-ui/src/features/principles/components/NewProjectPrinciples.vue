@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import { tokensOf } from '@/features/context/model/context'
 import { formatCount } from '@/features/principles/lib/principle-copy'
-import { setsOf } from '@/features/principles/lib/principle-library'
+import { generalOf, setsOf, withoutGeneral } from '@/features/principles/lib/principle-library'
 import type { PrincipleLanguage, PrincipleSet } from '@/features/principles/model/principles'
 import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
 import { useProjectPrinciplesStore } from '@/features/principles/store/projectPrinciples.store'
@@ -20,6 +20,8 @@ const projectStore = useProjectPrinciplesStore()
 const toast = useToastStore()
 const { languages } = storeToRefs(libraryStore)
 
+const general = computed(() => generalOf(languages.value))
+const specific = computed(() => withoutGeneral(languages.value))
 const taken = computed(() => languages.value.flatMap(setsOf).filter((set) => chosen.value.includes(set.id)))
 const count = computed(() => taken.value.reduce((sum, set) => sum + set.principles.length, 0))
 const tokens = computed(() =>
@@ -28,6 +30,19 @@ const tokens = computed(() =>
 
 function has(set: PrincipleSet): boolean {
   return chosen.value.includes(set.id)
+}
+
+let generalSettled = false
+
+function chooseGeneral(set: PrincipleSet, on: boolean): void {
+  generalSettled = true
+  const others = chosen.value.filter((id) => id !== set.id)
+  chosen.value = on ? [set.id, ...others] : others
+}
+
+function proposeGeneral(set: PrincipleSet | null): void {
+  if (generalSettled || !set || set.principles.length === 0) return
+  chooseGeneral(set, true)
 }
 
 function choose(entry: PrincipleLanguage, set: PrincipleSet, on: boolean): void {
@@ -48,6 +63,8 @@ async function apply(projectId: ProjectId): Promise<void> {
   }
 }
 
+watch(general, proposeGeneral, { immediate: true })
+
 onMounted(() => {
   void libraryStore.load().catch(() => undefined)
 })
@@ -58,11 +75,34 @@ defineExpose({ apply })
 <template>
   <fieldset v-if="languages.length > 0" class="mb-5 mt-4" data-testid="new-project-principles">
     <legend class="mb-1.5 eyebrow text-caption">
-      Built with <span class="font-normal normal-case tracking-normal text-text-subtle">(optional, can change later)</span>
+      {{ general ? 'Principles' : 'Built with' }}
+      <span class="font-normal normal-case tracking-normal text-text-subtle">(optional, can change later)</span>
     </legend>
+    <div v-if="general" class="rounded-control border bg-surface" :class="has(general) ? 'border-border-field' : 'border-border'">
+      <AppCheckbox
+        neutral
+        class="row w-full px-3 py-2.5"
+        :model-value="has(general)"
+        :label="general.name"
+        described-by="new-project-general-reach"
+        :data-testid="`new-project-set-${general.id}`"
+        @update:model-value="chooseGeneral(general, $event)"
+      >
+        <template #label>
+          <span class="font-medium">{{ general.name }}</span>
+          <small class="ml-auto text-caption tabular-nums text-text-subtle">
+            {{ general.principles.length }} {{ general.principles.length === 1 ? 'principle' : 'principles' }}
+          </small>
+        </template>
+      </AppCheckbox>
+      <p id="new-project-general-reach" class="-mt-1 pb-2.5 pl-9.5 pr-3 text-caption text-text-subtle">
+        For any application, whatever it is built with.
+      </p>
+    </div>
+    <p v-if="general && specific.length > 0" class="mb-1.5 mt-3.5 eyebrow text-caption">Built with</p>
     <div class="flex flex-col gap-1.5">
       <div
-        v-for="entry in languages"
+        v-for="entry in specific"
         :key="entry.language.id"
         class="rounded-control border bg-surface"
         :class="has(entry.language) ? 'border-border-field' : 'border-border'"

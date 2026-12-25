@@ -31,11 +31,14 @@ export interface LibraryPrinciple {
   readonly leftOutBy: readonly PrincipleUse[]
 }
 
+export type PlaceKind = 'general' | 'language' | 'framework' | 'own'
+
 export interface PrincipleSet {
   readonly id: PrincipleSetId
   readonly parentId: PrincipleSetId | null
   readonly name: string
   readonly description: string | null
+  readonly general: boolean
   readonly principles: readonly LibraryPrinciple[]
   readonly usedBy: readonly PrincipleUse[]
 }
@@ -69,6 +72,7 @@ export type PrincipleOrigin =
       readonly id: PrincipleSetId
       readonly name: string
       readonly language: string | null
+      readonly general: boolean
       readonly adopted: boolean
     }
   | { readonly kind: 'PROJECT' }

@@ -82,6 +82,7 @@ function choose(target: MoveTarget): void {
                 <span class="min-w-0 truncate">{{ column.name }}</span>
                 <span v-if="column.id === setId" class="shrink-0">here</span>
               </button>
+              <hr v-if="group.columns[0]?.kind === 'general' && places.length > 1" class="mx-2 my-1 border-border-strong" />
             </template>
           </div>
           <div>
@@ -105,7 +106,7 @@ function choose(target: MoveTarget): void {
           </div>
         </div>
         <p class="mt-1 border-t border-border px-2 pb-0.5 pt-1.5 text-caption text-text-subtle">
-          A new topic is saved at once. A new language or framework first shows who it affects.
+          A new topic is saved at once. A new place first shows who it affects.
         </p>
       </div>
     </Transition>

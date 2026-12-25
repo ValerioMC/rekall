@@ -1,17 +1,24 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import ShelfRow from './ShelfRow.vue'
+import { generalOf, withoutGeneral } from '@/features/principles/lib/principle-library'
 import type { PrincipleLanguage, PrincipleSet, PrincipleTopic } from '@/features/principles/model/principles'
 
-defineProps<{ languages: readonly PrincipleLanguage[]; topics: readonly PrincipleTopic[] }>()
+const props = defineProps<{ languages: readonly PrincipleLanguage[]; topics: readonly PrincipleTopic[] }>()
 
 const emit = defineEmits<{ newFramework: [language: PrincipleSet] }>()
+
+defineSlots<{ default?(): unknown }>()
+
+const general = computed(() => generalOf(props.languages))
+const specific = computed(() => withoutGeneral(props.languages))
 </script>
 
 <template>
   <div>
     <div class="shelf overflow-hidden rounded-card border border-border bg-surface" data-testid="principle-shelf">
       <div class="shelf-row shelf-head text-caption font-medium text-text-subtle">
-        <span>Language and its frameworks</span>
+        <span>Place</span>
         <span class="grid gap-[3px]" :style="{ gridTemplateColumns: `repeat(${topics.length}, minmax(0, 1fr))` }">
           <span v-for="topic in topics" :key="topic.id" class="truncate text-center text-micro" :title="topic.name">
             {{ topic.name }}
@@ -21,7 +28,13 @@ const emit = defineEmits<{ newFramework: [language: PrincipleSet] }>()
         <span class="usedby-head">Used by</span>
       </div>
 
-      <details v-for="entry in languages" :key="entry.language.id" class="lang" open :data-testid="`shelf-language-${entry.language.id}`">
+      <div v-if="general" class="shelf-row general" :data-testid="`shelf-general-${general.id}`">
+        <ShelfRow :set="general" :topics="topics" />
+      </div>
+      <slot />
+
+      <p v-if="general && specific.length > 0" class="band text-caption font-medium text-text-subtle">Languages and their frameworks</p>
+      <details v-for="entry in specific" :key="entry.language.id" class="lang" open :data-testid="`shelf-language-${entry.language.id}`">
         <summary class="shelf-row language">
           <ShelfRow :set="entry.language" :topics="topics">
             <template #lead>
@@ -49,8 +62,8 @@ const emit = defineEmits<{ newFramework: [language: PrincipleSet] }>()
         </button>
       </details>
     </div>
-    <p class="mt-1.5 text-caption text-text-subtle">
-      Each square is a topic in that language or framework. A dashed square is a place nobody has written in yet.
+    <p v-if="!$slots.default" class="mt-1.5 text-caption text-text-subtle">
+      Each square is a topic in that place. A dashed square is one nobody has written in yet.
     </p>
   </div>
 </template>
@@ -69,6 +82,44 @@ const emit = defineEmits<{ newFramework: [language: PrincipleSet] }>()
   min-height: 40px;
   padding-block: 8px 6px;
   border-bottom: 1px solid var(--color-border);
+}
+
+.general {
+  --name-size: var(--text-heading);
+  --name-weight: 500;
+  min-height: 72px;
+  border-bottom: 4px double var(--color-border-field);
+  background: var(--color-surface-raised);
+}
+
+.general:last-child {
+  border-bottom: 0;
+}
+
+.general:hover {
+  background: var(--color-surface-hover);
+}
+
+.general :deep(.name) {
+  letter-spacing: -0.015em;
+}
+
+.general :deep(.n0) {
+  border-color: var(--color-border-field);
+}
+
+.general :deep(.n1) {
+  background: var(--color-border-strong);
+}
+
+.general :deep(.n2) {
+  background: var(--color-border-field);
+}
+
+.band {
+  padding: 14px 18px 7px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-canvas);
 }
 
 .lang {
@@ -174,6 +225,10 @@ const emit = defineEmits<{ newFramework: [language: PrincipleSet] }>()
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 2px;
     padding: 0 12px 10px;
+  }
+
+  .band {
+    padding-inline: 12px;
   }
 
   .framework :deep(.namecell) {

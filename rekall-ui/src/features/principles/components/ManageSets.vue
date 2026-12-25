@@ -5,6 +5,7 @@ import SetRow from './SetRow.vue'
 import PrincipleSetDialog from './PrincipleSetDialog.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
+import { withoutGeneral } from '@/features/principles/lib/principle-library'
 import type { PrincipleLanguage, PrincipleSet } from '@/features/principles/model/principles'
 import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
 import type { PrincipleSetId } from '@/model/branded'
@@ -17,7 +18,9 @@ const form = ref<{ readonly existing: PrincipleSet | null; readonly parent: Prin
 const deleting = ref<PrincipleSet | null>(null)
 
 function destinations(set: PrincipleSet): PrincipleSet[] {
-  return props.languages.map((entry) => entry.language).filter((language) => language.id !== set.id && language.id !== set.parentId)
+  return withoutGeneral(props.languages)
+    .map((entry) => entry.language)
+    .filter((language) => language.id !== set.id && language.id !== set.parentId)
 }
 
 async function moveUnder(set: PrincipleSet, parentId: PrincipleSetId | null): Promise<void> {
@@ -27,15 +30,14 @@ async function moveUnder(set: PrincipleSet, parentId: PrincipleSetId | null): Pr
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-card border border-border bg-surface" aria-label="Languages and frameworks">
+  <section class="overflow-hidden rounded-card border border-border bg-surface" aria-label="Places">
     <header class="flex items-start justify-between gap-2.5 border-b border-border-strong px-5 py-4">
-      <h3 class="text-title font-semibold text-text">Languages and frameworks</h3>
+      <h3 class="text-title font-semibold text-text">Places</h3>
       <AppButton size="sm" variant="primary" data-testid="manage-new-language" @click="form = { existing: null, parent: null }">
         <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         New language
       </AppButton>
     </header>
-    <p v-if="languages.length === 0" class="px-5 py-4 text-small text-text-subtle">No language yet.</p>
     <ul>
       <li v-for="entry in languages" :key="entry.language.id">
         <SetRow
@@ -61,6 +63,7 @@ async function moveUnder(set: PrincipleSet, parentId: PrincipleSetId | null): Pr
         </ul>
       </li>
     </ul>
+    <p v-if="withoutGeneral(languages).length === 0" class="border-t border-border px-3.5 py-3 text-small text-text-subtle">No language yet.</p>
 
     <Teleport to="body">
       <Transition name="dialog">

@@ -1,4 +1,5 @@
-import type { MapLayer } from '@/features/principles/lib/principle-map'
+import { kindOf } from '@/features/principles/lib/principle-library'
+import { ANY_LANGUAGE, type MapLayer } from '@/features/principles/lib/principle-map'
 import type {
   PrincipleGroup,
   PrincipleLanguage,
@@ -13,6 +14,7 @@ export function ownPrinciplesOf(groups: readonly PrincipleGroup[]): readonly Pri
 }
 
 function heading(language: PrincipleSet, set: PrincipleSet, index: number, run: readonly PrincipleSet[]): string {
+  if (set.general) return ANY_LANGUAGE
   if (set.id === language.id) return 'Language'
   if (run[0]?.id === language.id) {
     if (index > 1) return ''
@@ -34,7 +36,7 @@ export function projectLayers(
       return {
         id: set.id,
         name: set.name,
-        kind: framework ? 'framework' : 'language',
+        kind: kindOf(set),
         group: heading(language, set, index, run),
         closesGroup: framework && index === run.length - 1,
         principles: given.get(set.id) ?? [],

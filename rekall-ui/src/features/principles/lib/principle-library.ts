@@ -1,4 +1,5 @@
 import type {
+  PlaceKind,
   PrincipleLanguage,
   PrincipleSet,
   PrincipleTopic,
@@ -27,14 +28,31 @@ function byName(first: PrincipleSet, second: PrincipleSet): number {
   return first.name.localeCompare(second.name, undefined, { sensitivity: 'base' })
 }
 
+function generalThenByName(first: PrincipleSet, second: PrincipleSet): number {
+  return Number(second.general) - Number(first.general) || byName(first, second)
+}
+
+export function kindOf(set: PrincipleSet): PlaceKind {
+  if (set.general) return 'general'
+  return set.parentId ? 'framework' : 'language'
+}
+
 export function languagesOf(sets: readonly PrincipleSet[]): PrincipleLanguage[] {
   return sets
     .filter((set) => set.parentId === null)
-    .sort(byName)
+    .sort(generalThenByName)
     .map((language) => ({
       language,
       frameworks: sets.filter((set) => set.parentId === language.id).sort(byName)
     }))
+}
+
+export function generalOf(languages: readonly PrincipleLanguage[]): PrincipleSet | null {
+  return languages.find((entry) => entry.language.general)?.language ?? null
+}
+
+export function withoutGeneral(languages: readonly PrincipleLanguage[]): PrincipleLanguage[] {
+  return languages.filter((entry) => !entry.language.general)
 }
 
 export function setsOf(language: PrincipleLanguage): readonly PrincipleSet[] {
@@ -86,7 +104,7 @@ export function libraryTotals(languages: readonly PrincipleLanguage[]): LibraryT
   const sets = languages.flatMap(setsOf)
   return {
     principles: sets.reduce((sum, set) => sum + set.principles.length, 0),
-    languages: languages.length,
+    languages: withoutGeneral(languages).length,
     frameworks: sets.length - languages.length
   }
 }

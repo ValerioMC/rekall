@@ -47,6 +47,15 @@ describe('the places of a principles file', () => {
     expect(countWords(places[0]!.principles)).toBe('1 new, 1 the same, 1 differs')
   })
 
+  it('puts General first as itself, never as a new language', () => {
+    const sources = [importSource(), importSource({ language: 'general', principles: [importEntry()] })]
+
+    const places = importPlaces(importPreview({ sources, newLanguages: ['General'] }), 'Vega')
+
+    expect(places.map((place) => place.kind)).toEqual(['general', 'language'])
+    expect(places[0]!.isNew).toBe(false)
+  })
+
   it('marks as new only the framework this library does not hold', () => {
     const preview = importPreview({
       newLanguages: ['java'],

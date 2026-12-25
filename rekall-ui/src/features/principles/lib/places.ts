@@ -1,10 +1,10 @@
-import { setsOf } from '@/features/principles/lib/principle-library'
-import type { PrincipleLanguage, PrincipleSet } from '@/features/principles/model/principles'
+import { kindOf, setsOf } from '@/features/principles/lib/principle-library'
+import type { PlaceKind, PrincipleLanguage, PrincipleSet } from '@/features/principles/model/principles'
 
 export interface PlaceColumn {
   readonly id: string
   readonly name: string
-  readonly kind: 'language' | 'framework' | 'own'
+  readonly kind: PlaceKind
   readonly counts: Readonly<Record<string, number>>
 }
 
@@ -24,7 +24,7 @@ function columnOf(set: PrincipleSet): PlaceColumn {
   return {
     id: set.id,
     name: set.name,
-    kind: set.parentId ? 'framework' : 'language',
+    kind: kindOf(set),
     counts: countByTopic(set.principles)
   }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppField from '@/components/ui/AppField.vue'
@@ -24,35 +24,47 @@ const emit = defineEmits<{ cancel: []; saved: [set: PrincipleSet] }>()
 
 const store = usePrincipleLibraryStore()
 const { conflict, saving, attempt } = useConflictField()
+const form = ref<HTMLFormElement | null>(null)
 const name = ref(props.existing?.name ?? '')
 const description = ref(props.existing?.description ?? '')
+const general = computed(() => props.existing?.general === true)
 const framework = computed(() => Boolean(props.parent ?? props.existing?.parentId))
 const kind = computed(() => (framework.value ? 'framework' : 'language'))
 const heading = computed(() => {
+  if (general.value) return 'Describe General'
   if (props.existing) return `Rename and describe ${props.existing.name}`
   return props.parent ? `New framework in ${props.parent.name}` : 'New language'
+})
+const example = computed(() => {
+  if (general.value) return 'Principles for any application, whatever its language.'
+  return framework.value ? 'A desktop window over a Rust core' : 'Any project written in Rust'
 })
 const canSubmit = computed(() => name.value.trim().length > 0 && !saving.value)
 
 async function submit(): Promise<void> {
   if (!canSubmit.value) return
-  const input = { name: name.value.trim(), description: description.value.trim() }
+  const words = { description: description.value.trim() }
+  const input = general.value ? words : { ...words, name: name.value.trim() }
   const existing = props.existing
-  const noun = framework.value ? 'Framework' : 'Language'
+  const noun = general.value ? 'General' : framework.value ? 'Framework' : 'Language'
   const saved = existing
     ? await attempt(() => store.updateSet(existing.id, input), `${noun} saved.`)
     : await attempt(() => store.createSet({ ...input, ...(props.parent ? { parentId: props.parent.id } : {}) }), `${noun} created.`)
   if (saved) emit('saved', saved)
 }
+
+onMounted(() => {
+  form.value?.querySelector('input')?.focus()
+})
 </script>
 
 <template>
   <AppDialog :label="heading" panel-class="max-w-[520px]" return-focus @dismiss="emit('cancel')">
-    <form @submit.prevent="submit">
+    <form ref="form" @submit.prevent="submit">
       <div class="space-y-4 p-5">
         <h2 class="text-title font-semibold text-text">{{ heading }}</h2>
 
-        <AppField label="Name" required :error="conflict">
+        <AppField v-if="!general" label="Name" required :error="conflict">
           <template #default="{ fieldId, describedBy }">
             <AppInput
               :id="fieldId"
@@ -61,7 +73,6 @@ async function submit(): Promise<void> {
               :aria-invalid="conflict ? 'true' : undefined"
               :placeholder="framework ? 'Tauri' : 'Rust'"
               :maxlength="PRINCIPLE_SET_NAME_MAX"
-              autofocus
               data-testid="set-dialog-name"
               @update:model-value="conflict = null"
             />
@@ -74,7 +85,7 @@ async function submit(): Promise<void> {
               :id="fieldId"
               v-model="description"
               :described-by="describedBy"
-              :placeholder="framework ? 'A desktop window over a Rust core' : 'Any project written in Rust'"
+              :placeholder="example"
               :maxlength="PRINCIPLE_SET_DESCRIPTION_MAX"
               data-testid="set-dialog-description"
             />

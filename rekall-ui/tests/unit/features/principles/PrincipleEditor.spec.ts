@@ -5,7 +5,7 @@ import PrincipleEditor from '@/features/principles/components/PrincipleEditor.vu
 import PrincipleReader from '@/features/principles/components/PrincipleReader.vue'
 import { placeGroups } from '@/features/principles/lib/places'
 import { languagesOf } from '@/features/principles/lib/principle-library'
-import { ERRORS_ID, MODULES_ID, RUST_ID, SQL_ID, TAURI_ID, library, topics } from './principle-fixtures'
+import { ERRORS_ID, GENERAL_ID, MODULES_ID, RUST_ID, SQL_ID, TAURI_ID, library, topics } from './principle-fixtures'
 
 vi.mock('@/components/ui/AsyncMarkdownEditor', () => ({
   AsyncMarkdownEditor: defineComponent({
@@ -45,8 +45,14 @@ describe('PrincipleEditor', () => {
     expect(wrapper.emitted('save')?.[0]?.[0]).toMatchObject({ setId: TAURI_ID, topicId: ERRORS_ID })
   })
 
-  it('says what each square already holds and offers the other languages', async () => {
+  it('offers General first when no place is chosen', () => {
     const wrapper = editor()
+
+    expect(wrapper.find(`[data-testid="place-${GENERAL_ID}-${MODULES_ID}"]`).exists()).toBe(true)
+  })
+
+  it('says what each square already holds and offers the other languages', async () => {
+    const wrapper = editor({ setId: RUST_ID })
     const square = () => wrapper.get(`[data-testid="place-${RUST_ID}-${MODULES_ID}"]`).element.parentElement
 
     expect(square()?.textContent).toContain('1 here')

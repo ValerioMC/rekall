@@ -32,6 +32,7 @@ const held = computed(() => {
   return `‘${props.set.name}’ still holds ${props.frameworks.length} ${noun}: ${names}. Move or delete them first.`
 })
 
+const editLabel = computed(() => (props.set.general ? 'Edit description' : 'Rename and describe'))
 const moveLabel = computed(() => (framework.value ? 'Move under another language' : 'Move under a language'))
 const canMove = computed(() => framework.value || props.destinations.length > 0)
 
@@ -54,37 +55,40 @@ function pick(id: string): void {
 </script>
 
 <template>
-  <div class="node" :class="[framework && 'framework', last && 'last']" :data-testid="`manage-set-${set.id}`">
+  <div class="node" :class="[set.general && 'general', framework && 'framework', last && 'last']" :data-testid="`manage-set-${set.id}`">
     <span class="min-w-0 flex-1">
       <strong class="block text-text" :class="framework ? 'font-medium' : 'font-semibold'">{{ set.name }}</strong>
       <span class="block text-caption text-text-subtle">{{ summary }}</span>
     </span>
     <span class="flex gap-0.5">
-      <AppButton v-if="!framework" size="icon" variant="ghost" :aria-label="`New framework in ${set.name}`" :title="`New framework in ${set.name}`" data-testid="set-new-framework" @click="emit('newFramework')">
+      <AppButton v-if="!framework && !set.general" size="icon" variant="ghost" :aria-label="`New framework in ${set.name}`" :title="`New framework in ${set.name}`" data-testid="set-new-framework" @click="emit('newFramework')">
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       </AppButton>
-      <AppButton size="icon" variant="ghost" aria-label="Rename and describe" title="Rename and describe" data-testid="set-edit" @click="emit('edit')">
+      <AppButton size="icon" variant="ghost" :aria-label="editLabel" :title="editLabel" data-testid="set-edit" @click="emit('edit')">
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3" /></svg>
       </AppButton>
 
-      <button v-if="held" type="button" class="refused focus-ring" aria-disabled="true" :aria-label="held" :title="held" data-testid="set-move-refused" @click="explaining = !explaining">
-        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-      </button>
-      <PopoverMenu v-else-if="canMove" v-model:open="menuOpen" :entries="entries" :label="moveLabel" align="right" @pick="pick">
-        <template #trigger="{ toggle }">
-          <AppButton size="icon" variant="ghost" data-popover-trigger aria-haspopup="menu" :aria-expanded="menuOpen" :aria-label="moveLabel" :title="moveLabel" data-testid="set-move" @click="toggle">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-          </AppButton>
-        </template>
-      </PopoverMenu>
-      <span v-else class="size-8" aria-hidden="true" />
+      <template v-if="!set.general">
+        <button v-if="held" type="button" class="refused focus-ring" aria-disabled="true" :aria-label="held" :title="held" data-testid="set-move-refused" @click="explaining = !explaining">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
+        <PopoverMenu v-else-if="canMove" v-model:open="menuOpen" :entries="entries" :label="moveLabel" align="right" @pick="pick">
+          <template #trigger="{ toggle }">
+            <AppButton size="icon" variant="ghost" data-popover-trigger aria-haspopup="menu" :aria-expanded="menuOpen" :aria-label="moveLabel" :title="moveLabel" data-testid="set-move" @click="toggle">
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </AppButton>
+          </template>
+        </PopoverMenu>
+        <span v-else class="size-8" aria-hidden="true" />
 
-      <button v-if="held" type="button" class="refused focus-ring" aria-disabled="true" :aria-label="held" :title="held" data-testid="set-delete-refused" @click="explaining = !explaining">
-        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>
-      </button>
-      <AppButton v-else size="icon" variant="danger-quiet" aria-label="Delete" title="Delete" data-testid="set-delete" @click="emit('delete')">
-        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>
-      </AppButton>
+        <button v-if="held" type="button" class="refused focus-ring" aria-disabled="true" :aria-label="held" :title="held" data-testid="set-delete-refused" @click="explaining = !explaining">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>
+        </button>
+        <AppButton v-else size="icon" variant="danger-quiet" aria-label="Delete" title="Delete" data-testid="set-delete" @click="emit('delete')">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>
+        </AppButton>
+      </template>
+      <span v-else class="w-[66px]" aria-hidden="true" />
     </span>
   </div>
   <p v-if="held && explaining" class="border-t border-dashed border-border-strong bg-canvas px-3.5 pb-2.5 pt-2 text-caption text-text-muted" role="note" data-testid="set-held-reason">
@@ -105,6 +109,16 @@ function pick(id: string): void {
 
 .node:hover {
   background: var(--color-surface-raised);
+}
+
+.general {
+  border-top: 0;
+  border-bottom: 4px double var(--color-border-field);
+  background: var(--color-surface-raised);
+}
+
+.general:hover {
+  background: var(--color-surface-hover);
 }
 
 .framework {

@@ -1,15 +1,21 @@
 <script setup lang="ts">
 import type { MapPrinciple } from '@/features/principles/lib/principle-map'
+import type { PlaceKind } from '@/features/principles/model/principles'
 import type { PrincipleId } from '@/model/branded'
 
 export interface TopicLayer {
   readonly id: string
   readonly name: string
-  readonly kind: 'language' | 'framework' | 'own'
+  readonly kind: PlaceKind
   readonly principles: readonly MapPrinciple[]
 }
 
-const KIND_LABEL = { language: 'language', framework: 'framework', own: 'project, the last word' } as const
+const KIND_LABEL: Readonly<Record<PlaceKind, string>> = {
+  general: 'any language',
+  language: 'language',
+  framework: 'framework',
+  own: 'project, the last word'
+}
 
 defineProps<{ topic: string; layers: readonly TopicLayer[]; currentId: PrincipleId }>()
 
@@ -24,7 +30,11 @@ function holds(layer: TopicLayer, id: PrincipleId): boolean {
   <section class="rounded-card border border-border bg-surface" data-testid="topic-layers">
     <div class="px-4 pb-2 pt-3">
       <h3 class="text-title font-semibold text-text">{{ topic }}, layer by layer</h3>
-      <p class="mt-0.5 text-caption text-text-subtle">Each layer below is more specific and wins over the ones above it.</p>
+      <p class="mt-0.5 text-caption text-text-subtle">{{
+          layers.length > 1
+            ? 'Each layer below is more specific and wins over the ones above it.'
+            : 'Every language and framework adds to it, and wins where it says something else.'
+        }}</p>
     </div>
     <ol class="px-3 pb-3.5 pt-1">
       <li
@@ -98,12 +108,16 @@ function holds(layer: TopicLayer, id: PrincipleId): boolean {
   transform: rotate(45deg);
 }
 
-.framework {
+.language {
   margin-left: 14px;
 }
 
-.own {
+.framework {
   margin-left: 28px;
+}
+
+.own {
+  margin-left: 42px;
 }
 
 .here {

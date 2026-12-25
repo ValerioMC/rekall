@@ -36,11 +36,12 @@ const words = computed(() => {
 </script>
 
 <template>
-  <div class="source" :class="[nested && 'nested', last && 'last', state.use === 'none' && 'unused']" :data-testid="`source-${set.id}`">
+  <div class="source" :class="[set.general && 'general', nested && 'nested', last && 'last', state.use === 'none' && 'unused']" :data-testid="`source-${set.id}`">
     <div class="flex items-baseline justify-between gap-2">
-      <strong class="min-w-0 truncate" :class="state.use === 'none' ? 'font-medium text-text-muted' : 'font-semibold text-text'">{{ set.name }}</strong>
+      <strong class="min-w-0 truncate" :class="[set.general && 'text-title', state.use === 'none' ? 'font-medium text-text-muted' : 'font-semibold text-text']">{{ set.name }}</strong>
       <small class="whitespace-nowrap text-caption tabular-nums text-text-subtle">{{ total }} {{ total === 1 ? 'principle' : 'principles' }}</small>
     </div>
+    <p v-if="set.general" class="mt-0.5 text-caption text-text-subtle">Holds whatever the project is built with.</p>
     <div class="use" role="radiogroup" :aria-label="`How this project uses ${set.name}`">
       <label v-for="option in USES" :key="option.value">
         <input
@@ -69,6 +70,12 @@ const words = computed(() => {
   position: relative;
   padding: 10px 14px 12px;
   border-top: 1px solid var(--color-border);
+}
+
+.general {
+  border-top: 0;
+  padding-block: 14px 15px;
+  background: var(--color-surface-raised);
 }
 
 .nested {

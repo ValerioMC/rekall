@@ -12,6 +12,8 @@ import type { PrincipleRecord } from '@/features/principles/model/principles'
 import {
   DIVIDE_ID,
   ERRORS_ID,
+  GENERAL_ID,
+  MISTAKE_ID,
   MODULES_ID,
   REST_ID,
   RUST_ID,
@@ -19,6 +21,7 @@ import {
   SQL_ID,
   TAURI_ID,
   VEGA_ID,
+  general,
   library,
   topics
 } from './principle-fixtures'
@@ -104,13 +107,54 @@ describe('PrinciplesPage', () => {
     const { wrapper } = await mountPage('/principles')
 
     expect(wrapper.get('[data-testid="principles-summary"]').text().replace(/\s+/g, ' ')).toBe(
-      '3 principles, 2 languages, 2 frameworks'
+      '4 principles, 2 languages, 2 frameworks'
     )
     expect(wrapper.find(`[data-testid="shelf-language-${SQL_ID}"]`).exists()).toBe(true)
     expect(wrapper.find(`[data-testid="shelf-framework-${TAURI_ID}"]`).exists()).toBe(true)
     expect(wrapper.get(`[data-testid="coverage-${RUST_ID}-${MODULES_ID}"]`).attributes('title')).toBe('Modules: 1')
     expect(wrapper.get(`[data-testid="coverage-${REST_ID}-${ERRORS_ID}"]`).attributes('title')).toBe('Errors: empty')
     expect(wrapper.get(`[data-testid="shelf-language-${RUST_ID}"]`).html()).toContain('Vega: Whole, 1 left out')
+  })
+
+  it('sets General apart, before every language and with no framework to add', async () => {
+    const { wrapper } = await mountPage('/principles')
+    const shelf = wrapper.get('[data-testid="principle-shelf"]')
+
+    expect(shelf.findAll('.name').map((name) => name.text())).toEqual(['General', 'Rust', 'REST interface', 'Tauri', 'SQL'])
+    expect(wrapper.find(`[data-testid="shelf-general-${GENERAL_ID}"]`).exists()).toBe(true)
+    expect(wrapper.find(`[data-testid="shelf-new-framework-${GENERAL_ID}"]`).exists()).toBe(false)
+  })
+
+  it('shows an empty General as a place to fill beside the languages', async () => {
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue(library.map((held) => (held.general ? { ...held, principles: [] } : held)))
+    const { wrapper } = await mountPage('/principles')
+
+    expect(wrapper.get(`[data-testid="coverage-${GENERAL_ID}-${MODULES_ID}"]`).attributes('title')).toBe('Modules: empty')
+    expect(wrapper.find('[data-testid="principles-empty"]').exists()).toBe(false)
+  })
+
+  it('opens General on a map of one column and edits only its description', async () => {
+    vi.mocked(api.updatePrincipleSet).mockResolvedValue({ ...general, description: 'Rules for all code' })
+    const { wrapper, router } = await mountPage(`/principles/${GENERAL_ID}`)
+
+    expect(columnNames(wrapper)).toEqual(['General'])
+    expect(wrapper.find('[data-testid="map-new-framework"]').exists()).toBe(false)
+    expect(wrapper.get(`[data-testid="map-principle-${MISTAKE_ID}"]`).text()).toContain('Keep what the caller can correct apart.')
+    await wrapper.get('[data-testid="map-describe"]').trigger('click')
+    await wrapper.get('[data-testid="set-dialog-description"]').setValue('Rules for all code')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(api.updatePrincipleSet).toHaveBeenCalledWith(GENERAL_ID, { description: 'Rules for all code' })
+    expect(wrapper.get('[data-testid="map-about"]').text()).toBe('Rules for all code. Used by Vega.')
+    expect(router.currentRoute.value.params['setId']).toBe(GENERAL_ID)
+  })
+
+  it('reads a principle of a language with General as the first layer', async () => {
+    const { wrapper } = await mountPage(`/principles/${RUST_ID}?principle=${DIVIDE_ID}`)
+
+    const layers = wrapper.findAll('[data-testid^="topic-layer-"]').map((layer) => layer.get('h4').text())
+    expect(layers).toEqual(['General any language', 'Rust language', 'REST interface framework', 'Tauri framework'])
   })
 
   it('opens the map of a language and focuses a framework at its own address', async () => {
@@ -149,14 +193,17 @@ describe('PrinciplesPage', () => {
     expect(wrapper.get('[data-testid="principles-unknown"] a').attributes('href')).toBe('/principles')
   })
 
-  it('asks for a first language when the library is empty', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([])
+  it('invites a first principle or language when the library holds neither', async () => {
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([{ ...general, principles: [] }])
     const { wrapper } = await mountPage('/principles')
 
     expect(wrapper.get('[data-testid="principles-empty"]').text()).toContain('/rk project:your-project')
-    await wrapper.get('[data-testid="principles-empty-write"]').trigger('click')
-
+    expect(wrapper.find(`[data-testid="shelf-general-${GENERAL_ID}"]`).exists()).toBe(true)
+    await wrapper.get('[data-testid="principles-empty-language"]').trigger('click')
     expect(wrapper.find('[data-testid="set-dialog-name"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="principles-empty-write"]').trigger('click')
+    expect(wrapper.find(`[data-testid="place-${GENERAL_ID}-${MODULES_ID}"]`).exists()).toBe(true)
   })
 
   it('writes a principle from a cell, with its place and topic preset, then edits only what changed', async () => {
@@ -227,6 +274,17 @@ describe('PrinciplesPage', () => {
     await flushPromises()
 
     expect(api.updatePrinciple).toHaveBeenCalledWith(DIVIDE_ID, { setId: TAURI_ID })
+  })
+
+  it('moves a principle of a language to General', async () => {
+    vi.mocked(api.updatePrinciple).mockResolvedValue(record({ id: DIVIDE_ID, setId: GENERAL_ID }))
+    const { wrapper } = await mountPage(`/principles/${RUST_ID}?principle=${DIVIDE_ID}`)
+
+    await chooseMove(wrapper, `move-to-set-${GENERAL_ID}`)
+    await wrapper.get('[data-testid="move-accept"]').trigger('click')
+    await flushPromises()
+
+    expect(api.updatePrinciple).toHaveBeenCalledWith(DIVIDE_ID, { setId: GENERAL_ID })
   })
 
   it('moves to another topic at once', async () => {

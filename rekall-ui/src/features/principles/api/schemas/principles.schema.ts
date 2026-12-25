@@ -31,6 +31,7 @@ export const PrincipleSetSchema = z.object({
   parentId: z.string().uuid().transform(asPrincipleSetId).nullable(),
   name: z.string(),
   description: z.string().nullable(),
+  general: z.boolean(),
   principles: z.array(LibraryPrincipleSchema),
   usedBy: z.array(PrincipleUseSchema)
 })
@@ -61,6 +62,7 @@ export const PrincipleOriginSchema = z.discriminatedUnion('kind', [
     id: z.string().uuid().transform(asPrincipleSetId),
     name: z.string(),
     language: z.string().nullable(),
+    general: z.boolean(),
     adopted: z.boolean()
   }),
   z.object({

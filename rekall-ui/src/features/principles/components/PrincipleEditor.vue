@@ -116,7 +116,7 @@ onUnmounted(() => {
 
         <div>
           <span class="mb-1.5 block text-caption font-semibold text-text-subtle">
-            Where it goes: a language or framework, and a topic
+            Where it goes: a place, and a topic
           </span>
           <PlacePicker :groups="places" :topics="topics" :set-id="setId" :topic-id="topicId" @select="choose" />
         </div>

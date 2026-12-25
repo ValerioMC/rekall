@@ -63,4 +63,22 @@ describe('who wins on a topic', () => {
     expect(winningLayers([language, tauri, cell('rest', 'framework', true, 'rust')])).toEqual([])
     expect(winningLayers([cell('rust', 'language', false), tauri])).toEqual([])
   })
+
+  it('is the language over General, and each language for its own code', () => {
+    const general = cell('general', 'general', true)
+
+    expect(winningLayers([general, language])).toEqual(['rust'])
+    expect(winningLayers([general, language, cell('sql', 'language', true)])).toEqual(['rust', 'sql'])
+    expect(winningLayers([general, cell('rust', 'language', false)])).toEqual([])
+    expect(winningLayers([general, cell('own', 'own', true)])).toEqual(['own'])
+  })
+
+  it('is the framework over General too, even where its language is silent', () => {
+    const general = cell('general', 'general', true)
+    const tauri = cell('tauri', 'framework', true, 'rust')
+
+    expect(winningLayers([general, language, tauri])).toEqual(['tauri'])
+    expect(winningLayers([general, cell('rust', 'language', false), tauri])).toEqual(['tauri'])
+    expect(winningLayers([general, language, tauri, cell('rest', 'framework', true, 'rust')])).toEqual([])
+  })
 })

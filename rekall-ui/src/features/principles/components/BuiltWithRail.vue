@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import SourceUseRow from './SourceUseRow.vue'
+import { generalOf, withoutGeneral } from '@/features/principles/lib/principle-library'
 import type { SourceUse } from '@/features/principles/lib/project-choice'
 import type { PrincipleLanguage, PrincipleSet } from '@/features/principles/model/principles'
 import type { PrincipleSetId } from '@/model/branded'
@@ -11,7 +13,7 @@ export interface SourceState {
   readonly leftOut: number
 }
 
-defineProps<{
+const props = defineProps<{
   projectTitle: string
   languages: readonly PrincipleLanguage[]
   stateOf: (set: PrincipleSet) => SourceState
@@ -20,11 +22,22 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{ use: [setId: PrincipleSetId, use: SourceUse]; open: [setId: PrincipleSetId] }>()
+
+const general = computed(() => generalOf(props.languages))
+const specific = computed(() => withoutGeneral(props.languages))
 </script>
 
 <template>
-  <aside class="overflow-hidden rounded-card border border-border bg-surface" :aria-label="`What ${projectTitle} is built with`" data-testid="built-with">
-    <header class="px-3.5 py-3">
+  <aside class="overflow-hidden rounded-card border border-border bg-surface" :aria-label="`What ${projectTitle} follows`" data-testid="built-with">
+    <SourceUseRow
+      v-if="general"
+      :set="general"
+      :state="stateOf(general)"
+      :busy="busy"
+      @use="emit('use', general.id, $event)"
+      @open="emit('open', general.id)"
+    />
+    <header class="px-3.5 py-3" :class="general && 'border-t border-border-strong'">
       <h3 class="text-title font-semibold text-text">Built with</h3>
       <p class="mt-0.5 text-caption text-text-subtle">
         Take a language or framework not at all, only the principles you tick, or whole.
@@ -32,7 +45,7 @@ const emit = defineEmits<{ use: [setId: PrincipleSetId, use: SourceUse]; open: [
       </p>
     </header>
 
-    <template v-for="entry in languages" :key="entry.language.id">
+    <template v-for="entry in specific" :key="entry.language.id">
       <SourceUseRow
         :set="entry.language"
         :state="stateOf(entry.language)"
@@ -52,7 +65,7 @@ const emit = defineEmits<{ use: [setId: PrincipleSetId, use: SourceUse]; open: [
         @open="emit('open', framework.id)"
       />
     </template>
-    <p v-if="languages.length === 0" class="border-t border-border px-3.5 py-3 text-caption text-text-muted">
+    <p v-if="specific.length === 0" class="border-t border-border px-3.5 py-3 text-caption text-text-muted">
       The library holds no language yet.
     </p>
 

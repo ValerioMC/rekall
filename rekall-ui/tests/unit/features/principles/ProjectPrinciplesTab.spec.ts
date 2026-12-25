@@ -13,6 +13,8 @@ import { importPreview } from './principle-import-fixtures'
 import {
   DIVIDE_ID,
   ERRORS_ID,
+  GENERAL_ID,
+  MISTAKE_ID,
   MODULES_ID,
   RUST_ID,
   TAURI_ID,
@@ -62,10 +64,21 @@ const rustWhole: ProjectPrinciples = {
   principleIds: [],
   leftOutIds: [],
   groups: [
-    { origin: { kind: 'SET', id: RUST_ID, name: 'Rust', language: null, adopted: true }, principles: [divide, values] },
+    { origin: { kind: 'SET', id: RUST_ID, name: 'Rust', language: null, general: false, adopted: true }, principles: [divide, values] },
     { origin: { kind: 'PROJECT' }, principles: [channel] }
   ],
   totalCharacters: 45
+}
+
+const mistake = { id: MISTAKE_ID, topicId: ERRORS_ID, topic: 'Errors', title: 'Say whose mistake a failure is', bodyMarkdown: 'Keep it apart.' }
+
+const generalAndRust: ProjectPrinciples = {
+  ...rustWhole,
+  setIds: [GENERAL_ID, RUST_ID],
+  groups: [
+    { origin: { kind: 'SET', id: GENERAL_ID, name: 'General', language: null, general: true, adopted: true }, principles: [mistake] },
+    rustWhole.groups[0]!
+  ]
 }
 
 async function mountTab(current: ProjectPrinciples, stubs: Record<string, boolean> = { teleport: true }, attachTo?: HTMLElement) {
@@ -120,6 +133,31 @@ describe('ProjectPrinciplesTab', () => {
     expect(wrapper.get(`[data-testid="map-column-${RUST_ID}"]`).text()).toContain('Return errors as values')
     expect(wrapper.get('[data-testid="map-column-own"]').text()).toContain('wins on this topic')
     expect(wrapper.get('[data-testid="project-principles-summary"]').text()).toContain('45 characters')
+  })
+
+  it('offers General first and shows it as the first layer', async () => {
+    const { wrapper } = await mountTab(generalAndRust)
+
+    const sources = wrapper.findAll('[data-testid^="source-"] strong').map((name) => name.text())
+    const columns = wrapper.findAll('[data-testid^="map-column-"] .group').map((group) => group.text())
+    expect(sources).toEqual(['General', 'Rust', 'REST interface', 'Tauri', 'SQL'])
+    expect(columns).toEqual(['Any language', 'Language', 'This project'])
+    expect(wrapper.get('[data-testid="applies-totals"] .share').text()).toBe('General')
+    expect(wrapper.get(`[data-testid="map-cell-${RUST_ID}-${ERRORS_ID}"]`).text()).toContain('wins on this topic')
+    expect(wrapper.get(`[data-testid="map-cell-${GENERAL_ID}-${ERRORS_ID}"]`).text()).not.toContain('wins on this topic')
+  })
+
+  it('takes General whole and keeps the other choices', async () => {
+    vi.mocked(api.replaceProjectPrinciplesAdoption).mockResolvedValue(generalAndRust)
+    const { wrapper } = await mountTab({ ...rustWhole, leftOutIds: [VALUES_ID] })
+
+    await choose(wrapper, GENERAL_ID, 'whole')
+
+    expect(api.replaceProjectPrinciplesAdoption).toHaveBeenCalledWith(VEGA_ID, {
+      setIds: [RUST_ID, GENERAL_ID],
+      principleIds: [],
+      leftOutIds: [VALUES_ID]
+    })
   })
 
   it('leaves one principle of a whole language out', async () => {

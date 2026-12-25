@@ -19,6 +19,7 @@ import { usePrincipleStream } from '@/features/principles/composables/usePrincip
 import { exportLines } from '@/features/principles/lib/principle-export'
 import * as choosing from '@/features/principles/lib/project-choice'
 import { OWN_LAYER, ownPrinciplesOf, projectLayers } from '@/features/principles/lib/project-layers'
+import { libraryTotals } from '@/features/principles/lib/principle-library'
 import { principleMap } from '@/features/principles/lib/principle-map'
 import type { PrincipleChoiceInput, PrincipleSet } from '@/features/principles/model/principles'
 import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
@@ -61,6 +62,7 @@ const exported = computed(() => exportLines(languages.value, choice.value, own.v
 const writeVariant = computed(() => (exporting.value ? 'secondary' : 'primary'))
 const layers = computed(() => projectLayers(languages.value, current.value.groups, props.project.title))
 const rows = computed(() => principleMap(layers.value, topics.value))
+const libraryHolds = computed(() => libraryTotals(languages.value).principles > 0)
 const chosenSet = computed(() => (pane.value.kind === 'choosing' ? libraryStore.setById(pane.value.setId) : null))
 const ownShown = computed(() => {
   const open = pane.value
@@ -250,9 +252,9 @@ onBeforeRouteLeave(() => askToLeave())
             <h3 class="text-heading font-semibold text-text">Nothing applies to {{ project.title }} yet</h3>
             <p class="max-w-[56ch] text-pretty text-text-muted">
               {{
-                languages.length > 0
-                  ? `Say what ${project.title} is built with on the left, or write a rule that only ${project.title} follows.`
-                  : `Write a language in the library first, or a rule that only ${project.title} follows.`
+                libraryHolds
+                  ? `Take General and what ${project.title} is built with on the left, or write a rule that only ${project.title} follows.`
+                  : `Write a principle in the library first, or a rule that only ${project.title} follows.`
               }}
               If a project in another Rekall already has its principles, bring them here as a file.
             </p>
@@ -270,7 +272,7 @@ onBeforeRouteLeave(() => askToLeave())
             <p class="direction">
               <span>General</span>
               <span class="line" aria-hidden="true" />
-              <span>Specific. On one topic, {{ project.title }}’s own wins, then the framework, then the language.</span>
+              <span>Specific. On one topic, {{ project.title }}’s own wins, then the framework, then the language, then General.</span>
             </p>
             <PrincipleMapGrid
               :layers="layers"

@@ -1,5 +1,7 @@
-import type { PrincipleTopic } from '@/features/principles/model/principles'
+import type { PlaceKind, PrincipleTopic } from '@/features/principles/model/principles'
 import type { PrincipleId, PrincipleTopicId } from '@/model/branded'
+
+export const ANY_LANGUAGE = 'Any language'
 
 export interface MapPrinciple {
   readonly id: PrincipleId
@@ -11,7 +13,7 @@ export interface MapPrinciple {
 export interface MapLayer {
   readonly id: string
   readonly name: string
-  readonly kind: 'language' | 'framework' | 'own'
+  readonly kind: PlaceKind
   readonly group: string
   readonly closesGroup: boolean
   readonly principles: readonly MapPrinciple[]
@@ -39,16 +41,17 @@ export function principleMap(layers: readonly MapLayer[], topics: readonly Princ
   }))
 }
 
+function speaksLast(layer: MapLayer, spoken: readonly MapLayer[]): boolean {
+  const general = spoken.some((other) => other.kind === 'general')
+  if (layer.kind === 'language') return general && !spoken.some((other) => other.over === layer.id)
+  if (layer.kind !== 'framework' || layer.over === undefined) return false
+  const overSomething = general || spoken.some((other) => other.id === layer.over)
+  return overSomething && spoken.filter((other) => other.over === layer.over).length === 1
+}
+
 export function winningLayers(cells: readonly MapCell[]): string[] {
   const spoken = cells.filter((cell) => cell.principles.length > 0).map((cell) => cell.layer)
   const own = spoken.find((layer) => layer.kind === 'own')
   if (own) return spoken.length > 1 ? [own.id] : []
-  return spoken
-    .filter(
-      (layer) =>
-        layer.over !== undefined &&
-        spoken.some((other) => other.id === layer.over) &&
-        spoken.filter((other) => other.over === layer.over).length === 1
-    )
-    .map((layer) => layer.id)
+  return spoken.filter((layer) => speaksLast(layer, spoken)).map((layer) => layer.id)
 }
