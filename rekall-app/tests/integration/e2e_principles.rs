@@ -191,3 +191,91 @@ async fn a_project_downloads_what_it_follows_as_one_file() {
     assert_eq!((nothing.status, unknown.status), (409, 404), "{} {}", nothing.text, unknown.text);
     assert_contains!(nothing.text, "nothing to export");
 }
+
+async fn a_filled_project(app: &App) -> Value {
+    let acme = app.a_company("Acme").await;
+    let vega = app.a_project(&acme, "vega", "ACTIVE").await;
+    let persistence = id(&app.post("/api/principle-topics", json!({ "name": "Persistence", "hint": "Tables and indexes" })).await);
+    let errors = topic_id(app, "Errors").await;
+    let rust = id(&app.post("/api/principle-sets", json!({ "name": "Rust", "description": "Any Rust code." })).await);
+    let axum = id(&app.post("/api/principle-sets", json!({ "name": "Axum", "parentId": rust })).await);
+    let sql = id(&app.post("/api/principle-sets", json!({ "name": "SQL" })).await);
+    let mut ids = Vec::new();
+    for (set, title, topic) in [
+        (&rust, "Return errors", &errors),
+        (&rust, "Left out", &errors),
+        (&axum, "Map errors once", &errors),
+        (&sql, "Index every key", &json!(persistence)),
+        (&sql, "Not picked", &json!(persistence)),
+    ] {
+        let principle = json!({ "title": title, "bodyMarkdown": format!("{title}, always."), "topicId": topic });
+        ids.push(id(&app.post(&format!("/api/principle-sets/{set}/principles"), principle).await));
+    }
+    app.post(&format!("/api/projects/{vega}/principles"), json!({ "title": "Our crates", "bodyMarkdown": "One layer each.", "topicId": errors })).await;
+    let choice = json!({ "setIds": [rust, axum], "principleIds": [ids[3]], "leftOutIds": [ids[1]] });
+    let chosen = app.put(&format!("/api/projects/{vega}/principles/adoption"), choice).await;
+    assert_eq!(chosen.status, 200, "{}", chosen.text);
+    json!(vega)
+}
+
+fn principles_block(context: &str) -> &str {
+    let start = context.find("<principles").unwrap();
+    let end = context.find("</principles>").unwrap();
+    &context[start..end]
+}
+
+#[tokio::test]
+async fn a_projects_principles_travel_to_another_rekall() {
+    let (first, second) = tokio::join!(app(), app());
+    let vega = a_filled_project(&first).await;
+    let file = first.get(&format!("/api/projects/{}/principles/file", vega.as_str().unwrap())).await;
+    let globex = second.a_company("Globex").await;
+    let orion = second.a_project(&globex, "orion", "ACTIVE").await;
+    let route = format!("/api/projects/{orion}/principles");
+
+    let preview = second.post(&format!("{route}/import/preview"), json!({ "file": file.text })).await;
+    let untouched = second.get("/api/principle-sets").await;
+    let imported = second.post(&format!("{route}/import"), json!({ "file": file.text, "overwriteIds": [] })).await;
+
+    assert_eq!(preview.status, 200, "{}", preview.text);
+    assert_eq!(preview.body["projectTitle"], json!("vega"));
+    assert_eq!((&preview.body["newLanguages"], &preview.body["newFrameworks"], &preview.body["newTopics"]), (&json!(["Rust", "SQL"]), &json!(["Axum"]), &json!(["Persistence"])));
+    assert_eq!(preview.body["sources"][0]["principles"][0]["state"], json!("NEW"));
+    assert_eq!((&preview.body["principlesAfter"], &preview.body["changesChoice"]), (&json!(4), &json!(true)));
+    assert_eq!(untouched.body, json!([]));
+    assert_eq!(imported.status, 200, "{}", imported.text);
+    assert_eq!((&imported.body["added"], &imported.body["rewritten"], &imported.body["kept"]), (&json!(5), &json!(0), &json!(0)));
+    assert_eq!(imported.body["principles"], second.get(&route).await.body);
+
+    let mut again = second.get(&format!("{route}/file")).await.body;
+    again["project"] = file.body["project"].clone();
+    assert_eq!(again, file.body);
+    let (there, here) = (context(&first, "project:vega").await, context(&second, "project:orion").await);
+    assert_eq!(principles_block(&here), principles_block(&there));
+    assert_contains!(here, "Index every key, always.", "One layer each.");
+    assert_lacks!(here, "Left out, always.");
+}
+
+#[tokio::test]
+async fn an_import_refuses_a_wrong_file_and_an_unknown_project() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let vega = app.a_project(&acme, "vega", "ACTIVE").await;
+    let empty = json!({ "format": "rekall-principles", "version": 1, "project": { "label": "a", "title": "A" }, "topics": [], "sources": [], "own": [] });
+    let newer = json!({ "format": "rekall-principles", "version": 2 });
+
+    for route in ["import/preview", "import"] {
+        let here = format!("/api/projects/{vega}/principles/{route}");
+        let nowhere = format!("/api/projects/00000000-0000-0000-0000-000000000000/principles/{route}");
+        let not_a_file = app.post(&here, json!({ "file": "{}" })).await;
+        let too_new = app.post(&here, json!({ "file": newer.to_string() })).await;
+        let missing = app.post(&here, json!({})).await;
+        let too_large = app.post(&here, json!({ "file": "x".repeat(16 * 1024 * 1024) })).await;
+        let unknown = app.post(&nowhere, json!({ "file": empty.to_string() })).await;
+
+        assert_contains!(not_a_file.text, "This is not a principles file.");
+        assert_contains!(too_new.text, "This file was written by a newer Rekall.");
+        let statuses = (not_a_file.status, too_new.status, missing.status, too_large.status, unknown.status);
+        assert_eq!(statuses, (400, 400, 400, 400, 404), "{route}: {}", too_large.text);
+    }
+}

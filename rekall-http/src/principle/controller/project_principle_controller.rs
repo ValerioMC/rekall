@@ -1,18 +1,23 @@
-use axum::extract::{Path, State};
+use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::{header, HeaderValue};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, put};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use rekall_console::principle::ProjectPrinciplesView;
+use rekall_console::principle::{PrincipleImportPreviewView, PrincipleImportView, ProjectPrinciplesView};
 
-use crate::principle::{PrincipleChoiceRequest, PrincipleRequest};
+use crate::principle::{PrincipleChoiceRequest, PrincipleImportPreviewRequest, PrincipleImportRequest, PrincipleRequest};
 use crate::shared::created;
 use crate::shared::error::ApiResult;
-use crate::shared::extract::{uuid, JsonBody, Validator};
+use crate::shared::extract::{present, uuid, JsonBody, Validator};
 use crate::ApiState;
+
+const MAX_IMPORT_BYTES: usize = 16 * 1024 * 1024;
 
 pub fn routes() -> Router<ApiState> {
     Router::new()
+        .route("/api/projects/{id}/principles/import/preview", post(preview_import))
+        .route("/api/projects/{id}/principles/import", post(import))
+        .layer(DefaultBodyLimit::max(MAX_IMPORT_BYTES))
         .route("/api/projects/{id}/principles", get(read).post(create_own))
         .route("/api/projects/{id}/principles/adoption", put(replace_choice))
         .route("/api/projects/{id}/principles/file", get(download))
@@ -41,4 +46,13 @@ async fn download(State(state): State<ApiState>, Path(id): Path<String>) -> ApiR
         headers.insert(header::CONTENT_DISPOSITION, value);
     }
     Ok(response)
+}
+
+async fn preview_import(State(state): State<ApiState>, Path(id): Path<String>, JsonBody(request): JsonBody<PrincipleImportPreviewRequest>) -> ApiResult<Json<PrincipleImportPreviewView>> {
+    let file = present("file", request.file)?;
+    Ok(Json(state.principle_import.preview(uuid("id", &id)?, &file).await?))
+}
+
+async fn import(State(state): State<ApiState>, Path(id): Path<String>, JsonBody(request): JsonBody<PrincipleImportRequest>) -> ApiResult<Json<PrincipleImportView>> {
+    Ok(Json(state.principle_import.import(uuid("id", &id)?, request.try_into()?).await?))
 }

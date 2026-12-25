@@ -60,6 +60,10 @@ impl Instant {
         self.plus(TimeDelta::seconds(seconds))
     }
 
+    pub fn plus_micros(&self, micros: i64) -> Self {
+        self.plus(TimeDelta::microseconds(micros))
+    }
+
     pub fn plus_minutes(&self, minutes: i64) -> Self {
         self.plus(TimeDelta::minutes(minutes))
     }

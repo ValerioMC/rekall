@@ -30,21 +30,7 @@ impl PrincipleSetService {
 
     pub async fn create(&self, command: PrincipleSetCommand) -> Result<PrincipleSetView> {
         in_write!(&self.ctx, |tx| {
-            let now = self.ctx.now();
-            let set = principle_set::Model {
-                id: Id::random(),
-                parent_id: command.parent_id,
-                name: kept(command.name.as_deref()),
-                description: kept_description(command.description.as_deref()),
-                created_at: now,
-                updated_at: now,
-            };
-            if let Some(parent_id) = set.parent_id {
-                require_language(&tx, parent_id).await?;
-            }
-            require_name_free(&tx, &set, None).await?;
-            set.validate()?;
-            set.clone().into_active_model().insert(tx.db()).await?;
+            let set = self.create_in(&tx, command).await?;
             tx.publish(PrincipleStreamEvent { project_id: None });
             view_of(&tx, set).await
         })
@@ -84,6 +70,25 @@ impl PrincipleSetService {
             tx.publish(PrincipleStreamEvent { project_id: None });
             Ok::<_, RekallError>(())
         })
+    }
+
+    pub(in crate::principle) async fn create_in(&self, tx: &Tx, command: PrincipleSetCommand) -> Result<principle_set::Model> {
+        let now = self.ctx.now();
+        let set = principle_set::Model {
+            id: Id::random(),
+            parent_id: command.parent_id,
+            name: kept(command.name.as_deref()),
+            description: kept_description(command.description.as_deref()),
+            created_at: now,
+            updated_at: now,
+        };
+        if let Some(parent_id) = set.parent_id {
+            require_language(tx, parent_id).await?;
+        }
+        require_name_free(tx, &set, None).await?;
+        set.validate()?;
+        set.clone().into_active_model().insert(tx.db()).await?;
+        Ok(set)
     }
 
     async fn save_in(&self, tx: &mut Tx, before: &principle_set::Model, after: principle_set::Model) -> Result<PrincipleSetView> {

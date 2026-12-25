@@ -27,17 +27,22 @@ impl PrincipleAdoptionService {
     pub async fn replace(&self, project_id: Id, command: PrincipleChoiceCommand) -> Result<ProjectPrinciplesView> {
         in_write!(&self.ctx, |tx| {
             repo::project::require(tx.db(), project_id).await?;
-            for set_id in &command.set_ids {
-                repo::principle_set::require(tx.db(), *set_id).await?;
-            }
-            let picks = picks_outside(&tx, &command).await?;
-            let left_out = left_out_inside(&tx, &command).await?;
-            repo::project_principle_set::replace_of_project(tx.db(), project_id, &command.set_ids).await?;
-            repo::project_principle::replace_of_project(tx.db(), project_id, &picks).await?;
-            repo::project_principle_exclusion::replace_of_project(tx.db(), project_id, &left_out).await?;
+            let view = self.replace_in(&tx, project_id, command).await?;
             tx.publish(PrincipleStreamEvent { project_id: Some(project_id) });
-            self.view_in(&tx, project_id).await
+            Ok::<_, RekallError>(view)
         })
+    }
+
+    pub(in crate::principle) async fn replace_in(&self, tx: &Tx, project_id: Id, command: PrincipleChoiceCommand) -> Result<ProjectPrinciplesView> {
+        for set_id in &command.set_ids {
+            repo::principle_set::require(tx.db(), *set_id).await?;
+        }
+        let picks = picks_outside(tx, &command).await?;
+        let left_out = left_out_inside(tx, &command).await?;
+        repo::project_principle_set::replace_of_project(tx.db(), project_id, &command.set_ids).await?;
+        repo::project_principle::replace_of_project(tx.db(), project_id, &picks).await?;
+        repo::project_principle_exclusion::replace_of_project(tx.db(), project_id, &left_out).await?;
+        self.view_in(tx, project_id).await
     }
 
     async fn view_in(&self, tx: &Tx, project_id: Id) -> Result<ProjectPrinciplesView> {

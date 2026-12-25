@@ -23,19 +23,7 @@ impl PrincipleTopicService {
 
     pub async fn create(&self, command: PrincipleTopicCommand) -> Result<PrincipleTopicRecordView> {
         in_write!(&self.ctx, |tx| {
-            let now = self.ctx.now();
-            let position = repo::principle_topic::last(tx.db()).await?.position + 1;
-            let topic = principle_topic::Model {
-                id: Id::random(),
-                name: kept(command.name.as_deref()),
-                hint: kept_description(command.hint.as_deref()),
-                position,
-                created_at: now,
-                updated_at: now,
-            };
-            require_name_free(&tx, &topic.name, None).await?;
-            topic.validate()?;
-            topic.clone().into_active_model().insert(tx.db()).await?;
+            let topic = self.create_in(&tx, command).await?;
             tx.publish(PrincipleStreamEvent { project_id: None });
             Ok::<_, RekallError>(PrincipleTopicRecordView::of(topic))
         })
@@ -87,6 +75,23 @@ impl PrincipleTopicService {
             tx.publish(PrincipleStreamEvent { project_id: None });
             Ok::<_, RekallError>(())
         })
+    }
+
+    pub(in crate::principle) async fn create_in(&self, tx: &Tx, command: PrincipleTopicCommand) -> Result<principle_topic::Model> {
+        let now = self.ctx.now();
+        let position = repo::principle_topic::last(tx.db()).await?.position + 1;
+        let topic = principle_topic::Model {
+            id: Id::random(),
+            name: kept(command.name.as_deref()),
+            hint: kept_description(command.hint.as_deref()),
+            position,
+            created_at: now,
+            updated_at: now,
+        };
+        require_name_free(tx, &topic.name, None).await?;
+        topic.validate()?;
+        topic.clone().into_active_model().insert(tx.db()).await?;
+        Ok(topic)
     }
 
     async fn empty_in(&self, tx: &Tx, topic: &principle_topic::Model, target: Option<Id>) -> Result<()> {

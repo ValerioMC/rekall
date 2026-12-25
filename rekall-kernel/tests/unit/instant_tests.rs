@@ -35,3 +35,10 @@ fn the_start_of_a_day_is_its_midnight_in_utc() {
     assert_eq!(at("2024-05-01T23:59:59.999999Z").start_of_day(), at("2024-05-01T00:00:00Z"));
     assert_eq!(at("2024-05-01T01:30:00+02:00").start_of_day(), at("2024-04-30T00:00:00Z"));
 }
+
+#[test]
+fn a_microsecond_is_enough_to_order_two_instants() {
+    let start = Instant::from_epoch_seconds(1_800_000_000).unwrap();
+    let later = start.plus_micros(1);
+    assert!(later.is_after(&start) && later.to_db_string() > start.to_db_string());
+}

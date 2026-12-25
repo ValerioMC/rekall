@@ -5,6 +5,8 @@ mod request;
 mod routes;
 
 pub use request::principle_choice_request::PrincipleChoiceRequest;
+pub use request::principle_import_preview_request::PrincipleImportPreviewRequest;
+pub use request::principle_import_request::PrincipleImportRequest;
 pub use request::principle_request::PrincipleRequest;
 pub use request::principle_set_parent_request::PrincipleSetParentRequest;
 pub use request::principle_set_request::PrincipleSetRequest;

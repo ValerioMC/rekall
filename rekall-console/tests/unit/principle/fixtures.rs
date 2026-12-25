@@ -1,14 +1,14 @@
 //! A database with the projects Vega and Orion, the set Rust application, and the services over it.
 
 use rekall_core::principle::ProjectPrincipleService;
-use rekall_core::{Ctx, EventBus, PublishedEvent};
+use rekall_core::{system_clock, Clock, Ctx, EventBus, PublishedEvent};
 use rekall_kernel::{Id, Instant};
 use rekall_store::{company, project, ProjectStatus};
 use sea_orm::{ActiveModelTrait, IntoActiveModel};
 use tokio::sync::broadcast::Receiver;
 
 use crate::principle::{
-    PrincipleAdoptionService, PrincipleChoiceCommand, PrincipleCommand, PrincipleExportService, PrincipleRecordView, PrincipleService, PrincipleSetCommand,
+    PrincipleAdoptionService, PrincipleChoiceCommand, PrincipleCommand, PrincipleExportService, PrincipleImportService, PrincipleRecordView, PrincipleService, PrincipleSetCommand,
     PrincipleSetService, PrincipleSetView, PrincipleTopicRecordView, PrincipleTopicService,
 };
 
@@ -20,6 +20,7 @@ pub(crate) struct Fixture {
     pub adoption: PrincipleAdoptionService,
     pub topics: PrincipleTopicService,
     pub exporting: PrincipleExportService,
+    pub importing: PrincipleImportService,
     pub vega: Id,
     pub orion: Id,
     other: Id,
@@ -27,9 +28,14 @@ pub(crate) struct Fixture {
 
 impl Fixture {
     pub async fn new() -> Self {
+        Self::on_clock(system_clock()).await
+    }
+
+    pub async fn on_clock(clock: Clock) -> Self {
         let database = rekall_store::open_temporary().await.unwrap();
         let bus = EventBus::new();
-        let ctx = Ctx::new(database.conn.clone(), bus.clone());
+        let mut ctx = Ctx::new(database.conn.clone(), bus.clone());
+        ctx.clock = clock;
         let company = a_company(&database.conn).await;
         let vega = a_project(&database.conn, company, "Vega", "VG").await;
         let orion = a_project(&database.conn, company, "Orion", "OR").await;
@@ -41,7 +47,8 @@ impl Fixture {
             principles: PrincipleService::new(ctx.clone()),
             topics: PrincipleTopicService::new(ctx.clone()),
             exporting: PrincipleExportService::new(ctx.clone()),
-            adoption: PrincipleAdoptionService::new(ctx.clone(), ProjectPrincipleService::new(ctx)),
+            adoption: PrincipleAdoptionService::new(ctx.clone(), ProjectPrincipleService::new(ctx.clone())),
+            importing: PrincipleImportService::new(ctx.clone(), ProjectPrincipleService::new(ctx)),
             vega,
             orion,
             bus,
