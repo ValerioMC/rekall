@@ -1,7 +1,7 @@
 use rekall_kernel::RekallError;
 
 use super::*;
-use crate::principle::fixtures::{announced, own, shared, World};
+use crate::principle::fixtures::{announced, in_framework, own, shared, World};
 use crate::ProjectRef;
 
 #[tokio::test]
@@ -10,9 +10,10 @@ async fn a_first_principle_creates_its_set() {
 
     let written = world.write(shared("Rust application", "  How to define a method ", "Refuse early.")).await;
 
-    let home = PrincipleWrittenHome::Set { name: "Rust application".into(), created: true };
-    assert_eq!(written, PrincipleWritten { title: "How to define a method".into(), home, replaced: false, body_characters: 13 });
-    let set = world.library.set("Rust application").await.unwrap();
+    let home = a_language("Rust application", true);
+    let expected = PrincipleWritten { title: "How to define a method".into(), topic: "Errors".into(), home, replaced: false, body_characters: 13 };
+    assert_eq!(written, expected);
+    let set = world.library.set("Rust application", None).await.unwrap();
     assert_eq!(set.description.as_deref(), Some("How services are written."));
 }
 
@@ -21,11 +22,11 @@ async fn a_set_is_reused_whatever_the_casing_and_keeps_its_description() {
     let world = World::new().await;
     world.write(shared("Rust application", "How to define a method", "Refuse early.")).await;
     let mut second = shared("rust APPLICATION", "How to log", "With fields.");
-    second.home = PrincipleHome::Set { name: "rust APPLICATION".into(), description: Some("Another.".into()) };
+    second.home = PrincipleHome::Set { language: "rust APPLICATION".into(), framework: None, description: Some("Another.".into()) };
 
     let written = world.write(second).await;
 
-    assert_eq!(written.home, PrincipleWrittenHome::Set { name: "Rust application".into(), created: false });
+    assert_eq!(written.home, a_language("Rust application", false));
     let sets = world.library.sets().await.unwrap();
     assert_eq!(sets.len(), 1);
     assert_eq!(sets[0].description.as_deref(), Some("How services are written."));
@@ -40,7 +41,7 @@ async fn a_taken_title_is_refused_and_nothing_changes() {
     let refused = world.authoring.write(shared("Rust application", "how to define A method", "Something else.")).await;
 
     assert!(matches!(refused, Err(RekallError::Conflict(message)) if message.contains("How to define a method")));
-    let set = world.library.set("Rust application").await.unwrap();
+    let set = world.library.set("Rust application", None).await.unwrap();
     assert_eq!(set.principles.len(), 1);
     assert_eq!(set.principles[0].body_markdown, "Refuse early.");
 }
@@ -54,7 +55,7 @@ async fn replace_rewrites_the_text_and_keeps_the_stored_title() {
     let written = world.write(draft).await;
 
     assert_eq!((written.title.as_str(), written.replaced), ("How to define a method", true));
-    let set = world.library.set("Rust application").await.unwrap();
+    let set = world.library.set("Rust application", None).await.unwrap();
     assert_eq!(set.principles.len(), 1);
     assert_eq!(set.principles[0].body_markdown, "One job.");
 }
@@ -67,7 +68,7 @@ async fn replace_with_no_principle_of_that_title_adds_it() {
     let written = world.write(draft).await;
 
     assert!(!written.replaced);
-    assert_eq!(world.library.set("Rust application").await.unwrap().principles.len(), 1);
+    assert_eq!(world.library.set("Rust application", None).await.unwrap().principles.len(), 1);
 }
 
 #[tokio::test]
@@ -119,4 +120,62 @@ async fn only_a_change_is_announced_and_names_the_project_it_belongs_to() {
     world.write(own("vega", "How to name a channel", "By its source.")).await;
 
     assert_eq!(announced(&mut feed), [None, Some(world.vega)]);
+}
+
+#[tokio::test]
+async fn a_language_and_its_framework_are_created_in_one_write_and_the_framework_takes_the_description() {
+    let world = World::new().await;
+
+    let written = world.write(in_framework("Rust", "Tauri", "How a command answers", "Readably.")).await;
+
+    assert_eq!(written.home, a_framework("Rust", "Tauri", true, true));
+    assert_eq!(world.library.set("Rust", None).await.unwrap().description, None);
+    let tauri = world.library.set("Rust", Some("Tauri")).await.unwrap();
+    assert_eq!(tauri.description.as_deref(), Some("How windows are written."));
+    assert_eq!(tauri.principles.len(), 1);
+}
+
+#[tokio::test]
+async fn two_languages_may_each_have_a_framework_of_the_same_name() {
+    let world = World::new().await;
+    world.write(in_framework("Rust", "REST interface", "How a route is named", "After the record.")).await;
+
+    let java = world.write(in_framework("Java", "REST interface", "How a route is named", "After the resource.")).await;
+    let again = world.write(in_framework("rust", "rest INTERFACE", "How an error answers", "With a status.")).await;
+
+    assert_eq!(java.home, a_framework("Java", "REST interface", true, true));
+    assert_eq!(again.home, a_framework("Rust", "REST interface", false, false));
+    assert_eq!(world.library.set("Java", Some("REST interface")).await.unwrap().principles.len(), 1);
+}
+
+#[tokio::test]
+async fn an_unknown_topic_lists_the_topics_and_writes_nothing() {
+    let world = World::new().await;
+    let draft = PrincipleDraft { topic: "Colours".into(), ..in_framework("Rust", "Tauri", "How to log", "With fields.") };
+
+    let refused = world.authoring.write(draft).await;
+
+    let listed = matches!(&refused, Err(RekallError::IllegalArgument(message)) if message.contains("- Modules") && message.contains("- Other"));
+    assert!(listed, "{refused:?}");
+    assert!(world.library.sets().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn replace_moves_the_principle_to_the_drafts_topic() {
+    let world = World::new().await;
+    world.write(shared("Rust", "How to log", "With fields.")).await;
+    let draft = PrincipleDraft { topic: " readability ".into(), replace: true, ..shared("Rust", "How to log", "With fields.") };
+
+    let written = world.write(draft).await;
+
+    assert_eq!(written.topic, "Readability");
+    assert_eq!(world.library.set("Rust", None).await.unwrap().principles[0].topic, "Readability");
+}
+
+fn a_language(language: &str, new_language: bool) -> PrincipleWrittenHome {
+    PrincipleWrittenHome::Set { language: language.into(), framework: None, new_language, new_framework: false }
+}
+
+fn a_framework(language: &str, framework: &str, new_language: bool, new_framework: bool) -> PrincipleWrittenHome {
+    PrincipleWrittenHome::Set { language: language.into(), framework: Some(framework.into()), new_language, new_framework }
 }

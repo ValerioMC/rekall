@@ -35,9 +35,11 @@ impl McpTool for PrincipleWriteTool {
 
     fn input_schema(&self) -> Value {
         ToolSchema::object()
-            .optional_string("set", "The shared set to write into, by name; a missing one is created. Not with `anchors`.")
-            .optional_string("set_description", "What the set is for, up to 500 characters; used only when the set is created.")
-            .optional_string("anchors", "`project:vega`, for a principle of that project alone. Not with `set`.")
+            .optional_string("language", "A shared language by name; a missing one is created. Not with `anchors`.")
+            .optional_string("framework", "A framework of that language by name; a missing one is created. Only beside `language`.")
+            .optional_string("description", "What a new language or framework is for, up to 500 characters; used only when one is created.")
+            .optional_string("anchors", "`project:vega`, for a principle of that project alone. Not with `language`.")
+            .required_string("topic", "What the rule is about: an existing topic by name, as `rekall_read_principles` lists them.")
             .required_string("title", "What the rule is about, in plain words.")
             .required_string("body", "The whole rule, in markdown.")
             .optional_boolean("replace", "`true` rewrites the principle already under that title there; without it a taken title is refused.")
@@ -54,6 +56,7 @@ impl McpTool for PrincipleWriteTool {
 fn draft_of(args: &Arguments) -> Result<PrincipleDraft, ToolError> {
     Ok(PrincipleDraft {
         home: home_of(args)?,
+        topic: args.required_string("topic")?,
         title: args.required_string("title")?,
         body_markdown: args.required_string("body")?,
         replace: args.flag("replace"),
@@ -61,10 +64,12 @@ fn draft_of(args: &Arguments) -> Result<PrincipleDraft, ToolError> {
 }
 
 fn home_of(args: &Arguments) -> Result<PrincipleHome, ToolError> {
-    match (args.optional_string("set"), args.optional_string("anchors")) {
-        (Some(name), None) => Ok(PrincipleHome::Set { name, description: args.optional_string("set_description") }),
+    let framework = args.optional_string("framework");
+    match (args.optional_string("language"), args.optional_string("anchors")) {
+        (Some(language), None) => Ok(PrincipleHome::Set { language, framework, description: args.optional_string("description") }),
+        (None, _) if framework.is_some() => Err(ToolError::Failure("Pass `framework` only beside `language`.".into())),
         (None, Some(anchors)) => Ok(PrincipleHome::Project(AnchoredProject::from(&Anchor::parse_all(Some(&anchors))?)?.project)),
-        _ => Err(ToolError::Failure("Pass exactly one of `set`, for a shared principle, and `anchors`, for a project's own.".into())),
+        _ => Err(ToolError::Failure("Pass exactly one of `language`, for a shared principle, and `anchors`, for a project's own.".into())),
     }
 }
 
@@ -77,18 +82,29 @@ fn refusal(error: RekallError) -> ToolError {
 }
 
 fn report(written: &PrincipleWritten) -> String {
-    let PrincipleWritten { title, body_characters, replaced, .. } = written;
+    let PrincipleWritten { title, topic, body_characters, replaced, home } = written;
     let verb = if *replaced { "rewritten in" } else { "added to" };
-    let place = match &written.home {
-        PrincipleWrittenHome::Set { name, created: true } => format!("the new set \"{name}\""),
-        PrincipleWrittenHome::Set { name, created: false } => format!("the set \"{name}\""),
-        PrincipleWrittenHome::Project { anchor } => format!("`{anchor}`"),
-    };
-    let reach = match &written.home {
-        PrincipleWrittenHome::Set { .. } => " A project receives it once a person adopts the set or picks it in the console.",
+    let reach = match home {
+        PrincipleWrittenHome::Set { .. } => " A project receives it once a person takes it or chooses it in the console.",
         PrincipleWrittenHome::Project { .. } => " Every session of that project receives it from now on.",
     };
-    format!("Principle \"{title}\" {verb} {place} ({body_characters} characters).{reach}")
+    format!("Principle \"{title}\" {verb} {}, under {topic} ({body_characters} characters).{reach}", place(home))
+}
+
+fn place(home: &PrincipleWrittenHome) -> String {
+    match home {
+        PrincipleWrittenHome::Set { language, framework: None, new_language, .. } => shelf_name("language", language, *new_language),
+        PrincipleWrittenHome::Set { language, framework: Some(framework), new_language, new_framework } => {
+            let language = if *new_language { format!("the new language \"{language}\"") } else { format!("\"{language}\"") };
+            format!("{} of {language}", shelf_name("framework", framework, *new_framework))
+        }
+        PrincipleWrittenHome::Project { anchor } => format!("`{anchor}`"),
+    }
+}
+
+fn shelf_name(level: &str, name: &str, created: bool) -> String {
+    let new = if created { "new " } else { "" };
+    format!("the {new}{level} \"{name}\"")
 }
 
 #[cfg(test)]

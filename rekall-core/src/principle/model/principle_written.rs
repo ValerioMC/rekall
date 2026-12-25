@@ -4,6 +4,7 @@ use crate::principle::PrincipleWrittenHome;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PrincipleWritten {
     pub title: String,
+    pub topic: String,
     pub home: PrincipleWrittenHome,
     pub replaced: bool,
     pub body_characters: usize,

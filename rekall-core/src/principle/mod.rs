@@ -23,5 +23,6 @@ pub use service::principle_library_service::PrincipleLibraryService;
 pub use service::project_principle_service::ProjectPrincipleService;
 pub use view::principle_group_view::PrincipleGroupView;
 pub use view::principle_origin::PrincipleOrigin;
+pub use view::principle_topic_view::PrincipleTopicView;
 pub use view::principle_view::PrincipleView;
 pub use view::shared_principle_set_view::SharedPrincipleSetView;

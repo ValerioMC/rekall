@@ -48,14 +48,24 @@ impl World {
     }
 }
 
-pub(crate) fn shared(set: &str, title: &str, body: &str) -> PrincipleDraft {
-    let home = PrincipleHome::Set { name: set.into(), description: Some("How services are written.".into()) };
-    PrincipleDraft { home, title: title.into(), body_markdown: body.into(), replace: false }
+pub(crate) fn shared(language: &str, title: &str, body: &str) -> PrincipleDraft {
+    draft(shelf(language, None, "How services are written."), title, body)
+}
+
+pub(crate) fn in_framework(language: &str, framework: &str, title: &str, body: &str) -> PrincipleDraft {
+    draft(shelf(language, Some(framework), "How windows are written."), title, body)
 }
 
 pub(crate) fn own(project: &str, title: &str, body: &str) -> PrincipleDraft {
-    let home = PrincipleHome::Project(ProjectRef::bare(project));
-    PrincipleDraft { home, title: title.into(), body_markdown: body.into(), replace: false }
+    draft(PrincipleHome::Project(ProjectRef::bare(project)), title, body)
+}
+
+fn shelf(language: &str, framework: Option<&str>, description: &str) -> PrincipleHome {
+    PrincipleHome::Set { language: language.into(), framework: framework.map(str::to_string), description: Some(description.into()) }
+}
+
+fn draft(home: PrincipleHome, title: &str, body: &str) -> PrincipleDraft {
+    PrincipleDraft { home, topic: "Errors".into(), title: title.into(), body_markdown: body.into(), replace: false }
 }
 
 /// The projects each announced change named, in order.
