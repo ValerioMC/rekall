@@ -4,11 +4,14 @@ import {
   createProjectPrinciple,
   deletePrinciple,
   fetchProjectPrinciples,
+  importPrinciples,
   replaceProjectPrinciplesAdoption,
   updatePrinciple
 } from '@/features/principles/api/principles.api'
 import type {
   PrincipleChoiceInput,
+  PrincipleImportInput,
+  PrincipleImportResult,
   PrincipleInput,
   PrincipleRecord,
   ProjectPrinciples
@@ -40,22 +43,26 @@ export const useProjectPrinciplesStore = defineStore('project-principles', () =>
     return principlesOf(projectId).groups.reduce((sum, group) => sum + group.principles.length, 0)
   }
 
-  async function load(projectId: ProjectId): Promise<ProjectPrinciples> {
-    const data = await fetchProjectPrinciples(projectId)
-    byProject.value = { ...byProject.value, [projectId]: data }
+  function keep(projectId: ProjectId, principles: ProjectPrinciples): ProjectPrinciples {
+    byProject.value = { ...byProject.value, [projectId]: principles }
     if (!loadedProjects.value.has(projectId)) {
       loadedProjects.value = new Set([...loadedProjects.value, projectId])
     }
-    return data
+    return principles
+  }
+
+  async function load(projectId: ProjectId): Promise<ProjectPrinciples> {
+    return keep(projectId, await fetchProjectPrinciples(projectId))
   }
 
   async function replaceAdoption(projectId: ProjectId, input: PrincipleChoiceInput): Promise<ProjectPrinciples> {
-    const updated = await replaceProjectPrinciplesAdoption(projectId, input)
-    byProject.value = { ...byProject.value, [projectId]: updated }
-    if (!loadedProjects.value.has(projectId)) {
-      loadedProjects.value = new Set([...loadedProjects.value, projectId])
-    }
-    return updated
+    return keep(projectId, await replaceProjectPrinciplesAdoption(projectId, input))
+  }
+
+  async function importFile(projectId: ProjectId, input: PrincipleImportInput): Promise<PrincipleImportResult> {
+    const result = await importPrinciples(projectId, input)
+    keep(projectId, result.principles)
+    return result
   }
 
   async function createOwn(projectId: ProjectId, input: PrincipleInput): Promise<PrincipleRecord> {
@@ -91,6 +98,7 @@ export const useProjectPrinciplesStore = defineStore('project-principles', () =>
     countOf,
     load,
     replaceAdoption,
+    importFile,
     createOwn,
     updateOwn,
     removeOwn,

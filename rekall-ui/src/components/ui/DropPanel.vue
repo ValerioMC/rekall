@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * A panel under its own trigger that stays open while its controls are used, unlike a menu that
- * closes on a pick. Escape and a press outside close it.
+ * closes on a pick. Escape and a press outside close it. `feed` issues the panel from under its
+ * trigger like a printed slip; the default rises into place.
  */
-defineProps<{ label: string }>()
+withDefaults(defineProps<{ label: string; arrival?: 'rise' | 'feed' }>(), { arrival: 'rise' })
 
 const open = defineModel<boolean>('open', { default: false })
 
@@ -20,7 +21,8 @@ function onKeydown(event: KeyboardEvent): void {
 
     <div
       v-if="open"
-      class="rise absolute right-0 top-[calc(100%+6px)] z-(--z-overlay) rounded-card border border-border-strong bg-surface-raised shadow-(--shadow-lift)"
+      class="absolute right-0 top-[calc(100%+6px)] z-(--z-overlay) rounded-card border border-border-strong bg-surface-raised shadow-(--shadow-lift)"
+      :class="arrival === 'feed' ? 'feed' : 'rise'"
       role="group"
       :aria-label="label"
       data-testid="drop-panel-body"

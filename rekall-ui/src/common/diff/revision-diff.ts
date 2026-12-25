@@ -8,8 +8,11 @@ export interface DiffHunk {
 
 /** The line-by-line difference between two texts, as runs in reading order. */
 export function diffLines(before: string, after: string): DiffHunk[] {
-  const left = before.split('\n')
-  const right = after.split('\n')
+  return diffSequences(before.split('\n'), after.split('\n'))
+}
+
+/** The difference between two sequences of lines, words or any other pieces of text. */
+export function diffSequences(left: readonly string[], right: readonly string[]): DiffHunk[] {
   const lengths = commonLengths(left, right)
   const hunks: DiffHunk[] = []
   let l = 0

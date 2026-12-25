@@ -3,11 +3,13 @@ import { defineComponent, h } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import ImportPrinciplesDialog from '@/features/principles/components/ImportPrinciplesDialog.vue'
 import ProjectPrinciplesTab from '@/features/principles/components/ProjectPrinciplesTab.vue'
 import * as api from '@/features/principles/api/principles.api'
 import { ApiError } from '@/api/client'
 import type { PrincipleRecord, ProjectPrinciples } from '@/features/principles/model/principles'
 import { asPrincipleId, asPrincipleSetId } from '@/model/branded'
+import { importPreview } from './principle-import-fixtures'
 import {
   DIVIDE_ID,
   ERRORS_ID,
@@ -66,7 +68,7 @@ const rustWhole: ProjectPrinciples = {
   totalCharacters: 45
 }
 
-async function mountTab(current: ProjectPrinciples) {
+async function mountTab(current: ProjectPrinciples, stubs: Record<string, boolean> = { teleport: true }, attachTo?: HTMLElement) {
   vi.mocked(api.fetchProjectPrinciples).mockResolvedValue(current)
   const router = createRouter({
     history: createMemoryHistory(),
@@ -77,8 +79,9 @@ async function mountTab(current: ProjectPrinciples) {
   })
   await router.push('/')
   const wrapper = mount(ProjectPrinciplesTab, {
-    props: { project: { id: VEGA_ID, title: 'Vega' } },
-    global: { plugins: [router], stubs: { teleport: true } }
+    props: { project: { id: VEGA_ID, title: 'Vega', label: 'vega' } },
+    attachTo,
+    global: { plugins: [router], stubs }
   })
   await flushPromises()
   return { wrapper, router }
@@ -102,6 +105,7 @@ describe('ProjectPrinciplesTab', () => {
     listeners.length = 0
     vi.mocked(api.fetchPrincipleSets).mockResolvedValue(library)
     vi.mocked(api.fetchPrincipleTopics).mockResolvedValue(topics)
+    vi.mocked(api.principlesFileUrl).mockImplementation((id) => `/api/projects/${id}/principles/file`)
   })
 
   it('takes a language whole and shows what applies in columns', async () => {
@@ -206,5 +210,90 @@ describe('ProjectPrinciplesTab', () => {
     expect((wrapper.get('[data-testid="principle-title-input"]').element as HTMLInputElement).value).toBe('Half written')
     expect(wrapper.text()).toContain('Discard your edits?')
     expect(api.fetchProjectPrinciples).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows what the file will hold and gives a plain download link', async () => {
+    const { wrapper } = await mountTab({ ...rustWhole, leftOutIds: [VALUES_ID] })
+
+    await wrapper.get('[data-testid="principles-export"]').trigger('click')
+
+    expect(wrapper.get(`[data-testid="export-line-${RUST_ID}"]`).text()).toContain('whole, 1 left out')
+    expect(wrapper.get('[data-testid="export-line-own"]').text()).toContain('Vega’s own')
+    expect(wrapper.get('[data-testid="export-total"]').text()).toContain('3')
+    const link = wrapper.get('[data-testid="export-download"]')
+    expect(link.attributes('href')).toBe(`/api/projects/${VEGA_ID}/principles/file`)
+    expect(link.attributes('download')).toBe('vega-principles.json')
+
+    await link.trigger('click')
+
+    expect(wrapper.get('[data-testid="export-started"]').text()).toBe('Download started')
+    expect(link.text()).toBe('Download again')
+  })
+
+  it('offers the import and no export when the project follows nothing', async () => {
+    const { wrapper } = await mountTab(nothing)
+
+    expect(wrapper.get('[data-testid="principles-export"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('Nothing to export yet.')
+    await wrapper.get('[data-testid="principles-import-first"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="import-dialog"]').exists()).toBe(true)
+  })
+
+  it('opens the import with principles already followed, and shows what an import brought', async () => {
+    vi.mocked(api.previewPrincipleImport).mockResolvedValue(importPreview())
+    vi.mocked(api.importPrinciples).mockResolvedValue({ added: 1, rewritten: 0, kept: 2, principles: { ...rustWhole, totalCharacters: 99 } })
+    const { wrapper } = await mountTab(rustWhole, {})
+
+    await wrapper.get('[data-testid="principles-import"]').trigger('click')
+    const dialog = wrapper.getComponent(ImportPrinciplesDialog)
+    const field = dialog.get('[data-testid="import-file"]')
+    Object.defineProperty(field.element, 'files', { value: [new File(['{}'], 'vega.json')], configurable: true })
+    await field.trigger('change')
+    await flushPromises()
+    await dialog.get('[data-testid="import-submit"]').trigger('click')
+    await flushPromises()
+    await dialog.get('[data-testid="import-done"]').trigger('click')
+
+    expect(wrapper.findComponent(ImportPrinciplesDialog).exists()).toBe(false)
+    expect(wrapper.get('[data-testid="project-principles-summary"]').text()).toContain('99 characters')
+    wrapper.unmount()
+  })
+
+  it('hands the focus to the Import key when the control that opened the dialog is gone', async () => {
+    vi.mocked(api.previewPrincipleImport).mockResolvedValue(importPreview())
+    vi.mocked(api.importPrinciples).mockResolvedValue({ added: 1, rewritten: 0, kept: 2, principles: rustWhole })
+    const { wrapper } = await mountTab(nothing, {}, document.body)
+    const opener = wrapper.get<HTMLButtonElement>('[data-testid="principles-import-first"]')
+    opener.element.focus()
+    await opener.trigger('click')
+    const dialog = wrapper.getComponent(ImportPrinciplesDialog)
+    const field = dialog.get('[data-testid="import-file"]')
+    Object.defineProperty(field.element, 'files', { value: [new File(['{}'], 'vega.json')], configurable: true })
+    await field.trigger('change')
+    await flushPromises()
+    await dialog.get('[data-testid="import-submit"]').trigger('click')
+    await flushPromises()
+
+    await dialog.get('[data-testid="import-done"]').trigger('click')
+    await flushPromises()
+
+    expect(document.activeElement).toBe(wrapper.get('[data-testid="principles-import"]').element)
+    wrapper.unmount()
+  })
+
+  it('asks before opening the import over unsaved text', async () => {
+    const { wrapper } = await mountTab(rustWhole)
+    await wrapper.get('[data-testid="own-new"]').trigger('click')
+    await wrapper.get('[data-testid="principle-title-input"]').setValue('Half written')
+
+    await wrapper.get('[data-testid="principles-import"]').trigger('click')
+
+    expect(wrapper.text()).toContain('Discard your edits?')
+    expect(wrapper.find('[data-testid="import-dialog"]').exists()).toBe(false)
+    await wrapper.findAll('[role="alertdialog"] button').find((button) => button.text() === 'Discard')!.trigger('click')
+
+    expect(wrapper.find('[data-testid="import-dialog"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="principle-title-input"]').exists()).toBe(false)
   })
 })

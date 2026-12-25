@@ -1234,6 +1234,11 @@
   animation: rise var(--motion-quick) var(--ease-enter);
 }
 
+/* A slip issued from under the key it hangs from: it slides down while the part above the key stays cut off. */
+@utility feed {
+  animation: feed var(--motion-slow) var(--ease-enter);
+}
+
 @utility fade-in {
   animation: fade-in var(--motion-quick) ease-out;
 }
@@ -2027,6 +2032,17 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes feed {
+  from {
+    transform: translateY(calc(-100% - 8px));
+    clip-path: inset(calc(100% + 8px) -60px -80px);
+  }
+  to {
+    transform: none;
+    clip-path: inset(0 -60px -80px);
   }
 }
 

@@ -113,3 +113,54 @@ export interface PrincipleChoiceInput {
 export interface PrincipleStreamEvent {
   readonly projectId: ProjectId | null
 }
+
+export type PrincipleFileUse = 'WHOLE' | 'CHOSEN'
+
+export type PrincipleImportState = 'NEW' | 'SAME' | 'DIFFERENT'
+
+export interface PrincipleImportHeld {
+  readonly id: PrincipleId
+  readonly topic: string
+  readonly bodyMarkdown: string
+  readonly otherProjects: readonly string[]
+}
+
+export interface PrincipleImportEntry {
+  readonly topic: string
+  readonly title: string
+  readonly bodyMarkdown: string
+  readonly state: PrincipleImportState
+  readonly leftOut: boolean
+  readonly held: PrincipleImportHeld | null
+}
+
+export interface PrincipleImportSource {
+  readonly language: string
+  readonly framework: string | null
+  readonly use: PrincipleFileUse
+  readonly applyingBeyondFile: number
+  readonly principles: readonly PrincipleImportEntry[]
+}
+
+export interface PrincipleImportPreview {
+  readonly projectTitle: string
+  readonly newLanguages: readonly string[]
+  readonly newFrameworks: readonly string[]
+  readonly newTopics: readonly string[]
+  readonly sources: readonly PrincipleImportSource[]
+  readonly own: readonly PrincipleImportEntry[]
+  readonly principlesAfter: number
+  readonly changesChoice: boolean
+}
+
+export interface PrincipleImportInput {
+  readonly file: string
+  readonly overwriteIds: readonly PrincipleId[]
+}
+
+export interface PrincipleImportResult {
+  readonly added: number
+  readonly rewritten: number
+  readonly kept: number
+  readonly principles: ProjectPrinciples
+}

@@ -81,6 +81,48 @@ export const ProjectPrinciplesSchema = z.object({
   totalCharacters: z.number().int().nonnegative()
 })
 
+export const PrincipleImportEntrySchema = z.object({
+  topic: z.string(),
+  title: z.string(),
+  bodyMarkdown: z.string(),
+  state: z.enum(['NEW', 'SAME', 'DIFFERENT']),
+  leftOut: z.boolean(),
+  held: z
+    .object({
+      id: z.string().uuid().transform(asPrincipleId),
+      topic: z.string(),
+      bodyMarkdown: z.string(),
+      otherProjects: z.array(z.string())
+    })
+    .nullable()
+})
+
+export const PrincipleImportSourceSchema = z.object({
+  language: z.string(),
+  framework: z.string().nullable(),
+  use: z.enum(['WHOLE', 'CHOSEN']),
+  applyingBeyondFile: z.number().int().nonnegative(),
+  principles: z.array(PrincipleImportEntrySchema)
+})
+
+export const PrincipleImportPreviewSchema = z.object({
+  projectTitle: z.string(),
+  newLanguages: z.array(z.string()),
+  newFrameworks: z.array(z.string()),
+  newTopics: z.array(z.string()),
+  sources: z.array(PrincipleImportSourceSchema),
+  own: z.array(PrincipleImportEntrySchema),
+  principlesAfter: z.number().int().nonnegative(),
+  changesChoice: z.boolean()
+})
+
+export const PrincipleImportResultSchema = z.object({
+  added: z.number().int().nonnegative(),
+  rewritten: z.number().int().nonnegative(),
+  kept: z.number().int().nonnegative(),
+  principles: ProjectPrinciplesSchema
+})
+
 export const PrincipleStreamEventSchema = z.object({
   projectId: z.string().uuid().transform(asProjectId).nullable()
 })

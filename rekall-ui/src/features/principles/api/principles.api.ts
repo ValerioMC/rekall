@@ -1,5 +1,8 @@
 import { apiClient, request } from '@/api/client'
+import { env } from '@/common/config/env'
 import {
+  PrincipleImportPreviewSchema,
+  PrincipleImportResultSchema,
   PrincipleRecordSchema,
   PrincipleSetListSchema,
   PrincipleSetSchema,
@@ -9,6 +12,9 @@ import {
 } from './schemas/principles.schema'
 import type {
   PrincipleChoiceInput,
+  PrincipleImportInput,
+  PrincipleImportPreview,
+  PrincipleImportResult,
   PrincipleInput,
   PrincipleRecord,
   PrincipleSet,
@@ -18,6 +24,8 @@ import type {
   ProjectPrinciples
 } from '@/features/principles/model/principles'
 import type { PrincipleId, PrincipleSetId, PrincipleTopicId, ProjectId } from '@/model/branded'
+
+const IMPORT_TIMEOUT_MS = 120_000
 
 export async function fetchPrincipleSets(): Promise<PrincipleSet[]> {
   return request(async () => PrincipleSetListSchema.parse(await apiClient('/api/principle-sets')))
@@ -103,6 +111,31 @@ export async function replaceProjectPrinciplesAdoption(
   return request(async () =>
     ProjectPrinciplesSchema.parse(
       await apiClient(`/api/projects/${projectId}/principles/adoption`, { method: 'PUT', body: input })
+    )
+  )
+}
+
+export function principlesFileUrl(projectId: ProjectId): string {
+  return `${env.VITE_API_BASE_URL}/api/projects/${projectId}/principles/file`
+}
+
+export async function previewPrincipleImport(projectId: ProjectId, file: string): Promise<PrincipleImportPreview> {
+  return request(async () =>
+    PrincipleImportPreviewSchema.parse(
+      await apiClient(`/api/projects/${projectId}/principles/import/preview`, { method: 'POST', body: { file } })
+    )
+  )
+}
+
+export async function importPrinciples(projectId: ProjectId, input: PrincipleImportInput): Promise<PrincipleImportResult> {
+  return request(async () =>
+    PrincipleImportResultSchema.parse(
+      await apiClient(`/api/projects/${projectId}/principles/import`, {
+        method: 'POST',
+        body: input,
+        retry: 0,
+        timeout: IMPORT_TIMEOUT_MS
+      })
     )
   )
 }

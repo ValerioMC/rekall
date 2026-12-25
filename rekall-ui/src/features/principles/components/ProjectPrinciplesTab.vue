@@ -1,17 +1,22 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import AppliesTotals from './AppliesTotals.vue'
 import BuiltWithRail, { type SourceState } from './BuiltWithRail.vue'
 import ChoosingPanel from './ChoosingPanel.vue'
+import ExportSlip from './ExportSlip.vue'
+import ImportPrinciplesDialog from './ImportPrinciplesDialog.vue'
 import OwnPrincipleView from './OwnPrincipleView.vue'
 import PrincipleMapGrid from './PrincipleMapGrid.vue'
+import TransferGlyph from './TransferGlyph.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirm from '@/components/ui/AppConfirm.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useDiscardGuard } from '@/composables/useDiscardGuard'
+import { principlesFileUrl } from '@/features/principles/api/principles.api'
 import { usePrincipleStream } from '@/features/principles/composables/usePrincipleStream'
+import { exportLines } from '@/features/principles/lib/principle-export'
 import * as choosing from '@/features/principles/lib/project-choice'
 import { OWN_LAYER, ownPrinciplesOf, projectLayers } from '@/features/principles/lib/project-layers'
 import { principleMap } from '@/features/principles/lib/principle-map'
@@ -29,7 +34,7 @@ type Pane =
 const APPLIES: Pane = { kind: 'applies' }
 
 const props = defineProps<{
-  project: Pick<Project, 'id' | 'title'>
+  project: Pick<Project, 'id' | 'title' | 'label'>
 }>()
 
 const router = useRouter()
@@ -41,6 +46,9 @@ const { run } = useAsyncAction()
 const pane = ref<Pane>(APPLIES)
 const dirty = ref(false)
 const pending = ref<PrincipleChoiceInput | null>(null)
+const exporting = ref(false)
+const importing = ref(false)
+const transferKeys = useTemplateRef<HTMLElement>('transferKeys')
 
 const { asking, guard, askToLeave, confirm, cancel } = useDiscardGuard(dirty)
 
@@ -49,6 +57,8 @@ const choice = computed(() => pending.value ?? choosing.choiceOf(current.value))
 const own = computed(() => ownPrinciplesOf(current.value.groups))
 const count = computed(() => projectStore.countOf(props.project.id))
 const ready = computed(() => loaded.value && projectStore.isLoaded(props.project.id))
+const exported = computed(() => exportLines(languages.value, choice.value, own.value.length, props.project.title))
+const writeVariant = computed(() => (exporting.value ? 'secondary' : 'primary'))
 const layers = computed(() => projectLayers(languages.value, current.value.groups, props.project.title))
 const rows = computed(() => principleMap(layers.value, topics.value))
 const chosenSet = computed(() => (pane.value.kind === 'choosing' ? libraryStore.setById(pane.value.setId) : null))
@@ -120,6 +130,26 @@ function written(): void {
   if (pane.value.kind === 'own') pane.value = pane.value.id ? { ...pane.value, editing: false } : APPLIES
 }
 
+function openImport(): void {
+  guard(() => {
+    dirty.value = false
+    if (pane.value.kind === 'own' && pane.value.editing) pane.value = APPLIES
+    exporting.value = false
+    importing.value = true
+  })
+}
+
+function focusIsLost(): boolean {
+  const focused = document.activeElement
+  return focused === null || focused === document.body || focused.closest('[inert]') !== null
+}
+
+async function closeImport(): Promise<void> {
+  importing.value = false
+  await nextTick()
+  if (focusIsLost()) transferKeys.value?.querySelector('button')?.focus()
+}
+
 async function loadAll(): Promise<void> {
   await run(() => Promise.all([libraryStore.load(), projectStore.load(props.project.id)]))
 }
@@ -129,6 +159,8 @@ watch(
   () => {
     pane.value = APPLIES
     dirty.value = false
+    exporting.value = false
+    importing.value = false
     void loadAll()
   },
   { immediate: true }
@@ -145,38 +177,66 @@ onBeforeRouteLeave(() => askToLeave())
 <template>
   <div class="principles-pane min-h-0 overflow-y-auto" data-testid="project-principles-tab">
     <p v-if="!ready" class="text-small text-text-subtle" role="status">Reading the principles…</p>
-    <div v-else class="project">
-      <BuiltWithRail
-        :project-title="project.title"
-        :languages="languages"
-        :state-of="stateOf"
-        :own-count="own.length"
-        :busy="pending !== null"
-        @use="useSource"
-        @open="show({ kind: 'choosing', setId: $event })"
-      />
-
-      <div class="min-w-0">
-        <OwnPrincipleView
-          v-if="pane.kind === 'own'"
-          :project-id="project.id"
+    <template v-else>
+      <AppliesTotals class="mb-4" :project-title="project.title" :count="count" :characters="current.totalCharacters" :layers="layers">
+        <span v-if="exported.length === 0" id="nothing-to-export" class="mr-1.5 text-caption text-text-subtle">Nothing to export yet.</span>
+        <span ref="transferKeys" class="contents">
+          <AppButton size="sm" variant="quiet" data-testid="principles-import" @click="openImport">
+            <TransferGlyph direction="in" />
+            Import
+          </AppButton>
+        </span>
+        <AppButton
+          v-if="exported.length === 0"
+          size="sm"
+          variant="quiet"
+          disabled
+          aria-describedby="nothing-to-export"
+          data-testid="principles-export"
+        >
+          <TransferGlyph direction="out" />
+          Export
+        </AppButton>
+        <ExportSlip
+          v-else
+          v-model:open="exporting"
           :project-title="project.title"
-          :principle="ownShown"
-          :own="own"
-          :editing="pane.editing"
-          :topic-id="pane.topicId"
-          :topics="topics"
+          :file-name="`${project.label}-principles.json`"
+          :url="principlesFileUrl(project.id)"
+          :lines="exported"
+        />
+      </AppliesTotals>
+
+      <div class="project">
+        <BuiltWithRail
+          :project-title="project.title"
           :languages="languages"
-          @edit="editOwn"
-          @close="show(APPLIES)"
-          @written="written"
-          @dirty="dirty = $event"
+          :state-of="stateOf"
+          :own-count="own.length"
+          :busy="pending !== null"
+          @use="useSource"
+          @open="show({ kind: 'choosing', setId: $event })"
         />
 
-        <template v-else-if="chosenSet">
-          <AppliesTotals :count="count" :characters="current.totalCharacters" :layers="layers" />
+        <div class="min-w-0">
+          <OwnPrincipleView
+            v-if="pane.kind === 'own'"
+            :project-id="project.id"
+            :project-title="project.title"
+            :principle="ownShown"
+            :own="own"
+            :editing="pane.editing"
+            :topic-id="pane.topicId"
+            :topics="topics"
+            :languages="languages"
+            @edit="editOwn"
+            @close="show(APPLIES)"
+            @written="written"
+            @dirty="dirty = $event"
+          />
+
           <ChoosingPanel
-            class="mt-4.5"
+            v-else-if="chosenSet"
             :set="chosenSet"
             :topics="topics"
             :choice="choice"
@@ -185,45 +245,52 @@ onBeforeRouteLeave(() => askToLeave())
             @whole="takeChosenWhole"
             @done="show(APPLIES)"
           />
-        </template>
 
-        <div v-else-if="count === 0" class="nothing" data-testid="project-principles-empty">
-          <span class="ghost" aria-hidden="true">language</span>
-          <h3 class="text-heading font-semibold text-text">Nothing applies to {{ project.title }} yet</h3>
-          <p class="max-w-[560px] text-text-muted">
-            {{
-              languages.length > 0
-                ? `Say what ${project.title} is built with on the left, taking a language or framework whole or ticking single principles. Or write a rule that only ${project.title} follows.`
-                : `Write a language in the library first, or a rule that only ${project.title} follows.`
-            }}
-          </p>
-          <p class="text-caption text-text-subtle" data-testid="project-principles-summary">Sessions of {{ project.title }} receive no principles.</p>
-          <AppButton variant="primary" data-testid="own-new" @click="write(null)">+ Write one of {{ project.title }}’s own</AppButton>
-        </div>
-
-        <template v-else>
-          <AppliesTotals :count="count" :characters="current.totalCharacters" :layers="layers" />
-          <h3 class="mt-4.5 text-title font-semibold text-text">What applies to {{ project.title }}</h3>
-          <p class="direction">
-            <span>General</span>
-            <span class="line" aria-hidden="true" />
-            <span>Specific. On one topic, {{ project.title }}’s own wins, then the framework, then the language.</span>
-          </p>
-          <PrincipleMapGrid
-            :layers="layers"
-            :rows="rows"
-            ranked
-            @open="openPrinciple"
-            @add="(_layerId, topicId) => write(topicId)"
-          />
-          <div class="mt-3.5 flex justify-end">
-            <AppButton variant="primary" data-testid="own-new" @click="write(null)">+ Write one of {{ project.title }}’s own</AppButton>
+          <div v-else-if="count === 0" class="nothing" data-testid="project-principles-empty">
+            <h3 class="text-heading font-semibold text-text">Nothing applies to {{ project.title }} yet</h3>
+            <p class="max-w-[56ch] text-pretty text-text-muted">
+              {{
+                languages.length > 0
+                  ? `Say what ${project.title} is built with on the left, or write a rule that only ${project.title} follows.`
+                  : `Write a language in the library first, or a rule that only ${project.title} follows.`
+              }}
+              If a project in another Rekall already has its principles, bring them here as a file.
+            </p>
+            <div class="mt-1.5 flex flex-wrap justify-center gap-2">
+              <AppButton data-testid="principles-import-first" @click="openImport">
+                <TransferGlyph direction="in" />
+                Import a file
+              </AppButton>
+              <AppButton :variant="writeVariant" data-testid="own-new" @click="write(null)">+ Write one of {{ project.title }}’s own</AppButton>
+            </div>
           </div>
-        </template>
+
+          <template v-else>
+            <h3 class="text-title font-semibold text-text">What applies to {{ project.title }}</h3>
+            <p class="direction">
+              <span>General</span>
+              <span class="line" aria-hidden="true" />
+              <span>Specific. On one topic, {{ project.title }}’s own wins, then the framework, then the language.</span>
+            </p>
+            <PrincipleMapGrid
+              :layers="layers"
+              :rows="rows"
+              ranked
+              @open="openPrinciple"
+              @add="(_layerId, topicId) => write(topicId)"
+            />
+            <div class="mt-3.5 flex justify-end">
+              <AppButton :variant="writeVariant" data-testid="own-new" @click="write(null)">+ Write one of {{ project.title }}’s own</AppButton>
+            </div>
+          </template>
+        </div>
       </div>
-    </div>
+    </template>
 
     <Teleport to="body">
+      <Transition name="dialog">
+        <ImportPrinciplesDialog v-if="importing" :project="project" @close="closeImport" />
+      </Transition>
       <Transition name="dialog">
         <AppConfirm
           v-if="asking"
@@ -296,20 +363,10 @@ onBeforeRouteLeave(() => askToLeave())
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 56px 24px;
+  padding: 64px 24px;
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-card);
   background: var(--color-surface);
   text-align: center;
-}
-
-.ghost {
-  width: 200px;
-  margin-bottom: 48px;
-  padding: 2px 0;
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-key);
-  color: var(--color-text-subtle);
-  font-size: var(--text-micro);
 }
 </style>
