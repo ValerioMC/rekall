@@ -22,8 +22,9 @@ async fn a_shared_principle_is_corrected_once_for_every_project_that_uses_it() {
     assert_eq!(set.status, 201, "{}", set.text);
     let set_id = id(&set);
     let principles = format!("/api/principle-sets/{set_id}/principles");
-    let modules = id(&app.post(&principles, json!({ "title": "How to divide modules", "bodyMarkdown": "One per domain." })).await);
-    app.post(&principles, json!({ "title": "How to define a method", "bodyMarkdown": "Refuse early." })).await;
+    let other = topic_id(&app, "Other").await;
+    let modules = id(&app.post(&principles, json!({ "title": "How to divide modules", "bodyMarkdown": "One per domain.", "topicId": other })).await);
+    app.post(&principles, json!({ "title": "How to define a method", "bodyMarkdown": "Refuse early.", "topicId": other })).await;
 
     let adopted = app.put(&format!("/api/projects/{vega}/principles/adoption"), json!({ "setIds": [set_id] })).await;
     assert_eq!(adopted.status, 200, "{}", adopted.text);
@@ -85,8 +86,11 @@ async fn the_routes_refuse_what_the_caller_got_wrong() {
     let acme = app.a_company("Acme").await;
     let vega = app.a_project(&acme, "vega", "ACTIVE").await;
     app.post("/api/principle-sets", json!({ "name": "Rust" })).await;
-    let own = app.post(&format!("/api/projects/{vega}/principles"), json!({ "title": "How to name a channel" })).await;
+    let other = topic_id(&app, "Other").await;
+    let own = app.post(&format!("/api/projects/{vega}/principles"), json!({ "title": "How to name a channel", "topicId": other })).await;
     assert_eq!(own.status, 201, "{}", own.text);
+    let unfiled = app.post(&format!("/api/projects/{vega}/principles"), json!({ "title": "Without a topic" })).await;
+    assert_eq!(unfiled.status, 400, "{}", unfiled.text);
 
     let blank = app.post("/api/principle-sets", json!({ "name": " " })).await;
     let taken = app.post("/api/principle-sets", json!({ "name": "rust" })).await;
@@ -126,7 +130,7 @@ async fn the_library_is_arranged_and_every_project_keeps_what_it_should() {
     let library = app.get("/api/principle-sets").await;
     assert_eq!(library.body[0]["principles"][0]["topicId"], errors);
 
-    let own = id(&app.post(&format!("/api/projects/{vega}/principles"), json!({ "title": "A channel is named after its source", "bodyMarkdown": "Named so." })).await);
+    let own = id(&app.post(&format!("/api/projects/{vega}/principles"), json!({ "title": "A channel is named after its source", "bodyMarkdown": "Named so.", "topicId": errors })).await);
     let into_rust = app.put(&format!("/api/principles/{own}"), json!({ "setId": rust })).await;
     assert_eq!(into_rust.body["projectId"], Value::Null, "{}", into_rust.text);
     assert_contains!(context(&app, "project:vega").await, "Named so.");
@@ -134,7 +138,7 @@ async fn the_library_is_arranged_and_every_project_keeps_what_it_should() {
     let choice = json!({ "setIds": [rust], "leftOutIds": [left] });
     let chosen = app.put(&format!("/api/projects/{vega}/principles/adoption"), choice).await;
     assert_eq!(chosen.body["leftOutIds"], json!([left]), "{}", chosen.text);
-    app.post(&principles, json!({ "title": "Added later", "bodyMarkdown": "It arrives." })).await;
+    app.post(&principles, json!({ "title": "Added later", "bodyMarkdown": "It arrives.", "topicId": errors })).await;
     let applying = context(&app, "project:vega").await;
     assert_contains!(applying, "It arrives.", "Named so.");
     assert_lacks!(applying, "Only one.");

@@ -5,22 +5,32 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ProjectPrinciplesTab from '@/features/principles/components/ProjectPrinciplesTab.vue'
 import * as api from '@/features/principles/api/principles.api'
-import { useToastStore } from '@/stores/toast.store'
-import { asPrincipleId, asPrincipleSetId, asPrincipleTopicId, asProjectId } from '@/model/branded'
-import type { PrincipleRecord, PrincipleSet, ProjectPrinciples } from '@/features/principles/model/principles'
+import { ApiError } from '@/api/client'
+import type { PrincipleRecord, ProjectPrinciples } from '@/features/principles/model/principles'
+import { asPrincipleId, asPrincipleSetId } from '@/model/branded'
+import {
+  DIVIDE_ID,
+  ERRORS_ID,
+  MODULES_ID,
+  RUST_ID,
+  TAURI_ID,
+  VALUES_ID,
+  VEGA_ID,
+  library,
+  topics
+} from './principle-fixtures'
 
 vi.mock('@/features/principles/api/principles.api')
 
-const streamListeners: Array<(event: { projectId: string | null }) => void> = []
+const listeners: Array<(event: { projectId: string | null }) => void> = []
 vi.mock('@/features/principles/composables/usePrincipleStream', () => ({
-  usePrincipleStream: (cb: (event: { projectId: string | null }) => void) => {
-    streamListeners.push(cb)
+  usePrincipleStream: (listener: (event: { projectId: string | null }) => void) => {
+    listeners.push(listener)
   }
 }))
 
 vi.mock('@/components/ui/AsyncMarkdownEditor', () => ({
   AsyncMarkdownEditor: defineComponent({
-    name: 'AsyncMarkdownEditorStub',
     props: { modelValue: { type: String, default: '' }, readonly: { type: Boolean, default: false } },
     emits: ['update:modelValue'],
     setup(props, { emit }) {
@@ -36,79 +46,28 @@ vi.mock('@/components/ui/AsyncMarkdownEditor', () => ({
   })
 }))
 
-const TOPIC_ID = asPrincipleTopicId('99999999-9999-4999-8999-111111111111')
-const PROJECT_ID = asProjectId('44444444-4444-4444-8444-444444444444')
-const SET_ID = asPrincipleSetId('11111111-1111-4111-8111-111111111111')
-const P1_ID = asPrincipleId('22222222-2222-4222-8222-222222222222')
-const P2_ID = asPrincipleId('33333333-3333-4333-8333-333333333333')
-const OWN_ID = asPrincipleId('66666666-6666-4666-8666-666666666666')
+const OWN_ID = asPrincipleId('77777777-7777-4777-8777-777777777777')
+const SQL = asPrincipleSetId('11111111-1111-4111-8111-444444444444')
 
-const rustSet: PrincipleSet = {
-  id: SET_ID,
-  parentId: null,
-  name: 'Rust application',
-  description: 'How Rust services are written.',
-  principles: [
-    {
-      id: P1_ID,
-      topicId: TOPIC_ID,
-      title: 'How to divide modules',
-      bodyMarkdown: 'Cut by domain.',
-      updatedAt: '2026-12-23T10:00:00Z',
-      usedBy: [],
-      leftOutBy: []
-    },
-    {
-      id: P2_ID,
-      topicId: TOPIC_ID,
-      title: 'How to handle errors',
-      bodyMarkdown: 'Return Result.',
-      updatedAt: '2026-12-23T10:00:00Z',
-      usedBy: [],
-      leftOutBy: []
-    }
-  ],
-  usedBy: []
-}
+const nothing: ProjectPrinciples = { setIds: [], principleIds: [], leftOutIds: [], groups: [], totalCharacters: 0 }
 
-const emptyChoice: ProjectPrinciples = {
-  setIds: [],
-  principleIds: [],
-  leftOutIds: [],
-  groups: [],
-  totalCharacters: 0
-}
+const divide = { id: DIVIDE_ID, topicId: MODULES_ID, topic: 'Modules', title: 'Divide modules by domain', bodyMarkdown: 'Cut by domain.' }
+const values = { id: VALUES_ID, topicId: ERRORS_ID, topic: 'Errors', title: 'Return errors as values', bodyMarkdown: 'Return a Result.' }
+const channel = { id: OWN_ID, topicId: ERRORS_ID, topic: 'Errors', title: 'Name a channel', bodyMarkdown: 'Use kebab-case.' }
 
-const adoptedChoice: ProjectPrinciples = {
-  setIds: [SET_ID],
+const rustWhole: ProjectPrinciples = {
+  setIds: [RUST_ID],
   principleIds: [],
   leftOutIds: [],
   groups: [
-    {
-      origin: { kind: 'SET', id: SET_ID, name: 'Rust application', language: null, adopted: true },
-      principles: [
-        { id: P1_ID, topicId: TOPIC_ID, topic: 'Modules', title: 'How to divide modules', bodyMarkdown: 'Cut by domain.' },
-        { id: P2_ID, topicId: TOPIC_ID, topic: 'Modules', title: 'How to handle errors', bodyMarkdown: 'Return Result.' }
-      ]
-    }
+    { origin: { kind: 'SET', id: RUST_ID, name: 'Rust', language: null, adopted: true }, principles: [divide, values] },
+    { origin: { kind: 'PROJECT' }, principles: [channel] }
   ],
-  totalCharacters: 28
+  totalCharacters: 45
 }
 
-const pickedChoice: ProjectPrinciples = {
-  setIds: [],
-  principleIds: [P1_ID],
-  leftOutIds: [],
-  groups: [
-    {
-      origin: { kind: 'SET', id: SET_ID, name: 'Rust application', language: null, adopted: false },
-      principles: [{ id: P1_ID, topicId: TOPIC_ID, topic: 'Modules', title: 'How to divide modules', bodyMarkdown: 'Cut by domain.' }]
-    }
-  ],
-  totalCharacters: 14
-}
-
-async function mountTab() {
+async function mountTab(current: ProjectPrinciples) {
+  vi.mocked(api.fetchProjectPrinciples).mockResolvedValue(current)
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -117,147 +76,135 @@ async function mountTab() {
     ]
   })
   await router.push('/')
-  await router.isReady()
-
   const wrapper = mount(ProjectPrinciplesTab, {
-    props: { project: { id: PROJECT_ID, title: 'Vega' } },
-    global: { plugins: [router] }
+    props: { project: { id: VEGA_ID, title: 'Vega' } },
+    global: { plugins: [router], stubs: { teleport: true } }
   })
   await flushPromises()
-  return wrapper
+  return { wrapper, router }
+}
+
+type Tab = Awaited<ReturnType<typeof mountTab>>['wrapper']
+
+async function choose(wrapper: Tab, setId: string, use: 'none' | 'chosen' | 'whole') {
+  await wrapper.get(`[data-testid="use-${setId}-${use}"]`).trigger('change')
+  await flushPromises()
+}
+
+function checked(wrapper: Tab, testid: string): boolean {
+  return (wrapper.get(`[data-testid="${testid}"]`).element as HTMLInputElement).checked
 }
 
 describe('ProjectPrinciplesTab', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.resetAllMocks()
-    streamListeners.length = 0
+    listeners.length = 0
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue(library)
+    vi.mocked(api.fetchPrincipleTopics).mockResolvedValue(topics)
   })
 
-  it('adopts a whole set, locks its individual checkboxes, and can leave the set', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rustSet])
-    vi.mocked(api.fetchProjectPrinciples).mockResolvedValue(emptyChoice)
-    vi.mocked(api.replaceProjectPrinciplesAdoption)
-      .mockResolvedValueOnce(adoptedChoice)
-      .mockResolvedValueOnce(emptyChoice)
+  it('takes a language whole and shows what applies in columns', async () => {
+    vi.mocked(api.replaceProjectPrinciplesAdoption).mockResolvedValue(rustWhole)
+    const { wrapper } = await mountTab(nothing)
+    expect(wrapper.get('[data-testid="project-principles-summary"]').text()).toBe('Sessions of Vega receive no principles.')
 
-    const wrapper = await mountTab()
+    await choose(wrapper, RUST_ID, 'whole')
 
-    await wrapper.get(`[data-testid="adopt-set-${SET_ID}"]`).trigger('click')
-    await flushPromises()
-
-    expect(api.replaceProjectPrinciplesAdoption).toHaveBeenCalledWith(PROJECT_ID, {
-      setIds: [SET_ID],
-      principleIds: [],
-      leftOutIds: []
-    })
-    expect(wrapper.get(`[data-testid="adopt-set-${SET_ID}"]`).attributes('aria-checked')).toBe('true')
-    const p1Checkbox = wrapper.get(`[data-testid="pick-principle-${P1_ID}"] input`).element as HTMLInputElement
-    expect(p1Checkbox.checked).toBe(true)
-    expect(p1Checkbox.disabled).toBe(true)
-    expect(wrapper.get('[data-testid="project-principles-summary"]').text()).toContain('28 characters')
-
-    await wrapper.get(`[data-testid="adopt-set-${SET_ID}"]`).trigger('click')
-    await flushPromises()
-
-    expect(api.replaceProjectPrinciplesAdoption).toHaveBeenLastCalledWith(PROJECT_ID, {
-      setIds: [],
-      principleIds: [],
-      leftOutIds: []
-    })
-    expect(wrapper.get(`[data-testid="adopt-set-${SET_ID}"]`).attributes('aria-checked')).toBe('false')
+    expect(api.replaceProjectPrinciplesAdoption).toHaveBeenCalledWith(VEGA_ID, { setIds: [RUST_ID], principleIds: [], leftOutIds: [] })
+    expect(wrapper.get(`[data-testid="words-${RUST_ID}"]`).text()).toContain('Whole: all 2, and any added later.')
+    expect(wrapper.get(`[data-testid="map-column-${RUST_ID}"]`).text()).toContain('Return errors as values')
+    expect(wrapper.get('[data-testid="map-column-own"]').text()).toContain('wins on this topic')
+    expect(wrapper.get('[data-testid="project-principles-summary"]').text()).toContain('45 characters')
   })
 
-  it('picks a single principle from an unadopted set', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rustSet])
-    vi.mocked(api.fetchProjectPrinciples).mockResolvedValue(emptyChoice)
-    vi.mocked(api.replaceProjectPrinciplesAdoption).mockResolvedValue(pickedChoice)
+  it('leaves one principle of a whole language out', async () => {
+    vi.mocked(api.replaceProjectPrinciplesAdoption).mockResolvedValue({ ...rustWhole, leftOutIds: [VALUES_ID] })
+    const { wrapper } = await mountTab(rustWhole)
 
-    const wrapper = await mountTab()
-    await wrapper.get(`[data-testid="choice-expand-${SET_ID}"]`).trigger('click')
-    await wrapper.get(`[data-testid="pick-principle-${P1_ID}"] input`).setValue(true)
+    await wrapper.get(`[data-testid="open-${RUST_ID}"]`).trigger('click')
+    await wrapper.get(`[data-testid="tick-${VALUES_ID}"] input`).setValue(false)
     await flushPromises()
 
-    expect(api.replaceProjectPrinciplesAdoption).toHaveBeenCalledWith(PROJECT_ID, {
-      setIds: [],
-      principleIds: [P1_ID],
-      leftOutIds: []
-    })
-    expect(wrapper.get('[data-testid="project-principles-summary"]').text()).toContain('1 principle, 14 characters')
+    expect(api.replaceProjectPrinciplesAdoption).toHaveBeenCalledWith(VEGA_ID, { setIds: [RUST_ID], principleIds: [], leftOutIds: [VALUES_ID] })
+    expect(wrapper.get(`[data-testid="words-${RUST_ID}"]`).text()).toContain('Whole, 1 left out: 1 of 2')
   })
 
-  it('adds an own principle to the project', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rustSet])
-    const withOwn: ProjectPrinciples = {
-      setIds: [],
-      principleIds: [],
-      leftOutIds: [],
-      groups: [
-        {
-          origin: { kind: 'PROJECT' },
-          principles: [{ id: OWN_ID, topicId: TOPIC_ID, topic: 'Modules', title: 'Telemetry channels', bodyMarkdown: 'Use kebab-case.' }]
-        }
-      ],
-      totalCharacters: 15
-    }
-    vi.mocked(api.fetchProjectPrinciples)
-      .mockResolvedValueOnce(emptyChoice)
-      .mockResolvedValueOnce(withOwn)
+  it('ticks a whole topic of a language it does not take', async () => {
+    vi.mocked(api.replaceProjectPrinciplesAdoption).mockResolvedValue({ ...nothing, principleIds: [DIVIDE_ID] })
+    const { wrapper } = await mountTab(nothing)
 
-    const created: PrincipleRecord = {
-      id: OWN_ID,
-      setId: null,
-      projectId: PROJECT_ID,
-      topicId: TOPIC_ID,
-      title: 'Telemetry channels',
+    await choose(wrapper, RUST_ID, 'chosen')
+    expect(api.replaceProjectPrinciplesAdoption).not.toHaveBeenCalled()
+    await wrapper.get(`[data-testid="tick-topic-${MODULES_ID}"] input`).setValue(true)
+    await flushPromises()
+
+    expect(api.replaceProjectPrinciplesAdoption).toHaveBeenCalledWith(VEGA_ID, { setIds: [], principleIds: [DIVIDE_ID], leftOutIds: [] })
+    expect(checked(wrapper, `use-${RUST_ID}-chosen`)).toBe(true)
+  })
+
+  it('puts the choice back when the server refuses it', async () => {
+    vi.mocked(api.replaceProjectPrinciplesAdoption).mockRejectedValue(new ApiError(400, 'Refused', 'x'))
+    const { wrapper } = await mountTab(nothing)
+
+    await choose(wrapper, TAURI_ID, 'whole')
+
+    expect(checked(wrapper, `use-${TAURI_ID}-none`)).toBe(true)
+    expect(checked(wrapper, `use-${TAURI_ID}-whole`)).toBe(false)
+  })
+
+  it('opens a shared principle in the library', async () => {
+    const { wrapper, router } = await mountTab(rustWhole)
+
+    await wrapper.get(`[data-testid="map-principle-${DIVIDE_ID}"]`).trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe(`/principles/${RUST_ID}?principle=${DIVIDE_ID}`)
+  })
+
+  it('writes an own principle under the topic of the square it was opened from', async () => {
+    vi.mocked(api.createProjectPrinciple).mockResolvedValue({} as PrincipleRecord)
+    const { wrapper } = await mountTab(rustWhole)
+
+    await wrapper.get(`[data-testid="map-add-own-${MODULES_ID}"]`).trigger('click')
+    await wrapper.get('[data-testid="principle-title-input"]').setValue('One crate per layer')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(api.createProjectPrinciple).toHaveBeenCalledWith(VEGA_ID, { title: 'One crate per layer', bodyMarkdown: '', topicId: MODULES_ID })
+    expect(wrapper.find('[data-testid="principle-map"]').exists()).toBe(true)
+  })
+
+  it('moves an own principle into the library, saying who else starts to receive it', async () => {
+    vi.mocked(api.updatePrinciple).mockResolvedValue({} as PrincipleRecord)
+    const { wrapper } = await mountTab(rustWhole)
+
+    await wrapper.get(`[data-testid="map-principle-${OWN_ID}"]`).trigger('click')
+    await wrapper.get('[data-testid="own-promote"]').trigger('click')
+    await wrapper.get(`[data-testid="promote-to-${SQL}"]`).trigger('change')
+    expect(wrapper.get('[data-testid="promote-receivers"]').text()).toContain('No other project takes SQL whole.')
+    await wrapper.get('[data-testid="promote-confirm"]').trigger('click')
+    await flushPromises()
+
+    expect(api.updatePrinciple).toHaveBeenCalledWith(OWN_ID, {
+      title: 'Name a channel',
       bodyMarkdown: 'Use kebab-case.',
-      updatedAt: '2026-12-23T12:00:00Z'
-    }
-    vi.mocked(api.createProjectPrinciple).mockResolvedValue(created)
-
-    const wrapper = await mountTab()
-    await wrapper.get('[data-testid="project-new-own-principle"]').trigger('click')
-    await wrapper.get('[data-testid="own-title-input"]').setValue('Telemetry channels')
-    await wrapper.get('[data-testid="md-write"]').setValue('Use kebab-case.')
-    await wrapper.get('[data-testid="own-save"]').trigger('click')
-    await flushPromises()
-
-    expect(api.createProjectPrinciple).toHaveBeenCalledWith(PROJECT_ID, {
-      title: 'Telemetry channels',
-      bodyMarkdown: 'Use kebab-case.'
+      topicId: ERRORS_ID,
+      setId: SQL
     })
-    expect(wrapper.get('[data-testid="project-principles-summary"]').text()).toContain('1 principle, 15 characters')
-    expect(wrapper.find(`[data-testid="own-principle-rail-${OWN_ID}"]`).exists()).toBe(true)
   })
 
-  it('returns the switch to the saved choice when saving adoption is refused', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rustSet])
-    vi.mocked(api.fetchProjectPrinciples).mockResolvedValue(emptyChoice)
-    vi.mocked(api.replaceProjectPrinciplesAdoption).mockRejectedValue(new Error('Set not found'))
+  it('keeps unsaved text through a reload and asks before dropping it', async () => {
+    const { wrapper } = await mountTab(rustWhole)
+    await wrapper.get('[data-testid="own-new"]').trigger('click')
+    await wrapper.get('[data-testid="principle-title-input"]').setValue('Half written')
 
-    const wrapper = await mountTab()
-    const toast = useToastStore()
-
-    await wrapper.get(`[data-testid="adopt-set-${SET_ID}"]`).trigger('click')
+    listeners[0]!({ projectId: null })
     await flushPromises()
+    await wrapper.get('[data-testid="own-back"]').trigger('click')
 
-    expect(wrapper.get(`[data-testid="adopt-set-${SET_ID}"]`).attributes('aria-checked')).toBe('false')
-    expect(toast.toasts.some((item) => item.message.includes('Set not found'))).toBe(true)
-  })
-
-  it('re-reads project principles on matching or library-wide stream frames', async () => {
-    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rustSet])
-    vi.mocked(api.fetchProjectPrinciples).mockResolvedValue(emptyChoice)
-
-    await mountTab()
+    expect((wrapper.get('[data-testid="principle-title-input"]').element as HTMLInputElement).value).toBe('Half written')
+    expect(wrapper.text()).toContain('Discard your edits?')
     expect(api.fetchProjectPrinciples).toHaveBeenCalledTimes(1)
-
-    streamListeners.forEach((cb) => cb({ projectId: null }))
-    await flushPromises()
-    expect(api.fetchProjectPrinciples).toHaveBeenCalledTimes(2)
-
-    streamListeners.forEach((cb) => cb({ projectId: PROJECT_ID }))
-    await flushPromises()
-    expect(api.fetchProjectPrinciples).toHaveBeenCalledTimes(3)
   })
 })

@@ -81,7 +81,7 @@ impl PrincipleService {
             id: Id::random(),
             set_id,
             project_id,
-            topic_id: topic_for(tx, command.topic_id).await?,
+            topic_id: required_topic(tx, command.topic_id).await?,
             title: kept(command.title.as_deref()),
             body_markdown: command.body_markdown.unwrap_or_default(),
             created_at: now,
@@ -113,11 +113,11 @@ fn edited(before: &principle::Model, command: PrincipleCommand) -> principle::Mo
     after
 }
 
-async fn topic_for(tx: &Tx, named: Option<Id>) -> Result<Id> {
-    match named {
-        Some(id) => Ok(repo::principle_topic::require(tx.db(), id).await?.id),
-        None => Ok(repo::principle_topic::last(tx.db()).await?.id),
-    }
+async fn required_topic(tx: &Tx, named: Option<Id>) -> Result<Id> {
+    let Some(id) = named else {
+        return Err(RekallError::illegal("A principle needs a topic."));
+    };
+    Ok(repo::principle_topic::require(tx.db(), id).await?.id)
 }
 
 /// A project's own principle moved into the library stays in that project: it is picked when the

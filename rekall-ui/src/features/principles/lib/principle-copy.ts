@@ -63,13 +63,6 @@ export function principleDeleteBlast(principle: LibraryPrinciple): string {
   return `${names} ${verb} it from their next session. ${details.join('; ')}.`
 }
 
-export function principleSaveNotice(usedBy: readonly PrincipleUse[]): string | null {
-  if (usedBy.length === 0) return null
-  const names = formatProjectList(usedBy.map((use) => use.projectTitle))
-  const verb = usedBy.length === 1 ? 'receives' : 'receive'
-  return `${names} ${verb} the new text from their next session.`
-}
-
 /** First meaningful plain-text line of a principle's markdown body, for table rows. */
 export function excerptOf(markdown: string): string {
   for (const rawLine of markdown.split('\n')) {

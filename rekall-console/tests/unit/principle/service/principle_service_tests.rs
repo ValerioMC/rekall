@@ -10,7 +10,7 @@ async fn a_blank_title_or_a_text_over_its_cap_is_a_client_mistake() {
     let long_title = "t".repeat(TITLE_MAX_CHARACTERS + 1);
     let long_body = "b".repeat(BODY_MAX_CHARACTERS + 1);
 
-    for refused in [command("  ", "body"), command(&long_title, "body"), command("Modules", &long_body)] {
+    for refused in [fixture.draft("  ", "body"), fixture.draft(&long_title, "body"), fixture.draft("Modules", &long_body)] {
         assert!(fixture.principles.create_in_set(set.id, refused).await.unwrap_err().is_illegal_argument());
     }
 }
@@ -24,9 +24,9 @@ async fn a_title_is_taken_once_per_owner_whatever_its_case() {
     let methods = fixture.shared(rust.id, "How to define a method").await;
     fixture.own(fixture.vega, "How to name a channel").await;
 
-    let in_set = fixture.principles.create_in_set(rust.id, command("HOW TO DIVIDE MODULES", "")).await.unwrap_err();
+    let in_set = fixture.principles.create_in_set(rust.id, fixture.draft("HOW TO DIVIDE MODULES", "")).await.unwrap_err();
     let renamed = fixture.principles.update(methods.id, command("how to divide modules", "")).await.unwrap_err();
-    let in_project = fixture.principles.create_in_project(fixture.vega, command("how to name a channel", "")).await.unwrap_err();
+    let in_project = fixture.principles.create_in_project(fixture.vega, fixture.draft("how to name a channel", "")).await.unwrap_err();
 
     for failure in [&in_set, &renamed] {
         assert!(matches!(failure, RekallError::Conflict(_)) && failure.to_string().contains("'How to divide modules'"), "{failure}");
@@ -52,8 +52,8 @@ async fn a_change_keeps_what_it_leaves_out() {
 async fn an_unknown_set_project_or_principle_is_not_found() {
     let fixture = Fixture::new().await;
 
-    assert!(matches!(fixture.principles.create_in_set(Id::random(), command("Modules", "")).await.unwrap_err(), RekallError::NotFound(_)));
-    assert!(matches!(fixture.principles.create_in_project(Id::random(), command("Modules", "")).await.unwrap_err(), RekallError::NotFound(_)));
+    assert!(matches!(fixture.principles.create_in_set(Id::random(), fixture.draft("Modules", "")).await.unwrap_err(), RekallError::NotFound(_)));
+    assert!(matches!(fixture.principles.create_in_project(Id::random(), fixture.draft("Modules", "")).await.unwrap_err(), RekallError::NotFound(_)));
     assert!(matches!(fixture.principles.update(Id::random(), command("Modules", "")).await.unwrap_err(), RekallError::NotFound(_)));
     assert!(matches!(fixture.principles.delete(Id::random()).await.unwrap_err(), RekallError::NotFound(_)));
 }
@@ -70,6 +70,17 @@ async fn a_write_names_the_project_only_for_its_own_principles() {
     fixture.principles.delete(own.id).await.unwrap();
 
     assert_eq!(announced(&mut events), [None, Some(fixture.vega), None, Some(fixture.vega)]);
+}
+
+#[tokio::test]
+async fn a_principle_is_not_created_without_a_topic() {
+    let fixture = Fixture::new().await;
+    let set = fixture.set("Rust").await;
+
+    let shared = fixture.principles.create_in_set(set.id, command("Modules", "")).await.unwrap_err();
+    let own = fixture.principles.create_in_project(fixture.vega, command("Modules", "")).await.unwrap_err();
+
+    assert!(shared.is_illegal_argument() && own.is_illegal_argument(), "{shared} {own}");
 }
 
 fn filed(topic_id: Option<Id>, set_id: Option<Id>) -> PrincipleCommand {

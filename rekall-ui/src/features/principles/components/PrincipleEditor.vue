@@ -18,11 +18,16 @@ const props = withDefaults(
     topics: readonly PrincipleTopic[]
     titleError?: string | null
     saving?: boolean
+    heading?: string | null
+    hint?: string | null
+    footnote?: string | null
+    /** Offers to move the principle, with what is written now, into the library. */
+    promotable?: boolean
   }>(),
-  { titleError: null, saving: false }
+  { titleError: null, saving: false, heading: null, hint: null, footnote: null, promotable: false }
 )
 
-const emit = defineEmits<{ save: [draft: PrincipleDraft]; cancel: []; dirty: [dirty: boolean]; place: [setId: string | null]; retitle: [] }>()
+const emit = defineEmits<{ save: [draft: PrincipleDraft]; promote: [draft: PrincipleDraft]; cancel: []; dirty: [dirty: boolean]; place: [setId: string | null]; retitle: [] }>()
 
 const titleId = useId()
 const title = ref(props.initial.title)
@@ -59,9 +64,13 @@ function choose(nextSetId: string | null, nextTopicId: PrincipleTopicId | null):
   topicId.value = nextTopicId
 }
 
+function draft(): PrincipleDraft {
+  return { title: title.value, bodyMarkdown: body.value, setId: setId.value, topicId: topicId.value }
+}
+
 function save(): void {
   if (!canSave.value || props.saving) return
-  emit('save', { title: title.value, bodyMarkdown: body.value, setId: setId.value, topicId: topicId.value })
+  emit('save', draft())
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -78,14 +87,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="split">
+  <div :class="$slots.aside ? 'split' : 'solo'">
     <div class="rounded-card border border-border bg-surface">
       <header class="border-b border-border px-5 py-4">
         <h2 class="text-heading font-medium tracking-[-0.015em] text-text" data-testid="principle-editor-heading">
-          {{ creating ? 'New principle' : 'Edit principle' }}
+          {{ heading ?? (creating ? 'New principle' : 'Edit principle') }}
         </h2>
         <p class="mt-1 text-caption text-text-subtle">
-          Pick the square where it belongs. The number says what is already written there.
+          {{ hint ?? 'Pick the square where it belongs. The number says what is already written there.' }}
         </p>
       </header>
 
@@ -132,7 +141,11 @@ onUnmounted(() => {
           <span v-if="!placed" class="mr-auto text-caption text-text-subtle" data-testid="principle-unplaced">
             Choose where it goes to save it.
           </span>
+          <span v-else-if="footnote" class="mr-auto text-caption text-text-subtle">{{ footnote }}</span>
           <AppButton variant="ghost" data-testid="principle-cancel" @click="emit('cancel')">Cancel</AppButton>
+          <AppButton v-if="promotable" :disabled="title.trim() === '' || !placed || overLimit" data-testid="principle-promote" @click="emit('promote', draft())">
+            Move to the library…
+          </AppButton>
           <AppButton type="submit" variant="primary" :disabled="!canSave" :loading="saving" title="Save (⌘S)" data-testid="principle-save">
             Save principle
           </AppButton>
@@ -140,13 +153,17 @@ onUnmounted(() => {
       </form>
     </div>
 
-    <aside>
+    <aside v-if="$slots.aside">
       <slot name="aside" />
     </aside>
   </div>
 </template>
 
 <style scoped>
+.solo {
+  max-width: 860px;
+}
+
 .split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;

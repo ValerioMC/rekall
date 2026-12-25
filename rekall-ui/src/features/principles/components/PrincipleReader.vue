@@ -4,7 +4,9 @@ import { AsyncMarkdownEditor as AppMarkdownEditor } from '@/components/ui/AsyncM
 import { relativeTime } from '@/common/format/relative-time'
 import { formatCount } from '@/features/principles/lib/principle-copy'
 
-defineProps<{ title: string; bodyMarkdown: string; updatedAt: string; tags: readonly string[] }>()
+withDefaults(defineProps<{ title: string; bodyMarkdown: string; tags: readonly string[]; updatedAt?: string | null }>(), {
+  updatedAt: null
+})
 
 const emit = defineEmits<{ edit: []; delete: [] }>()
 </script>
@@ -16,7 +18,7 @@ const emit = defineEmits<{ edit: []; delete: [] }>()
         <h2 class="text-heading font-medium tracking-[-0.015em] text-text" data-testid="principle-heading">{{ title }}</h2>
         <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-small">
           <span v-for="tag in tags" :key="tag" class="rounded-key border border-border-strong px-2 text-text" data-testid="principle-tag">{{ tag }}</span>
-          <span class="text-text-subtle">{{ formatCount(bodyMarkdown.length) }} characters, edited {{ relativeTime(updatedAt) }}</span>
+          <span class="text-text-subtle">{{ formatCount(bodyMarkdown.length) }} characters<template v-if="updatedAt">, edited {{ relativeTime(updatedAt) }}</template></span>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">

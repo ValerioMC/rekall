@@ -947,11 +947,11 @@ The rules the services hold:
 | `PUT /api/principle-topics/order` | Takes `topicIds`, every topic once |
 | `POST /api/principle-sets/{id}/principles` | Adds a principle from `title`, `bodyMarkdown` and `topicId`, `201` |
 | `GET /api/projects/{id}/principles` | `setIds` taken whole, `principleIds` picked, `leftOutIds`, the `groups` that apply and their `totalCharacters`, counted over the texts |
-| `POST /api/projects/{id}/principles` | Adds a principle of the project's own, `201` |
+| `POST /api/projects/{id}/principles` | Adds a principle of the project's own from `title`, `bodyMarkdown` and `topicId`, `201` |
 | `PUT /api/projects/{id}/principles/adoption` | Replaces the choice with `setIds`, `principleIds` and `leftOutIds` |
 | `PUT /api/principles/{id}`, `DELETE` | Changes a principle, or files it under `topicId` or `setId`, keeping a field left out; deletes it |
 
-A principle created without `topicId` goes under the last topic. A blank name or title, a text over
+A blank name or title, a principle created without `topicId`, a text over
 its limit, a framework under a framework and an order that does not name every topic once are `400`; a
 name or title already used, a language that still holds frameworks, and a topic that still holds
 principles with no `moveTo` or is the last are `409`; an unknown set, topic, principle or project is

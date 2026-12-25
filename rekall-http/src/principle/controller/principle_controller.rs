@@ -18,7 +18,7 @@ pub fn routes() -> Router<ApiState> {
 
 async fn create_in_set(State(state): State<ApiState>, Path(id): Path<String>, JsonBody(request): JsonBody<PrincipleRequest>) -> ApiResult<Response> {
     let set_id = uuid("id", &id)?;
-    Validator::new().not_blank("title", request.title.as_deref()).finish()?;
+    Validator::new().not_blank("title", request.title.as_deref()).not_null("topicId", &request.topic_id).finish()?;
     Ok(created(state.principles.create_in_set(set_id, request.into()).await?))
 }
 

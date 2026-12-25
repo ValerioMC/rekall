@@ -22,7 +22,7 @@ async fn read(State(state): State<ApiState>, Path(id): Path<String>) -> ApiResul
 
 async fn create_own(State(state): State<ApiState>, Path(id): Path<String>, JsonBody(request): JsonBody<PrincipleRequest>) -> ApiResult<Response> {
     let project_id = uuid("id", &id)?;
-    Validator::new().not_blank("title", request.title.as_deref()).finish()?;
+    Validator::new().not_blank("title", request.title.as_deref()).not_null("topicId", &request.topic_id).finish()?;
     Ok(created(state.principles.create_in_project(project_id, request.into()).await?))
 }
 

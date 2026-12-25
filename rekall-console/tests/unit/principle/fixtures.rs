@@ -21,6 +21,7 @@ pub(crate) struct Fixture {
     pub topics: PrincipleTopicService,
     pub vega: Id,
     pub orion: Id,
+    other: Id,
 }
 
 impl Fixture {
@@ -31,7 +32,10 @@ impl Fixture {
         let company = a_company(&database.conn).await;
         let vega = a_project(&database.conn, company, "Vega", "VG").await;
         let orion = a_project(&database.conn, company, "Orion", "OR").await;
+        let topics = PrincipleTopicService::new(ctx.clone()).list().await.unwrap();
+        let other = topics.iter().find(|topic| topic.name == "Other").unwrap().id;
         Self {
+            other,
             sets: PrincipleSetService::new(ctx.clone()),
             principles: PrincipleService::new(ctx.clone()),
             topics: PrincipleTopicService::new(ctx.clone()),
@@ -41,6 +45,10 @@ impl Fixture {
             bus,
             _database: database,
         }
+    }
+
+    pub fn draft(&self, title: &str, body: &str) -> PrincipleCommand {
+        PrincipleCommand { topic_id: Some(self.other), ..command(title, body) }
     }
 
     pub async fn set(&self, name: &str) -> PrincipleSetView {
@@ -62,11 +70,11 @@ impl Fixture {
     }
 
     pub async fn shared(&self, set_id: Id, title: &str) -> PrincipleRecordView {
-        self.principles.create_in_set(set_id, command(title, &format!("{title}."))).await.unwrap()
+        self.principles.create_in_set(set_id, self.draft(title, &format!("{title}."))).await.unwrap()
     }
 
     pub async fn own(&self, project_id: Id, title: &str) -> PrincipleRecordView {
-        self.principles.create_in_project(project_id, command(title, &format!("{title}."))).await.unwrap()
+        self.principles.create_in_project(project_id, self.draft(title, &format!("{title}."))).await.unwrap()
     }
 
     pub async fn choose(&self, project_id: Id, set_ids: &[Id], principle_ids: &[Id]) {

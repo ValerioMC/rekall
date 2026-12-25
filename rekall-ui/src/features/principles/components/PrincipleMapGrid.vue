@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import MoveMenu, { type MoveTarget } from './MoveMenu.vue'
 import type { PlaceGroup } from '@/features/principles/lib/places'
 import { excerptOf } from '@/features/principles/lib/principle-copy'
-import type { MapLayer, MapRow } from '@/features/principles/lib/principle-map'
+import { winningLayers, type MapLayer, type MapRow } from '@/features/principles/lib/principle-map'
 import type { PrincipleId, PrincipleSetId, PrincipleTopicId } from '@/model/branded'
 
 const props = withDefaults(
@@ -13,8 +13,10 @@ const props = withDefaults(
     focusedId?: string | null
     /** Where a principle may be moved; without it nothing on the map moves. */
     places?: readonly PlaceGroup[] | null
+    /** Marks, per topic, whose word counts where two layers speak. */
+    ranked?: boolean
   }>(),
-  { focusedId: null, places: null }
+  { focusedId: null, places: null, ranked: false }
 )
 
 const emit = defineEmits<{
@@ -29,6 +31,7 @@ interface Spot {
 }
 
 const topics = computed(() => props.rows.map((row) => row.topic))
+const winners = computed(() => (props.ranked ? props.rows.map((row) => winningLayers(row.cells)) : []))
 const dragging = ref<(Spot & { readonly principleId: PrincipleId }) | null>(null)
 const over = ref<Spot | null>(null)
 
@@ -163,8 +166,12 @@ const tracks = computed(() => ({
               </svg>
             </MoveMenu>
           </div>
+          <span v-if="winners[t]?.includes(layer.id)" class="wins">wins on this topic</span>
+          <template v-if="layer.silent">
+            <span v-if="(row.cells[c]?.principles.length ?? 0) === 0" class="nothing">Says nothing</span>
+          </template>
           <button
-            v-if="(row.cells[c]?.principles.length ?? 0) > 0"
+            v-else-if="(row.cells[c]?.principles.length ?? 0) > 0"
             type="button"
             class="addin focus-ring"
             :aria-label="`Add a principle on ${row.topic.name} to ${layer.name}`"
@@ -390,6 +397,20 @@ const tracks = computed(() => ({
   margin-top: 2px;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+}
+
+.wins {
+  align-self: flex-end;
+  padding: 0 7px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 9999px;
+  color: var(--color-text);
+  font-size: var(--text-micro);
+}
+
+.nothing {
   color: var(--color-text-subtle);
   font-size: var(--text-caption);
 }
