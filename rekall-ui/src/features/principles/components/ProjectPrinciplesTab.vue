@@ -116,7 +116,6 @@ function editOwn(): void {
   if (pane.value.kind === 'own') pane.value = { ...pane.value, editing: true }
 }
 
-/** A saved principle is read where it was written; a new one returns to the map that now holds it. */
 function written(): void {
   if (pane.value.kind === 'own') pane.value = pane.value.id ? { ...pane.value, editing: false } : APPLIES
 }

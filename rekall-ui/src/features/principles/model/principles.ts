@@ -31,7 +31,6 @@ export interface LibraryPrinciple {
   readonly leftOutBy: readonly PrincipleUse[]
 }
 
-/** A language, or a framework of one when it has a parent. */
 export interface PrincipleSet {
   readonly id: PrincipleSetId
   readonly parentId: PrincipleSetId | null

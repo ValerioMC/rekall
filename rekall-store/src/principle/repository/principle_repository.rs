@@ -32,7 +32,6 @@ pub async fn count_of_topic(db: &impl ConnectionTrait, topic_id: Id) -> Result<u
     Ok(Entity::find().filter(Column::TopicId.eq(topic_id)).count(db).await?)
 }
 
-/// Refiles every principle of one topic under another in one statement.
 pub async fn move_to_topic(db: &impl ConnectionTrait, from: Id, to: Id, now: Instant) -> Result<(), RekallError> {
     Entity::update_many()
         .col_expr(Column::TopicId, Expr::value(to))

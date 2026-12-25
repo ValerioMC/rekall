@@ -6,6 +6,5 @@ pub struct PrincipleCommand {
     pub title: Option<String>,
     pub body_markdown: Option<String>,
     pub topic_id: Option<Id>,
-    /// The language or framework a change moves the principle to; a creation names it apart.
     pub set_id: Option<Id>,
 }

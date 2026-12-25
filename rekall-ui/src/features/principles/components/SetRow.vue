@@ -25,7 +25,6 @@ const explaining = ref(false)
 
 const framework = computed(() => props.set.parentId !== null)
 
-/** A language holding frameworks can neither move nor be deleted; this says why. */
 const held = computed(() => {
   if (props.frameworks.length === 0) return null
   const noun = props.frameworks.length === 1 ? 'framework' : 'frameworks'

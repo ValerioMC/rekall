@@ -8,9 +8,7 @@ const props = withDefaults(
     id?: string
     describedBy?: string
     disabled?: boolean
-    /** Some of what it stands for is on. */
     mixed?: boolean
-    /** White instead of amber, where many boxes stand together. */
     neutral?: boolean
   }>(),
   { id: undefined, describedBy: undefined, disabled: false, mixed: false, neutral: false }

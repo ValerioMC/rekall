@@ -12,7 +12,6 @@ import { usePrincipleLibraryStore } from '@/features/principles/store/principleL
 import { asPrincipleSetId, type PrincipleId, type PrincipleSetId, type PrincipleTopicId } from '@/model/branded'
 
 const props = defineProps<{
-  /** The principle being rewritten and where it is filed; both null for a new one. */
   set: PrincipleSet | null
   principle: LibraryPrinciple | null
   preset: { readonly setId: PrincipleSetId | null; readonly topicId: PrincipleTopicId | null }

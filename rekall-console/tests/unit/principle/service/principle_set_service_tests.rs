@@ -195,7 +195,7 @@ async fn a_project_that_leaves_a_principle_out_is_listed_there_and_not_as_using_
     let library = fixture.sets.list().await.unwrap();
 
     let vega = PrincipleUseView { project_id: fixture.vega, project_title: "Vega".into(), adopts_set: true };
-    assert_eq!(library[0].principles[0].left_out_by, [vega.clone()]);
+    assert_eq!(library[0].principles[0].left_out_by, std::slice::from_ref(&vega));
     assert!(library[0].principles[0].used_by.is_empty());
     assert_eq!(library[0].used_by, [vega]);
 }

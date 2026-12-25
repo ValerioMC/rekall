@@ -13,7 +13,6 @@ import type { PrincipleSetId, ProjectId } from '@/model/branded'
 
 const WITHOUT_PRINCIPLES = 'The project was created without principles. Choose them in its Principles tab.'
 
-/** The languages and frameworks a project being created takes whole. */
 const chosen = defineModel<readonly PrincipleSetId[]>({ required: true })
 
 const libraryStore = usePrincipleLibraryStore()
@@ -40,7 +39,6 @@ function choose(entry: PrincipleLanguage, set: PrincipleSet, on: boolean): void 
   chosen.value = chosen.value.filter((id) => !dropped.has(id))
 }
 
-/** A refusal here must not undo a project that already exists. */
 async function apply(projectId: ProjectId): Promise<void> {
   if (chosen.value.length === 0) return
   try {

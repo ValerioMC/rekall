@@ -8,7 +8,6 @@ import type { PrincipleSetId } from '@/model/branded'
 export interface SourceState {
   readonly use: SourceUse
   readonly ticked: number
-  /** Principles of a whole set the project leaves out. */
   readonly leftOut: number
 }
 

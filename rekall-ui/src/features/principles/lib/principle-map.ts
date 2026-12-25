@@ -8,7 +8,6 @@ export interface MapPrinciple {
   readonly bodyMarkdown: string
 }
 
-/** One column of a map. `group` names the run of columns it opens; `closesGroup` ends that run. */
 export interface MapLayer {
   readonly id: string
   readonly name: string
@@ -16,9 +15,7 @@ export interface MapLayer {
   readonly group: string
   readonly closesGroup: boolean
   readonly principles: readonly MapPrinciple[]
-  /** The language a framework refines. */
   readonly over?: string
-  /** Only reports: an empty square says so, and nothing is added from the map. */
   readonly silent?: boolean
 }
 
@@ -42,7 +39,6 @@ export function principleMap(layers: readonly MapLayer[], topics: readonly Princ
   }))
 }
 
-/** The layers whose word counts on a topic where another layer speaks too. Two frameworks of one language do not rank. */
 export function winningLayers(cells: readonly MapCell[]): string[] {
   const spoken = cells.filter((cell) => cell.principles.length > 0).map((cell) => cell.layer)
   const own = spoken.find((layer) => layer.kind === 'own')

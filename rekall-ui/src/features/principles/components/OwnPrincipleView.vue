@@ -23,11 +23,9 @@ import type { PrincipleSetId, PrincipleTopicId, ProjectId } from '@/model/brande
 const props = defineProps<{
   projectId: ProjectId
   projectTitle: string
-  /** Null writes a new one. */
   principle: PrincipleView | null
   own: readonly PrincipleView[]
   editing: boolean
-  /** The topic of the square a new one was opened from. */
   topicId: PrincipleTopicId | null
   topics: readonly PrincipleTopic[]
   languages: readonly PrincipleLanguage[]

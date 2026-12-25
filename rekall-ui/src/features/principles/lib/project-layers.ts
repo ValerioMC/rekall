@@ -21,7 +21,6 @@ function heading(language: PrincipleSet, set: PrincipleSet, index: number, run: 
   return index === 0 ? `Framework of ${language.name}` : ''
 }
 
-/** The columns of what applies to a project: the sources it draws from, then its own. */
 export function projectLayers(
   languages: readonly PrincipleLanguage[],
   groups: readonly PrincipleGroup[],

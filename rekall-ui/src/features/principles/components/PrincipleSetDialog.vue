@@ -15,7 +15,6 @@ import { usePrincipleLibraryStore } from '@/features/principles/store/principleL
 const props = withDefaults(
   defineProps<{
     existing?: PrincipleSet | null
-    /** The language a new framework goes under; null creates a language. */
     parent?: PrincipleSet | null
   }>(),
   { existing: null, parent: null }

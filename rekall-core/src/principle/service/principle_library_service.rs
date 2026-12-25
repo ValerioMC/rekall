@@ -27,7 +27,6 @@ impl PrincipleLibraryService {
         })
     }
 
-    /// Every language followed by its frameworks.
     pub async fn sets(&self) -> Result<Vec<SharedPrincipleSetView>> {
         in_read!(&self.ctx, |tx| {
             let topics = repo::principle_topic::list_in_order(tx.db()).await?;

@@ -25,7 +25,6 @@ function line(use: PrincipleUse, why: string): ProjectLine {
   return { projectId: use.projectId, projectTitle: use.projectTitle, why }
 }
 
-/** Who a principle filed in `set` reaches; a new one reaches those taking the set whole. */
 export function receiversOf(set: PrincipleSet, principle: LibraryPrinciple | null): ProjectLine[] {
   const users = principle ? principle.usedBy : set.usedBy.filter((use) => use.adoptsSet)
   return users

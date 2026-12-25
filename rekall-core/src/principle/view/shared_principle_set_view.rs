@@ -7,7 +7,6 @@ use crate::principle::PrincipleView;
 #[serde(rename_all = "camelCase")]
 pub struct SharedPrincipleSetView {
     pub name: String,
-    /// The language a framework belongs to; none on a language.
     pub language: Option<String>,
     pub description: Option<String>,
     pub principles: Vec<PrincipleView>,

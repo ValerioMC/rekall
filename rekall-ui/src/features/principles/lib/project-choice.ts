@@ -28,7 +28,6 @@ function idsOf(set: PrincipleSet): ReadonlySet<PrincipleId> {
   return new Set(set.principles.map((principle) => principle.id))
 }
 
-/** Everything the set holds, now and later; single picks of it stop meaning anything. */
 export function takeWhole(choice: PrincipleChoiceInput, set: PrincipleSet): PrincipleChoiceInput {
   const own = idsOf(set)
   return {
@@ -38,7 +37,6 @@ export function takeWhole(choice: PrincipleChoiceInput, set: PrincipleSet): Prin
   }
 }
 
-/** A whole set narrowed to what it gives today: later additions are not taken. */
 export function keepToday(choice: PrincipleChoiceInput, set: PrincipleSet): PrincipleChoiceInput {
   const own = idsOf(set)
   const followed = [...own].filter((id) => isTicked(choice, set, id))

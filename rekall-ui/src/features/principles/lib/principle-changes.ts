@@ -8,7 +8,6 @@ export interface PrincipleDraft {
   readonly topicId: PrincipleTopicId | null
 }
 
-/** Only what differs from the stored principle, so a save never rewrites what was not touched. */
 export function changesOf(principle: LibraryPrinciple, setId: PrincipleSetId, draft: PrincipleDraft): PrincipleInput {
   const title = draft.title.trim()
   return {

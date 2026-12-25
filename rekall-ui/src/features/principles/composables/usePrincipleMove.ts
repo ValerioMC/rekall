@@ -12,7 +12,6 @@ interface PendingMove {
   readonly topicId: PrincipleTopicId
 }
 
-/** A topic move is saved at once; a move to another language or framework waits for its impact to be accepted. */
 export function usePrincipleMove(onMoved: (setId: PrincipleSetId, principleId: PrincipleId) => void) {
   const store = usePrincipleLibraryStore()
   const { run, isRunning } = useAsyncAction()

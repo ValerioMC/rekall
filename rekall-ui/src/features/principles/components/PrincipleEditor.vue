@@ -21,7 +21,6 @@ const props = withDefaults(
     heading?: string | null
     hint?: string | null
     footnote?: string | null
-    /** Offers to move the principle, with what is written now, into the library. */
     promotable?: boolean
   }>(),
   { titleError: null, saving: false, heading: null, hint: null, footnote: null, promotable: false }

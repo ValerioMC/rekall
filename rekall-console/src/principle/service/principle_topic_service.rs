@@ -7,7 +7,6 @@ use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
 use crate::principle::{PrincipleTopicCommand, PrincipleTopicRecordView};
 
-/// The one list of topics every principle is filed under. There is always at least one.
 #[derive(Clone)]
 pub struct PrincipleTopicService {
     ctx: Ctx,
@@ -58,7 +57,6 @@ impl PrincipleTopicService {
         })
     }
 
-    /// `topic_ids` is the whole order, every topic once.
     pub async fn reorder(&self, topic_ids: Vec<Id>) -> Result<Vec<PrincipleTopicRecordView>> {
         in_write!(&self.ctx, |tx| {
             let topics = repo::principle_topic::list_in_order(tx.db()).await?;
@@ -77,7 +75,6 @@ impl PrincipleTopicService {
         })
     }
 
-    /// The principles under it go to `move_to`, the projects' own included.
     pub async fn delete(&self, id: Id, move_to: Option<Id>) -> Result<()> {
         in_write!(&self.ctx, |tx| {
             let topic = repo::principle_topic::require(tx.db(), id).await?;

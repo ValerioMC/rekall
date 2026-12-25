@@ -2,7 +2,6 @@ import { ref } from 'vue'
 import { ApiError } from '@/api/client'
 import { useToastStore } from '@/stores/toast.store'
 
-/** A save whose taken name belongs on its field; any other refusal is a toast. */
 export function useConflictField() {
   const toast = useToastStore()
   const conflict = ref<string | null>(null)

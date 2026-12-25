@@ -11,9 +11,7 @@ const props = withDefaults(
     layers: readonly MapLayer[]
     rows: readonly MapRow[]
     focusedId?: string | null
-    /** Where a principle may be moved; without it nothing on the map moves. */
     places?: readonly PlaceGroup[] | null
-    /** Marks, per topic, whose word counts where two layers speak. */
     ranked?: boolean
   }>(),
   { focusedId: null, places: null, ranked: false }

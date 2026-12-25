@@ -8,7 +8,6 @@ export interface PlaceColumn {
   readonly counts: Readonly<Record<string, number>>
 }
 
-/** The columns a principle can be filed in, one group per language. */
 export interface PlaceGroup {
   readonly id: string
   readonly name: string

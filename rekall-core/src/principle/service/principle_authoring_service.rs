@@ -85,7 +85,6 @@ impl PrincipleAuthoringService {
         Ok(Shelf { owner: Owner::Set(framework.id), home })
     }
 
-    /// The language of that name, or the framework of that name inside `parent_id`; true when created.
     async fn found_or_created(
         &self,
         tx: &Tx,

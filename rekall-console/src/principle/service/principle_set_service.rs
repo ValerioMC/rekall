@@ -61,7 +61,6 @@ impl PrincipleSetService {
         })
     }
 
-    /// Puts it under a language as one of its frameworks, or makes it a language with none.
     pub async fn move_under(&self, id: Id, parent_id: Option<Id>) -> Result<PrincipleSetView> {
         in_write!(&self.ctx, |tx| {
             let before = repo::principle_set::require(tx.db(), id).await?;
@@ -137,7 +136,6 @@ async fn require_no_frameworks(tx: &Tx, set: &principle_set::Model, remedy: &str
     Err(RekallError::conflict(message))
 }
 
-/// Names are unique among languages, and among the frameworks of one language.
 async fn require_name_free(tx: &Tx, set: &principle_set::Model, except: Option<Id>) -> Result<()> {
     let sets = repo::principle_set::list_oldest_first(tx.db()).await?;
     let taken = sets

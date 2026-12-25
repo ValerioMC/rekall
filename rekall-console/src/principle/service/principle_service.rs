@@ -120,8 +120,6 @@ async fn required_topic(tx: &Tx, named: Option<Id>) -> Result<Id> {
     Ok(repo::principle_topic::require(tx.db(), id).await?.id)
 }
 
-/// A project's own principle moved into the library stays in that project: it is picked when the
-/// project does not take the target whole.
 async fn keep_reaching(tx: &Tx, before: &principle::Model, after: &principle::Model) -> Result<()> {
     let (Some(project_id), Some(set_id)) = (before.project_id, after.set_id) else {
         return Ok(());

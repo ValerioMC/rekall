@@ -67,8 +67,6 @@ async fn picks_outside(tx: &Tx, command: &PrincipleChoiceCommand) -> Result<Vec<
     Ok(picks)
 }
 
-/// What is worth leaving out: a principle whose set is not adopted is dropped, and a project's own
-/// is refused.
 async fn left_out_inside(tx: &Tx, command: &PrincipleChoiceCommand) -> Result<Vec<Id>> {
     let mut left_out = Vec::new();
     for id in &command.left_out_ids {

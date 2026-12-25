@@ -18,7 +18,6 @@ export function canMove<Id extends string>(ids: readonly Id[], id: Id, direction
   return direction === 'up' ? from > 0 : from < ids.length - 1
 }
 
-/** `ids` with `id` taking the place `targetId` holds, the ones between shifting over. */
 export function movedTo<Id extends string>(ids: readonly Id[], id: Id, targetId: Id): Id[] {
   const from = ids.indexOf(id)
   const to = ids.indexOf(targetId)
