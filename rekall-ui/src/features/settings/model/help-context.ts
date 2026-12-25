@@ -211,29 +211,47 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     label: 'Principles',
     summary:
       'Rules on how code must be written. Every session of a project receives the full text of every principle it uses, with no reference needed.',
-    commandsHeading: '',
-    commands: [],
+    commandsHeading: 'Commands',
+    commands: [
+      {
+        line: '/rk project:{project} discuss principle idea:"Keep handlers thin"',
+        does: 'A discussion you lead about one new rule. The session looks for a principle that already covers it, suggests the place and the topic, and saves the text only after you agree. Add language:"Rust", framework:"Axum" or topic:"Errors" to say where it belongs. New principle, in Library → Principles, opens the same session beside the library.',
+        calls: ['rekall_read_principles', 'rekall_principle']
+      }
+    ],
     directTools: ['rekall_read_principles', 'rekall_principle'],
     examples: [
       {
         title: 'Extract and split a project’s principles',
         prompt:
-          'In Rekall, read the code and instructions of project {project} and write its coding principles: what holds for any project in its language under the language, what exists because of a framework under that framework, and what names this repository’s files or types under project {project}.',
+          'In Rekall, read the code and instructions of project {project} and write its coding principles: what holds in any language under General, what holds for any project in its language under the language, what exists because of a framework under that framework, and what names this repository’s files or types under project {project}.',
         tools: ['rekall_read_principles', 'rekall_principle']
       }
     ],
     guidance: [
       {
-        title: 'Languages, frameworks and topics',
-        body: 'Shared principles live under Library → Principles, in languages such as Rust and in the frameworks of a language such as Tauri. Each is filed under a topic from one list, such as Modules, Errors or Testing. A language opens as a map, with topics down the side and the language and its frameworks across, so you see what is written and what is empty. Find a principle searches every title and text.'
+        title: 'General, languages, frameworks and topics',
+        body: 'Shared principles live under Library → Principles. General comes first and holds the rules that are true in any language. After it come languages such as Rust, and the frameworks of a language such as Tauri. Each principle is filed under a topic from one list, such as Modules, Errors or Testing. General and each language open as a map, with topics down the side, so you see what is written and what is empty. Find a principle searches every title and text.'
+      },
+      {
+        title: 'Where a rule belongs',
+        body: 'Choose General when the rule would hold if the project were written in another language. Choose a language when it depends on what that language offers, and a framework when it exists only because of that framework. Keep it as the project’s own when it names that project’s files, types or folders. General cannot be renamed, moved or deleted, and holds no frameworks.'
+      },
+      {
+        title: 'Discussing a new principle',
+        body: 'Press New principle in Library → Principles, or Discuss in a square of a map, and say the idea in your own words. Choose the project whose code the session may read: it needs a folder on this machine. The conversation opens beside the library. When the wording is right, press Save principle; what is saved appears in the library at once. You can hide the discussion and it keeps running. It cannot share its project with another session opened on the project alone. Write a principle opens the form instead, with no session.'
+      },
+      {
+        title: 'Following what was saved',
+        body: 'After a save, the discussion says whether its project receives the principle. If the project does not follow that place, Follow takes it whole, with every principle in it and any added later, and keeps the project’s other choices. When a principle was rewritten, the discussion names the projects that receive the new text.'
       },
       {
         title: 'What a project is built with',
-        body: 'In a project’s Principles tab each language and framework is Not used, Chosen or Whole. Whole takes every principle, now and later, and you can leave some out. Chosen takes only the ones you tick, one at a time or a whole topic. New project asks which to take whole. The principles stay linked, so correcting one corrects it in every project that uses it.'
+        body: 'In a project’s Principles tab General and each language and framework is Not used, Chosen or Whole. Whole takes every principle, now and later, and you can leave some out. Chosen takes only the ones you tick, one at a time or a whole topic. New project asks which to take whole, and starts with General ticked once it holds a principle. The principles stay linked, so correcting one corrects it in every project that uses it.'
       },
       {
         title: 'The project’s own, and which wins',
-        body: 'Write an own principle in a project’s Principles tab when a rule belongs to that project alone; you can move it into the library later. Sessions receive the general before the specific: the language, its frameworks, then the own principles, and where two disagree the more specific wins. Each holds up to 20,000 characters and is never cut.'
+        body: 'Write an own principle in a project’s Principles tab when a rule belongs to that project alone; you can move it into the library later. Sessions receive the general before the specific: General, the language, its frameworks, then the own principles, and where two disagree the more specific wins. Each holds up to 20,000 characters and is never cut.'
       },
       {
         title: 'Moving and organising',
@@ -241,7 +259,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
       },
       {
         title: 'Exporting to another Rekall',
-        body: 'In a project’s Principles tab, press Export to see what the file will hold, then Download to save it. It holds the project’s own principles, the shared ones it follows, and whether each language or framework is taken whole or chosen. A principle left out goes too, marked as left out. No other project is named.'
+        body: 'In a project’s Principles tab, press Export to see what the file will hold, then Download to save it. It holds the project’s own principles, the shared ones it follows, and whether General and each language or framework is taken whole or chosen. A principle left out goes too, marked as left out. No other project is named.'
       },
       {
         title: 'Importing from another Rekall',
@@ -253,7 +271,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
       },
       {
         title: 'What a session may do',
-        body: 'You write, organise and choose principles in the console. A session can also add or rewrite one when you ask it to, under a language, a framework or a project and an existing topic, creating a language or framework that is missing. It cannot delete a principle, create a topic or change which ones a project uses.'
+        body: 'You write, organise and choose principles in the console. A session can also add or rewrite one when you ask it to, under General, a language, a framework or a project and an existing topic, creating a language or framework that is missing. It cannot delete a principle, create a topic or change which ones a project uses.'
       },
       {
         title: 'When to write a knowledge page instead',

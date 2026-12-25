@@ -35,7 +35,7 @@ loaded in one call, including its notes.
 | # | Decision | Rationale |
 |---|---|---|
 | D1 | Real tables with real foreign keys, each leading an index | A note can never point at a deleted task. SQLite indexes no foreign-key column on its own, so every one leads an index (the `schema_indexes` test of `rekall-store` fails otherwise) and deleting a parent does not scan its children. A visit, route, snapshot or check result that names a step and its task references the pair `(task_id, id)` of the step, so the two cannot disagree (migration `079-step-owned-task-keys`; `token_usage` keeps a single-column key because `SET NULL` on a pair would clear its task). On an app whose only job is to be a reliable memory, silent dangling references are the failure mode that matters. |
-| D2 | Claude reads everything and writes a few narrow things | `rekall-mcp` depends on `rekall-core` and never on `rekall-http` or `rekall-console`, so no controller and none of the console's catalog services are on its classpath, and every read runs in a read-only transaction. The exceptions are `rekall_wrapup`, which replaces one task's wrapup; `rekall_step`, which moves a step from `open` to `running` to `claimed`, follows a flow's route on a claim, and cannot reach `done`; `rekall_record_commit`, which logs a commit against a task; `rekall_propose_step`, which can only add one step, a draft when asked; `rekall_propose_flow`, which can only lay steps and the routes between them onto an empty task or after claimed or done steps, as drafts when asked; `rekall_replan` and `rekall_delete_step`, which can only delete draft and open steps of a task, the first inside the transaction that lays their replacement; `rekall_edit_step`, which can only rewrite the title or detail of one draft or open step; `rekall_create_task`, which can only add a `TODO` task or epic whose steps, a checklist or a flow, start open; `rekall_join_epic`, which can only file one task under an epic of its project; `rekall_description`, which can only replace the description of one task, whole, opening no revision and keeping no copy of the old text; `rekall_note`, which can only add a new note to one task; `rekall_feedback`, which can only answer open entries (waiting or in a pass) of one task's thread by their seq; `rekall_project_section`, which can only add a section to a project or rewrite the body of one that already has that title, and `rekall_component`, which can only add or rewrite one component, both of them only as a waiting change on a project that reviews what sessions write; `rekall_diagram`, which writes a validated diagram or replaces one on the same project; `rekall_walkthrough_answer`, which can only add a session's answer to a question asked about one step of a stored walkthrough; `rekall_inventory`, which can only replace one project's dependency list; `rekall_assess_vulnerability`, which can only write a verdict on one exposure the project already has; `rekall_propose_knowledge`, which can only record changes to a project's knowledge base that wait for a person and mark its tasks read; `rekall_principle`, which can only add one principle under a language, one of its frameworks or a project, filed under an existing topic, or rewrite one found by its title, creating a missing language or framework, and can create no topic, delete no principle and change no project's choice (`rekall_read_principles`, beside it, writes nothing); and `rekall_preview`, which prepares, publishes or stops a static mockup for one task. |
+| D2 | Claude reads everything and writes a few narrow things | `rekall-mcp` depends on `rekall-core` and never on `rekall-http` or `rekall-console`, so no controller and none of the console's catalog services are on its classpath, and every read runs in a read-only transaction. The exceptions are `rekall_wrapup`, which replaces one task's wrapup; `rekall_step`, which moves a step from `open` to `running` to `claimed`, follows a flow's route on a claim, and cannot reach `done`; `rekall_record_commit`, which logs a commit against a task; `rekall_propose_step`, which can only add one step, a draft when asked; `rekall_propose_flow`, which can only lay steps and the routes between them onto an empty task or after claimed or done steps, as drafts when asked; `rekall_replan` and `rekall_delete_step`, which can only delete draft and open steps of a task, the first inside the transaction that lays their replacement; `rekall_edit_step`, which can only rewrite the title or detail of one draft or open step; `rekall_create_task`, which can only add a `TODO` task or epic whose steps, a checklist or a flow, start open; `rekall_join_epic`, which can only file one task under an epic of its project; `rekall_description`, which can only replace the description of one task, whole, opening no revision and keeping no copy of the old text; `rekall_note`, which can only add a new note to one task; `rekall_feedback`, which can only answer open entries (waiting or in a pass) of one task's thread by their seq; `rekall_project_section`, which can only add a section to a project or rewrite the body of one that already has that title, and `rekall_component`, which can only add or rewrite one component, both of them only as a waiting change on a project that reviews what sessions write; `rekall_diagram`, which writes a validated diagram or replaces one on the same project; `rekall_walkthrough_answer`, which can only add a session's answer to a question asked about one step of a stored walkthrough; `rekall_inventory`, which can only replace one project's dependency list; `rekall_assess_vulnerability`, which can only write a verdict on one exposure the project already has; `rekall_propose_knowledge`, which can only record changes to a project's knowledge base that wait for a person and mark its tasks read; `rekall_principle`, which can only add one principle under General, a language, one of its frameworks or a project, filed under an existing topic, or rewrite one found by its title, creating a missing language or framework, and can create no topic, delete no principle and change no project's choice (`rekall_read_principles`, beside it, writes nothing); and `rekall_preview`, which prepares, publishes or stops a static mockup for one task. |
 | D3 | Markdown content lives in the database | One backup target, reachable through MCP, searchable. |
 | D4 | One entry point, and it is a slash command | A session begins with `/rk task:VG-12`, not with a question. Reaching a record through a natural-language query costs several turns and a few thousand tokens before any work starts, and it is the part that fails when the model guesses the wrong entity. An explicit anchor removes both. |
 | D5 | The model is fixed at compile time | There is no runtime meta-model and no DDL engine. Company, project, task and document are fixed SeaORM entities; adding a new kind of record is a model and a migration, not a screen. The status, state and kind columns of `project`, `task`, `task_step`, `run_queue`, `run_queue_item`, `external_connection` and `task_feedback` carry a `CHECK` of the stored names of their enum (migration `078-enum-and-scope-checks`): a new variant of one of those enums needs a migration that rebuilds its table. |
@@ -197,7 +197,7 @@ is found by opening one folder per crate:
 | `wrapup`, `review`, `timeentry` | the wrapup, the review line, logged time. In Review, `TaskStepService` and `TaskReviewService` accept, send back and undo against the saved revision. Undo restores the claim timestamp and removes the send-back pass or task feedback. Review decisions are console actions. |
 | `picture` | the pictures a markdown text shows, kept as files in `images/` beside the database (D11): `PicturePath` and the `PictureStore` port in `rekall-core`, the `PictureReference` rule that finds them in a markdown text, `PictureService` in `rekall-console`, which names the folder after the owner (a task, a project's blueprint, a page or a component), judges the format by the content and turns a picture into the PNG an export prints, `PictureCleanupService` beside it, which deletes the pictures no text shows (§4.7), and `FolderPictureStore` in `rekall-infra`. Called `picture` so no module shadows the `image` crate; no table behind it: its folder in `rekall-store` holds only the queries that read every text column (`picture_text`) |
 | `preview` | static mockup review for an opted-in task: `PreviewService` checks the task and project, and the `PreviewHost` port prepares, publishes and stops snapshots. `MockupReviewService` persists per-task review state (`mockup_review`, `WAITING` or `APPROVED`) so published mockups hold session claims and non-review step starts while `live_preview` is on, and `ContextService` renders `<mockup>` in task context. `LocalPreviewHost` serves snapshots on an ephemeral loopback listener, dispatches element comments to the task's active Chat or Terminal (appending each accepted comment to `comments.md`), handles browser **OK** approvals (`POST /__rekall_preview/approve`, exporting the published snapshot and `comments.md` to `approved/`, recording `APPROVED`, notifying any live session and stopping the listener), and announces changes using `preview-session`. The console reads and stops publications through REST. |
-| `principle` | a rule on how code is written (`principle`), owned by a shared set (`principle_set`) or by one project, never both, and filed under one topic (`principle_topic`); a set with no parent is a language and one with a parent is a framework of that language; a project adopts whole sets (`project_principle_set`), leaves single principles of them out (`project_principle_exclusion`) or picks single principles (`project_principle`). Stored in `rekall-store`, with a title of at most 200 characters and a text of at most 20,000, the length a context shows whole. In `rekall-core`, `ProjectPrincipleService` reads the ones that apply to a project (§5), `PrincipleLibraryService` answers `rekall_read_principles` and `PrincipleAuthoringService` writes one for `rekall_principle`; in `rekall-console`, `PrincipleSetService`, `PrincipleTopicService`, `PrincipleService` and `PrincipleAdoptionService` are what a person writes through, and alone delete or choose; `PrincipleExportService` writes what a project follows as one file, typed as `PrincipleFile`, and `PrincipleImportService` previews such a file and imports it into another project, through the services above (§4.8) |
+| `principle` | a rule on how code is written (`principle`), owned by a shared set (`principle_set`) or by one project, never both, and filed under one topic (`principle_topic`); one set is General, for rules that hold in any language; any other set with no parent is a language and one with a parent is a framework of that language; a project adopts whole sets (`project_principle_set`), leaves single principles of them out (`project_principle_exclusion`) or picks single principles (`project_principle`). Stored in `rekall-store`, with a title of at most 200 characters and a text of at most 20,000, the length a context shows whole. In `rekall-core`, `ProjectPrincipleService` reads the ones that apply to a project (§5), `PrincipleLibraryService` answers `rekall_read_principles` and `PrincipleAuthoringService` writes one for `rekall_principle`; in `rekall-console`, `PrincipleSetService`, `PrincipleTopicService`, `PrincipleService` and `PrincipleAdoptionService` are what a person writes through, and alone delete or choose; `PrincipleExportService` writes what a project follows as one file, typed as `PrincipleFile`, and `PrincipleImportService` previews such a file and imports it into another project, through the services above (§4.8) |
 | `profile` | the one developer profile (`developer_profile`, a single row absent until first saved): who reads what sessions write for a developer, rendered as `<developer>` at the top of every context; Settings writes it, no session can |
 | `commit`, `diagram`, `token`, `search`, `context` | logged commits and what they and the working tree changed, stored diagrams and how far the code they cite drifted since the commit they were written at (`DiagramDriftService` reads `git diff -U0` against the working tree through `GitRepositoryInspector`), token usage, search (task descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries; no table of its own), context assembly and its size. `TaskChangesService` keeps up to sixteen task-scoped Changes snapshots for five minutes. The file index carries metadata from capped patches, and hunk reads parse the selected file spans from the same captured patches. |
 | `context_fill` | the last share of its context window a chat held at the end of a turn, per task and per step (`ContextFillService`, the only writer of `context_fill`; the console reads it with `GET /api/context-fill?taskId=`, which answers an empty list for a task with none) |
@@ -341,10 +341,27 @@ chat's own route. Each subject keeps its own draft, a list of passages, each wit
 `lib/talk-message.ts` writes the draft as a `[Talk]` message and reads it back for the panel.
 `.claude/rk/discussing.md` tells the session how to read it, so the two change together.
 
-A knowledge discussion holds its project's session alone: asking for it again returns the live one, and it
-and any other session on that project refuse each other with a 409, as a page discussion does. Otherwise a
-second request would be typed into the conversation. `TerminalOpening` (`rekall-core`) decides it and
+Three discussions hold their project's session alone: of the whole knowledge base, of one page
+(`DISCUSS_PAGE`) and of a principle (`DISCUSS_PRINCIPLE`). Asking for the same one again returns the live
+session, and it and any other session opened on the project alone refuse each other with a 409 that names
+what holds it. Otherwise a second request would be typed into the conversation. Two principle discussions
+are the same only when idea and place are. `TerminalOpening` (`rekall-core`) decides it and
 `page-discussion.ts` mirrors it for the console.
+
+**Discussions beside their subject.** A page discussion is held beside the page and a principle discussion
+beside the library, never in the Talk panel. The address carries the session (`?session=`), so a reload or a
+link shows it again and hiding it leaves it running. Both use one panel of `chat`: `DiscussionFrame` is the
+title, the way back and the footer, and `DiscussionPanel` puts the conversation and the key that asks the
+session to save inside it. The form that starts a principle discussion uses the frame alone. Neither piece
+knows what is discussed: `knowledge` and `principles` pass the subject, the outcome and the sentence to send,
+which `.claude/rk/discussing.md` names, so the two change together.
+
+A principle discussion opens from `principles` on a project with a folder, with an idea of up to 2,000
+characters and an optional language, framework and topic. The session reports them (`principle` on the
+terminal view), so the panel and the marked square of the map survive a reload. The library is outside the
+console's shell, so `usePrincipleDiscussion` listens to the `chat-session` frames itself. What the discussion
+saved is not recorded: `lib/principle-outcome.ts` finds it as the principles of the library and of the project
+changed since the session started, newest first. One written by hand meanwhile is listed too.
 
 `Bootstrap.vue` mounts the panel once, outside the router's page, and loads it when a talk first opens.
 `talk` imports `voice` for the microphone, `chat` and `thread` for the conversation and approvals, and
@@ -654,7 +671,7 @@ Project ──< VulnerabilityExposure >── SecurityAdvisory
 | `commit_reference` | through its task | `task_id`, `step_id` (set null when the step is deleted, so the commit stays on its task; migration `076-commit-reference-step-kept`), `commit_hash`, `comment`, `diff`, `in_context`; indexed by task and by step; deleted with its task |
 | `wrapup` | through its task | `task_id` unique, `body_markdown`, `written_by` |
 | `mockup_review` | through its task | `task_id` (the key: one row per task that has published a static mockup), `state` (`WAITING` or `APPROVED`), `step_id` (nullable, set null when the step is deleted, indexed), `revision`, `approved_path` (nullable), `updated_at`; holds session claims while `WAITING` and `live_preview` is on; deleted with its task (migration `117-mockup-review`) |
-| `principle_set` | `id` | `name`, `description` (nullable), `parent_id` (nullable: none on a language, the language on a framework; a language that holds frameworks cannot be deleted); listed with each language before its frameworks, both by name; lives outside any project (migrations `118-principle`, `119-principle-layers`) |
+| `principle_set` | `id` | `name`, `description` (nullable), `parent_id` (nullable: none on a language, the language on a framework; a language that holds frameworks cannot be deleted), `general` (true on exactly one set, which has no parent: a check and a unique index hold it); listed with General first, then each language before its frameworks, both by name; lives outside any project (migrations `118-principle`, `119-principle-layers`, `120-principle-general`, which makes an existing language named General the general set, with its principles and the projects that use it, or creates an empty one) |
 | `principle_topic` | `id` | `name` (at most 80 characters), `hint` (nullable, at most 200), `position`; what a principle is about, one list for every language, framework and project, never empty |
 | `principle` | through its set or project | `set_id` or `project_id` (a check refuses both and neither), `topic_id`, `title`, `body_markdown`; listed by creation, oldest first; deleted with its set or project |
 | `project_principle_set` | through its project | `project_id` and `set_id`, together the key: the project takes every principle of the set, now and later; deleted with either |
@@ -909,19 +926,21 @@ on the event stream (`PictureCleanupStreamEvent`: `state`, `percentage`, and `co
 
 ### 4.8 Principles
 
-A principle lives under a **language**, under one of its **frameworks**, or in one project, and is
-filed under a **topic**: one list, in one order, for every one of them. A person writes, files, moves,
-deletes and chooses principles through the console services. A session, when asked, adds or rewrites
-one principle at a time (`rekall_principle`): under a language, a framework inside it or one project,
-and filed under a topic that exists, creating a language or framework that is missing. It deletes
-nothing, creates no topic and changes no project's choice, and an open console hears its write like any
+A principle lives under **General**, when it holds in any language, under a **language**, under one of
+its **frameworks**, or in one project, and is filed under a **topic**: one list, in one order, for every
+one of them. A person writes, files, moves, deletes and chooses principles through the console services.
+A session, when asked, adds or rewrites one principle at a time (`rekall_principle`): under General, a
+language, a framework inside it or one project, and filed under a topic that exists, creating a language
+or framework that is missing. It deletes nothing, creates no topic and changes no project's choice, and an open console hears its write like any
 other. `rekall_read_principles` gives it the topics with their hints and the principles there are.
 
 The rules the services hold:
 
 - A name is unique among languages, and among the frameworks of one language; a topic's name is unique;
   a principle's title is unique within its set or its project. All ignoring case.
-- There are two levels: a framework's parent is a language. A language that holds frameworks can be
+- There is one General. It is always there, holds no frameworks and cannot be renamed, moved or deleted;
+  its description and its principles can change. A project takes or picks from it as from a language.
+- Below it there are two levels: a framework's parent is a language. A language that holds frameworks can be
   neither deleted nor moved under another.
 - Deleting a topic moves its principles, the projects' own included, to a topic named with it. The
   last topic cannot be deleted.
@@ -937,7 +956,7 @@ The rules the services hold:
 
 | Route | Does |
 |---|---|
-| `GET /api/principle-sets` | Every set with its principles, each language by name followed by its frameworks by name, with `parentId`; `usedBy` on each set and principle names the projects that use it, and whether by taking the set whole; `leftOutBy` on a principle names the projects that leave it out |
+| `GET /api/principle-sets` | Every set with its principles, General first, then each language by name followed by its frameworks by name, with `parentId` and `general`; `createdAt` and `updatedAt` on each principle; `usedBy` on each set and principle names the projects that use it, and whether by taking the set whole; `leftOutBy` on a principle names the projects that leave it out |
 | `POST /api/principle-sets` | Creates a language from `name` and `description`, or with `parentId` a framework of it, `201` |
 | `PUT /api/principle-sets/{id}`, `DELETE` | Changes `name` and `description`, keeping a field left out, or deletes it with its principles |
 | `PUT /api/principle-sets/{id}/parent` | Moves it under the language `parentId`, or makes it a language when null |
@@ -946,7 +965,7 @@ The rules the services hold:
 | `DELETE /api/principle-topics/{id}?moveTo=` | Deletes a topic, moving its principles to `moveTo` |
 | `PUT /api/principle-topics/order` | Takes `topicIds`, every topic once |
 | `POST /api/principle-sets/{id}/principles` | Adds a principle from `title`, `bodyMarkdown` and `topicId`, `201` |
-| `GET /api/projects/{id}/principles` | `setIds` taken whole, `principleIds` picked, `leftOutIds`, the `groups` that apply and their `totalCharacters`, counted over the texts |
+| `GET /api/projects/{id}/principles` | `setIds` taken whole, `principleIds` picked, `leftOutIds`, the `groups` that apply, each principle with `createdAt` and `updatedAt`, and their `totalCharacters`, counted over the texts |
 | `POST /api/projects/{id}/principles` | Adds a principle of the project's own from `title`, `bodyMarkdown` and `topicId`, `201` |
 | `PUT /api/projects/{id}/principles/adoption` | Replaces the choice with `setIds`, `principleIds` and `leftOutIds` |
 | `GET /api/projects/{id}/principles/file` | Downloads everything the project follows as `<label>-principles.json`, the file described below |
@@ -955,8 +974,8 @@ The rules the services hold:
 | `PUT /api/principles/{id}`, `DELETE` | Changes a principle, or files it under `topicId` or `setId`, keeping a field left out; deletes it |
 
 A blank name or title, a principle created without `topicId`, a text over
-its limit, a framework under a framework and an order that does not name every topic once are `400`; a
-name or title already used, a language that still holds frameworks, and a topic that still holds
+its limit, a framework under a framework or under General and an order that does not name every topic once are `400`; a
+name or title already used, renaming, moving or deleting General, a language that still holds frameworks, and a topic that still holds
 principles with no `moveTo` or is the last are `409`; an unknown set, topic, principle or project is
 `404`. Each write is a `principle` frame on the event stream, with the `projectId` whose own principles
 or choice changed, or null when the library did.
@@ -970,7 +989,7 @@ is `409`. The file is JSON:
 | `format`, `version` | `rekall-principles` and `1`, what a reader checks first |
 | `project` | The `label` and `title` of the project it came from |
 | `topics` | `name` and `hint` of the topics its principles use, in the library's order |
-| `sources` | One entry for each language or framework the project uses, in library order: `language`, `framework` (null on a language), `description`, `use` and `principles` (`topic`, `title`, `bodyMarkdown`, `leftOut`) |
+| `sources` | One entry for General and each language or framework the project uses, in library order: `language` (`General` for that one), `framework` (null on a language), `description`, `use` and `principles` (`topic`, `title`, `bodyMarkdown`, `leftOut`) |
 | `own` | The project's own principles: `topic`, `title`, `bodyMarkdown` |
 
 `use` is `WHOLE` when the project takes the whole set: every principle is there, those it leaves out
@@ -989,6 +1008,7 @@ never takes away a principle the project followed.
 - Everything is matched by name, ignoring case: a topic, a language, a framework inside its language, a
   principle by its title inside its place, an own principle by its title inside the project. A principle is
   `NEW`, `SAME`, or `DIFFERENT` when the text or the topic is another.
+- General in the file is General here, because both libraries have one. A framework under it is refused.
 - Missing topics go after the last one, then missing languages and frameworks are created. Those already
   here keep their hint, description and place. New principles keep the order of the file.
 - A `DIFFERENT` principle keeps the text and topic it has here unless its id is in `overwriteIds`. An id that
@@ -1068,11 +1088,11 @@ A project's principles arrive the other way round, whole, as a `<principles>` bl
 blueprint, and a task's context carries them once, with its project's record. They are rules that
 hold for every piece of code, so a session cannot be left to decide which one to read, and none is
 ever cut: a principle is at most as long as a context shows a text whole. `ProjectPrincipleService`
-groups them by where they come from, general before specific: each language by name followed by its
-frameworks by name, then the project's own. A set the project takes whole gives every principle but
+groups them by where they come from, general before specific: General, then each language by name followed
+by its frameworks by name, then the project's own. A set the project takes whole gives every principle but
 the ones it leaves out, any other the ones it picked, and a set that gives none is not there. Inside a
-group they follow the order of their topics, then creation. Each element names its topic and its
-language, its framework too when it has one, or says it is the project's own. The block opens by
+group they follow the order of their topics, then creation. Each element names its topic and
+its language, its framework too when it has one, or says it is general or the project's own. The block opens by
 telling the session to follow every one, that the more specific wins where two disagree, and to ask
 where one contradicts the task, a step or the repository's instructions.
 
