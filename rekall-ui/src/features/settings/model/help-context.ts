@@ -240,6 +240,18 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
         body: 'Move a principle from its form, its Move to… menu or by dragging it on the map. A move to another language or framework first shows who keeps it, starts receiving it or stops. Manage renames, moves and deletes languages and frameworks, and orders the topics.'
       },
       {
+        title: 'Exporting to another Rekall',
+        body: 'In a project’s Principles tab, press Export to see what the file will hold, then Download to save it. It holds the project’s own principles, the shared ones it follows, and whether each language or framework is taken whole or chosen. A principle left out goes too, marked as left out. No other project is named.'
+      },
+      {
+        title: 'Importing from another Rekall',
+        body: 'Create the project first, then press Import in its Principles tab and choose or drop the file. A preview shows what is new, the same or different, what will be created and how many principles the project will follow. Nothing is written until you press Import there. Where a principle differs, the text here stays unless you pick Take the file’s text; a shared one then changes in every project that uses it, and the preview names them.'
+      },
+      {
+        title: 'What an import never does',
+        body: 'An import only adds to what the project follows. It deletes no principle, and it writes everything or nothing. The two Rekalls stay separate: a later change in one reaches the other only when you export again and import the new file.'
+      },
+      {
         title: 'What a session may do',
         body: 'You write, organise and choose principles in the console. A session can also add or rewrite one when you ask it to, under a language, a framework or a project and an existing topic, creating a language or framework that is missing. It cannot delete a principle, create a topic or change which ones a project uses.'
       },

@@ -101,9 +101,11 @@ describe('the Help section', () => {
     expect(help.get('[data-testid="help-guidance"]').text()).toContain('frameworks of a language')
     expect(help.get('[data-testid="help-guidance"]').text()).toContain('knowledge page')
     expect(help.get('[data-testid="help-guidance"]').text()).toContain('cannot delete a principle')
+    expect(help.get('[data-testid="help-guidance"]').text()).toContain('press Export to see what the file will hold, then Download')
+    expect(help.get('[data-testid="help-guidance"]').text()).toContain('An import only adds to what the project follows')
     expect(help.findAll('[data-testid="help-tool"] code').map((code) => code.text())).toEqual(['rekall_read_principles', 'rekall_principle'])
 
-    for (const words of ['framework', 'own principle']) {
+    for (const words of ['framework', 'own principle', 'import', 'another rekall']) {
       const searchHelp = mountHelp('load')
       await searchHelp.get('input[type="search"]').setValue(words)
       expect(searchHelp.findAll('[data-testid="help-panel"]').map((panel) => panel.attributes('aria-label'))).toContain('Principles')
