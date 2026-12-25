@@ -18,7 +18,7 @@ async fn a_choice_comes_back_with_what_applies_and_its_length() {
 
     assert_eq!((view.set_ids.clone(), view.principle_ids.clone()), (vec![], vec![modules.id]));
     let origins: Vec<&PrincipleOrigin> = view.groups.iter().map(|group| &group.origin).collect();
-    assert_eq!(origins, [&PrincipleOrigin::Set { id: set.id, name: "Rust application".into(), adopted: false }, &PrincipleOrigin::Project]);
+    assert_eq!(origins, [&PrincipleOrigin::Set { id: set.id, name: "Rust application".into(), language: None, adopted: false }, &PrincipleOrigin::Project]);
     assert_eq!(view.total_characters, modules.body_markdown.len() + own.body_markdown.len());
     assert_eq!(fixture.adoption.of_project(fixture.vega).await.unwrap(), view);
 }

@@ -4,7 +4,7 @@ use serde_json::json;
 use super::*;
 
 fn principle(title: &str, body: &str) -> PrincipleView {
-    PrincipleView { id: Id::random(), title: title.into(), body_markdown: body.into() }
+    PrincipleView { id: Id::random(), topic_id: Id::random(), topic: "Other".into(), title: title.into(), body_markdown: body.into() }
 }
 
 fn rust_set(principles: Vec<PrincipleView>) -> Shelf {
@@ -57,7 +57,7 @@ fn an_unknown_title_is_refused_with_the_titles_there_are() {
 #[test]
 fn a_group_says_how_the_project_takes_it() {
     let adopted = group_shelf(PrincipleGroupView {
-        origin: PrincipleOrigin::Set { id: Id::random(), name: "Rust".into(), adopted: true },
+        origin: PrincipleOrigin::Set { id: Id::random(), name: "Rust".into(), language: None, adopted: true },
         principles: Vec::new(),
     });
     let own = group_shelf(PrincipleGroupView { origin: PrincipleOrigin::Project, principles: Vec::new() });

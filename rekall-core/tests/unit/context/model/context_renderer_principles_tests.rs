@@ -3,12 +3,13 @@ use rekall_kernel::Id;
 use super::*;
 use crate::principle::{PrincipleGroupView, PrincipleOrigin, PrincipleView};
 
-fn a_principle(title: &str, body: &str) -> PrincipleView {
-    PrincipleView { id: Id::random(), title: title.into(), body_markdown: body.into() }
+fn a_principle(topic: &str, title: &str, body: &str) -> PrincipleView {
+    PrincipleView { id: Id::random(), topic_id: Id::random(), topic: topic.into(), title: title.into(), body_markdown: body.into() }
 }
 
-fn from_set(name: &str, principles: Vec<PrincipleView>) -> PrincipleGroupView {
-    PrincipleGroupView { origin: PrincipleOrigin::Set { id: Id::random(), name: name.into(), adopted: true }, principles }
+fn from_set(name: &str, language: Option<&str>, principles: Vec<PrincipleView>) -> PrincipleGroupView {
+    let origin = PrincipleOrigin::Set { id: Id::random(), name: name.into(), language: language.map(str::to_string), adopted: true };
+    PrincipleGroupView { origin, principles }
 }
 
 #[test]
@@ -17,20 +18,27 @@ fn a_project_without_principles_renders_no_block() {
 }
 
 #[test]
-fn each_principle_says_where_it_comes_from_and_the_block_how_to_follow_them() {
+fn each_principle_says_its_topic_and_layer_and_the_block_how_to_follow_them() {
+    let own = vec![a_principle("Modules", "A crate holds one layer", "One per crate.")];
     let groups = [
-        from_set("Rust application", vec![a_principle("How to divide \"modules\"", "One per domain.")]),
-        PrincipleGroupView { origin: PrincipleOrigin::Project, principles: vec![a_principle("How to name a channel", "After its source.")] },
+        from_set("Rust", None, vec![a_principle("Errors", "Return errors as \"values\"", "Through Result.")]),
+        from_set("Tauri", Some("Rust"), vec![a_principle("Errors", "A command answers", "Readably.")]),
+        PrincipleGroupView { origin: PrincipleOrigin::Project, principles: own },
     ];
 
     let rendered = ContextRenderer.render_principles(&groups);
 
-    assert!(rendered.starts_with("\n<principles count=\"2\">\n"), "{rendered}");
+    assert!(rendered.starts_with("\n<principles count=\"3\">\n"), "{rendered}");
     assert!(rendered.contains("follow every one in what you plan, build or change"), "{rendered}");
-    assert!(rendered.contains("the project's own wins"), "{rendered}");
+    assert!(rendered.contains("from general to specific: a language, its frameworks, then the project's own"), "{rendered}");
+    assert!(rendered.contains("the more specific wins"), "{rendered}");
     assert!(rendered.contains("say so and ask"), "{rendered}");
-    assert!(rendered.contains("<principle title=\"How to divide 'modules'\" set=\"Rust application\">\nOne per domain.\n</principle>"), "{rendered}");
-    assert!(rendered.contains("<principle title=\"How to name a channel\" own=\"true\">\nAfter its source.\n</principle>"), "{rendered}");
+    let language = "<principle title=\"Return errors as 'values'\" topic=\"Errors\" language=\"Rust\">\nThrough Result.\n</principle>";
+    let framework = "<principle title=\"A command answers\" topic=\"Errors\" language=\"Rust\" framework=\"Tauri\">\nReadably.\n</principle>";
+    let project = "<principle title=\"A crate holds one layer\" topic=\"Modules\" own=\"true\">\nOne per crate.\n</principle>";
+    for element in [language, framework, project] {
+        assert!(rendered.contains(element), "{rendered}");
+    }
     assert!(rendered.ends_with("</principles>\n"), "{rendered}");
 }
 
@@ -38,7 +46,7 @@ fn each_principle_says_where_it_comes_from_and_the_block_how_to_follow_them() {
 fn a_body_at_its_cap_comes_out_whole() {
     let body = "b".repeat(rekall_store::principle::BODY_MAX_CHARACTERS);
 
-    let rendered = ContextRenderer.render_principles(&[from_set("Rust application", vec![a_principle("Long", &body)])]);
+    let rendered = ContextRenderer.render_principles(&[from_set("Rust", None, vec![a_principle("Other", "Long", &body)])]);
 
     assert!(rendered.contains(&body));
     assert!(!rendered.contains("[truncated"));

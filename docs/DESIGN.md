@@ -654,7 +654,7 @@ Project ──< VulnerabilityExposure >── SecurityAdvisory
 | `commit_reference` | through its task | `task_id`, `step_id` (set null when the step is deleted, so the commit stays on its task; migration `076-commit-reference-step-kept`), `commit_hash`, `comment`, `diff`, `in_context`; indexed by task and by step; deleted with its task |
 | `wrapup` | through its task | `task_id` unique, `body_markdown`, `written_by` |
 | `mockup_review` | through its task | `task_id` (the key: one row per task that has published a static mockup), `state` (`WAITING` or `APPROVED`), `step_id` (nullable, set null when the step is deleted, indexed), `revision`, `approved_path` (nullable), `updated_at`; holds session claims while `WAITING` and `live_preview` is on; deleted with its task (migration `117-mockup-review`) |
-| `principle_set` | `id` | `name`, `description` (nullable), `parent_id` (nullable: none on a language, the language on a framework; a language that holds frameworks cannot be deleted); listed by creation, oldest first; lives outside any project (migrations `118-principle`, `119-principle-layers`) |
+| `principle_set` | `id` | `name`, `description` (nullable), `parent_id` (nullable: none on a language, the language on a framework; a language that holds frameworks cannot be deleted); listed with each language before its frameworks, both by name; lives outside any project (migrations `118-principle`, `119-principle-layers`) |
 | `principle_topic` | `id` | `name` (at most 80 characters), `hint` (nullable, at most 200), `position`; what a principle is about, one list for every language, framework and project, never empty |
 | `principle` | through its set or project | `set_id` or `project_id` (a check refuses both and neither), `topic_id`, `title`, `body_markdown`; listed by creation, oldest first; deleted with its set or project |
 | `project_principle_set` | through its project | `project_id` and `set_id`, together the key: the project takes every principle of the set, now and later; deleted with either |
@@ -919,7 +919,7 @@ answers who uses each so the console can name them first.
 
 | Route | Does |
 |---|---|
-| `GET /api/principle-sets` | Every set, oldest first, with its principles; `usedBy` on each set and principle names the projects that use it, and whether by adopting the set |
+| `GET /api/principle-sets` | Every set with its principles, each language by name followed by its frameworks by name; `usedBy` on each set and principle names the projects that use it, and whether by adopting the set |
 | `POST /api/principle-sets` | Creates a set from `name` and `description`, `201` |
 | `PUT /api/principle-sets/{id}`, `DELETE` | Changes a set, keeping a field left out, or deletes it with its principles |
 | `POST /api/principle-sets/{id}/principles` | Adds a principle from `title` and `bodyMarkdown`, `201` |
@@ -994,11 +994,13 @@ A project's principles arrive the other way round, whole, as a `<principles>` bl
 blueprint, and a task's context carries them once, with its project's record. They are rules that
 hold for every piece of code, so a session cannot be left to decide which one to read, and none is
 ever cut: a principle is at most as long as a context shows a text whole. `ProjectPrincipleService`
-groups them by where they come from: each adopted set in library order, then each set the project
-only picks from, then the project's own. A principle appears once, so a pick from an adopted set
-adds nothing. The block opens by telling the session to follow every one, that the project's own
-wins over a shared one, and to ask where one contradicts the task, a step or the repository's
-instructions.
+groups them by where they come from, general before specific: each language by name followed by its
+frameworks by name, then the project's own. A set the project takes whole gives every principle but
+the ones it leaves out, any other the ones it picked, and a set that gives none is not there. Inside a
+group they follow the order of their topics, then creation. Each element names its topic and its
+language, its framework too when it has one, or says it is the project's own. The block opens by
+telling the session to follow every one, that the more specific wins where two disagree, and to ask
+where one contradicts the task, a step or the repository's instructions.
 
 Scalars are rendered as bullets and bodies as tags, which is why a description is a `<description>` block rather than a `description` bullet. It is a document, with headings, lists and a scope section, and a document inlined into a list item stops being one: every line after the first falls outside the bullet, and its own headings outrank the record's.
 

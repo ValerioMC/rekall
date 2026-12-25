@@ -1,5 +1,5 @@
 use rekall_kernel::Id;
-use rekall_store::principle;
+use rekall_store::{principle, principle_topic};
 use rekall_store::repository::equals_ignore_case;
 use serde::Serialize;
 
@@ -9,6 +9,8 @@ use crate::principle::rule::title_rules::kept;
 #[serde(rename_all = "camelCase")]
 pub struct PrincipleView {
     pub id: Id,
+    pub topic_id: Id,
+    pub topic: String,
     pub title: String,
     pub body_markdown: String,
 }
@@ -18,7 +20,13 @@ impl PrincipleView {
         equals_ignore_case(&self.title, &kept(Some(title)))
     }
 
-    pub fn of(principle: &principle::Model) -> Self {
-        Self { id: principle.id, title: principle.title.clone(), body_markdown: principle.body_markdown.clone() }
+    pub fn of(principle: &principle::Model, topic: &principle_topic::Model) -> Self {
+        Self {
+            id: principle.id,
+            topic_id: topic.id,
+            topic: topic.name.clone(),
+            title: principle.title.clone(),
+            body_markdown: principle.body_markdown.clone(),
+        }
     }
 }

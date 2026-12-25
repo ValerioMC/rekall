@@ -4,10 +4,10 @@ use crate::principle::fixtures::{own, shared, World};
 use crate::ProjectRef;
 
 #[tokio::test]
-async fn sets_and_their_principles_come_oldest_first() {
+async fn sets_come_by_name_and_their_principles_oldest_first_each_with_its_topic() {
     let world = World::new().await;
-    world.write(shared("Rust application", "How to divide modules", "By domain.")).await;
     world.write(shared("Web application", "How to name a route", "After the record.")).await;
+    world.write(shared("Rust application", "How to divide modules", "By domain.")).await;
     world.write(shared("Rust application", "How to define a method", "Refuse early.")).await;
 
     let sets = world.library.sets().await.unwrap();
@@ -16,6 +16,7 @@ async fn sets_and_their_principles_come_oldest_first() {
     let titles: Vec<&str> = sets[0].principles.iter().map(|principle| principle.title.as_str()).collect();
     assert_eq!(names, ["Rust application", "Web application"]);
     assert_eq!(titles, ["How to divide modules", "How to define a method"]);
+    assert_eq!(sets[0].principles[0].topic, "Other");
 }
 
 #[tokio::test]

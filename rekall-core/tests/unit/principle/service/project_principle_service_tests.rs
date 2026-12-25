@@ -3,6 +3,7 @@ use rekall_store::{company, project, ProjectStatus};
 use sea_orm::{ActiveModelTrait, DatabaseConnection, IntoActiveModel};
 
 use super::*;
+use crate::principle::PrincipleView;
 use crate::EventBus;
 
 struct Library {
@@ -34,6 +35,10 @@ impl Library {
         repo::project_principle::replace_of_project(&self.database.conn, self.vega.id, principle_ids).await.unwrap();
     }
 
+    async fn leave_out(&self, principle_ids: &[Id]) {
+        repo::project_principle_exclusion::replace_of_project(&self.database.conn, self.vega.id, principle_ids).await.unwrap();
+    }
+
     async fn applying(&self) -> Vec<PrincipleGroupView> {
         self.service.of_project(self.vega.id).await.unwrap()
     }
@@ -46,7 +51,7 @@ async fn an_adopted_set_gives_all_its_principles() {
 
     let groups = library.applying().await;
 
-    assert_eq!(groups, [set_group(&library.rust, true, &[&library.modules, &library.methods])]);
+    assert_eq!(groups, [set_group(&library.rust, None, true, &[&library.modules, &library.methods])]);
 }
 
 #[tokio::test]
@@ -56,7 +61,7 @@ async fn a_picked_principle_comes_without_the_rest_of_its_set() {
 
     let groups = library.applying().await;
 
-    assert_eq!(groups, [set_group(&library.rust, false, &[&library.modules])]);
+    assert_eq!(groups, [set_group(&library.rust, None, false, &[&library.modules])]);
 }
 
 #[tokio::test]
@@ -67,24 +72,64 @@ async fn a_pick_from_an_adopted_set_appears_once() {
 
     let groups = library.applying().await;
 
-    assert_eq!(groups, [set_group(&library.rust, true, &[&library.modules, &library.methods])]);
+    assert_eq!(groups, [set_group(&library.rust, None, true, &[&library.modules, &library.methods])]);
 }
 
 #[tokio::test]
-async fn adopted_sets_come_first_then_picked_ones_then_the_projects_own() {
+async fn a_language_comes_before_its_frameworks_and_the_projects_own_last_whatever_was_written_first() {
     let library = Library::new().await;
     let db = &library.database.conn;
-    let web = a_set(db, "Web application").await;
-    let routes = a_principle(db, Some(web.id), None, "How to name a route").await;
     let channel = a_principle(db, None, Some(library.vega.id), "How to name a telemetry channel").await;
+    let tauri = a_framework(db, &library.rust, "Tauri").await;
+    let commands = a_principle(db, Some(tauri.id), None, "How to answer a command").await;
     a_set(db, "Empty").await;
-    library.adopt(&[web.id]).await;
-    library.pick(&[library.methods.id]).await;
+    library.adopt(&[tauri.id, library.rust.id]).await;
 
     let groups = library.applying().await;
 
-    let own = PrincipleGroupView { origin: PrincipleOrigin::Project, principles: vec![PrincipleView::of(&channel)] };
-    assert_eq!(groups, [set_group(&web, true, &[&routes]), set_group(&library.rust, false, &[&library.methods]), own]);
+    let language = set_group(&library.rust, None, true, &[&library.modules, &library.methods]);
+    let framework = set_group(&tauri, Some(&library.rust), true, &[&commands]);
+    assert_eq!(groups, [language, framework, own_group(&[&channel])]);
+}
+
+#[tokio::test]
+async fn a_framework_applies_without_its_language() {
+    let library = Library::new().await;
+    let db = &library.database.conn;
+    let tauri = a_framework(db, &library.rust, "Tauri").await;
+    let commands = a_principle(db, Some(tauri.id), None, "How to answer a command").await;
+    library.pick(&[commands.id]).await;
+
+    let groups = library.applying().await;
+
+    assert_eq!(groups, [set_group(&tauri, Some(&library.rust), false, &[&commands])]);
+}
+
+#[tokio::test]
+async fn a_principle_left_out_is_missing_while_a_later_one_of_the_set_arrives() {
+    let library = Library::new().await;
+    library.adopt(&[library.rust.id]).await;
+    library.leave_out(&[library.methods.id]).await;
+    let errors = a_principle(&library.database.conn, Some(library.rust.id), None, "How to return an error").await;
+
+    let groups = library.applying().await;
+
+    assert_eq!(groups, [set_group(&library.rust, None, true, &[&library.modules, &errors])]);
+}
+
+#[tokio::test]
+async fn inside_a_group_principles_follow_their_topics_then_age() {
+    let library = Library::new().await;
+    let db = &library.database.conn;
+    let topics = repo::principle_topic::list_in_order(db).await.unwrap();
+    let layout = a_principle_under(db, &topics[0], library.rust.id, "Where a module lives").await;
+    library.adopt(&[library.rust.id]).await;
+
+    let groups = library.applying().await;
+
+    let titles: Vec<&str> = groups[0].principles.iter().map(|principle| principle.title.as_str()).collect();
+    assert_eq!(titles, ["Where a module lives", "How to divide modules", "How to define a method"]);
+    assert_eq!((groups[0].principles[0].topic_id, groups[0].principles[0].topic.as_str()), (layout.topic_id, topics[0].name.as_str()));
 }
 
 #[tokio::test]
@@ -94,7 +139,7 @@ async fn the_projects_own_principles_need_no_choice() {
 
     let groups = library.applying().await;
 
-    assert_eq!(groups, [PrincipleGroupView { origin: PrincipleOrigin::Project, principles: vec![PrincipleView::of(&channel)] }]);
+    assert_eq!(groups, [own_group(&[&channel])]);
 }
 
 #[tokio::test]
@@ -113,8 +158,32 @@ async fn an_adopted_set_with_no_principles_gives_no_group() {
     assert!(library.applying().await.is_empty());
 }
 
-fn set_group(set: &principle_set::Model, adopted: bool, principles: &[&principle::Model]) -> PrincipleGroupView {
-    PrincipleGroupView { origin: set_origin(set, adopted), principles: principles.iter().map(|principle| PrincipleView::of(principle)).collect() }
+fn set_group(
+    set: &principle_set::Model,
+    language: Option<&principle_set::Model>,
+    adopted: bool,
+    principles: &[&principle::Model],
+) -> PrincipleGroupView {
+    let language = language.map(|language| language.name.clone());
+    let origin = PrincipleOrigin::Set { id: set.id, name: set.name.clone(), language, adopted };
+    PrincipleGroupView { origin, principles: under_the_last_topic(principles) }
+}
+
+fn own_group(principles: &[&principle::Model]) -> PrincipleGroupView {
+    PrincipleGroupView { origin: PrincipleOrigin::Project, principles: under_the_last_topic(principles) }
+}
+
+fn under_the_last_topic(principles: &[&principle::Model]) -> Vec<PrincipleView> {
+    principles
+        .iter()
+        .map(|principle| PrincipleView {
+            id: principle.id,
+            topic_id: principle.topic_id,
+            topic: "Other".into(),
+            title: principle.title.clone(),
+            body_markdown: principle.body_markdown.clone(),
+        })
+        .collect()
 }
 
 async fn a_project(db: &DatabaseConnection) -> project::Model {
@@ -137,9 +206,24 @@ async fn a_set(db: &DatabaseConnection, name: &str) -> principle_set::Model {
     set
 }
 
-async fn a_principle(db: &DatabaseConnection, set_id: Option<Id>, project_id: Option<Id>, title: &str) -> principle::Model {
+async fn a_framework(db: &DatabaseConnection, language: &principle_set::Model, name: &str) -> principle_set::Model {
     let now = Instant::now();
-    let topic_id = repo::principle_topic::last(db).await.unwrap().id;
+    let set = principle_set::Model { id: Id::random(), parent_id: Some(language.id), name: name.into(), description: None, created_at: now, updated_at: now };
+    set.clone().into_active_model().insert(db).await.unwrap();
+    set
+}
+
+async fn a_principle(db: &DatabaseConnection, set_id: Option<Id>, project_id: Option<Id>, title: &str) -> principle::Model {
+    let topic = repo::principle_topic::last(db).await.unwrap();
+    insert_principle(db, topic.id, set_id, project_id, title).await
+}
+
+async fn a_principle_under(db: &DatabaseConnection, topic: &rekall_store::principle_topic::Model, set_id: Id, title: &str) -> principle::Model {
+    insert_principle(db, topic.id, Some(set_id), None, title).await
+}
+
+async fn insert_principle(db: &DatabaseConnection, topic_id: Id, set_id: Option<Id>, project_id: Option<Id>, title: &str) -> principle::Model {
+    let now = Instant::now();
     let principle = principle::Model { id: Id::random(), set_id, project_id, topic_id, title: title.into(), body_markdown: format!("{title}."), created_at: now, updated_at: now };
     principle.clone().into_active_model().insert(db).await.unwrap();
     principle

@@ -5,8 +5,8 @@ use super::text::attribute;
 use crate::principle::{PrincipleGroupView, PrincipleOrigin, PrincipleView};
 
 const HOW_TO_FOLLOW: &str = "These are the rules for how code is written in this project; follow every one in what you plan, \
-build or change. Where two disagree, the project's own wins. Where one contradicts the task, a step or the repository's \
-instructions, say so and ask.";
+build or change. They run from general to specific: a language, its frameworks, then the project's own. Where two disagree, \
+the more specific wins. Where one contradicts the task, a step or the repository's instructions, say so and ask.";
 
 impl ContextRenderer {
     pub fn render_principles(&self, groups: &[PrincipleGroupView]) -> String {
@@ -27,9 +27,21 @@ impl ContextRenderer {
 
 /// The body is written as stored: its cap is the length a context never cuts.
 fn element(origin: &PrincipleOrigin, principle: &PrincipleView) -> String {
-    let owner = match origin {
-        PrincipleOrigin::Set { name, .. } => format!("set=\"{}\"", attribute(name)),
+    format!(
+        "\n<principle title=\"{}\" topic=\"{}\" {}>\n{}\n</principle>\n",
+        attribute(&principle.title),
+        attribute(&principle.topic),
+        layer(origin),
+        principle.body_markdown
+    )
+}
+
+fn layer(origin: &PrincipleOrigin) -> String {
+    match origin {
+        PrincipleOrigin::Set { name, language: None, .. } => format!("language=\"{}\"", attribute(name)),
+        PrincipleOrigin::Set { name, language: Some(language), .. } => {
+            format!("language=\"{}\" framework=\"{}\"", attribute(language), attribute(name))
+        }
         PrincipleOrigin::Project => "own=\"true\"".to_string(),
-    };
-    format!("\n<principle title=\"{}\" {owner}>\n{}\n</principle>\n", attribute(&principle.title), principle.body_markdown)
+    }
 }

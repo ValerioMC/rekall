@@ -235,13 +235,13 @@ async fn replacing_a_choice_with_nothing_leaves_nothing() {
     let modules = a_shared_principle(db, &set).await;
     repo::project_principle_set::replace_of_project(db, vega.id, &[set.id]).await.unwrap();
     repo::project_principle::replace_of_project(db, vega.id, &[modules.id]).await.unwrap();
-    assert_eq!(repo::principle_set::list_adopted(db, vega.id).await.unwrap(), [set]);
+    assert_eq!(repo::project_principle_set::set_ids_of_project(db, vega.id).await.unwrap(), [set.id]);
     assert_eq!(repo::principle::list_picked(db, vega.id).await.unwrap(), [modules]);
 
     repo::project_principle_set::replace_of_project(db, vega.id, &[]).await.unwrap();
     repo::project_principle::replace_of_project(db, vega.id, &[]).await.unwrap();
 
-    assert!(repo::principle_set::list_adopted(db, vega.id).await.unwrap().is_empty());
+    assert!(repo::project_principle_set::set_ids_of_project(db, vega.id).await.unwrap().is_empty());
     assert!(repo::principle::list_picked(db, vega.id).await.unwrap().is_empty());
 }
 

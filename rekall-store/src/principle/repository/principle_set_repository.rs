@@ -11,7 +11,7 @@ pub async fn require(db: &impl ConnectionTrait, id: Id) -> Result<Model, RekallE
     find_by_id(db, id).await?.ok_or_else(|| RekallError::not_found("Principle set", id))
 }
 
-/// Every set, oldest first: the order the library shows them in.
+/// Every set, oldest first.
 pub async fn list_oldest_first(db: &impl ConnectionTrait) -> Result<Vec<Model>, RekallError> {
     Ok(Entity::find().order_by_asc(Column::CreatedAt).order_by_asc(Column::Id).all(db).await?)
 }
@@ -19,17 +19,6 @@ pub async fn list_oldest_first(db: &impl ConnectionTrait) -> Result<Vec<Model>, 
 pub async fn list_frameworks_of(db: &impl ConnectionTrait, language_id: Id) -> Result<Vec<Model>, RekallError> {
     Ok(Entity::find()
         .filter(Column::ParentId.eq(language_id))
-        .order_by_asc(Column::CreatedAt)
-        .order_by_asc(Column::Id)
-        .all(db)
-        .await?)
-}
-
-/// The sets a project adopts whole, in library order.
-pub async fn list_adopted(db: &impl ConnectionTrait, project_id: Id) -> Result<Vec<Model>, RekallError> {
-    let adopted = crate::repository::project_principle_set::set_ids_of_project(db, project_id).await?;
-    Ok(Entity::find()
-        .filter(Column::Id.is_in(adopted))
         .order_by_asc(Column::CreatedAt)
         .order_by_asc(Column::Id)
         .all(db)

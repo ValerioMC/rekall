@@ -1,9 +1,11 @@
 use rekall_kernel::{RekallError, Result};
-use rekall_store::principle_set;
+use rekall_store::{principle_set, principle_topic};
 use rekall_store::repository::{self as repo, equals_ignore_case};
 
+use crate::principle::rule::library_order::library_order;
 use crate::principle::rule::title_rules::kept;
-use crate::principle::{PrincipleGroupView, PrincipleView, ProjectPrincipleService, SharedPrincipleSetView};
+use crate::principle::rule::topic_rules::in_topic_order;
+use crate::principle::{PrincipleGroupView, ProjectPrincipleService, SharedPrincipleSetView};
 use crate::{in_read, load, Ctx, ProjectRef, Tx};
 
 /// What a session reads of the principles: the shared sets, and what applies to a project.
@@ -20,9 +22,10 @@ impl PrincipleLibraryService {
 
     pub async fn sets(&self) -> Result<Vec<SharedPrincipleSetView>> {
         in_read!(&self.ctx, |tx| {
+            let topics = repo::principle_topic::list_in_order(tx.db()).await?;
             let mut library = Vec::new();
-            for set in repo::principle_set::list_oldest_first(tx.db()).await? {
-                library.push(view_of(&tx, set).await?);
+            for set in library_order(repo::principle_set::list_oldest_first(tx.db()).await?) {
+                library.push(view_of(&tx, set, &topics).await?);
             }
             Ok::<_, RekallError>(library)
         })
@@ -32,9 +35,9 @@ impl PrincipleLibraryService {
     pub async fn set(&self, name: &str) -> Result<SharedPrincipleSetView> {
         in_read!(&self.ctx, |tx| {
             let wanted = kept(Some(name));
-            let sets = repo::principle_set::list_oldest_first(tx.db()).await?;
+            let sets = library_order(repo::principle_set::list_oldest_first(tx.db()).await?);
             match sets.iter().find(|set| equals_ignore_case(&set.name, &wanted)) {
-                Some(set) => view_of(&tx, set.clone()).await,
+                Some(set) => view_of(&tx, set.clone(), &repo::principle_topic::list_in_order(tx.db()).await?).await,
                 None => Err(no_such_set(&wanted, &sets)),
             }
         })
@@ -48,8 +51,8 @@ impl PrincipleLibraryService {
     }
 }
 
-async fn view_of(tx: &Tx, set: principle_set::Model) -> Result<SharedPrincipleSetView> {
-    let principles = repo::principle::list_of_set(tx.db(), set.id).await?.iter().map(PrincipleView::of).collect();
+async fn view_of(tx: &Tx, set: principle_set::Model, topics: &[principle_topic::Model]) -> Result<SharedPrincipleSetView> {
+    let principles = in_topic_order(topics, repo::principle::list_of_set(tx.db(), set.id).await?.iter())?;
     Ok(SharedPrincipleSetView { name: set.name, description: set.description, principles })
 }
 

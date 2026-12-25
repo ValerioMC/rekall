@@ -1,4 +1,4 @@
-use rekall_core::principle::{kept, kept_description, PrincipleStreamEvent};
+use rekall_core::principle::{kept, kept_description, library_order, PrincipleStreamEvent};
 use rekall_core::{in_read, in_write, Ctx, Tx};
 use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::repository::{self as repo, equals_ignore_case};
@@ -17,11 +17,11 @@ impl PrincipleSetService {
         Self { ctx }
     }
 
-    /// The library: every set with its principles and the projects that use them.
+    /// The library: every set with its principles and the projects that use them, in library order.
     pub async fn list(&self) -> Result<Vec<PrincipleSetView>> {
         in_read!(&self.ctx, |tx| {
             let mut library = Vec::new();
-            for set in repo::principle_set::list_oldest_first(tx.db()).await? {
+            for set in library_order(repo::principle_set::list_oldest_first(tx.db()).await?) {
                 library.push(view_of(&tx, set).await?);
             }
             Ok::<_, RekallError>(library)

@@ -50,6 +50,18 @@ async fn a_change_keeps_what_it_leaves_out_and_may_recase_its_own_name() {
 }
 
 #[tokio::test]
+async fn the_library_lists_sets_by_name_whatever_order_they_were_created_in() {
+    let fixture = Fixture::new().await;
+    fixture.set("Vue console").await;
+    fixture.set("rust application").await;
+
+    let library = fixture.sets.list().await.unwrap();
+
+    let names: Vec<&str> = library.iter().map(|set| set.name.as_str()).collect();
+    assert_eq!(names, ["rust application", "Vue console"]);
+}
+
+#[tokio::test]
 async fn the_library_says_which_projects_use_a_set_and_each_principle() {
     let fixture = Fixture::new().await;
     let set = fixture.set("Rust application").await;

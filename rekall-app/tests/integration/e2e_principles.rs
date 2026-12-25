@@ -28,14 +28,14 @@ async fn a_shared_principle_is_corrected_once_for_every_project_that_uses_it() {
     let adopted = app.put(&format!("/api/projects/{vega}/principles/adoption"), json!({ "setIds": [set_id] })).await;
     assert_eq!(adopted.status, 200, "{}", adopted.text);
     let picked = app.put(&format!("/api/projects/{orion}/principles/adoption"), json!({ "principleIds": [modules] })).await;
-    assert_eq!(picked.body["groups"][0]["origin"], json!({ "kind": "SET", "id": set_id, "name": "Rust application", "adopted": false }));
+    assert_eq!(picked.body["groups"][0]["origin"], json!({ "kind": "SET", "id": set_id, "name": "Rust application", "language": null, "adopted": false }));
     assert_eq!(picked.body["totalCharacters"], json!(15));
 
     let corrected = app.put(&format!("/api/principles/{modules}"), json!({ "bodyMarkdown": "One folder per domain." })).await;
     assert_eq!(corrected.status, 200, "{}", corrected.text);
 
     let task = context(&app, "task:VE-1").await;
-    assert_contains!(task, "<principles count=\"2\">", "One folder per domain.", "Refuse early.");
+    assert_contains!(task, "<principles count=\"2\">", "topic=\"Other\" language=\"Rust application\"", "One folder per domain.", "Refuse early.");
     let other = context(&app, "project:orion").await;
     assert_contains!(other, "<principles count=\"1\">", "One folder per domain.");
     assert_lacks!(other, "Refuse early.");
