@@ -76,11 +76,11 @@ convention are in `docs/DESIGN.md` §3 ("Layout inside a crate") and are not rep
 
 ## Comments
 
-- A comment says **why** or states a **rule** the code cannot express by itself. It never
-  restates the code.
-- At most 30 words on a function and 50 on a type or module.
-- Describe Rekall as it is. Do not reference the retired Java/Spring implementation
-  (`@Transactional`, `orElseThrow`, Hibernate, Jackson, H2).
+- Write no comments in code: Rust, TypeScript, Vue or CSS, doc comments included. Names, types and
+  small functions say what the code does.
+- A reason the code cannot show goes in the message of an `expect` or an error, in the name of a
+  test, or in `docs/DESIGN.md`.
+- A directive a tool reads, such as `eslint-disable-next-line`, is not a comment.
 - No `TODO` in committed code: fix it or open a task.
 
 ## Tests
