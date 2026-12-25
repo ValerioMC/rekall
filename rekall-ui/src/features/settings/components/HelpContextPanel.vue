@@ -20,7 +20,7 @@ defineProps<{ context: HelpContext; values: HelpValues; showSummary: boolean }>(
       <RouterLink to="/settings/sessions" class="focus-ring rounded-key text-text underline underline-offset-2 hover:text-accent">Sessions and run queue</RouterLink>.
     </p>
     <p v-if="context.id === 'principles'" class="-mt-3 text-small text-text-muted">
-      Shared sets live in
+      Languages and frameworks live in
       <RouterLink to="/principles" class="focus-ring rounded-key text-text underline underline-offset-2 hover:text-accent">Library → Principles</RouterLink>.
     </p>
     <div v-if="context.guidance?.length" class="flex max-w-[68ch] flex-col gap-3" data-testid="help-guidance">

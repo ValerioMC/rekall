@@ -103,8 +103,8 @@ export const HELP_TOOLS: Readonly<Record<HelpToolName, HelpTool>> = {
   rekall_propose_knowledge: { name: 'rekall_propose_knowledge', access: 'write', effect: 'Proposes functional, high-level changes to pages, entries, components and the blueprint; nothing changes until you accept.' },
   rekall_component: { name: 'rekall_component', access: 'write', effect: 'Records a folder of a project as a component: a summary and a structured description of its responsibilities, boundaries and external interfaces; one with that name or folder is rewritten. A project may keep it for your review.' },
   rekall_read_components: { name: 'rekall_read_components', access: 'read', effect: 'Lists a project’s components with their summaries, or reads one whole.' },
-  rekall_read_principles: { name: 'rekall_read_principles', access: 'read', effect: 'Lists the shared sets and their principles, or the ones a project uses, or reads one whole.' },
-  rekall_principle: { name: 'rekall_principle', access: 'write', effect: 'Adds a principle to a shared set or a project, or rewrites one by its title. A set it creates applies to no project until you adopt it.' },
+  rekall_read_principles: { name: 'rekall_read_principles', access: 'read', effect: 'Lists the topics and every language with its frameworks and principles, or what applies to one project, or reads one principle whole.' },
+  rekall_principle: { name: 'rekall_principle', access: 'write', effect: 'Adds a principle under a language, a framework or a project, filed under a topic, or rewrites one by its title. A language or framework it creates applies to no project until you choose it.' },
   rekall_create_task: { name: 'rekall_create_task', access: 'write', effect: 'Creates a task or an epic in a project, with its description and up to 20 steps, as a checklist or a flow.' },
   rekall_join_epic: { name: 'rekall_join_epic', access: 'write', effect: 'Files a task under an epic of its project, or moves it to another one.' },
   rekall_description: { name: 'rekall_description', access: 'write', effect: 'Replaces a task’s description whole; the old text is not kept.' },
@@ -214,15 +214,34 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     commandsHeading: '',
     commands: [],
     directTools: ['rekall_read_principles', 'rekall_principle'],
-    examples: [],
+    examples: [
+      {
+        title: 'Extract and split a project’s principles',
+        prompt:
+          'In Rekall, read the code and instructions of project {project} and write its coding principles: what holds for any project in its language under the language, what exists because of a framework under that framework, and what names this repository’s files or types under project {project}.',
+        tools: ['rekall_read_principles', 'rekall_principle']
+      }
+    ],
     guidance: [
       {
-        title: 'Sets, adopt and pick',
-        body: 'Write shared principles in named sets under Library → Principles, such as Rust application. In a project’s Principles tab, adopt a whole set so every principle in it applies now and later, or pick single principles from it. They stay linked, so correcting a principle corrects it in every project that uses it.'
+        title: 'Languages, frameworks and topics',
+        body: 'Shared principles live under Library → Principles, in languages such as Rust and in the frameworks of a language such as Tauri. Each is filed under a topic from one list, such as Modules, Errors or Testing. A language opens as a map, with topics down the side and the language and its frameworks across, so you see what is written and what is empty. Find a principle searches every title and text.'
       },
       {
-        title: 'Own principles and who writes them',
-        body: 'Write an own principle in a project’s Principles tab when a rule belongs to that project alone. An own principle wins over a shared one. Each principle holds up to 20,000 characters and is never cut. You write and choose principles in the console. A session can also add or rewrite one when you ask it to. It cannot delete a principle or change which ones a project uses.'
+        title: 'What a project is built with',
+        body: 'In a project’s Principles tab each language and framework is Not used, Chosen or Whole. Whole takes every principle, now and later, and you can leave some out. Chosen takes only the ones you tick, one at a time or a whole topic. New project asks which to take whole. The principles stay linked, so correcting one corrects it in every project that uses it.'
+      },
+      {
+        title: 'The project’s own, and which wins',
+        body: 'Write an own principle in a project’s Principles tab when a rule belongs to that project alone; you can move it into the library later. Sessions receive the general before the specific: the language, its frameworks, then the own principles, and where two disagree the more specific wins. Each holds up to 20,000 characters and is never cut.'
+      },
+      {
+        title: 'Moving and organising',
+        body: 'Move a principle from its form, its Move to… menu or by dragging it on the map. A move to another language or framework first shows who keeps it, starts receiving it or stops. Manage renames, moves and deletes languages and frameworks, and orders the topics.'
+      },
+      {
+        title: 'What a session may do',
+        body: 'You write, organise and choose principles in the console. A session can also add or rewrite one when you ask it to, under a language, a framework or a project and an existing topic, creating a language or framework that is missing. It cannot delete a principle, create a topic or change which ones a project uses.'
       },
       {
         title: 'When to write a knowledge page instead',

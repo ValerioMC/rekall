@@ -221,6 +221,14 @@ The dropdown under the menu key is 308px with one row per page: Review, Projects
 ### Tree
 Rows of 32px (30px for what sits under another), 5px corners, a raised slate fill on the address in view. A branch folds from its chevron and opens from the rest of its row. A review count is soft gold, a session at work an indigo dot, a missing credential a yellow dot.
 
+### Principle Map
+
+A grid with topics as rows and sources as columns: a language, its frameworks, then in a project its own.
+The topic column stays put while the columns scroll, and a hairline bracket runs from a language over its
+frameworks. A filled square holds principle titles as raised chips; an empty one is a dashed slot that turns
+amber only under the pointer or focus, or reads "Says nothing" where the map only reports. "wins on this
+topic" is a quiet outlined pill, never a colour. Below 39rem the columns unstack under each topic.
+
 ### Figure Strip
 A pane's numbers side by side in one hairline card, the label in Caption over a Display figure; only the review count (soft gold) and the work in progress (indigo) are coloured, and zero counts stay untinted.
 

@@ -129,5 +129,5 @@ Don't:
 - Don't add a light theme or a mobile layout; both are out of scope.
 - Don't put a bracketed font size, a bracketed radius, a numeric `duration-*`, a literal `cubic-bezier`, `transition-all` or a `prefers-reduced-motion` query in a component; the tokens spec fails on them.
 - Don't let Claude's work read as accepted: only the console marks a step done, and the UI must make the claimed state legible as waiting.
-Components (24): Buttons, Status Pill, Anchor Chip, Sub-navigation, Menu, Tree, Figure Strip, Projects Table, Project Sections Ledger, Connections Table, Fields, Toast messages, Dialog Close Key, Project Export, Header Capsule, Provider Keycap, Run queue, Header Microphone, Dock, Talk Panel, Primary Button, Secondary Button, Field, Plan Tube
+Components (25): Buttons, Status Pill, Anchor Chip, Sub-navigation, Menu, Tree, Principle Map, Figure Strip, Projects Table, Project Sections Ledger, Connections Table, Fields, Toast messages, Dialog Close Key, Project Export, Header Capsule, Provider Keycap, Run queue, Header Microphone, Dock, Talk Panel, Primary Button, Secondary Button, Field, Plan Tube
 Full: .impeccable/design-full.md (read a section when you need its detail)

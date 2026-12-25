@@ -73,7 +73,7 @@ export const NAV_PAGES: readonly NavPage[] = [
       { to: '/diagrams', label: 'Diagrams', hint: 'Generated diagrams' },
       { to: '/exports', label: 'Exports', hint: 'PDF and Word files you exported' },
       { to: '/claude', label: 'Claude files', hint: 'Instructions, memories and skills' },
-      { to: '/principles', label: 'Principles', hint: 'Shared coding principles and sets' }
+      { to: '/principles', label: 'Principles', hint: 'Coding principles by language and topic' }
     ]
   },
   {
