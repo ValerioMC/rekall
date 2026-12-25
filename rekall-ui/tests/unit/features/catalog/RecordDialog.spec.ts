@@ -5,7 +5,9 @@ import RecordDialog from '@/features/catalog/components/RecordDialog.vue'
 import { useConsoleStore } from '@/stores/console.store'
 import { companyDraft, projectDraft, taskDraft, type RecordDraft } from '@/features/catalog/model/record-draft'
 import type { Company, Project, Task } from '@/features/catalog/model/catalog'
-import type { CompanyId, ProjectId, TaskId } from '@/model/branded'
+import type { CompanyId, PrincipleSetId, ProjectId, TaskId } from '@/model/branded'
+import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
+import { useProjectPrinciplesStore } from '@/features/principles/store/projectPrinciples.store'
 import { project } from '../project/project-task-fixtures'
 import { taskFixture } from '../../support/taskFixture'
 
@@ -181,6 +183,30 @@ describe('RecordDialog project folder', () => {
     await flushPromises()
 
     expect(store.updateProject).toHaveBeenCalledWith('p1', expect.objectContaining({ repoFolder: '/stored/vega' }))
+  })
+})
+
+describe('RecordDialog project principles', () => {
+  it('asks what a new project is built with and takes it once the project exists', async () => {
+    const store = useConsoleStore()
+    store.createProject = vi.fn().mockResolvedValue({ id: 'p9' } as Project)
+    const libraryStore = usePrincipleLibraryStore()
+    libraryStore.load = vi.fn().mockResolvedValue(undefined)
+    libraryStore.sets = [
+      { id: 's1' as PrincipleSetId, parentId: null, name: 'Rust', description: null, principles: [], usedBy: [] }
+    ]
+    const replace = vi.fn().mockResolvedValue(undefined)
+    useProjectPrinciplesStore().replaceAdoption = replace
+    const draft = { ...projectDraft('c1' as CompanyId), title: 'Vega', label: 'vega' } as RecordDraft
+    wrapper = mount(RecordDialog, { attachTo: document.body, props: { draft }, global: { plugins: [pinia] } })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="new-project-set-s1"] input').setValue(true)
+    await wrapper.get('[data-testid="record-save"]').trigger('click')
+    await flushPromises()
+
+    expect(replace).toHaveBeenCalledWith('p9', { setIds: ['s1'], principleIds: [], leftOutIds: [] })
+    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 })
 

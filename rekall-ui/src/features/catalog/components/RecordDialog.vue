@@ -67,7 +67,10 @@ async function save(): Promise<void> {
   const saved = await run(async () => {
     await writes.write(form.value, label.value, {
       company: async (companyId) => await companyFields.value?.applyImage(companyId),
-      project: async (projectId) => await projectFields.value?.applyImage(projectId)
+      project: async (projectId) => {
+        await projectFields.value?.applyPrinciples(projectId)
+        await projectFields.value?.applyImage(projectId)
+      }
     })
     return true
   }, `${isNew ? 'Created' : 'Saved'} ${title.value.trim()}`)
