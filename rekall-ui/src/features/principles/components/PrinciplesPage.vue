@@ -9,6 +9,7 @@ import FindField from '@/components/ui/FindField.vue'
 import LibrarySubNav from '@/features/diagram/components/LibrarySubNav.vue'
 import LanguageMapView from './LanguageMapView.vue'
 import LibraryShelf from './LibraryShelf.vue'
+import ManageLibrary from './ManageLibrary.vue'
 import MoveConfirm from './MoveConfirm.vue'
 import type { MoveTarget } from './MoveMenu.vue'
 import PrincipleFindResults from './PrincipleFindResults.vue'
@@ -25,7 +26,7 @@ import { placeGroups } from '@/features/principles/lib/places'
 import { principleDeleteBlast } from '@/features/principles/lib/principle-copy'
 import { findPrinciples } from '@/features/principles/lib/principle-find'
 import { languageHolding, libraryTotals } from '@/features/principles/lib/principle-library'
-import type { PrincipleSet, PrincipleSetInput } from '@/features/principles/model/principles'
+import type { PrincipleSet } from '@/features/principles/model/principles'
 import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
 import { asPrincipleId, asPrincipleSetId, type PrincipleId, type PrincipleSetId, type PrincipleTopicId } from '@/model/branded'
 import { useConsoleStore } from '@/stores/console.store'
@@ -82,6 +83,7 @@ const totals = computed(() => libraryTotals(languages.value))
 const hits = computed(() => findPrinciples(languages.value, topics.value, needle.value))
 const finding = computed(() => needle.value.trim().length > 0)
 const exampleProject = computed(() => consoleStore.projects[0]?.label ?? null)
+const managing = computed(() => route.query['view'] === 'manage' && !routeSetId.value)
 const movingTopic = computed(() => topics.value.find((topic) => topic.id === pending.value?.topicId)?.name ?? '')
 
 watch(
@@ -157,10 +159,7 @@ function move(setId: PrincipleSetId, principleId: PrincipleId, target: MoveTarge
   if (from && principle) request(principle, from, target)
 }
 
-async function submitSet(input: PrincipleSetInput): Promise<void> {
-  const noun = setDialog.value?.parent ? 'Framework' : 'Language'
-  const created = await run(() => store.createSet(input), `${noun} created.`)
-  if (!created) return
+function openCreated(created: PrincipleSet): void {
   setDialog.value = null
   openSet(created.id)
 }
@@ -277,6 +276,8 @@ onMounted(() => void loadLibrary())
         @new-framework="setDialog = { parent: language.language }"
       />
 
+      <ManageLibrary v-else-if="managing" :languages="languages" :topics="topics" />
+
       <PrincipleLibraryEmpty
         v-else-if="sets.length === 0"
         :project-label="exampleProject"
@@ -296,6 +297,12 @@ onMounted(() => void loadLibrary())
           </span>
           <span class="flex-1" />
           <AppButton v-if="finding" variant="ghost" data-testid="principles-clear" @click="needle = ''">Clear</AppButton>
+          <RouterLink v-else :to="{ name: 'principles', query: { view: 'manage' } }" class="focus-ring flat-control-feedback inline-flex h-8 items-center gap-2 rounded-control px-3.5 text-text-muted hover:key-slate hover:text-text" data-testid="principles-manage">
+            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3" />
+            </svg>
+            Manage
+          </RouterLink>
           <AppButton data-testid="principles-write" :disabled="languages.length === 0" @click="write(null, null)">
             <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
@@ -318,9 +325,8 @@ onMounted(() => void loadLibrary())
       <PrincipleSetDialog
         v-if="setDialog !== null"
         :parent="setDialog.parent"
-        :sending="isRunning"
         @cancel="setDialog = null"
-        @submit="submitSet"
+        @saved="openCreated"
       />
     </Transition>
 

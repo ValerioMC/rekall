@@ -20,17 +20,37 @@ export function pickedPrinciplesByProject(set: PrincipleSet, projectId: ProjectI
   )
 }
 
-export function setDeleteBlast(set: PrincipleSet): string {
-  if (set.usedBy.length === 0) return 'No project uses this set.'
-  const names = formatProjectList(set.usedBy.map((use) => use.projectTitle))
-  const verb = set.usedBy.length === 1 ? 'loses' : 'lose'
-  const details = set.usedBy.map((use) => {
-    if (use.adoptsSet) return `${use.projectTitle} adopted the whole set`
-    const picked = pickedPrinciplesByProject(set, use.projectId)
-    if (picked.length === 0) return `${use.projectTitle} picked from it`
-    return `${use.projectTitle} picked ${formatProjectList(picked.map((principle) => principle.title))}`
+export interface DeletionLine {
+  readonly projectId: ProjectId
+  readonly projectTitle: string
+  readonly why: string
+  readonly loses: string
+}
+
+function lostBy(set: PrincipleSet, use: PrincipleUse): number {
+  if (!use.adoptsSet) return pickedPrinciplesByProject(set, use.projectId).length
+  return set.principles.filter((principle) => !principle.leftOutBy.some((other) => other.projectId === use.projectId))
+    .length
+}
+
+export function setDeletionLines(set: PrincipleSet): DeletionLine[] {
+  return set.usedBy.map((use) => {
+    const lost = lostBy(set, use)
+    return {
+      projectId: use.projectId,
+      projectTitle: use.projectTitle,
+      why: use.adoptsSet ? `takes ${set.name} whole` : 'picks from it',
+      loses: `loses ${lost} ${lost === 1 ? 'principle' : 'principles'}`
+    }
   })
-  return `${names} ${verb} them from their next session. ${details.join('; ')}.`
+}
+
+export function setDeleteBlast(set: PrincipleSet): string {
+  if (set.usedBy.length === 0) return 'No project uses it.'
+  const names = formatProjectList(set.usedBy.map((use) => use.projectTitle))
+  return set.usedBy.length === 1
+    ? `${names} loses them from its next session.`
+    : `${names} lose them from their next session.`
 }
 
 export function principleDeleteBlast(principle: LibraryPrinciple): string {

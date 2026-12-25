@@ -4,6 +4,7 @@ import {
   PrincipleSetListSchema,
   PrincipleSetSchema,
   PrincipleTopicListSchema,
+  PrincipleTopicSchema,
   ProjectPrinciplesSchema
 } from './schemas/principles.schema'
 import type {
@@ -13,9 +14,10 @@ import type {
   PrincipleSet,
   PrincipleSetInput,
   PrincipleTopic,
+  PrincipleTopicInput,
   ProjectPrinciples
 } from '@/features/principles/model/principles'
-import type { PrincipleId, PrincipleSetId, ProjectId } from '@/model/branded'
+import type { PrincipleId, PrincipleSetId, PrincipleTopicId, ProjectId } from '@/model/branded'
 
 export async function fetchPrincipleSets(): Promise<PrincipleSet[]> {
   return request(async () => PrincipleSetListSchema.parse(await apiClient('/api/principle-sets')))
@@ -39,6 +41,34 @@ export async function updatePrincipleSet(id: PrincipleSetId, input: PrincipleSet
 
 export async function deletePrincipleSet(id: PrincipleSetId): Promise<void> {
   await request(() => apiClient(`/api/principle-sets/${id}`, { method: 'DELETE' }))
+}
+
+export async function movePrincipleSet(id: PrincipleSetId, parentId: PrincipleSetId | null): Promise<PrincipleSet> {
+  return request(async () =>
+    PrincipleSetSchema.parse(await apiClient(`/api/principle-sets/${id}/parent`, { method: 'PUT', body: { parentId } }))
+  )
+}
+
+export async function createPrincipleTopic(input: PrincipleTopicInput): Promise<PrincipleTopic> {
+  return request(async () =>
+    PrincipleTopicSchema.parse(await apiClient('/api/principle-topics', { method: 'POST', body: input }))
+  )
+}
+
+export async function updatePrincipleTopic(id: PrincipleTopicId, input: PrincipleTopicInput): Promise<PrincipleTopic> {
+  return request(async () =>
+    PrincipleTopicSchema.parse(await apiClient(`/api/principle-topics/${id}`, { method: 'PUT', body: input }))
+  )
+}
+
+export async function reorderPrincipleTopics(topicIds: readonly PrincipleTopicId[]): Promise<PrincipleTopic[]> {
+  return request(async () =>
+    PrincipleTopicListSchema.parse(await apiClient('/api/principle-topics/order', { method: 'PUT', body: { topicIds } }))
+  )
+}
+
+export async function deletePrincipleTopic(id: PrincipleTopicId, moveTo: PrincipleTopicId): Promise<void> {
+  await request(() => apiClient(`/api/principle-topics/${id}`, { method: 'DELETE', query: { moveTo } }))
 }
 
 export async function createSetPrinciple(setId: PrincipleSetId, input: PrincipleInput): Promise<PrincipleRecord> {

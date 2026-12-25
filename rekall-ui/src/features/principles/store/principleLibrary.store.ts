@@ -2,13 +2,18 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {
   createPrincipleSet,
+  createPrincipleTopic,
   createSetPrinciple,
   deletePrinciple,
   deletePrincipleSet,
+  deletePrincipleTopic,
   fetchPrincipleSets,
   fetchPrincipleTopics,
+  movePrincipleSet,
+  reorderPrincipleTopics,
   updatePrinciple,
-  updatePrincipleSet
+  updatePrincipleSet,
+  updatePrincipleTopic
 } from '@/features/principles/api/principles.api'
 import type {
   LibraryPrinciple,
@@ -16,10 +21,11 @@ import type {
   PrincipleRecord,
   PrincipleSet,
   PrincipleSetInput,
-  PrincipleTopic
+  PrincipleTopic,
+  PrincipleTopicInput
 } from '@/features/principles/model/principles'
 import { languagesOf } from '@/features/principles/lib/principle-library'
-import type { PrincipleId, PrincipleSetId } from '@/model/branded'
+import type { PrincipleId, PrincipleSetId, PrincipleTopicId } from '@/model/branded'
 import { replaceById, upsertById } from '@/stores/console/rows'
 
 /** The library's languages, frameworks, topics and principles, kept in step with the server. */
@@ -57,6 +63,33 @@ export const usePrincipleLibraryStore = defineStore('principle-library', () => {
   async function removeSet(id: PrincipleSetId): Promise<void> {
     await deletePrincipleSet(id)
     sets.value = sets.value.filter((set) => set.id !== id)
+  }
+
+  async function moveSet(id: PrincipleSetId, parentId: PrincipleSetId | null): Promise<PrincipleSet> {
+    const moved = await movePrincipleSet(id, parentId)
+    sets.value = replaceById(sets.value, moved)
+    return moved
+  }
+
+  async function createTopic(input: PrincipleTopicInput): Promise<PrincipleTopic> {
+    const created = await createPrincipleTopic(input)
+    topics.value = upsertById(topics.value, created, 'last')
+    return created
+  }
+
+  async function updateTopic(id: PrincipleTopicId, input: PrincipleTopicInput): Promise<PrincipleTopic> {
+    const updated = await updatePrincipleTopic(id, input)
+    topics.value = replaceById(topics.value, updated)
+    return updated
+  }
+
+  async function reorderTopics(topicIds: readonly PrincipleTopicId[]): Promise<void> {
+    topics.value = await reorderPrincipleTopics(topicIds)
+  }
+
+  async function removeTopic(id: PrincipleTopicId, moveTo: PrincipleTopicId): Promise<void> {
+    await deletePrincipleTopic(id, moveTo)
+    await load()
   }
 
   async function createPrinciple(setId: PrincipleSetId, input: PrincipleInput): Promise<PrincipleRecord> {
@@ -134,6 +167,11 @@ export const usePrincipleLibraryStore = defineStore('principle-library', () => {
     createSet,
     updateSet,
     removeSet,
+    moveSet,
+    createTopic,
+    updateTopic,
+    reorderTopics,
+    removeTopic,
     createPrinciple,
     savePrinciple,
     removePrinciple,

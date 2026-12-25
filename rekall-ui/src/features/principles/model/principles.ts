@@ -93,6 +93,11 @@ export interface PrincipleSetInput {
   readonly parentId?: PrincipleSetId
 }
 
+export interface PrincipleTopicInput {
+  readonly name?: string
+  readonly hint?: string
+}
+
 export interface PrincipleInput {
   readonly title?: string
   readonly bodyMarkdown?: string

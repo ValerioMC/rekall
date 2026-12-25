@@ -4,7 +4,7 @@ import { usePrincipleLibraryStore } from '@/features/principles/store/principleL
 import * as api from '@/features/principles/api/principles.api'
 import { asPrincipleId } from '@/model/branded'
 import type { PrincipleRecord, PrincipleSet } from '@/features/principles/model/principles'
-import { DIVIDE_ID, MODULES_ID, REST_ID, RUST_ID, SQL_ID, TAURI_ID, library, rust, topics, vegaWhole } from './principle-fixtures'
+import { DIVIDE_ID, ERRORS_ID, MODULES_ID, REST_ID, RUST_ID, SQL_ID, TAURI_ID, library, rust, set, topics, vegaWhole } from './principle-fixtures'
 
 vi.mock('@/features/principles/api/principles.api')
 
@@ -68,6 +68,43 @@ describe('principleLibrary store', () => {
     await expect(store.savePrinciple(RUST_ID, DIVIDE_ID, { setId: TAURI_ID })).rejects.toThrow('Refused')
 
     expect(store.sets).toEqual([rust])
+  })
+
+  it('keeps what the server answers when a framework is created, moved and made a language', async () => {
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rust])
+    vi.mocked(api.createPrincipleSet).mockResolvedValue(set({ id: TAURI_ID, parentId: RUST_ID, name: 'Tauri' }))
+    const store = usePrincipleLibraryStore()
+    await store.load()
+
+    await store.createSet({ name: 'Tauri', parentId: RUST_ID })
+    expect(store.languages[0]?.frameworks.map((framework) => framework.name)).toEqual(['Tauri'])
+
+    vi.mocked(api.movePrincipleSet).mockResolvedValueOnce(set({ id: TAURI_ID, parentId: null, name: 'Tauri' }))
+    await store.moveSet(TAURI_ID, null)
+    expect(store.languages.map((entry) => entry.language.name)).toEqual(['Rust', 'Tauri'])
+
+    vi.mocked(api.movePrincipleSet).mockResolvedValueOnce(set({ id: TAURI_ID, parentId: RUST_ID, name: 'Tauri' }))
+    await store.moveSet(TAURI_ID, RUST_ID)
+    expect(store.languages).toHaveLength(1)
+  })
+
+  it('reorders topics, deletes one into another, and changes nothing when refused', async () => {
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rust])
+    vi.mocked(api.reorderPrincipleTopics).mockResolvedValue([topics[1]!, topics[0]!])
+    const store = usePrincipleLibraryStore()
+    await store.load()
+
+    await store.reorderTopics([ERRORS_ID, MODULES_ID])
+    expect(store.topics.map((topic) => topic.id)).toEqual([ERRORS_ID, MODULES_ID])
+
+    vi.mocked(api.deletePrincipleTopic).mockRejectedValueOnce(new Error('Refused'))
+    await expect(store.removeTopic(MODULES_ID, ERRORS_ID)).rejects.toThrow('Refused')
+    expect(store.topics).toHaveLength(2)
+
+    vi.mocked(api.fetchPrincipleTopics).mockResolvedValue([topics[1]!])
+    await store.removeTopic(MODULES_ID, ERRORS_ID)
+    expect(api.deletePrincipleTopic).toHaveBeenLastCalledWith(MODULES_ID, ERRORS_ID)
+    expect(store.topics.map((topic) => topic.id)).toEqual([ERRORS_ID])
   })
 
   it('loads sets and updates them in place on create, edit and delete', async () => {

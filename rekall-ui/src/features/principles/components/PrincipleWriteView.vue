@@ -3,14 +3,13 @@ import { computed, ref } from 'vue'
 import MoveConfirm from './MoveConfirm.vue'
 import PrincipleEditor from './PrincipleEditor.vue'
 import ProjectReceivers from './ProjectReceivers.vue'
-import { ApiError } from '@/api/client'
+import { useConflictField } from '@/features/principles/composables/useConflictField'
 import { moveImpact, receiversOf } from '@/features/principles/lib/move-impact'
 import type { PlaceGroup } from '@/features/principles/lib/places'
 import { changesOf, type PrincipleDraft } from '@/features/principles/lib/principle-changes'
 import type { LibraryPrinciple, PrincipleInput, PrincipleSet, PrincipleTopic } from '@/features/principles/model/principles'
 import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
 import { asPrincipleSetId, type PrincipleId, type PrincipleSetId, type PrincipleTopicId } from '@/model/branded'
-import { useToastStore } from '@/stores/toast.store'
 
 const props = defineProps<{
   /** The principle being rewritten and where it is filed; both null for a new one. */
@@ -28,9 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const store = usePrincipleLibraryStore()
-const toast = useToastStore()
-const saving = ref(false)
-const titleError = ref<string | null>(null)
+const { conflict, saving, attempt } = useConflictField()
 const moving = ref<{ readonly to: PrincipleSet; readonly draft: PrincipleDraft } | null>(null)
 
 const initial = computed<PrincipleDraft>(() => ({
@@ -63,19 +60,10 @@ function receiversHeading(count: number): string {
 }
 
 async function persist(work: () => Promise<{ setId: PrincipleSetId; id: PrincipleId }>, notice: string): Promise<void> {
-  saving.value = true
-  titleError.value = null
-  try {
-    const written = await work()
-    toast.notify(notice)
-    emit('dirty', false)
-    emit('saved', written.setId, written.id)
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 409) titleError.value = error.message
-    else toast.notifyError(error)
-  } finally {
-    saving.value = false
-  }
+  const written = await attempt(work, notice)
+  if (!written) return
+  emit('dirty', false)
+  emit('saved', written.setId, written.id)
 }
 
 function create(draft: PrincipleDraft): Promise<void> {
@@ -126,9 +114,9 @@ function acceptMove(): void {
       :initial="initial"
       :places="places"
       :topics="topics"
-      :title-error="titleError"
+      :title-error="conflict"
       :saving="saving"
-      @retitle="titleError = null"
+      @retitle="conflict = null"
       @place="chosenId = $event"
       @dirty="emit('dirty', $event)"
       @cancel="emit('cancel')"
@@ -144,18 +132,20 @@ function acceptMove(): void {
       </template>
     </PrincipleEditor>
 
-    <Transition name="dialog">
-      <MoveConfirm
-        v-if="moving && set && principle"
-        :title="principle.title"
-        :from="set.name"
-        :to="moving.to.name"
-        :topic="movingTopic"
-        :lines="impact"
-        :busy="saving"
-        @cancel="moving = null"
-        @confirm="acceptMove"
-      />
-    </Transition>
+    <Teleport to="body">
+      <Transition name="dialog">
+        <MoveConfirm
+          v-if="moving && set && principle"
+          :title="principle.title"
+          :from="set.name"
+          :to="moving.to.name"
+          :topic="movingTopic"
+          :lines="impact"
+          :busy="saving"
+          @cancel="moving = null"
+          @confirm="acceptMove"
+        />
+      </Transition>
+    </Teleport>
   </div>
 </template>

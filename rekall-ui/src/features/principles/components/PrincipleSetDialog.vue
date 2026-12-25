@@ -4,78 +4,78 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppField from '@/components/ui/AppField.vue'
 import AppInput from '@/components/ui/AppInput.vue'
+import { useConflictField } from '@/features/principles/composables/useConflictField'
 import {
   PRINCIPLE_SET_DESCRIPTION_MAX,
   PRINCIPLE_SET_NAME_MAX,
-  type PrincipleSet,
-  type PrincipleSetInput
+  type PrincipleSet
 } from '@/features/principles/model/principles'
+import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
 
 const props = withDefaults(
   defineProps<{
     existing?: PrincipleSet | null
     /** The language a new framework goes under; null creates a language. */
     parent?: PrincipleSet | null
-    sending?: boolean
   }>(),
-  { existing: null, parent: null, sending: false }
+  { existing: null, parent: null }
 )
 
-const emit = defineEmits<{
-  cancel: []
-  submit: [input: PrincipleSetInput]
-}>()
+const emit = defineEmits<{ cancel: []; saved: [set: PrincipleSet] }>()
 
+const store = usePrincipleLibraryStore()
+const { conflict, saving, attempt } = useConflictField()
 const name = ref(props.existing?.name ?? '')
 const description = ref(props.existing?.description ?? '')
-const isEditing = computed(() => props.existing !== null)
-const canSubmit = computed(() => name.value.trim().length > 0 && !props.sending)
-const kind = computed(() => (props.parent ? 'framework' : 'language'))
+const framework = computed(() => Boolean(props.parent ?? props.existing?.parentId))
+const kind = computed(() => (framework.value ? 'framework' : 'language'))
 const heading = computed(() => {
-  if (isEditing.value) return `Edit ${props.existing?.parentId ? 'framework' : 'language'}`
+  if (props.existing) return `Rename and describe ${props.existing.name}`
   return props.parent ? `New framework in ${props.parent.name}` : 'New language'
 })
+const canSubmit = computed(() => name.value.trim().length > 0 && !saving.value)
 
-function submit(): void {
+async function submit(): Promise<void> {
   if (!canSubmit.value) return
-  emit('submit', {
-    name: name.value.trim(),
-    description: description.value.trim(),
-    ...(props.parent ? { parentId: props.parent.id } : {})
-  })
+  const input = { name: name.value.trim(), description: description.value.trim() }
+  const existing = props.existing
+  const noun = framework.value ? 'Framework' : 'Language'
+  const saved = existing
+    ? await attempt(() => store.updateSet(existing.id, input), `${noun} saved.`)
+    : await attempt(() => store.createSet({ ...input, ...(props.parent ? { parentId: props.parent.id } : {}) }), `${noun} created.`)
+  if (saved) emit('saved', saved)
 }
 </script>
 
 <template>
-  <AppDialog
-    :label="heading"
-    panel-class="max-w-[440px]"
-    return-focus
-    @dismiss="emit('cancel')"
-  >
+  <AppDialog :label="heading" panel-class="max-w-[520px]" return-focus @dismiss="emit('cancel')">
     <form @submit.prevent="submit">
       <div class="space-y-4 p-5">
         <h2 class="text-title font-semibold text-text">{{ heading }}</h2>
 
-        <AppField label="Name" required>
-          <template #default="{ fieldId }">
+        <AppField label="Name" required :error="conflict">
+          <template #default="{ fieldId, describedBy }">
             <AppInput
               :id="fieldId"
               v-model="name"
-              :placeholder="parent ? 'Tauri' : 'Rust'"
+              :described-by="describedBy"
+              :aria-invalid="conflict ? 'true' : undefined"
+              :placeholder="framework ? 'Tauri' : 'Rust'"
               :maxlength="PRINCIPLE_SET_NAME_MAX"
               autofocus
               data-testid="set-dialog-name"
+              @update:model-value="conflict = null"
             />
           </template>
         </AppField>
 
-        <AppField label="Short description">
-          <template #default="{ fieldId }">
+        <AppField label="What it is for" hint="Shown beside the name wherever a project chooses it.">
+          <template #default="{ fieldId, describedBy }">
             <AppInput
               :id="fieldId"
               v-model="description"
-              :placeholder="parent ? 'A desktop window over a Rust core' : 'Any project written in Rust'"
+              :described-by="describedBy"
+              :placeholder="framework ? 'A desktop window over a Rust core' : 'Any project written in Rust'"
               :maxlength="PRINCIPLE_SET_DESCRIPTION_MAX"
               data-testid="set-dialog-description"
             />
@@ -85,15 +85,8 @@ function submit(): void {
 
       <div class="flex justify-end gap-2 border-t border-border bg-canvas px-5 py-3">
         <AppButton size="sm" variant="ghost" @click="emit('cancel')">Cancel</AppButton>
-        <AppButton
-          size="sm"
-          variant="primary"
-          type="submit"
-          :disabled="!canSubmit"
-          :loading="sending"
-          data-testid="set-dialog-submit"
-        >
-          {{ isEditing ? 'Save' : `Create ${kind}` }}
+        <AppButton size="sm" variant="primary" type="submit" :disabled="!canSubmit" :loading="saving" data-testid="set-dialog-submit">
+          {{ existing ? 'Save' : `Create ${kind}` }}
         </AppButton>
       </div>
     </form>

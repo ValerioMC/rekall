@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canMove, movedOne } from '@/common/list-order'
+import { canMove, movedOne, movedTo } from '@/common/list-order'
 import { asProjectSectionId } from '@/model/branded'
 
 const a = asProjectSectionId('a')
@@ -23,5 +23,13 @@ describe('section order', () => {
     expect([canMove([a, b, c], c, 'up'), canMove([a, b, c], c, 'down')]).toEqual([true, false])
     expect(canMove([a], a, 'down')).toBe(false)
     expect(canMove([a], asProjectSectionId('x'), 'down')).toBe(false)
+  })
+})
+
+describe('movedTo', () => {
+  it('takes the place of the target, shifting the ones between', () => {
+    expect(movedTo(['a', 'b', 'c'], 'c', 'a')).toEqual(['c', 'a', 'b'])
+    expect(movedTo(['a', 'b', 'c'], 'a', 'c')).toEqual(['b', 'c', 'a'])
+    expect(movedTo(['a', 'b', 'c'], 'a', 'a')).toEqual(['a', 'b', 'c'])
   })
 })
