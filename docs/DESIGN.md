@@ -197,7 +197,7 @@ is found by opening one folder per crate:
 | `wrapup`, `review`, `timeentry` | the wrapup, the review line, logged time. In Review, `TaskStepService` and `TaskReviewService` accept, send back and undo against the saved revision. Undo restores the claim timestamp and removes the send-back pass or task feedback. Review decisions are console actions. |
 | `picture` | the pictures a markdown text shows, kept as files in `images/` beside the database (D11): `PicturePath` and the `PictureStore` port in `rekall-core`, the `PictureReference` rule that finds them in a markdown text, `PictureService` in `rekall-console`, which names the folder after the owner (a task, a project's blueprint, a page or a component), judges the format by the content and turns a picture into the PNG an export prints, `PictureCleanupService` beside it, which deletes the pictures no text shows (§4.7), and `FolderPictureStore` in `rekall-infra`. Called `picture` so no module shadows the `image` crate; no table behind it: its folder in `rekall-store` holds only the queries that read every text column (`picture_text`) |
 | `preview` | static mockup review for an opted-in task: `PreviewService` checks the task and project, and the `PreviewHost` port prepares, publishes and stops snapshots. `MockupReviewService` persists per-task review state (`mockup_review`, `WAITING` or `APPROVED`) so published mockups hold session claims and non-review step starts while `live_preview` is on, and `ContextService` renders `<mockup>` in task context. `LocalPreviewHost` serves snapshots on an ephemeral loopback listener, dispatches element comments to the task's active Chat or Terminal (appending each accepted comment to `comments.md`), handles browser **OK** approvals (`POST /__rekall_preview/approve`, exporting the published snapshot and `comments.md` to `approved/`, recording `APPROVED`, notifying any live session and stopping the listener), and announces changes using `preview-session`. The console reads and stops publications through REST. |
-| `principle` | a rule on how code is written (`principle`), owned by a shared set (`principle_set`) or by one project, never both, and filed under one topic (`principle_topic`); a set with no parent is a language and one with a parent is a framework of that language; a project adopts whole sets (`project_principle_set`), leaves single principles of them out (`project_principle_exclusion`) or picks single principles (`project_principle`). Stored in `rekall-store`, with a title of at most 200 characters and a text of at most 20,000, the length a context shows whole. In `rekall-core`, `ProjectPrincipleService` reads the ones that apply to a project (§5), `PrincipleLibraryService` answers `rekall_read_principles` and `PrincipleAuthoringService` writes one for `rekall_principle`; in `rekall-console`, `PrincipleSetService`, `PrincipleService` and `PrincipleAdoptionService` are what a person writes through, and alone delete or choose (§4.8) |
+| `principle` | a rule on how code is written (`principle`), owned by a shared set (`principle_set`) or by one project, never both, and filed under one topic (`principle_topic`); a set with no parent is a language and one with a parent is a framework of that language; a project adopts whole sets (`project_principle_set`), leaves single principles of them out (`project_principle_exclusion`) or picks single principles (`project_principle`). Stored in `rekall-store`, with a title of at most 200 characters and a text of at most 20,000, the length a context shows whole. In `rekall-core`, `ProjectPrincipleService` reads the ones that apply to a project (§5), `PrincipleLibraryService` answers `rekall_read_principles` and `PrincipleAuthoringService` writes one for `rekall_principle`; in `rekall-console`, `PrincipleSetService`, `PrincipleTopicService`, `PrincipleService` and `PrincipleAdoptionService` are what a person writes through, and alone delete or choose (§4.8) |
 | `profile` | the one developer profile (`developer_profile`, a single row absent until first saved): who reads what sessions write for a developer, rendered as `<developer>` at the top of every context; Settings writes it, no session can |
 | `commit`, `diagram`, `token`, `search`, `context` | logged commits and what they and the working tree changed, stored diagrams and how far the code they cite drifted since the commit they were written at (`DiagramDriftService` reads `git diff -U0` against the working tree through `GitRepositoryInspector`), token usage, search (task descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries; no table of its own), context assembly and its size. `TaskChangesService` keeps up to sixteen task-scoped Changes snapshots for five minutes. The file index carries metadata from capped patches, and hunk reads parse the selected file spans from the same captured patches. |
 | `context_fill` | the last share of its context window a chat held at the end of a turn, per task and per step (`ContextFillService`, the only writer of `context_fill`; the console reads it with `GET /api/context-fill?taskId=`, which answers an empty list for a task with none) |
@@ -909,30 +909,54 @@ on the event stream (`PictureCleanupStreamEvent`: `state`, `percentage`, and `co
 
 ### 4.8 Principles
 
-A person writes, renames, deletes and chooses principles through the console services. A session, when
-asked, adds or rewrites one principle at a time (`rekall_principle`): under a language, a framework
-inside it or one project, and filed under a topic that exists, creating a language or framework that is
-missing. It deletes nothing, creates no topic and changes no project's choice, and an open console
-hears its write like any other. `rekall_read_principles` gives it the topics with their hints and the
-principles there are. A set's name is unique, and a principle's title is unique within its set or its project, both ignoring case. A project's choice is
-replaced whole: a pick whose set is adopted in the same request is dropped, and picking another
-project's own principle is refused. Deleting a set or principle in use is allowed, and the library
-answers who uses each so the console can name them first.
+A principle lives under a **language**, under one of its **frameworks**, or in one project, and is
+filed under a **topic**: one list, in one order, for every one of them. A person writes, files, moves,
+deletes and chooses principles through the console services. A session, when asked, adds or rewrites
+one principle at a time (`rekall_principle`): under a language, a framework inside it or one project,
+and filed under a topic that exists, creating a language or framework that is missing. It deletes
+nothing, creates no topic and changes no project's choice, and an open console hears its write like any
+other. `rekall_read_principles` gives it the topics with their hints and the principles there are.
+
+The rules the services hold:
+
+- A name is unique among languages, and among the frameworks of one language; a topic's name is unique;
+  a principle's title is unique within its set or its project. All ignoring case.
+- There are two levels: a framework's parent is a language. A language that holds frameworks can be
+  neither deleted nor moved under another.
+- Deleting a topic moves its principles, the projects' own included, to a topic named with it. The
+  last topic cannot be deleted.
+- A principle can be refiled under another topic, language or framework. A project's own principle
+  moved into the library still reaches that project: it is picked unless the project takes the target
+  whole. Other projects' picks and exclusions stay on the principle wherever it goes.
+- A project's choice is replaced whole: the sets it takes whole, the single principles it picks from
+  the others, and those it leaves out of a whole one. A pick whose set is taken in the same request and
+  a principle left out of a set that is not are dropped; picking or leaving out a project's own
+  principle is refused.
+- Deleting a set or principle in use is allowed, and the library answers who uses each so the console
+  can name them first.
 
 | Route | Does |
 |---|---|
-| `GET /api/principle-sets` | Every set with its principles, each language by name followed by its frameworks by name; `usedBy` on each set and principle names the projects that use it, and whether by adopting the set |
-| `POST /api/principle-sets` | Creates a set from `name` and `description`, `201` |
-| `PUT /api/principle-sets/{id}`, `DELETE` | Changes a set, keeping a field left out, or deletes it with its principles |
-| `POST /api/principle-sets/{id}/principles` | Adds a principle from `title` and `bodyMarkdown`, `201` |
-| `GET /api/projects/{id}/principles` | `setIds` adopted, `principleIds` picked, the `groups` that apply and their `totalCharacters`, counted over the texts |
+| `GET /api/principle-sets` | Every set with its principles, each language by name followed by its frameworks by name, with `parentId`; `usedBy` on each set and principle names the projects that use it, and whether by taking the set whole; `leftOutBy` on a principle names the projects that leave it out |
+| `POST /api/principle-sets` | Creates a language from `name` and `description`, or with `parentId` a framework of it, `201` |
+| `PUT /api/principle-sets/{id}`, `DELETE` | Changes `name` and `description`, keeping a field left out, or deletes it with its principles |
+| `PUT /api/principle-sets/{id}/parent` | Moves it under the language `parentId`, or makes it a language when null |
+| `GET /api/principle-topics`, `POST` | The topics in order with `id`, `name`, `hint` and `position`; a new one goes last, `201` |
+| `PUT /api/principle-topics/{id}` | Changes `name` and `hint`, keeping a field left out |
+| `DELETE /api/principle-topics/{id}?moveTo=` | Deletes a topic, moving its principles to `moveTo` |
+| `PUT /api/principle-topics/order` | Takes `topicIds`, every topic once |
+| `POST /api/principle-sets/{id}/principles` | Adds a principle from `title`, `bodyMarkdown` and `topicId`, `201` |
+| `GET /api/projects/{id}/principles` | `setIds` taken whole, `principleIds` picked, `leftOutIds`, the `groups` that apply and their `totalCharacters`, counted over the texts |
 | `POST /api/projects/{id}/principles` | Adds a principle of the project's own, `201` |
-| `PUT /api/projects/{id}/principles/adoption` | Replaces the choice with `setIds` and `principleIds` |
-| `PUT /api/principles/{id}`, `DELETE` | Changes or deletes a principle, shared or own |
+| `PUT /api/projects/{id}/principles/adoption` | Replaces the choice with `setIds`, `principleIds` and `leftOutIds` |
+| `PUT /api/principles/{id}`, `DELETE` | Changes a principle, or files it under `topicId` or `setId`, keeping a field left out; deletes it |
 
-A blank name or title and a text over its limit are `400`, a name or title already used is `409`, and
-an unknown set, principle or project is `404`. Each write is a `principle` frame on the event stream,
-with the `projectId` whose own principles or choice changed, or null when the library did.
+A principle created without `topicId` goes under the last topic. A blank name or title, a text over
+its limit, a framework under a framework and an order that does not name every topic once are `400`; a
+name or title already used, a language that still holds frameworks, and a topic that still holds
+principles with no `moveTo` or is the last are `409`; an unknown set, topic, principle or project is
+`404`. Each write is a `principle` frame on the event stream, with the `projectId` whose own principles
+or choice changed, or null when the library did.
 
 ---
 

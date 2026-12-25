@@ -95,3 +95,62 @@ async fn the_routes_refuse_what_the_caller_got_wrong() {
 
     assert_eq!((blank.status, taken.status, unknown.status, own_pick.status), (400, 409, 404, 400));
 }
+
+async fn topic_id(app: &App, name: &str) -> Value {
+    let topics = app.get("/api/principle-topics").await;
+    let topic = topics.body.as_array().unwrap().iter().find(|topic| topic["name"] == name).unwrap();
+    topic["id"].clone()
+}
+
+#[tokio::test]
+async fn the_library_is_arranged_and_every_project_keeps_what_it_should() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let vega = app.a_project(&acme, "vega", "ACTIVE").await;
+    let rust = id(&app.post("/api/principle-sets", json!({ "name": "Rust" })).await);
+    let tauri = id(&app.post("/api/principle-sets", json!({ "name": "Tauri" })).await);
+
+    let moved = app.put(&format!("/api/principle-sets/{tauri}/parent"), json!({ "parentId": rust })).await;
+    assert_eq!(moved.body["parentId"], json!(rust), "{}", moved.text);
+    let framework = app.post("/api/principle-sets", json!({ "name": "REST interface", "parentId": rust })).await;
+    assert_eq!(framework.status, 201, "{}", framework.text);
+
+    let errors = topic_id(&app, "Errors").await;
+    let principles = format!("/api/principle-sets/{rust}/principles");
+    let left = id(&app.post(&principles, json!({ "title": "One assertion per test", "bodyMarkdown": "Only one.", "topicId": errors })).await);
+    let security = id(&app.post("/api/principle-topics", json!({ "name": "Security" })).await);
+    app.put(&format!("/api/principles/{left}"), json!({ "topicId": security })).await;
+    let held = app.delete(&format!("/api/principle-topics/{security}")).await;
+    let deleted = app.delete(&format!("/api/principle-topics/{security}?moveTo={}", errors.as_str().unwrap())).await;
+    assert_eq!((held.status, deleted.status), (409, 204), "{} {}", held.text, deleted.text);
+    let library = app.get("/api/principle-sets").await;
+    assert_eq!(library.body[0]["principles"][0]["topicId"], errors);
+
+    let own = id(&app.post(&format!("/api/projects/{vega}/principles"), json!({ "title": "A channel is named after its source", "bodyMarkdown": "Named so." })).await);
+    let into_rust = app.put(&format!("/api/principles/{own}"), json!({ "setId": rust })).await;
+    assert_eq!(into_rust.body["projectId"], Value::Null, "{}", into_rust.text);
+    assert_contains!(context(&app, "project:vega").await, "Named so.");
+
+    let choice = json!({ "setIds": [rust], "leftOutIds": [left] });
+    let chosen = app.put(&format!("/api/projects/{vega}/principles/adoption"), choice).await;
+    assert_eq!(chosen.body["leftOutIds"], json!([left]), "{}", chosen.text);
+    app.post(&principles, json!({ "title": "Added later", "bodyMarkdown": "It arrives." })).await;
+    let applying = context(&app, "project:vega").await;
+    assert_contains!(applying, "It arrives.", "Named so.");
+    assert_lacks!(applying, "Only one.");
+    let library = app.get("/api/principle-sets").await;
+    assert_eq!(library.body[0]["principles"][0]["leftOutBy"][0]["projectTitle"], json!("vega"));
+
+    let order: Vec<Value> = app.get("/api/principle-topics").await.body.as_array().unwrap().iter().rev().map(|topic| topic["id"].clone()).collect();
+    let reordered = app.put("/api/principle-topics/order", json!({ "topicIds": order })).await;
+    assert_eq!(reordered.body[0]["name"], json!("Other"), "{}", reordered.text);
+
+    let holding = app.delete(&format!("/api/principle-sets/{rust}")).await;
+    let nested = app.put(&format!("/api/principle-sets/{rust}/parent"), json!({ "parentId": rust })).await;
+    let short_order = app.put("/api/principle-topics/order", json!({ "topicIds": [errors] })).await;
+    let taken_topic = app.post("/api/principle-topics", json!({ "name": "errors" })).await;
+    let blank_topic = app.post("/api/principle-topics", json!({ "name": " " })).await;
+    let into_itself = app.delete(&format!("/api/principle-topics/{}?moveTo={}", errors.as_str().unwrap(), errors.as_str().unwrap())).await;
+    let statuses = (holding.status, nested.status, short_order.status, taken_topic.status, blank_topic.status, into_itself.status);
+    assert_eq!(statuses, (409, 400, 400, 409, 400, 400));
+}

@@ -4,11 +4,12 @@ use serde::Serialize;
 
 use crate::principle::{LibraryPrincipleView, PrincipleUseView};
 
-/// A shared set with its principles and the projects that use any of it.
+/// A language or framework with its principles and the projects that use any of it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PrincipleSetView {
     pub id: Id,
+    pub parent_id: Option<Id>,
     pub name: String,
     pub description: Option<String>,
     pub principles: Vec<LibraryPrincipleView>,
@@ -17,6 +18,6 @@ pub struct PrincipleSetView {
 
 impl PrincipleSetView {
     pub fn of(set: principle_set::Model, principles: Vec<LibraryPrincipleView>, used_by: Vec<PrincipleUseView>) -> Self {
-        Self { id: set.id, name: set.name, description: set.description, principles, used_by }
+        Self { id: set.id, parent_id: set.parent_id, name: set.name, description: set.description, principles, used_by }
     }
 }

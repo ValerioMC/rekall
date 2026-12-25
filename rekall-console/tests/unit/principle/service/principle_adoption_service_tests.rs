@@ -4,7 +4,7 @@ use super::*;
 use crate::principle::fixtures::{announced, Fixture};
 
 fn choice(set_ids: &[Id], principle_ids: &[Id]) -> PrincipleChoiceCommand {
-    PrincipleChoiceCommand { set_ids: set_ids.to_vec(), principle_ids: principle_ids.to_vec() }
+    PrincipleChoiceCommand { set_ids: set_ids.to_vec(), principle_ids: principle_ids.to_vec(), ..Default::default() }
 }
 
 #[tokio::test]
@@ -65,4 +65,33 @@ async fn a_new_choice_announces_its_project() {
     fixture.choose(fixture.vega, &[], &[]).await;
 
     assert_eq!(announced(&mut events), [Some(fixture.vega)]);
+}
+
+fn leaving_out(set_ids: &[Id], left_out_ids: &[Id]) -> PrincipleChoiceCommand {
+    PrincipleChoiceCommand { set_ids: set_ids.to_vec(), left_out_ids: left_out_ids.to_vec(), ..Default::default() }
+}
+
+#[tokio::test]
+async fn a_principle_left_out_is_kept_only_while_its_set_is_taken_whole() {
+    let fixture = Fixture::new().await;
+    let set = fixture.set("Rust").await;
+    let modules = fixture.shared(set.id, "How to divide modules").await;
+
+    let whole = fixture.adoption.replace(fixture.vega, leaving_out(&[set.id], &[modules.id])).await.unwrap();
+    let not_taken = fixture.adoption.replace(fixture.vega, leaving_out(&[], &[modules.id])).await.unwrap();
+
+    assert_eq!((whole.left_out_ids, whole.groups.len()), (vec![modules.id], 0));
+    assert!(not_taken.left_out_ids.is_empty());
+}
+
+#[tokio::test]
+async fn an_own_or_unknown_principle_cannot_be_left_out() {
+    let fixture = Fixture::new().await;
+    let own = fixture.own(fixture.vega, "How to name a channel").await;
+
+    let refused = fixture.adoption.replace(fixture.vega, leaving_out(&[], &[own.id])).await.unwrap_err();
+    let unknown = fixture.adoption.replace(fixture.vega, leaving_out(&[], &[Id::random()])).await.unwrap_err();
+
+    assert!(refused.is_illegal_argument(), "{refused}");
+    assert!(matches!(unknown, RekallError::NotFound(_)), "{unknown}");
 }

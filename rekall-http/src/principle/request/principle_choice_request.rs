@@ -8,10 +8,11 @@ use serde::Deserialize;
 pub struct PrincipleChoiceRequest {
     pub set_ids: Vec<Id>,
     pub principle_ids: Vec<Id>,
+    pub left_out_ids: Vec<Id>,
 }
 
 impl From<PrincipleChoiceRequest> for PrincipleChoiceCommand {
     fn from(request: PrincipleChoiceRequest) -> Self {
-        Self { set_ids: request.set_ids, principle_ids: request.principle_ids }
+        Self { set_ids: request.set_ids, principle_ids: request.principle_ids, left_out_ids: request.left_out_ids }
     }
 }

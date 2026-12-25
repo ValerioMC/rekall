@@ -9,14 +9,24 @@ use crate::principle::PrincipleUseView;
 #[serde(rename_all = "camelCase")]
 pub struct LibraryPrincipleView {
     pub id: Id,
+    pub topic_id: Id,
     pub title: String,
     pub body_markdown: String,
     pub updated_at: Instant,
     pub used_by: Vec<PrincipleUseView>,
+    pub left_out_by: Vec<PrincipleUseView>,
 }
 
 impl LibraryPrincipleView {
-    pub fn of(principle: principle::Model, used_by: Vec<PrincipleUseView>) -> Self {
-        Self { id: principle.id, title: principle.title, body_markdown: principle.body_markdown, updated_at: principle.updated_at, used_by }
+    pub fn of(principle: principle::Model, used_by: Vec<PrincipleUseView>, left_out_by: Vec<PrincipleUseView>) -> Self {
+        Self {
+            id: principle.id,
+            topic_id: principle.topic_id,
+            title: principle.title,
+            body_markdown: principle.body_markdown,
+            updated_at: principle.updated_at,
+            used_by,
+            left_out_by,
+        }
     }
 }

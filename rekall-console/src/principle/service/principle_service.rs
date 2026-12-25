@@ -41,12 +41,19 @@ impl PrincipleService {
     pub async fn update(&self, id: Id, command: PrincipleCommand) -> Result<PrincipleRecordView> {
         in_write!(&self.ctx, |tx| {
             let before = repo::principle::require(tx.db(), id).await?;
+            if let Some(topic_id) = command.topic_id {
+                repo::principle_topic::require(tx.db(), topic_id).await?;
+            }
+            if let Some(set_id) = command.set_id {
+                repo::principle_set::require(tx.db(), set_id).await?;
+            }
             let after = edited(&before, command);
-            if after.title != before.title {
-                require_title_free(&tx, owner_of(&before), &after.title, Some(id)).await?;
+            if after.title != before.title || after.set_id != before.set_id {
+                require_title_free(&tx, owner_of(&after), &after.title, Some(id)).await?;
             }
             let changed = after != before;
             let saved = repo::update_if_changed(tx.db(), &before, after, self.ctx.now()).await?;
+            keep_reaching(&tx, &before, &saved).await?;
             if changed {
                 tx.publish(PrincipleStreamEvent { project_id: saved.project_id });
             }
@@ -74,7 +81,7 @@ impl PrincipleService {
             id: Id::random(),
             set_id,
             project_id,
-            topic_id: repo::principle_topic::last(tx.db()).await?.id,
+            topic_id: topic_for(tx, command.topic_id).await?,
             title: kept(command.title.as_deref()),
             body_markdown: command.body_markdown.unwrap_or_default(),
             created_at: now,
@@ -96,7 +103,35 @@ fn edited(before: &principle::Model, command: PrincipleCommand) -> principle::Mo
     if let Some(body) = command.body_markdown {
         after.body_markdown = body;
     }
+    if let Some(topic_id) = command.topic_id {
+        after.topic_id = topic_id;
+    }
+    if let Some(set_id) = command.set_id {
+        after.set_id = Some(set_id);
+        after.project_id = None;
+    }
     after
+}
+
+async fn topic_for(tx: &Tx, named: Option<Id>) -> Result<Id> {
+    match named {
+        Some(id) => Ok(repo::principle_topic::require(tx.db(), id).await?.id),
+        None => Ok(repo::principle_topic::last(tx.db()).await?.id),
+    }
+}
+
+/// A project's own principle moved into the library stays in that project: it is picked when the
+/// project does not take the target whole.
+async fn keep_reaching(tx: &Tx, before: &principle::Model, after: &principle::Model) -> Result<()> {
+    let (Some(project_id), Some(set_id)) = (before.project_id, after.set_id) else {
+        return Ok(());
+    };
+    if repo::project_principle_set::set_ids_of_project(tx.db(), project_id).await?.contains(&set_id) {
+        return Ok(());
+    }
+    let mut picks = repo::project_principle::principle_ids_of_project(tx.db(), project_id).await?;
+    picks.push(after.id);
+    repo::project_principle::replace_of_project(tx.db(), project_id, &picks).await
 }
 
 fn owner_of(principle: &principle::Model) -> Option<Owner> {

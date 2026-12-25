@@ -8,6 +8,7 @@ use serde::Serialize;
 pub struct ProjectPrinciplesView {
     pub set_ids: Vec<Id>,
     pub principle_ids: Vec<Id>,
+    pub left_out_ids: Vec<Id>,
     pub groups: Vec<PrincipleGroupView>,
     pub total_characters: usize,
 }

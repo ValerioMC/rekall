@@ -6,5 +6,9 @@ mod routes;
 
 pub use request::principle_choice_request::PrincipleChoiceRequest;
 pub use request::principle_request::PrincipleRequest;
+pub use request::principle_set_parent_request::PrincipleSetParentRequest;
 pub use request::principle_set_request::PrincipleSetRequest;
+pub use request::principle_topic_deletion_query::PrincipleTopicDeletionQuery;
+pub use request::principle_topic_order_request::PrincipleTopicOrderRequest;
+pub use request::principle_topic_request::PrincipleTopicRequest;
 pub(crate) use routes::routes;

@@ -31,8 +31,10 @@ impl PrincipleAdoptionService {
                 repo::principle_set::require(tx.db(), *set_id).await?;
             }
             let picks = picks_outside(&tx, &command).await?;
+            let left_out = left_out_inside(&tx, &command).await?;
             repo::project_principle_set::replace_of_project(tx.db(), project_id, &command.set_ids).await?;
             repo::project_principle::replace_of_project(tx.db(), project_id, &picks).await?;
+            repo::project_principle_exclusion::replace_of_project(tx.db(), project_id, &left_out).await?;
             tx.publish(PrincipleStreamEvent { project_id: Some(project_id) });
             self.view_in(&tx, project_id).await
         })
@@ -43,6 +45,7 @@ impl PrincipleAdoptionService {
         Ok(ProjectPrinciplesView {
             set_ids: repo::project_principle_set::set_ids_of_project(tx.db(), project_id).await?,
             principle_ids: repo::project_principle::principle_ids_of_project(tx.db(), project_id).await?,
+            left_out_ids: repo::project_principle_exclusion::principle_ids_of_project(tx.db(), project_id).await?,
             total_characters: characters(&groups),
             groups,
         })
@@ -62,6 +65,22 @@ async fn picks_outside(tx: &Tx, command: &PrincipleChoiceCommand) -> Result<Vec<
         }
     }
     Ok(picks)
+}
+
+/// What is worth leaving out: a principle whose set is not adopted is dropped, and a project's own
+/// is refused.
+async fn left_out_inside(tx: &Tx, command: &PrincipleChoiceCommand) -> Result<Vec<Id>> {
+    let mut left_out = Vec::new();
+    for id in &command.left_out_ids {
+        let principle = repo::principle::require(tx.db(), *id).await?;
+        let Some(set_id) = principle.set_id else {
+            return Err(RekallError::illegal(format!("'{}' is a project's own principle and cannot be left out.", principle.title)));
+        };
+        if command.set_ids.contains(&set_id) {
+            left_out.push(principle.id);
+        }
+    }
+    Ok(left_out)
 }
 
 fn characters(groups: &[PrincipleGroupView]) -> usize {

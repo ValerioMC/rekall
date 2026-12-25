@@ -198,6 +198,54 @@ PROJECT_CONVENTIONS = [
     "A public endpoint is not merged without an integration test against it",
 ]
 
+PRINCIPLE_LIBRARY = [
+    ("Rust", "Services and libraries written in Rust.", [
+        ("Modules", "Divide modules by domain", "A folder names a part of the product, never a kind of file."),
+        ("Types", "Name an identifier with its own type", "A bare `String` for two different ids lets them be swapped."),
+        ("Methods", "One clear path per method", "Refuse early, then write the happy path without nesting."),
+        ("Errors", "Return errors as values", "No `unwrap` on input or on what a database answered."),
+        ("Readability", "Name the intent, not the mechanics", "A well named function replaces the comment above a block."),
+        ("Testing", "One assertion per test", "A test that fails names one broken behaviour."),
+        ("Testing", "Fake what is outside the process", "A temporary directory and a fixed clock, never the real ones."),
+    ], [
+        ("Tauri", "Desktop applications with a web view.", [
+            ("Modules", "Keep the window shell thin", "The shell opens windows; the product lives in the crates."),
+            ("Interfaces", "One command per intent", "A command does what a button says, not a generic read or write."),
+            ("Errors", "A command answers with a readable message", "The web view shows the text, so write it for a person."),
+            ("Testing", "Test commands without a window", "The logic of a command is a plain function."),
+        ]),
+        ("REST interface", "Services that answer over HTTP.", [
+            ("Types", "A request is its own type", "The body is checked once, where it arrives."),
+            ("Methods", "Thin controllers", "Parse, call one service method, map the answer."),
+            ("Interfaces", "Name a route after the record", "Plural nouns, and the verb is the method."),
+            ("Errors", "A caller's mistake is a 4xx", "A 500 is only for what the code cannot explain."),
+            ("Other", "Version a route before breaking it", "An old caller keeps its answer."),
+        ]),
+    ]),
+    ("TypeScript", "Web code written in TypeScript.", [
+        ("Modules", "One folder per feature", "What a feature needs lives inside it."),
+        ("Types", "No any", "An unknown value is `unknown` until something checked it."),
+        ("Types", "Parse at the edge", "What a server answers is validated once, then trusted."),
+        ("Methods", "Prefer pure functions", "A decision that needs only data takes only data."),
+        ("Errors", "Never swallow a rejected promise", "Show it or log it."),
+        ("Readability", "Small files that say one thing", "A file is split when it does several jobs."),
+        ("Testing", "Test behaviour, not markup", "Find a control the way a person would."),
+    ], [
+        ("Vue", "Single page applications with Vue 3.", [
+            ("Modules", "State lives in a store per concern", "A new concern is a new slice."),
+            ("Types", "Typed props and emits", "A component says what it takes and what it sends."),
+            ("Methods", "Keep templates free of logic", "A computed property carries the condition."),
+            ("Interfaces", "A component never fetches", "Data goes through the store and its API module."),
+            ("Readability", "Name a component after what it shows", "Not after where it is used."),
+        ]),
+    ]),
+]
+
+OWN_PRINCIPLES = [
+    ("Modules", "A crate holds one layer", "A dependency that points the other way is a design error."),
+    ("Errors", "Every failure carries the request id", "It is how a report is matched to a log line."),
+]
+
 WORKDAY_START_HOUR = 8
 WORKDAY_END_HOUR = 18
 
@@ -371,6 +419,49 @@ def iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def seed_principles(client: Client, projects: list[dict]) -> None:
+    if client.call("GET", "/api/principle-sets"):
+        print("principles: the library is not empty, left as it is")
+        return
+    topics = {topic["name"]: topic["id"] for topic in client.call("GET", "/api/principle-topics")}
+    library = {}
+    for language, description, principles, frameworks in PRINCIPLE_LIBRARY:
+        library[language] = seed_source(client, topics, language, description, principles, None)
+        for framework, about, own in frameworks:
+            library[framework] = seed_source(client, topics, framework, about, own, library[language]["id"])
+    for project, choice in zip(projects, principle_choices(library)):
+        client.call("PUT", f"/api/projects/{project['id']}/principles/adoption", choice)
+    for topic, title, body in OWN_PRINCIPLES:
+        client.call("POST", f"/api/projects/{projects[0]['id']}/principles",
+                    {"title": title, "bodyMarkdown": body, "topicId": topics[topic]})
+    print(f"principles: {len(library)} languages and frameworks, chosen by "
+          f"{', '.join(p['label'] for p in projects[:3])}")
+
+
+def seed_source(client: Client, topics: dict, name: str, description: str,
+                principles: list, parent_id: str | None) -> dict:
+    created = client.call("POST", "/api/principle-sets",
+                          {"name": name, "description": description, "parentId": parent_id})
+    ids = {}
+    for topic, title, body in principles:
+        written = client.call("POST", f"/api/principle-sets/{created['id']}/principles",
+                              {"title": title, "bodyMarkdown": body, "topicId": topics[topic]})
+        ids[title] = written["id"]
+    return {"id": created["id"], "principles": ids}
+
+
+def principle_choices(library: dict) -> list[dict]:
+    rust, typescript, vue = library["Rust"], library["TypeScript"], library["Vue"]
+    return [
+        {"setIds": [rust["id"], library["Tauri"]["id"]],
+         "leftOutIds": [rust["principles"]["One assertion per test"]]},
+        {"setIds": [rust["id"], library["REST interface"]["id"]]},
+        {"setIds": [typescript["id"]],
+         "principleIds": [vue["principles"]["Typed props and emits"],
+                          vue["principles"]["A component never fetches"]]},
+    ]
+
+
 def seed(client: Client, companies_count: int, tasks_per_company: int, force: bool) -> None:
     existing = client.call("GET", "/api/companies")
     if existing and not force:
@@ -387,6 +478,7 @@ def seed(client: Client, companies_count: int, tasks_per_company: int, force: bo
 
     now = datetime.now().astimezone()
     today = now.day
+    every_project = []
 
     for index, (name, description, project_words) in enumerate(chosen):
         company_name = name if index < len(COMPANIES) else f"{name} {index // len(COMPANIES) + 1}"
@@ -408,6 +500,7 @@ def seed(client: Client, companies_count: int, tasks_per_company: int, force: bo
                 "companyId": company["id"],
             })
             projects.append(project)
+        every_project.extend(projects)
         print(f"  {len(projects)} project(s): {', '.join(p['label'] for p in projects)}")
 
         titles = random.sample(TASK_TITLES, k=min(tasks_per_company, len(TASK_TITLES)))
@@ -465,6 +558,8 @@ def seed(client: Client, companies_count: int, tasks_per_company: int, force: bo
         print(f"  {len(titles)} task(s), each with a note and time tracked this month "
               f"({described_count} with a markdown brief, "
               f"task #{running_task_index + 1} left running)")
+
+    seed_principles(client, every_project)
 
 
 def main() -> None:

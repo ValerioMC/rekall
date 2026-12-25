@@ -33,13 +33,16 @@ impl PrincipleSetService {
             let now = self.ctx.now();
             let set = principle_set::Model {
                 id: Id::random(),
-                parent_id: None,
+                parent_id: command.parent_id,
                 name: kept(command.name.as_deref()),
                 description: kept_description(command.description.as_deref()),
                 created_at: now,
                 updated_at: now,
             };
-            require_name_free(&tx, &set.name, None).await?;
+            if let Some(parent_id) = set.parent_id {
+                require_language(&tx, parent_id).await?;
+            }
+            require_name_free(&tx, &set, None).await?;
             set.validate()?;
             set.clone().into_active_model().insert(tx.db()).await?;
             tx.publish(PrincipleStreamEvent { project_id: None });
@@ -52,14 +55,24 @@ impl PrincipleSetService {
             let before = repo::principle_set::require(tx.db(), id).await?;
             let after = edited(&before, &command);
             if after.name != before.name {
-                require_name_free(&tx, &after.name, Some(id)).await?;
+                require_name_free(&tx, &after, Some(id)).await?;
             }
-            let changed = after != before;
-            let saved = repo::update_if_changed(tx.db(), &before, after, self.ctx.now()).await?;
-            if changed {
-                tx.publish(PrincipleStreamEvent { project_id: None });
+            self.save_in(&mut tx, &before, after).await
+        })
+    }
+
+    /// Puts it under a language as one of its frameworks, or makes it a language with none.
+    pub async fn move_under(&self, id: Id, parent_id: Option<Id>) -> Result<PrincipleSetView> {
+        in_write!(&self.ctx, |tx| {
+            let before = repo::principle_set::require(tx.db(), id).await?;
+            let after = principle_set::Model { parent_id, ..before.clone() };
+            if after.parent_id != before.parent_id {
+                if let Some(parent_id) = parent_id {
+                    require_can_become_framework(&tx, &before, parent_id).await?;
+                }
+                require_name_free(&tx, &after, Some(id)).await?;
             }
-            view_of(&tx, saved).await
+            self.save_in(&mut tx, &before, after).await
         })
     }
 
@@ -67,10 +80,20 @@ impl PrincipleSetService {
     pub async fn delete(&self, id: Id) -> Result<()> {
         in_write!(&self.ctx, |tx| {
             let set = repo::principle_set::require(tx.db(), id).await?;
+            require_no_frameworks(&tx, &set, "Move or delete").await?;
             principle_set::Entity::delete_by_id(set.id).exec(tx.db()).await?;
             tx.publish(PrincipleStreamEvent { project_id: None });
             Ok::<_, RekallError>(())
         })
+    }
+
+    async fn save_in(&self, tx: &mut Tx, before: &principle_set::Model, after: principle_set::Model) -> Result<PrincipleSetView> {
+        let changed = after != *before;
+        let saved = repo::update_if_changed(tx.db(), before, after, self.ctx.now()).await?;
+        if changed {
+            tx.publish(PrincipleStreamEvent { project_id: None });
+        }
+        view_of(tx, saved).await
     }
 }
 
@@ -85,11 +108,52 @@ fn edited(before: &principle_set::Model, command: &PrincipleSetCommand) -> princ
     after
 }
 
-async fn require_name_free(tx: &Tx, name: &str, except: Option<Id>) -> Result<()> {
+async fn require_language(tx: &Tx, id: Id) -> Result<()> {
+    let language = repo::principle_set::require(tx.db(), id).await?;
+    if language.parent_id.is_some() {
+        return Err(RekallError::illegal(format!("'{}' is a framework: a framework belongs to a language.", language.name)));
+    }
+    Ok(())
+}
+
+async fn require_can_become_framework(tx: &Tx, set: &principle_set::Model, parent_id: Id) -> Result<()> {
+    if parent_id == set.id {
+        return Err(RekallError::illegal(format!("'{}' cannot be a framework of itself.", set.name)));
+    }
+    require_language(tx, parent_id).await?;
+    require_no_frameworks(tx, set, "Move or delete").await
+}
+
+async fn require_no_frameworks(tx: &Tx, set: &principle_set::Model, remedy: &str) -> Result<()> {
+    let mut frameworks = repo::principle_set::list_frameworks_of(tx.db(), set.id).await?;
+    frameworks.sort_by_cached_key(|framework| framework.name.to_lowercase());
+    let names: Vec<&str> = frameworks.iter().map(|framework| framework.name.as_str()).collect();
+    let (held, them) = match names.len() {
+        0 => return Ok(()),
+        1 => ("1 framework".to_string(), "it"),
+        count => (format!("{count} frameworks"), "them"),
+    };
+    let message = format!("'{}' still holds {held}: {}. {remedy} {them} first.", set.name, names.join(", "));
+    Err(RekallError::conflict(message))
+}
+
+/// Names are unique among languages, and among the frameworks of one language.
+async fn require_name_free(tx: &Tx, set: &principle_set::Model, except: Option<Id>) -> Result<()> {
     let sets = repo::principle_set::list_oldest_first(tx.db()).await?;
-    match sets.iter().find(|set| Some(set.id) != except && equals_ignore_case(&set.name, name)) {
-        Some(existing) => Err(RekallError::conflict(format!("A set named '{}' already exists.", existing.name))),
+    let taken = sets
+        .iter()
+        .find(|other| Some(other.id) != except && other.parent_id == set.parent_id && equals_ignore_case(&other.name, &set.name));
+    match taken {
+        Some(existing) => Err(RekallError::conflict(format!("A {} named '{}' already exists.", level_of(set), existing.name))),
         None => Ok(()),
+    }
+}
+
+fn level_of(set: &principle_set::Model) -> &'static str {
+    if set.parent_id.is_some() {
+        "framework"
+    } else {
+        "language"
     }
 }
 
@@ -100,13 +164,21 @@ async fn view_of(tx: &Tx, set: principle_set::Model) -> Result<PrincipleSetView>
     for principle in repo::principle::list_of_set(tx.db(), set.id).await? {
         let projects = repo::project_principle::projects_using(tx.db(), &principle).await?;
         using.extend(projects.clone());
-        principles.push(library_principle(principle, projects, &adopting));
+        principles.push(library_principle(tx, principle, projects, &adopting).await?);
     }
     Ok(PrincipleSetView::of(set, principles, uses(using, &adopting)))
 }
 
-fn library_principle(principle: principle::Model, projects: Vec<project::Model>, adopting: &[project::Model]) -> LibraryPrincipleView {
-    LibraryPrincipleView::of(principle, uses(projects, adopting))
+async fn library_principle(
+    tx: &Tx,
+    principle: principle::Model,
+    projects: Vec<project::Model>,
+    adopting: &[project::Model],
+) -> Result<LibraryPrincipleView> {
+    let excluding = repo::project_principle_exclusion::project_ids_excluding(tx.db(), principle.id).await?;
+    let mut left_out = repo::project::find_by_ids(tx.db(), excluding).await?;
+    left_out.retain(|project| !projects.iter().any(|using| using.id == project.id));
+    Ok(LibraryPrincipleView::of(principle, uses(projects, adopting), uses(left_out, adopting)))
 }
 
 /// Each project once, those that adopt the set first, then by title.

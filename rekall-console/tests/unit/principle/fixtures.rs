@@ -9,7 +9,7 @@ use tokio::sync::broadcast::Receiver;
 
 use crate::principle::{
     PrincipleAdoptionService, PrincipleChoiceCommand, PrincipleCommand, PrincipleRecordView, PrincipleService, PrincipleSetCommand,
-    PrincipleSetService, PrincipleSetView,
+    PrincipleSetService, PrincipleSetView, PrincipleTopicRecordView, PrincipleTopicService,
 };
 
 pub(crate) struct Fixture {
@@ -18,6 +18,7 @@ pub(crate) struct Fixture {
     pub sets: PrincipleSetService,
     pub principles: PrincipleService,
     pub adoption: PrincipleAdoptionService,
+    pub topics: PrincipleTopicService,
     pub vega: Id,
     pub orion: Id,
 }
@@ -33,6 +34,7 @@ impl Fixture {
         Self {
             sets: PrincipleSetService::new(ctx.clone()),
             principles: PrincipleService::new(ctx.clone()),
+            topics: PrincipleTopicService::new(ctx.clone()),
             adoption: PrincipleAdoptionService::new(ctx.clone(), ProjectPrincipleService::new(ctx)),
             vega,
             orion,
@@ -45,6 +47,20 @@ impl Fixture {
         self.sets.create(set_command(name)).await.unwrap()
     }
 
+    pub async fn framework(&self, language_id: Id, name: &str) -> PrincipleSetView {
+        let command = PrincipleSetCommand { parent_id: Some(language_id), ..set_command(name) };
+        self.sets.create(command).await.unwrap()
+    }
+
+    pub async fn leave_out(&self, project_id: Id, set_ids: &[Id], left_out_ids: &[Id]) {
+        let choice = PrincipleChoiceCommand { set_ids: set_ids.to_vec(), left_out_ids: left_out_ids.to_vec(), ..Default::default() };
+        self.adoption.replace(project_id, choice).await.unwrap();
+    }
+
+    pub async fn topic(&self, name: &str) -> PrincipleTopicRecordView {
+        self.topics.list().await.unwrap().into_iter().find(|topic| topic.name == name).unwrap()
+    }
+
     pub async fn shared(&self, set_id: Id, title: &str) -> PrincipleRecordView {
         self.principles.create_in_set(set_id, command(title, &format!("{title}."))).await.unwrap()
     }
@@ -54,7 +70,7 @@ impl Fixture {
     }
 
     pub async fn choose(&self, project_id: Id, set_ids: &[Id], principle_ids: &[Id]) {
-        let choice = PrincipleChoiceCommand { set_ids: set_ids.to_vec(), principle_ids: principle_ids.to_vec() };
+        let choice = PrincipleChoiceCommand { set_ids: set_ids.to_vec(), principle_ids: principle_ids.to_vec(), ..Default::default() };
         self.adoption.replace(project_id, choice).await.unwrap();
     }
 
@@ -64,11 +80,11 @@ impl Fixture {
 }
 
 pub(crate) fn set_command(name: &str) -> PrincipleSetCommand {
-    PrincipleSetCommand { name: Some(name.into()), description: None }
+    PrincipleSetCommand { name: Some(name.into()), ..Default::default() }
 }
 
 pub(crate) fn command(title: &str, body: &str) -> PrincipleCommand {
-    PrincipleCommand { title: Some(title.into()), body_markdown: Some(body.into()) }
+    PrincipleCommand { title: Some(title.into()), body_markdown: Some(body.into()), ..Default::default() }
 }
 
 /// The `projectId` of every principle event published since `listen`.
