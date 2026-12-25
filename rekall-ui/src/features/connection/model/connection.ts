@@ -53,7 +53,7 @@ export interface ConnectionCompany {
   readonly name: string
 }
 
-/** A company a connection is shared with, as the table draws it: its name and its logo. */
+/** A company a connection is shared with, as a list draws it: its name and its logo. */
 export interface ConnectionCompanyMark extends ConnectionCompany {
   readonly logoImageVersion: string | null
 }

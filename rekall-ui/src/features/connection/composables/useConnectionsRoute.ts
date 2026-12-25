@@ -1,13 +1,19 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { filterFromQuery, queryOf, returnToFromQuery } from '@/features/connection/lib/connection-route'
-import { NO_FILTER } from '@/features/connection/lib/connection-filter'
-import type { ConnectionFilter } from '@/features/connection/lib/connection-filter'
-import { asConnectionId, type ConnectionId } from '@/model/branded'
+import { queryOf, returnToFromQuery, viewFromQuery } from '@/features/connection/lib/connection-route'
+import type { ConnectionKind } from '@/features/connection/model/connection'
+import { asConnectionId, type CompanyId, type ConnectionId } from '@/model/branded'
+
+interface HubPlace {
+  readonly id: ConnectionId | null
+  readonly kind: ConnectionKind | null
+  readonly companyId: CompanyId | null
+}
 
 /**
  * The hub's state, kept in the URL so a reload, a link and the back button all land on the same
- * view: the selected connection in the path, the filters and the way back in the query.
+ * view: the open connection in the path, the company it is narrowed to and the way back in the
+ * query. The system is in the query only while no connection says it.
  */
 export function useConnectionsRoute() {
   const route = useRoute()
@@ -17,20 +23,26 @@ export function useConnectionsRoute() {
     const id = route.params.id
     return typeof id === 'string' && id !== '' ? asConnectionId(id) : null
   })
-  const filter = computed(() => filterFromQuery(route.query))
+  const view = computed(() => viewFromQuery(route.query))
   const returnTo = computed(() => returnToFromQuery(route.query))
+  const isOnHub = computed(() => route.name === 'connections')
 
-  async function select(id: ConnectionId | null): Promise<void> {
-    await router.push({ name: 'connections', params: { id: id ?? undefined }, query: route.query })
+  function locationOf(place: HubPlace) {
+    const kind = place.id ? null : place.kind
+    return { name: 'connections', params: { id: place.id ?? undefined }, query: queryOf({ companyId: place.companyId, kind }, returnTo.value) }
   }
 
-  async function setFilter(next: ConnectionFilter): Promise<void> {
-    await router.replace({ name: 'connections', params: route.params, query: queryOf(next, returnTo.value) })
+  function linkTo(id: ConnectionId) {
+    return locationOf({ id, kind: null, companyId: view.value.companyId })
   }
 
-  async function clearFilters(): Promise<void> {
-    await setFilter(NO_FILTER)
+  async function open(id: ConnectionId | null, kind: ConnectionKind | null = null): Promise<void> {
+    await router.push(locationOf({ id, kind, companyId: view.value.companyId }))
   }
 
-  return { selectedId, filter, returnTo, select, setFilter, clearFilters }
+  async function settle(place: HubPlace): Promise<void> {
+    await router.replace(locationOf(place))
+  }
+
+  return { selectedId, view, returnTo, isOnHub, linkTo, open, settle }
 }

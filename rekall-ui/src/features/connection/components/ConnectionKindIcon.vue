@@ -3,8 +3,12 @@ import { computed } from 'vue'
 import { CONNECTION_KIND_PATH } from '@/features/connection/lib/connection-kind-glyph'
 import { CONNECTION_KIND_LABEL, type ConnectionKind } from '@/features/connection/model/connection'
 
-/** A connection kind as its system's logo, in the brand colour. */
-const props = withDefaults(defineProps<{ kind: ConnectionKind; size?: number }>(), { size: 16 })
+/** A connection kind as its system's logo, in the brand colour or, muted, in the colour of the text beside it. */
+const props = withDefaults(defineProps<{ kind: ConnectionKind; size?: number; muted?: boolean; decorative?: boolean }>(), {
+  size: 16,
+  muted: false,
+  decorative: false
+})
 
 const BRAND: Readonly<Record<ConnectionKind, string>> = {
   GITLAB: 'text-brand-gitlab',
@@ -21,15 +25,16 @@ const path = computed(() => CONNECTION_KIND_PATH[props.kind])
 <template>
   <svg
     class="shrink-0"
-    :class="BRAND[kind]"
+    :class="muted ? 'text-text-subtle' : BRAND[kind]"
     :width="size"
     :height="size"
     viewBox="0 0 24 24"
     fill="currentColor"
-    role="img"
+    :role="decorative ? undefined : 'img'"
+    :aria-hidden="decorative || undefined"
     :data-kind="kind"
   >
-    <title>{{ CONNECTION_KIND_LABEL[kind] }}</title>
+    <title v-if="!decorative">{{ CONNECTION_KIND_LABEL[kind] }}</title>
     <path :d="path" />
   </svg>
 </template>

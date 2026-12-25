@@ -28,12 +28,14 @@ describe('ConnectionCompanyPicker', () => {
     expect(wrapper.emitted('update:modelValue')?.[1]).toEqual([[]])
   })
 
-  it('narrows the list with the search', async () => {
-    const wrapper = mountPicker({})
+  it('narrows a long list with the search, and offers none over a short one', async () => {
+    const many = Array.from({ length: 6 }, (_, at) => ({ id: `company-${at}` as CompanyId, name: `Company ${at}` }))
+    expect(mountPicker({}).find('[data-testid="company-search"]').exists()).toBe(false)
+    const wrapper = mountPicker({ companies: [...COMPANIES, ...many] })
 
     await wrapper.get('[data-testid="company-search"]').setValue('glo')
 
-    expect(wrapper.findAll('[data-testid="company-option"]').map((option) => option.text())).toEqual(['Globex'])
+    expect(wrapper.findAll('[data-testid="company-option"]').map((option) => option.get('.truncate').text())).toEqual(['Globex'])
   })
 
   it('locks a company whose projects still bind the connection and names them', () => {

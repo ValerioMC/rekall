@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import {
-  NO_FILTER,
-  activeFilterCount,
-  filterConnections,
-  sectionsByKind
-} from '@/features/connection/lib/connection-filter'
-import { filterFromQuery, internalPath, queryOf, returnLabelOf } from '@/features/connection/lib/connection-route'
+import { sectionsByKind, sharedWith } from '@/features/connection/lib/connection-filter'
+import { viewFromQuery, internalPath, queryOf, returnLabelOf } from '@/features/connection/lib/connection-route'
+import { usesByProject } from '@/features/connection/lib/connection-impact'
+import { splitTarget } from '@/features/connection/lib/target-scope'
 import { changeAnnouncement } from '@/features/connection/lib/connection-changes'
-import { ACME, GLOBEX, aConnection, aKindedConnection } from '../../support/connectionFixture'
+import { ACME, GLOBEX, aBinding, aConnection, aKindedConnection } from '../../support/connectionFixture'
 
 const ALL = [
   aKindedConnection('jira', 'JIRA'),
@@ -30,50 +27,38 @@ describe('grouping the connections', () => {
   })
 })
 
-describe('filtering the connections', () => {
-  it('keeps the connections shared with the company', () => {
-    const labels = filterConnections(ALL, { ...NO_FILTER, companyId: GLOBEX }).map((c) => c.label)
-
-    expect(labels).toEqual(['hub', 'prod'])
-  })
-
-  it('keeps the ones that need a credential, or that no company can use', () => {
-    expect(filterConnections(ALL, { ...NO_FILTER, status: 'needs-credential' }).map((c) => c.label)).toEqual(['zeta'])
-    expect(filterConnections(ALL, { ...NO_FILTER, status: 'unshared' }).map((c) => c.label)).toEqual(['alpha'])
-  })
-
-  it('combines the filters and counts the ones set', () => {
-    const filter = { companyId: ACME, kind: 'GITLAB' as const, status: null }
-
-    expect(filterConnections(ALL, filter).map((c) => c.label)).toEqual(['zeta'])
-    expect(activeFilterCount(filter)).toBe(2)
-    expect(activeFilterCount(NO_FILTER)).toBe(0)
+describe('narrowing the connections', () => {
+  it('keeps the connections shared with the company, or all of them without one', () => {
+    expect(sharedWith(ALL, GLOBEX).map((connection) => connection.label)).toEqual(['hub', 'prod'])
+    expect(sharedWith(ALL, null)).toHaveLength(ALL.length)
   })
 })
 
-describe('the stored-credential filter', () => {
-  it('keeps the connections that hold a credential', () => {
-    const connections = [aConnection('stored'), aConnection('bare', { credentialSetAt: null })]
+describe('the uses of a connection', () => {
+  it('gathers the bindings of a project under it, in first-seen order', () => {
+    const uses = usesByProject([aBinding('vega', ACME, { bindingLabel: 'a' }), aBinding('orion', ACME), aBinding('vega', ACME, { bindingLabel: 'b' })])
 
-    const kept = filterConnections(connections, { ...NO_FILTER, status: 'credential-stored' })
+    expect(uses.map((use) => [use.project.projectId, use.bindings.map((binding) => binding.bindingLabel)])).toEqual([
+      ['vega', ['a', 'b']],
+      ['orion', ['orion']]
+    ])
+  })
 
-    expect(kept.map((connection) => connection.label)).toEqual(['stored'])
+  it('cuts a target at its last slash', () => {
+    expect(splitTarget('platform/orion/web')).toEqual({ parent: 'platform/orion/', leaf: 'web' })
+    expect(splitTarget('apps')).toEqual({ parent: '', leaf: 'apps' })
   })
 })
 
 describe('the hub in the URL', () => {
-  it('reads the filters and drops values it does not know', () => {
-    expect(filterFromQuery({ company: ACME, kind: 'GITLAB', status: 'unshared' })).toEqual({
-      companyId: ACME,
-      kind: 'GITLAB',
-      status: 'unshared'
-    })
-    expect(filterFromQuery({ kind: 'SVN', status: 'broken' })).toEqual(NO_FILTER)
+  it('reads the company and the open system and drops values it does not know', () => {
+    expect(viewFromQuery({ company: ACME, kind: 'GITLAB', status: 'unshared' })).toEqual({ companyId: ACME, kind: 'GITLAB' })
+    expect(viewFromQuery({ kind: 'SVN' })).toEqual({ companyId: null, kind: null })
   })
 
   it('writes only what is set, keeping the way back', () => {
-    expect(queryOf({ ...NO_FILTER, companyId: ACME }, '/projects/p-1')).toEqual({ company: ACME, returnTo: '/projects/p-1' })
-    expect(queryOf(NO_FILTER, null)).toEqual({})
+    expect(queryOf({ companyId: ACME, kind: null }, '/projects/p-1')).toEqual({ company: ACME, returnTo: '/projects/p-1' })
+    expect(queryOf({ companyId: null, kind: null }, null)).toEqual({})
   })
 
   it('follows a way back only inside the app', () => {

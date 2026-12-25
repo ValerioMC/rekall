@@ -2,8 +2,8 @@
 import { useId } from 'vue'
 
 withDefaults(
-  defineProps<{ label: string; hint?: string; required?: boolean; error?: string | null }>(),
-  { hint: undefined, required: false, error: null }
+  defineProps<{ label: string; hint?: string; required?: boolean; optional?: boolean; error?: string | null }>(),
+  { hint: undefined, required: false, optional: false, error: null }
 )
 
 const id = useId()
@@ -16,6 +16,7 @@ const describedBy = `${id}-description`
       {{ label }}
       <span v-if="required" class="text-accent" aria-hidden="true">*</span>
       <span v-if="required" class="sr-only">required</span>
+      <span v-if="optional" class="ml-auto text-caption font-normal text-text-subtle">Optional</span>
     </label>
 
     <slot :field-id="id" :described-by="hint || error ? describedBy : undefined" />

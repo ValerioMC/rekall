@@ -105,7 +105,7 @@ describe('ProjectConnectionsPage', () => {
     vi.mocked(api.fetchConnections).mockResolvedValue([connection('prod'), connection('staging')])
   })
 
-  it('lists the clusters together before the repositories, whatever order the bindings come in', async () => {
+  it('shows one system at a time, opening on the first the project uses', async () => {
     vi.mocked(api.fetchProjectConnections).mockResolvedValue([
       binding('prod', null),
       binding('gitlab', null, 'GITLAB'),
@@ -114,12 +114,38 @@ describe('ProjectConnectionsPage', () => {
     const wrapper = await mountPage()
     await flushPromises()
 
-    const kinds = wrapper.findAll('[data-testid^="connection-kind-"]')
-    expect(kinds.map((kind) => kind.attributes('data-testid'))).toEqual(['connection-kind-KUBERNETES', 'connection-kind-GITLAB'])
-    expect(kinds[0]!.findAll('[data-testid^="trunk-"]').map((trunk) => trunk.attributes('data-testid'))).toEqual([
-      'trunk-prod',
-      'trunk-staging'
-    ])
+    const trunks = () => wrapper.findAll('[data-testid^="trunk-"]').map((trunk) => trunk.attributes('data-testid'))
+    expect(trunks()).toEqual(['trunk-prod', 'trunk-staging'])
+
+    await wrapper.get('[data-testid="system-GITLAB"]').trigger('click')
+    expect(trunks()).toEqual(['trunk-gitlab'])
+  })
+
+  it('says for each system what the project uses of it', async () => {
+    vi.mocked(api.fetchConnections).mockResolvedValue([connection('prod', { credentialSetAt: '2026-10-21T10:00:00Z' }), connection('jira', { kind: 'JIRA' })])
+    vi.mocked(api.fetchProjectConnections).mockResolvedValue([binding('prod', '2026-10-21T10:00:00Z')])
+    const wrapper = await mountPage()
+    await flushPromises()
+
+    const line = (kind: ConnectionKind) => wrapper.get(`[data-testid="system-${kind}"] [data-testid="system-line"]`).text()
+    expect(line('KUBERNETES')).toBe('1 namespace')
+    expect(line('JIRA')).toBe('Not used')
+    expect(line('GRAFANA')).toBe('None shared')
+  })
+
+  it('stays on the system whose last binding is removed', async () => {
+    vi.mocked(api.fetchConnections).mockResolvedValue([connection('prod'), connection('gitlab', { kind: 'GITLAB' })])
+    vi.mocked(api.fetchProjectConnections).mockResolvedValue([binding('prod', null), binding('gitlab', null, 'GITLAB')])
+    vi.mocked(api.unbindConnection).mockResolvedValue()
+    const wrapper = await mountPage()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="unbind-connection"]').trigger('click')
+    await wrapper.get('[data-testid="unbind-connection-confirm"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="system-KUBERNETES"]').attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[data-testid="use-connection-prod"]').exists()).toBe(true)
   })
 
   it('flags a used connection that has no credential and offers it again for another target', async () => {
@@ -212,6 +238,7 @@ describe('ProjectConnectionsPage', () => {
     const withoutFolder = await mountPage()
     await flushPromises()
 
+    await withoutFolder.get('[data-testid="system-GITLAB"]').trigger('click')
     expect(withoutFolder.find('[data-testid="discover-repositories"]').exists()).toBe(false)
   })
 
@@ -229,6 +256,8 @@ describe('ProjectConnectionsPage', () => {
     const wrapper = await mountPage({ ...PROJECT, repoFolder: '/work/vega' })
     await flushPromises()
 
+    expect(wrapper.find('[data-testid="discover-repositories"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="system-GITLAB"]').trigger('click')
     await wrapper.get('[data-testid="discover-repositories"]').trigger('click')
     await flushPromises()
 
@@ -277,7 +306,7 @@ describe('ProjectConnectionsPage as a binding screen', () => {
       'gitlab.example.com/clients/acme',
       'gitlab.example.com/platform'
     ])
-    expect(options[0]?.text()).toContain('No credential')
+    expect(options[0]?.text()).toContain('No token')
     expect(options[1]?.text()).toContain('Stored')
     wrapper.unmount()
   })
@@ -288,10 +317,11 @@ describe('ProjectConnectionsPage as a binding screen', () => {
     const wrapper = await mountPage()
     await flushPromises()
 
+    expect(wrapper.get('[data-testid="trunk-prod"] [data-state="missing"]').classes()).toContain('text-warn')
+    await wrapper.get('[data-testid="system-GITLAB"]').trigger('click')
     const unused = wrapper.get('[data-testid="connection-option"] [data-state="missing"]')
     expect(unused.classes()).toContain('text-text-subtle')
     expect(unused.classes()).not.toContain('text-warn')
-    expect(wrapper.get('[data-testid="trunk-prod"] [data-state="missing"]').classes()).toContain('text-warn')
     wrapper.unmount()
   })
 
@@ -367,16 +397,16 @@ describe('ProjectConnectionsPage as a binding screen', () => {
     wrapper.unmount()
   })
 
-  it('says no connection is shared with the company, and offers to create one or to share one from the hub', async () => {
+  it('says no connection of the system is shared with the company, and offers to share one that exists', async () => {
     vi.mocked(api.fetchConnections).mockResolvedValue([connection('elsewhere', { companyIds: ['c-2' as CompanyId] })])
     vi.mocked(api.fetchProjectConnections).mockResolvedValue([])
     const wrapper = await mountPage()
     await flushPromises()
 
     const empty = wrapper.get('[data-testid="no-shared-connections"]')
-    expect(empty.text()).toContain('No connection is shared with Acme yet')
-    expect(empty.get('[data-testid="shared-connections-link"]').attributes('href')).toBe('/connections?company=c-1&returnTo=/projects/p-1')
-    await empty.get('[data-testid="empty-new-connection"]').trigger('click')
+    expect(empty.text()).toContain('No cluster is shared with Acme')
+    expect(empty.get('[data-testid="shared-connections-link"]').attributes('href')).toBe('/connections?kind=KUBERNETES&returnTo=/projects/p-1')
+    await wrapper.get('[data-testid="new-project-connection"]').trigger('click')
     expect(document.body.querySelector('[data-testid="connection-sheet"]')).not.toBeNull()
     wrapper.unmount()
   })
@@ -430,7 +460,7 @@ describe('ProjectConnectionsPage as a binding screen', () => {
     const wrapper = await mountPage()
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="manage-connections-link"]').attributes('href')).toBe('/connections?company=c-1&returnTo=/projects/p-1')
+    expect(wrapper.get('[data-testid="manage-connections-link"]').attributes('href')).toBe('/connections?company=c-1&returnTo=/projects/p-1&kind=KUBERNETES')
     wrapper.unmount()
   })
 })

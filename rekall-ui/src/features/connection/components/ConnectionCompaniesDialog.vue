@@ -11,7 +11,7 @@ import type { ConnectionDetail, ConnectionProject } from '@/features/connection/
 import type { CompanyId } from '@/model/branded'
 
 /** Changes which companies a connection is shared with. A company whose projects still bind it stays checked and locked. */
-const props = defineProps<{ detail: ConnectionDetail; companies: readonly { readonly id: CompanyId; readonly name: string }[] }>()
+const props = defineProps<{ detail: ConnectionDetail; companies: readonly { readonly id: CompanyId; readonly name: string; readonly logoImageVersion?: string | null }[] }>()
 const emit = defineEmits<{ close: [] }>()
 
 const store = useConnectionsStore()

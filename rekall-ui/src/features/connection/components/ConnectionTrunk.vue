@@ -2,17 +2,17 @@
 import { RouterLink } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import ConnectionCredentialState from '@/features/connection/components/ConnectionCredentialState.vue'
-import ConnectionKindIcon from '@/features/connection/components/ConnectionKindIcon.vue'
 import ProjectConnectionRow from '@/features/connection/components/ProjectConnectionRow.vue'
+import { TARGET_WORDS } from '@/features/connection/lib/connection-fields'
+import { credentialNoun } from '@/features/connection/lib/credential-draft'
 import type { ConnectionTrunk } from '@/features/connection/lib/connection-trunks'
-import type { ConnectionKind, ProjectConnection, ProjectConnectionInput } from '@/features/connection/model/connection'
+import type { ProjectConnection, ProjectConnectionInput } from '@/features/connection/model/connection'
 
 /**
- * One connection and the bindings this project hangs off it, drawn on a line in its system's
- * colour: the credential is set once, on the connection, and reaches every binding. The state is
- * read-only here; the link goes to the connection in the Connections screen, where it is changed.
+ * One connection and the bindings this project hangs off it. The credential's state is read-only
+ * here; the link goes to the connection in the Connections screen, where it is changed.
  */
-defineProps<{ trunk: ConnectionTrunk; returnTo: string }>()
+defineProps<{ trunk: ConnectionTrunk; returnTo: string; checkFailed: boolean }>()
 
 const emit = defineEmits<{
   addTarget: []
@@ -21,49 +21,34 @@ const emit = defineEmits<{
   importIssues: [binding: ProjectConnection]
   fillProject: [binding: ProjectConnection]
 }>()
-
-const LINE: Readonly<Record<ConnectionKind, string>> = {
-  GITLAB: 'color-mix(in srgb, var(--color-brand-gitlab) 55%, transparent)',
-  GITHUB: 'color-mix(in srgb, var(--color-text) 40%, transparent)',
-  KUBERNETES: 'color-mix(in srgb, var(--color-brand-kubernetes) 70%, transparent)',
-  JIRA: 'color-mix(in srgb, var(--color-brand-jira) 60%, transparent)',
-  CONFLUENCE: 'color-mix(in srgb, var(--color-brand-confluence) 60%, transparent)',
-  GRAFANA: 'color-mix(in srgb, var(--color-brand-grafana) 60%, transparent)'
-}
 </script>
 
 <template>
-  <section class="trunk" :style="{ '--branch-line': LINE[trunk.kind] }" :data-testid="`trunk-${trunk.connectionId}`">
-    <header class="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="trunk-node grid size-[23px] shrink-0 place-items-center rounded-full" aria-hidden="true">
-        <ConnectionKindIcon :kind="trunk.kind" :size="13" />
-      </span>
-      <h3 class="text-body font-semibold text-text">{{ trunk.title }}</h3>
-      <span class="font-mono text-caption text-text-subtle">{{ trunk.endpoint }}</span>
+  <section :aria-label="trunk.title" :data-testid="`trunk-${trunk.connectionId}`">
+    <header class="mb-1 flex min-h-12 flex-wrap items-center gap-x-3.5 gap-y-0.5 border-b border-border pb-1.5 pl-2 pt-2">
+      <h3 class="text-title font-semibold text-text">{{ trunk.title }}</h3>
+      <span class="min-w-0 truncate font-mono text-caption text-text-subtle">{{ trunk.endpoint }}</span>
       <ConnectionCredentialState
         :credential-set-at="trunk.credentialSetAt"
+        :noun="credentialNoun(trunk.kind)"
+        :check-failed="checkFailed"
+        :quiet="trunk.credentialSetAt !== null"
         :data-testid="trunk.credentialSetAt ? 'project-connection-stored' : 'project-connection-missing'"
       />
-      <RouterLink
-        :to="{ name: 'connections', params: { id: trunk.connectionId }, query: { returnTo } }"
-        class="focus-ring rounded-key text-caption text-accent hover:underline"
-        :aria-label="`Open ${trunk.title} in Connections`"
-        data-testid="open-in-connections"
-        >Open in Connections</RouterLink
-      >
-      <span class="ml-auto font-mono text-micro tabular-nums text-text-subtle">
-        {{ trunk.bindings.length === 1 ? '1 binding' : `${trunk.bindings.length} bindings` }}
+      <span class="ml-auto flex items-center gap-3.5">
+        <RouterLink
+          :to="{ name: 'connections', params: { id: trunk.connectionId }, query: { returnTo } }"
+          class="focus-ring rounded-key text-caption text-text-muted underline-offset-[3px] hover:text-text hover:underline"
+          :aria-label="`Open ${trunk.title} in Connections`"
+          data-testid="open-in-connections"
+          >Open in Connections</RouterLink
+        >
+        <AppButton size="sm" variant="secondary" :title="`Use ${trunk.title} once more`" data-testid="add-target" @click="emit('addTarget')"
+          >+ {{ TARGET_WORDS[trunk.kind].add }}</AppButton
+        >
       </span>
-      <AppButton
-        size="sm"
-        variant="ghost"
-        :title="`Use ${trunk.title} once more, for another target`"
-        data-testid="add-target"
-        @click="emit('addTarget')"
-        >+ Target</AppButton
-      >
     </header>
-    <ul class="branch-list">
+    <ul>
       <li v-for="binding in trunk.bindings" :key="binding.id">
         <ProjectConnectionRow
           :binding="binding"
@@ -77,16 +62,3 @@ const LINE: Readonly<Record<ConnectionKind, string>> = {
     </ul>
   </section>
 </template>
-
-<style scoped>
-/* The connection's node is where its line starts: the line leaves from under the logo. */
-.trunk-node {
-  border: 1px solid var(--branch-line);
-  background: var(--color-surface-raised);
-  box-shadow: 0 0 0 3px var(--color-surface);
-}
-
-.trunk .branch-list {
-  margin-top: 2px;
-}
-</style>

@@ -69,7 +69,7 @@ function choose(name: string): void {
     />
     <div class="flex items-center gap-2">
       <input ref="fileInput" type="file" class="sr-only" data-testid="kubeconfig-file" @change="pickFile" />
-      <AppButton size="sm" variant="ghost" @click="fileInput?.click()">Choose file</AppButton>
+      <AppButton size="sm" variant="secondary" @click="fileInput?.click()">Choose file</AppButton>
       <AppButton
         size="sm"
         variant="secondary"

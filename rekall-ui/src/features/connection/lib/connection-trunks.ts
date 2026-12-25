@@ -1,5 +1,6 @@
 import { endpointOf } from '@/features/connection/lib/connection-endpoint'
 import { KIND_ORDER } from '@/features/connection/lib/connection-order'
+import { scopeOf } from '@/features/connection/lib/connection-scope'
 import type { Connection, ConnectionKind, ProjectConnection } from '@/features/connection/model/connection'
 import type { ConnectionId } from '@/model/branded'
 
@@ -18,12 +19,6 @@ export interface ConnectionTrunk {
   readonly bindings: readonly ProjectConnection[]
 }
 
-/** The trunks of one kind of system, as the project's Connections page sets them apart. */
-export interface ConnectionKindGroup {
-  readonly kind: ConnectionKind
-  readonly trunks: readonly ConnectionTrunk[]
-}
-
 function trunkOf(bindings: readonly ProjectConnection[], connection: Connection | undefined): ConnectionTrunk {
   const first = bindings[0]!
   const source = connection ?? first
@@ -31,7 +26,7 @@ function trunkOf(bindings: readonly ProjectConnection[], connection: Connection 
     connectionId: first.connectionId,
     kind: source.kind,
     title: source.title,
-    endpoint: endpointOf(source),
+    endpoint: connection ? scopeOf(connection) : endpointOf(first),
     credentialSetAt: source.credentialSetAt,
     rootPath: connection?.rootPath ?? null,
     bindings
@@ -46,13 +41,6 @@ export function connectionTrunks(
   const grouped = new Map<ConnectionId, ProjectConnection[]>()
   for (const binding of bindings) grouped.set(binding.connectionId, [...(grouped.get(binding.connectionId) ?? []), binding])
   return [...grouped].map(([id, members]) => trunkOf(members, connections.find((connection) => connection.id === id)))
-}
-
-/** The trunks by kind, Kubernetes first, then GitLab, GitHub, then Jira; each kind keeps its trunks' order and an empty kind is left out. */
-export function trunksByKind(trunks: readonly ConnectionTrunk[]): ConnectionKindGroup[] {
-  return KIND_ORDER.map((kind) => ({ kind, trunks: trunks.filter((trunk) => trunk.kind === kind) })).filter(
-    (group) => group.trunks.length > 0
-  )
 }
 
 /** The connections shared with the project's company that it binds nowhere, in kind order then by title. */

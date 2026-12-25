@@ -18,6 +18,7 @@ const field = computed(() => ROOT_PATH_FIELD[props.kind])
     v-slot="{ fieldId, describedBy }"
     :label="field.title"
     :hint="`${field.example} Leave empty to cover the whole instance.`"
+    optional
   >
     <AppInput
       :id="fieldId"

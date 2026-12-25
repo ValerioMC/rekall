@@ -1,7 +1,11 @@
-import { CONNECTION_STATUSES } from '@/features/connection/lib/connection-filter'
 import { KIND_ORDER } from '@/features/connection/lib/connection-order'
-import type { ConnectionFilter } from '@/features/connection/lib/connection-filter'
-import { asCompanyId } from '@/model/branded'
+import type { ConnectionKind } from '@/features/connection/model/connection'
+import { asCompanyId, type CompanyId } from '@/model/branded'
+
+export interface HubView {
+  readonly companyId: CompanyId | null
+  readonly kind: ConnectionKind | null
+}
 
 export type RouteQuery = Readonly<Record<string, string | readonly (string | null)[] | null | undefined>>
 
@@ -15,14 +19,12 @@ export function internalPath(value: string | null): string | null {
   return value !== null && value.startsWith('/') && !value.startsWith('//') ? value : null
 }
 
-export function filterFromQuery(query: RouteQuery): ConnectionFilter {
+export function viewFromQuery(query: RouteQuery): HubView {
   const company = single(query.company)
   const kind = single(query.kind)
-  const status = single(query.status)
   return {
     companyId: company ? asCompanyId(company) : null,
-    kind: KIND_ORDER.find((known) => known === kind) ?? null,
-    status: CONNECTION_STATUSES.find((known) => known === status) ?? null
+    kind: KIND_ORDER.find((known) => known === kind) ?? null
   }
 }
 
@@ -30,12 +32,11 @@ export function returnToFromQuery(query: RouteQuery): string | null {
   return internalPath(single(query.returnTo))
 }
 
-/** The query that keeps a filter and a way back; a filter at rest leaves no key. */
-export function queryOf(filter: ConnectionFilter, returnTo: string | null): Record<string, string> {
+/** The query that keeps a view and a way back; what is not set leaves no key. */
+export function queryOf(view: HubView, returnTo: string | null): Record<string, string> {
   const entries: [string, string | null][] = [
-    ['company', filter.companyId],
-    ['kind', filter.kind],
-    ['status', filter.status],
+    ['company', view.companyId],
+    ['kind', view.kind],
     ['returnTo', returnTo]
   ]
   return Object.fromEntries(entries.filter((entry): entry is [string, string] => entry[1] !== null))

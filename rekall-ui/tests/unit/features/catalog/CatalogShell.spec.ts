@@ -96,19 +96,17 @@ describe('the catalog tree', () => {
     expect(page.get('[data-testid="tree-nothing"]').text()).toContain('Nothing matches “zzz”.')
   })
 
-  it('keeps the connections folded until their pane is open, then lists them by kind', async () => {
-    const page = await render()
+  it('keeps the connections in one row, with how many there are and how many lack a credential', async () => {
+    const page = await render('/connections')
+
     expect(page.findAll('[data-testid="connection-node"]')).toHaveLength(0)
-
-    await router.push('/connections')
-    await flushPromises()
-
-    expect(page.findAll('[data-testid="connection-group-name"]').map((name) => name.text())).toEqual(['Kubernetes', 'GitLab'])
+    expect(page.get('[data-testid="connections-node"]').attributes('aria-current')).toBe('page')
     expect(page.get('[data-testid="connection-branch"]').text()).toContain('1 without a credential')
   })
 
-  it('moves between the connections with the up and down keys', async () => {
+  it('moves between the connections a search finds with the up and down keys', async () => {
     const page = await render('/connections')
+    await page.get('[data-testid="tree-find"]').setValue('the')
     const [first, second] = page.findAll('[data-testid="connection-node"]')
     ;(first!.element as HTMLElement).focus()
 

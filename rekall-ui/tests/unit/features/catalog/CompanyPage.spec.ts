@@ -109,6 +109,7 @@ describe('the company pane', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]!.text()).toContain('Vega')
     expect(rows[0]!.attributes('href')).toBe('/connections/hub')
+    expect(page.get('[data-testid="company-system-GITLAB"] h3').text()).toBe('GitLab')
   })
 
   it('starts a connection already shared with the company', async () => {

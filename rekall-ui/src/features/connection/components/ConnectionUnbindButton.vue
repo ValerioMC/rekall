@@ -15,8 +15,8 @@ function confirm(): void {
 </script>
 
 <template>
-  <span v-if="asking" class="inline-flex items-center gap-1.5" role="group" :aria-label="`Unbind ${subject}?`">
-    <span class="text-caption text-text-muted">Unbind {{ subject }}?</span>
+  <span v-if="asking" class="inline-flex items-center gap-1.5 whitespace-nowrap bg-surface-raised pl-3" role="group" :aria-label="`Unbind ${subject}?`">
+    <span class="max-w-44 truncate text-caption text-text-muted" :title="subject">Unbind {{ subject }}?</span>
     <AppButton size="sm" variant="danger" class="max-sm:min-h-11" :data-testid="`${props.testid}-confirm`" @click="confirm">Yes, unbind</AppButton>
     <AppButton size="sm" variant="ghost" class="max-sm:min-h-11" @click="asking = false">Cancel</AppButton>
   </span>

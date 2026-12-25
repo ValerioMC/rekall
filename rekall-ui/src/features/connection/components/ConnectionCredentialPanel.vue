@@ -2,8 +2,9 @@
 import { computed, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ConnectionCredentialField from '@/features/connection/components/ConnectionCredentialField.vue'
+import ConnectionFact from '@/features/connection/components/ConnectionFact.vue'
+import ConnectionStateGlyph from '@/features/connection/components/ConnectionStateGlyph.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { credentialNoun } from '@/features/connection/lib/credential-draft'
 import { relativeTime } from '@/common/format/relative-time'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
 import type { Connection } from '@/features/connection/model/connection'
@@ -13,49 +14,31 @@ const props = defineProps<{ connection: Connection }>()
 
 const store = useConnectionsStore()
 const { run, isRunning: checking } = useAsyncAction()
-const root = ref<HTMLElement | null>(null)
+const field = ref<InstanceType<typeof ConnectionCredentialField> | null>(null)
 
 const check = computed(() => store.checkOf(props.connection.id))
-const noun = computed(() => credentialNoun(props.connection.kind))
 
 async function runCheck(): Promise<void> {
   await run(() => store.check(props.connection.id))
 }
 
-function focusPrimary(): void {
-  root.value?.querySelector<HTMLElement>('[data-testid="replace-credential"]')?.focus()
-}
-
-defineExpose({ focusPrimary })
+defineExpose({ focusPrimary: () => field.value?.focusPrimary() })
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-3" data-testid="credential-panel">
-    <ConnectionCredentialField :connection="connection" />
-    <p v-if="!connection.credentialSetAt" class="text-small text-text-muted" data-testid="credential-none-note">
-      No {{ noun }} stored. Sessions cannot reach {{ connection.title }} until one is added.
-    </p>
-    <div v-else class="flex flex-wrap items-center gap-3">
-      <AppButton
-        size="sm"
-        variant="secondary"
-        :loading="checking"
-        data-testid="check-connection"
-        @click="runCheck"
-      >
-        Check
-      </AppButton>
-      <p
-        v-if="check"
-        class="min-w-0 flex-1 text-small"
-        :class="check.ok ? 'text-safe' : 'text-danger'"
-        role="status"
-        data-testid="check-result"
-      >
-        {{ check.ok ? 'Works' : 'Check failed' }}: {{ check.detail }}
-        <span class="text-caption text-text-subtle">{{ relativeTime(check.checkedAt) }}</span>
-      </p>
-      <p v-else class="text-caption text-text-subtle">Asks the server whether the stored credential still works.</p>
-    </div>
-  </div>
+  <ConnectionCredentialField ref="field" :connection="connection" />
+  <ConnectionFact v-if="connection.credentialSetAt" term="Last check">
+    <span v-if="check" class="flex flex-wrap items-center gap-x-2.5 gap-y-1" role="status" data-testid="check-result">
+      <span class="inline-flex items-center gap-1.5 text-caption font-medium" :class="check.ok ? 'text-safe' : 'text-danger'">
+        <ConnectionStateGlyph :state="check.ok ? 'stored' : 'failed'" />
+        {{ check.ok ? 'Works' : 'Check failed' }}
+      </span>
+      <span class="text-text-muted">{{ check.detail }}</span>
+      <span class="text-text-subtle">{{ relativeTime(check.checkedAt) }}</span>
+    </span>
+    <span v-else class="text-text-subtle">Asks the server whether the stored credential still works.</span>
+    <template #actions>
+      <AppButton size="sm" variant="secondary" :loading="checking" data-testid="check-connection" @click="runCheck">Check</AppButton>
+    </template>
+  </ConnectionFact>
 </template>

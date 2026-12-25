@@ -46,6 +46,24 @@ describe('ConnectionSheet', () => {
     wrapper.unmount()
   })
 
+  it('names the system in its heading and its key, and starts GitHub on its usual address', async () => {
+    const wrapper = mountSheet(null, 'GITLAB')
+    const address = () => (wrapper.get('[data-testid="connection-url"]').element as HTMLInputElement).value
+
+    expect(wrapper.get('[data-testid="sheet-heading"]').text()).toBe('New GitLab instance')
+    expect(wrapper.get('[data-testid="save-connection"]').text()).toBe('Create GitLab instance')
+    expect(address()).toBe('')
+
+    await wrapper.get('[data-testid="kind-GITHUB"]').setValue(true)
+    expect(address()).toBe('https://github.com')
+    await wrapper.get('[data-testid="kind-GRAFANA"]').setValue(true)
+    expect(address()).toBe('')
+    await wrapper.get('[data-testid="connection-url"]').setValue('https://ops.example.com')
+    await wrapper.get('[data-testid="kind-GITLAB"]').setValue(true)
+    expect(address()).toBe('https://ops.example.com')
+    wrapper.unmount()
+  })
+
   it('lists the kinds in the order every list uses', () => {
     const wrapper = mountSheet(null)
 
@@ -194,7 +212,7 @@ describe('ConnectionSheet', () => {
     wrapper.unmount()
   })
 
-  it('edits without the company checklist, pointing to the Shared with panel instead', async () => {
+  it('edits without the company checklist, pointing to where companies are changed instead', async () => {
     const wrapper = mountSheet(aConnection('platform', { rootPath: 'platform' }))
 
     expect(wrapper.find('[data-testid="company-picker"]').exists()).toBe(false)
@@ -231,7 +249,7 @@ describe('ConnectionSheet', () => {
     await wrapper.get('[data-testid="connection-title"]').setValue('Taken')
     await wrapper.get('[data-testid="save-connection"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-testid="error-summary"]').text()).toContain('The label taken is already used by Taken one.')
+    expect(wrapper.get('[data-testid="error-summary"]').text()).toContain('The short name taken is already used by Taken one.')
     expect(api.createConnection).not.toHaveBeenCalled()
     wrapper.unmount()
   })

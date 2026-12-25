@@ -3,23 +3,28 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppInput from '@/components/ui/AppInput.vue'
+import CompanyMark from '@/components/ui/CompanyMark.vue'
 import { plural, projectsOf } from '@/features/connection/lib/connection-impact'
 import type { ConnectionProject } from '@/features/connection/model/connection'
 import type { CompanyId } from '@/model/branded'
 
 /**
- * A checklist of companies with a search. A company whose projects still bind the connection is
+ * A checklist of companies, with a search once there are many. What a chosen company adds goes under it. A company whose projects still bind the connection is
  * checked and locked, with those projects named as links: the way to release it is to unbind them.
  */
 const props = withDefaults(
   defineProps<{
-    companies: readonly { readonly id: CompanyId; readonly name: string }[]
+    companies: readonly { readonly id: CompanyId; readonly name: string; readonly logoImageVersion?: string | null }[]
     modelValue: readonly CompanyId[]
     blockedBy?: ReadonlyMap<CompanyId, readonly ConnectionProject[]>
   }>(),
   { blockedBy: () => new Map() }
 )
 const emit = defineEmits<{ 'update:modelValue': [companyIds: readonly CompanyId[]] }>()
+
+defineSlots<{ chosen?: (scope: { company: { readonly id: CompanyId; readonly name: string } }) => unknown }>()
+
+const SEARCH_FROM = 7
 
 const search = ref('')
 const visible = computed(() => {
@@ -43,7 +48,7 @@ function lockedProjects(companyId: CompanyId): ConnectionProject[] {
 
 <template>
   <div class="flex flex-col gap-2" data-testid="company-picker">
-    <AppInput v-model="search" type="search" placeholder="Search companies" data-testid="company-search" aria-label="Search companies" />
+    <AppInput v-if="companies.length > SEARCH_FROM" v-model="search" type="search" placeholder="Search companies" data-testid="company-search" aria-label="Search companies" />
     <ul class="flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded-control border border-border">
       <li v-for="company in visible" :key="company.id" class="px-3 py-2" data-testid="company-option">
         <div v-if="lockOf(company.id).length" class="flex items-start gap-2.5" data-testid="company-locked-row">
@@ -77,13 +82,23 @@ function lockedProjects(companyId: CompanyId): ConnectionProject[] {
             </p>
           </div>
         </div>
-        <AppCheckbox
-          v-else
-          data-testid="company-check"
-          :model-value="modelValue.includes(company.id)"
-          :label="company.name"
-          @update:model-value="toggle(company.id, $event)"
-        />
+        <template v-else>
+          <AppCheckbox
+            class="w-full"
+            data-testid="company-check"
+            :model-value="modelValue.includes(company.id)"
+            :label="company.name"
+            @update:model-value="toggle(company.id, $event)"
+          >
+            <template #label>
+              <CompanyMark :company-id="company.id" :name="company.name" :image-version="company.logoImageVersion" :size="18" />
+              <span class="min-w-0 truncate">{{ company.name }}</span>
+            </template>
+          </AppCheckbox>
+          <div v-if="$slots.chosen && modelValue.includes(company.id)" class="pb-1 pl-[54px] pt-2">
+            <slot name="chosen" :company="company" />
+          </div>
+        </template>
       </li>
       <li v-if="!visible.length" class="px-3 py-3 text-small text-text-subtle">No company matches.</li>
     </ul>

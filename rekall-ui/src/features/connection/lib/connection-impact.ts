@@ -27,6 +27,18 @@ export function projectsOf(bindings: readonly ConnectionProject[]): ConnectionPr
   return bindings.filter((binding) => !seen.has(binding.projectId) && seen.add(binding.projectId))
 }
 
+export interface ProjectUse {
+  readonly project: ConnectionProject
+  readonly bindings: readonly ConnectionProject[]
+}
+
+export function usesByProject(bindings: readonly ConnectionProject[]): ProjectUse[] {
+  return projectsOf(bindings).map((project) => ({
+    project,
+    bindings: bindings.filter((binding) => binding.projectId === project.projectId)
+  }))
+}
+
 export function plural(count: number, noun: string, many: string = `${noun}s`): string {
   return `${count} ${count === 1 ? noun : many}`
 }

@@ -3,21 +3,25 @@ import ConnectionKindIcon from '@/features/connection/components/ConnectionKindI
 import { KIND_ORDER } from '@/features/connection/lib/connection-order'
 import { CONNECTION_KIND_LABEL, type ConnectionKind } from '@/features/connection/model/connection'
 
-/** The four kinds as one choice, in the order every list uses. Fixed once the connection exists. */
+/** The kinds as one choice, in the order every list uses. Fixed once the connection exists. */
 defineProps<{ modelValue: ConnectionKind }>()
 const emit = defineEmits<{ 'update:modelValue': [kind: ConnectionKind] }>()
 </script>
 
 <template>
-  <fieldset class="mb-4">
-    <legend class="mb-1.5 text-small font-medium text-text-muted">Kind</legend>
-    <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+  <fieldset>
+    <legend class="sr-only">System</legend>
+    <div class="grid grid-cols-6 gap-1.5">
       <label
         v-for="kind in KIND_ORDER"
         :key="kind"
         :data-testid="`kind-option-${kind}`"
-        class="has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-3 text-small transition-colors"
-        :class="modelValue === kind ? 'border-accent bg-accent-soft text-accent' : 'border-border-strong bg-canvas text-text-muted hover:text-text'"
+        class="flex h-16 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-control border text-caption transition-colors duration-(--motion-quick) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"
+        :class="
+          modelValue === kind
+            ? 'border-accent bg-accent-soft text-text'
+            : 'border-border bg-canvas text-text-muted hover:border-border-strong hover:text-text'
+        "
       >
         <input
           type="radio"
@@ -28,7 +32,7 @@ const emit = defineEmits<{ 'update:modelValue': [kind: ConnectionKind] }>()
           :data-testid="`kind-${kind}`"
           @change="emit('update:modelValue', kind)"
         />
-        <ConnectionKindIcon :kind="kind" :size="16" />
+        <ConnectionKindIcon :kind="kind" :size="20" :muted="modelValue !== kind" decorative />
         {{ CONNECTION_KIND_LABEL[kind] }}
       </label>
     </div>

@@ -2,15 +2,16 @@
 import { computed, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import GitlabTargetEditor from '@/features/connection/components/GitlabTargetEditor.vue'
+import ConnectionTargetPath from '@/features/connection/components/ConnectionTargetPath.vue'
 import ConnectionUnbindButton from '@/features/connection/components/ConnectionUnbindButton.vue'
 import TargetSuggestionList from '@/features/connection/components/TargetSuggestionList.vue'
 import { useTargetSuggestions } from '@/features/connection/composables/useTargetSuggestions'
-import { TARGET_FIELD } from '@/features/connection/lib/connection-fields'
+import { BINDING_COLUMNS, TARGET_FIELD, wholeScope } from '@/features/connection/lib/connection-fields'
 import { expectedTargetPrefix } from '@/features/connection/lib/target-scope'
 import type { ProjectConnection, ProjectConnectionInput } from '@/features/connection/model/connection'
 
 /**
- * One binding on its connection's line: the label a session names it by and its target, both
+ * One binding under its connection: the label a session names it by and its target, both
  * edited in place, and a way to stop using it. A GitLab target is changed in the path field a new
  * binding gets, so it can only be one GitLab confirms. A Jira or Confluence one with a credential offers the
  * projects or spaces of its site while the target is typed; a Jira one with a project key also
@@ -20,6 +21,7 @@ const props = defineProps<{ binding: ProjectConnection; rootPath: string | null 
 const emit = defineEmits<{ save: [input: ProjectConnectionInput]; unbind: []; importIssues: []; fillProject: [] }>()
 
 const changingGitlabTarget = ref(false)
+const typing = ref(false)
 const isGitlab = computed(() => props.binding.kind === 'GITLAB')
 const draft = ref(props.binding.target ?? '')
 const labelDraft = ref(props.binding.label)
@@ -59,7 +61,13 @@ function saveGitlabTarget(target: string | null): void {
   emit('save', { label: props.binding.label, target })
 }
 
+function startTyping(): void {
+  typing.value = true
+  ask(draft.value)
+}
+
 function commit(): void {
+  typing.value = false
   const target = draft.value.trim() || null
   if (target !== props.binding.target) emit('save', { label: props.binding.label, target })
 }
@@ -77,49 +85,57 @@ function commitLabel(): void {
 
 <template>
   <div>
-    <div class="group flex min-h-(--spacing-row) items-center gap-2 rounded-control pr-1 hover:bg-surface-raised" data-testid="project-connection">
+    <div
+      class="grid min-h-9 items-center gap-x-3 rounded-control transition-colors duration-(--motion-quick) hover:bg-surface-raised has-[[role=group]]:bg-surface-raised"
+      :class="BINDING_COLUMNS"
+      data-testid="project-connection"
+    >
       <input
         v-model="labelDraft"
         spellcheck="false"
         autocomplete="off"
-        :aria-label="`Label a session names ${binding.title} by`"
+        :aria-label="`Name a session calls ${binding.title} by`"
         data-testid="connection-label"
-        class="quiet-input w-44 shrink-0 font-mono text-caption text-anchor"
+        class="quiet-input w-full min-w-0 font-mono text-caption text-anchor"
         @blur="commitLabel"
         @keydown.enter.prevent="commitLabel"
       />
-      <template v-if="isGitlab">
-        <span class="text-text min-w-0 flex-1 truncate font-mono text-caption" data-testid="connection-target">{{ binding.target ?? 'Whole connection' }}</span>
-        <AppButton size="sm" variant="ghost" data-testid="change-gitlab-target" @click="changingGitlabTarget = true">Change</AppButton>
-      </template>
-      <input
-        v-else
-        v-model="draft"
-        spellcheck="false"
-        autocomplete="off"
-        :aria-label="`${targetField.name} for ${binding.title}`"
-        data-testid="connection-target"
-        class="quiet-input text-text min-w-0 flex-1 font-mono text-caption"
-        :placeholder="targetField.placeholder"
-        :list="takesSuggestions ? suggestionListId : undefined"
-        @focus="ask(draft)"
-        @blur="commit"
-        @keydown.enter.prevent="commit"
-      />
-      <TargetSuggestionList v-if="takesSuggestions" :id="suggestionListId" :suggestions="suggestions" />
-      <span v-if="unavailable" class="shrink-0 text-caption text-text-subtle" role="status" data-testid="suggestions-unavailable"
-        >Suggestions unavailable: {{ unavailable }}</span
-      >
-      <span v-if="expectedPrefix" class="shrink-0 text-caption text-warn" role="status" data-testid="target-warning"
-        >Expected to start with {{ expectedPrefix }}</span
-      >
-      <AppButton v-if="canImport" size="sm" variant="ghost" data-testid="import-jira-issues" @click="emit('importIssues')"
-        >Import issues as tasks</AppButton
-      >
-      <AppButton v-if="canFillProject" size="sm" variant="ghost" data-testid="fill-from-confluence" @click="emit('fillProject')"
-        >Fill project from Confluence</AppButton
-      >
-      <ConnectionUnbindButton :subject="binding.label" testid="unbind-connection" @confirm="emit('unbind')" />
+      <div class="min-w-0">
+        <span v-if="isGitlab" class="flex min-w-0 px-2.5" data-testid="connection-target">
+          <ConnectionTargetPath :kind="binding.kind" :target="binding.target" :root-path="rootPath" />
+        </span>
+        <input
+          v-else
+          v-model="draft"
+          spellcheck="false"
+          autocomplete="off"
+          :aria-label="`${targetField.name} for ${binding.title}`"
+          data-testid="connection-target"
+          class="quiet-input text-text w-full min-w-0 font-mono text-caption"
+          :placeholder="typing ? targetField.placeholder : wholeScope(binding.kind, rootPath)"
+          :list="takesSuggestions ? suggestionListId : undefined"
+          @focus="startTyping"
+          @blur="commit"
+          @keydown.enter.prevent="commit"
+        />
+        <TargetSuggestionList v-if="takesSuggestions" :id="suggestionListId" :suggestions="suggestions" />
+        <p v-if="unavailable" class="px-2.5 pb-1 text-caption text-text-subtle" role="status" data-testid="suggestions-unavailable">
+          Suggestions unavailable: {{ unavailable }}
+        </p>
+        <p v-if="expectedPrefix" class="px-2.5 pb-1 text-caption text-warn" role="status" data-testid="target-warning">
+          Expected to start with {{ expectedPrefix }}
+        </p>
+      </div>
+      <div class="flex items-center justify-end gap-1">
+        <AppButton v-if="isGitlab" size="sm" variant="ghost" data-testid="change-gitlab-target" @click="changingGitlabTarget = true">Change</AppButton>
+        <AppButton v-if="canImport" size="sm" variant="secondary" data-testid="import-jira-issues" @click="emit('importIssues')"
+          >Import issues as tasks</AppButton
+        >
+        <AppButton v-if="canFillProject" size="sm" variant="secondary" data-testid="fill-from-confluence" @click="emit('fillProject')"
+          >Fill project from Confluence</AppButton
+        >
+        <ConnectionUnbindButton :subject="binding.label" testid="unbind-connection" @confirm="emit('unbind')" />
+      </div>
     </div>
     <GitlabTargetEditor
       v-if="changingGitlabTarget"
@@ -138,7 +154,7 @@ function commitLabel(): void {
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: transparent;
-  padding: 0 8px;
+  padding: 0 9px;
   transition:
     border-color var(--motion-quick) ease,
     background-color var(--motion-quick) ease,

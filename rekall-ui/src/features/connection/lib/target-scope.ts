@@ -8,3 +8,8 @@ export function expectedTargetPrefix(rootPath: string | null, target: string | n
   const prefix = `${rootPath}/`
   return target.trim().toLowerCase().startsWith(prefix.toLowerCase()) ? null : prefix
 }
+
+export function splitTarget(target: string): { readonly parent: string; readonly leaf: string } {
+  const at = target.lastIndexOf('/') + 1
+  return { parent: target.slice(0, at), leaf: target.slice(at) }
+}

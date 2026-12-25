@@ -2,16 +2,20 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
-import ConnectionKindIcon from '@/features/connection/components/ConnectionKindIcon.vue'
+import ConnectionEmptyState from '@/features/connection/components/ConnectionEmptyState.vue'
 import ConnectionOption from '@/features/connection/components/ConnectionOption.vue'
 import ConnectionProjectBinder from '@/features/connection/components/ConnectionProjectBinder.vue'
 import ConnectionSheet from '@/features/connection/components/ConnectionSheet.vue'
+import ConnectionSystemBar from '@/features/connection/components/ConnectionSystemBar.vue'
 import ConnectionTrunk from '@/features/connection/components/ConnectionTrunk.vue'
 import ConfluenceImportDialog from '@/features/connection/components/ConfluenceImportDialog.vue'
 import JiraImportDialog from '@/features/connection/components/JiraImportDialog.vue'
 import RepositoryDiscoveryResult from '@/features/connection/components/RepositoryDiscoveryResult.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { connectionTrunks, trunkMatching, trunksByKind, unusedConnections } from '@/features/connection/lib/connection-trunks'
+import { BINDING_COLUMNS, TARGET_WORDS } from '@/features/connection/lib/connection-fields'
+import { firstKindOf } from '@/features/connection/lib/connection-order'
+import { projectSystems } from '@/features/connection/lib/connection-systems'
+import { connectionTrunks, trunkMatching, unusedConnections } from '@/features/connection/lib/connection-trunks'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
 import { useProjectComponentsStore } from '@/features/project/store/projectComponents.store'
 import { useConsoleStore } from '@/stores/console.store'
@@ -20,6 +24,7 @@ import type { Project } from '@/features/catalog/model/catalog'
 import { CONNECTION_KIND_LABEL, CONNECTION_KIND_NOUN } from '@/features/connection/model/connection'
 import type {
   Connection,
+  ConnectionKind,
   ProjectConnection,
   ProjectConnectionInput,
   RepositoryDiscovery
@@ -38,6 +43,7 @@ import type { ConnectionId } from '@/model/branded'
 const props = defineProps<{ project: Project }>()
 
 const FILTER_FROM = 7
+const PANEL_ID = 'project-connections-system'
 
 const store = useConnectionsStore()
 const consoleStore = useConsoleStore()
@@ -52,20 +58,28 @@ const gitlabBinder = ref<Connection | null>(null)
 const importing = ref<ProjectConnection | null>(null)
 const filling = ref<ProjectConnection | null>(null)
 const returnTo = computed(() => `/projects/${props.project.id}`)
-const companies = computed(() => consoleStore.companies.map((company) => ({ id: company.id, name: company.name })))
+const companies = computed(() =>
+  consoleStore.companies.map((company) => ({ id: company.id, name: company.name, logoImageVersion: company.logoImageVersion ?? null }))
+)
 const hubQuery = computed(() => ({ company: props.project.companyId, returnTo: returnTo.value }))
 
 const bindings = computed(() => store.projectConnectionsOf(props.project.id))
 const companyConnections = computed(() => store.connectionsOf(props.project.companyId))
-const kindGroups = computed(() =>
-  trunksByKind(
-    connectionTrunks(bindings.value, companyConnections.value)
-      .map((trunk) => trunkMatching(trunk, query.value))
-      .filter((trunk) => trunk !== null)
-  )
+const trunks = computed(() => connectionTrunks(bindings.value, companyConnections.value))
+const failed = computed<ReadonlySet<ConnectionId>>(
+  () => new Set(trunks.value.map((trunk) => trunk.connectionId).filter((id) => store.checkOf(id)?.ok === false))
 )
-const unused = computed(() => unusedConnections(bindings.value, companyConnections.value))
-const unsharedElsewhere = computed(() => store.connections.length - companyConnections.value.length)
+const systems = computed(() => projectSystems(trunks.value, companyConnections.value, failed.value))
+
+const openKind = ref<ConnectionKind>('KUBERNETES')
+const openTrunks = computed(() => trunks.value.filter((trunk) => trunk.kind === openKind.value))
+const openBindingCount = computed(() => openTrunks.value.reduce((count, trunk) => count + trunk.bindings.length, 0))
+const shownTrunks = computed(() => openTrunks.value.map((trunk) => trunkMatching(trunk, query.value)).filter((trunk) => trunk !== null))
+const unused = computed(() =>
+  unusedConnections(bindings.value, companyConnections.value).filter((connection) => connection.kind === openKind.value)
+)
+const existsElsewhere = computed(() => store.connections.some((connection) => connection.kind === openKind.value))
+const holdsRepositories = computed(() => openKind.value === 'GITLAB' || openKind.value === 'GITHUB')
 
 async function bind(connectionId: ConnectionId): Promise<void> {
   const connection = companyConnections.value.find((known) => known.id === connectionId)
@@ -101,6 +115,7 @@ async function discover(): Promise<void> {
 }
 
 async function bindCreated(connection: Connection): Promise<void> {
+  openKind.value = connection.kind
   try {
     await store.bind(props.project.id, connection.id, { target: null })
     toast.notify(`${props.project.title} now uses ${connection.title}`)
@@ -111,13 +126,18 @@ async function bindCreated(connection: Connection): Promise<void> {
 }
 
 watch(
-  () => props.project.id,
-  () => {
+  [() => props.project.id, () => store.loaded && store.isProjectLoaded(props.project.id)],
+  ([, ready]) => {
     discovery.value = null
-    gitlabBinder.value = null
-    query.value = ''
-  }
+    if (ready) openKind.value = firstKindOf(trunks.value) ?? firstKindOf(companyConnections.value) ?? 'KUBERNETES'
+  },
+  { immediate: true }
 )
+
+watch([() => props.project.id, openKind], () => {
+  gitlabBinder.value = null
+  query.value = ''
+})
 </script>
 
 <template>
@@ -126,27 +146,24 @@ watch(
     aria-label="Connections"
     data-testid="project-connections"
   >
-    <header class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-5 py-3">
-      <div class="min-w-[240px] flex-1">
-        <h2 class="text-title font-semibold tracking-[-0.01em] text-text">Connections</h2>
-        <p class="mt-0.5 text-small text-text-subtle">
-          Connections this project can reach. Credentials are managed on the connection.
-        </p>
+    <header class="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3">
+      <div class="min-w-[260px] flex-1">
+        <h2 class="text-title font-semibold tracking-[-0.01em] text-text">What {{ project.title }}’s sessions can reach</h2>
+        <p class="mt-0.5 text-small text-text-subtle">Credentials are kept on the connection and never shown to a session.</p>
       </div>
-      <label v-if="bindings.length > FILTER_FROM" class="sr-only" for="connections-filter">Filter bindings</label>
       <input
-        v-if="bindings.length > FILTER_FROM"
-        id="connections-filter"
+        v-if="openBindingCount > FILTER_FROM"
         v-model="query"
         type="search"
         autocomplete="off"
         spellcheck="false"
-        placeholder="Filter by label or target"
-        class="field text-text h-8 w-[240px] max-w-full rounded-control px-2.5 text-small"
+        :aria-label="`Filter the ${TARGET_WORDS[openKind].units}`"
+        :placeholder="`Filter by name or ${TARGET_WORDS[openKind].unit}`"
+        class="field text-text h-7 w-[220px] max-w-full rounded-control px-2.5 text-small"
         data-testid="connections-filter"
       />
       <AppButton
-        v-if="project.repoFolder"
+        v-if="project.repoFolder && holdsRepositories"
         size="sm"
         variant="secondary"
         :disabled="isDiscovering"
@@ -156,19 +173,32 @@ watch(
         >{{ isDiscovering ? 'Finding…' : 'Find repositories' }}</AppButton
       >
       <RouterLink
-        :to="{ name: 'connections', query: hubQuery }"
-        class="focus-ring key-slate inline-flex h-7 items-center rounded-key px-3 text-caption font-medium max-sm:min-h-11"
+        :to="{ name: 'connections', query: { ...hubQuery, kind: openKind } }"
+        class="focus-ring key-slate inline-flex h-7 items-center rounded-control px-3 text-caption font-medium"
         data-testid="manage-connections-link"
         >Manage connections</RouterLink
       >
-      <AppButton size="sm" variant="primary" data-testid="new-project-connection" @click="creating = true">+ New connection</AppButton>
+      <AppButton size="sm" :variant="gitlabBinder ? 'secondary' : 'primary'" data-testid="new-project-connection" @click="creating = true"
+        >+ New {{ CONNECTION_KIND_NOUN[openKind] }}</AppButton
+      >
     </header>
 
-    <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+    <ConnectionSystemBar v-model="openKind" :systems="systems" :panel-id="PANEL_ID" />
+
+    <div
+      :id="PANEL_ID"
+      role="tabpanel"
+      :aria-label="CONNECTION_KIND_LABEL[openKind]"
+      class="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-1"
+      :data-testid="`connection-kind-${openKind}`"
+    >
+      <Transition name="disclosure" @leave="(_element, done) => done()">
+        <RepositoryDiscoveryResult v-if="discovery && holdsRepositories" class="mb-4 mt-3" :discovery="discovery" @dismiss="discovery = null" />
+      </Transition>
       <ConnectionProjectBinder
         v-if="gitlabBinder"
         :key="gitlabBinder.id"
-        class="mb-5"
+        class="mb-4 mt-3"
         :connection-id="gitlabBinder.id"
         :connection-title="gitlabBinder.title"
         :kind="gitlabBinder.kind"
@@ -180,81 +210,57 @@ watch(
         @close="gitlabBinder = null"
         @bound="gitlabBinder = null"
       />
-      <Transition name="disclosure" @leave="(_element, done) => done()">
-        <RepositoryDiscoveryResult v-if="discovery" class="mb-5" :discovery="discovery" @dismiss="discovery = null" />
-      </Transition>
 
-      <div v-if="kindGroups.length" class="flex flex-col gap-8">
-        <section
-          v-for="group in kindGroups"
-          :key="group.kind"
-          :aria-label="CONNECTION_KIND_LABEL[group.kind]"
-          :data-testid="`connection-kind-${group.kind}`"
-        >
-          <h3 class="section-label mb-3 flex items-center gap-2 border-b border-border pb-1.5">
-            <ConnectionKindIcon :kind="group.kind" :size="12" />
-            {{ CONNECTION_KIND_LABEL[group.kind] }}
-            <span class="font-mono tabular-nums text-text-subtle">
-              {{ group.trunks.length }} {{ CONNECTION_KIND_NOUN[group.kind] }}{{ group.trunks.length === 1 ? '' : 's' }}
-            </span>
-          </h3>
-          <div class="flex flex-col gap-5">
-            <ConnectionTrunk
-              v-for="trunk in group.trunks"
-              :key="trunk.connectionId"
-              :trunk="trunk"
-              :return-to="returnTo"
-              @add-target="bind(trunk.connectionId)"
-              @save="save"
-              @unbind="unbind"
-              @import-issues="importing = $event"
-              @fill-project="filling = $event"
-            />
-          </div>
-        </section>
-      </div>
-      <p v-else-if="bindings.length" class="text-small text-text-subtle" data-testid="connections-no-match">
+      <template v-if="shownTrunks.length">
+        <div class="grid min-h-8 items-center gap-x-3 border-b border-border text-caption text-text-subtle" :class="BINDING_COLUMNS">
+          <span class="pl-2.5">Name in sessions</span>
+          <span class="pl-2.5">{{ TARGET_WORDS[openKind].column }}</span>
+        </div>
+        <div class="flex flex-col gap-4">
+          <ConnectionTrunk
+            v-for="trunk in shownTrunks"
+            :key="trunk.connectionId"
+            :trunk="trunk"
+            :return-to="returnTo"
+            :check-failed="failed.has(trunk.connectionId)"
+            @add-target="bind(trunk.connectionId)"
+            @save="save"
+            @unbind="unbind"
+            @import-issues="importing = $event"
+            @fill-project="filling = $event"
+          />
+        </div>
+      </template>
+      <p v-else-if="openTrunks.length" class="py-6 pl-2 text-small text-text-subtle" data-testid="connections-no-match">
         No binding matches “{{ query.trim() }}”.
       </p>
-      <div v-else-if="!companyConnections.length" class="max-w-[60ch]" data-testid="no-shared-connections">
-        <p class="text-small font-medium text-text">No connection is shared with {{ project.companyName }} yet</p>
-        <p class="mt-1 text-small leading-relaxed text-text-subtle">
-          A session on this project reaches only the connections its company shares. Create one here, or share one that
-          already exists.
-        </p>
-        <div class="mt-3 flex flex-wrap items-center gap-3">
-          <AppButton size="sm" variant="secondary" class="max-sm:min-h-11" data-testid="empty-new-connection" @click="creating = true"
-            >+ New connection</AppButton
-          >
-          <RouterLink
-            :to="{ name: 'connections', query: hubQuery }"
-            class="focus-ring inline-flex min-h-11 items-center rounded-key text-small text-accent hover:underline sm:min-h-0"
-            data-testid="shared-connections-link"
-            >Share one from Connections</RouterLink
-          >
-        </div>
-      </div>
-      <p v-else class="max-w-[60ch] text-small leading-relaxed text-text-subtle" data-testid="connections-empty">
-        No connection used yet. A session on this project reaches only the clusters, GitLab instances, GitHub servers, Jira and Confluence sites and Grafana instances
-        bound here.
-      </p>
 
-      <div v-if="unused.length" class="mt-8" data-testid="unused-connections">
-        <h3 class="section-label mb-1.5">Not used by this project</h3>
-        <ul class="flex flex-col">
-          <li v-for="connection in unused" :key="connection.id" class="border-t border-border first:border-t-0">
-            <ConnectionOption :connection="connection" :return-to="returnTo" @use="bind(connection.id)" />
-          </li>
-        </ul>
-      </div>
+      <section v-if="unused.length" :class="openTrunks.length ? 'mt-7' : 'mt-4'" data-testid="unused-connections">
+        <h3 class="pb-1.5 pl-2 text-small font-semibold text-text-muted">
+          {{
+            openTrunks.length
+              ? `Also shared with ${project.companyName}`
+              : `Shared with ${project.companyName}, not used by ${project.title}`
+          }}
+        </h3>
+        <ConnectionOption v-for="connection in unused" :key="connection.id" :connection="connection" :return-to="returnTo" @use="bind(connection.id)" />
+      </section>
 
-      <p v-if="unsharedElsewhere > 0" class="mt-6 text-small text-text-subtle" data-testid="unshared-elsewhere">
-        {{ unsharedElsewhere }} more {{ unsharedElsewhere === 1 ? 'connection exists' : 'connections exist' }} but
-        {{ unsharedElsewhere === 1 ? 'is' : 'are' }} not shared with {{ project.companyName }}.
-        <RouterLink :to="{ name: 'connections', query: { returnTo } }" class="focus-ring rounded-key text-accent hover:underline"
-          >See them in Connections</RouterLink
+      <ConnectionEmptyState
+        v-if="!openTrunks.length && !unused.length"
+        :kind="openKind"
+        :title="`No ${CONNECTION_KIND_NOUN[openKind]} is shared with ${project.companyName}`"
+        :text="`A session on ${project.title} reaches only the connections its company shares. Create one here and it is shared with ${project.companyName} and bound to ${project.title} in one go.`"
+        data-testid="no-shared-connections"
+      >
+        <RouterLink
+          v-if="existsElsewhere"
+          :to="{ name: 'connections', query: { kind: openKind, returnTo } }"
+          class="focus-ring key-slate inline-flex h-8 items-center rounded-control px-3.5 text-body"
+          data-testid="shared-connections-link"
+          >Share one that exists</RouterLink
         >
-      </p>
+      </ConnectionEmptyState>
     </div>
 
     <Teleport to="body">
@@ -262,7 +268,7 @@ watch(
         <ConnectionSheet
           v-if="creating"
           :connection="null"
-          :initial-kind="null"
+          :initial-kind="openKind"
           :initial-company-ids="[project.companyId]"
           :bind-to-project="project.title"
           :companies="companies"

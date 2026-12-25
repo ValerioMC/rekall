@@ -18,7 +18,9 @@ const router = useRouter()
 const sheetFocus = useFocusReturn()
 const dialogFocus = useFocusReturn()
 
-const companies = computed(() => consoleStore.companies.map((company) => ({ id: company.id, name: company.name })))
+const companies = computed(() =>
+  consoleStore.companies.map((company) => ({ id: company.id, name: company.name, logoImageVersion: company.logoImageVersion ?? null }))
+)
 const sharedDetail = computed(() => (sheet.companiesOf ? connections.detailOf(sheet.companiesOf) : null))
 
 watch(

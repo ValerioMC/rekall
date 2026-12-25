@@ -1,48 +1,22 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import AppButton from '@/components/ui/AppButton.vue'
-import AppEmptyState from '@/components/ui/AppEmptyState.vue'
+import ConnectionFact from '@/features/connection/components/ConnectionFact.vue'
 import ConnectionKindIcon from '@/features/connection/components/ConnectionKindIcon.vue'
-import { KIND_ORDER } from '@/features/connection/lib/connection-order'
-import { CONNECTION_KIND_LABEL, type ConnectionKind } from '@/features/connection/model/connection'
+import type { ConnectionNeed } from '@/features/connection/lib/connection-needs'
+import type { ConnectionKind } from '@/features/connection/model/connection'
 
-/**
- * Nothing to list. With no connection at all it explains what one is and starts one of each kind;
- * under filters it names them and offers to clear.
- */
-const props = defineProps<{ filtered: boolean; filterSummary: string; companyName: string | null }>()
-const emit = defineEmits<{ start: [kind: ConnectionKind]; create: []; clear: [] }>()
-
-const filteredTitle = computed(() =>
-  props.companyName ? `No connections are shared with ${props.companyName}` : 'No connection matches'
-)
+withDefaults(defineProps<{ kind: ConnectionKind; title: string; text: string; needs?: readonly ConnectionNeed[] }>(), { needs: () => [] })
 </script>
 
 <template>
-  <AppEmptyState
-    v-if="filtered"
-    :title="filteredTitle"
-    :description="`Filtered by ${filterSummary}.`"
-    data-testid="connections-empty-filtered"
-  >
-    <div class="flex flex-wrap justify-center gap-2">
-      <AppButton v-if="companyName" variant="primary" size="sm" data-testid="empty-new-connection" @click="emit('create')"
-        >New connection for {{ companyName }}</AppButton
-      >
-      <AppButton variant="secondary" size="sm" data-testid="empty-clear-filters" @click="emit('clear')">Clear filters</AppButton>
-    </div>
-  </AppEmptyState>
-  <AppEmptyState
-    v-else
-    title="No connection yet"
-    description="A connection is an account or server your projects reach: a GitLab instance, a GitHub account, a Kubernetes cluster, a Jira or Confluence site or a Grafana instance. Its credential stays on this machine and is shared with the companies you choose."
-    data-testid="connections-empty"
-  >
-    <div class="flex flex-wrap justify-center gap-2">
-      <AppButton v-for="kind in KIND_ORDER" :key="kind" size="sm" :data-testid="`start-${kind}`" @click="emit('start', kind)">
-        <ConnectionKindIcon :kind="kind" :size="14" />
-        {{ CONNECTION_KIND_LABEL[kind] }}
-      </AppButton>
-    </div>
-  </AppEmptyState>
+  <div class="flex max-w-[640px] flex-col items-start px-12 pb-12 pt-10 @max-[820px]:px-5">
+    <span class="mb-4 grid size-13 place-items-center rounded-card border border-border bg-surface-raised">
+      <ConnectionKindIcon :kind="kind" :size="28" decorative />
+    </span>
+    <h2 class="text-heading font-medium text-text">{{ title }}</h2>
+    <p class="mt-1.5 max-w-[62ch] text-body leading-relaxed text-text-muted">{{ text }}</p>
+    <dl v-if="needs.length" class="mt-5 w-full border-t border-border" data-testid="connection-needs">
+      <ConnectionFact v-for="need in needs" :key="need.term" :term="need.term" :mono="need.mono">{{ need.value }}</ConnectionFact>
+    </dl>
+    <div v-if="$slots.default" class="mt-5 flex flex-wrap items-center gap-3"><slot /></div>
+  </div>
 </template>

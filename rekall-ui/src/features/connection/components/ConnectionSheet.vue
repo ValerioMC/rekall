@@ -13,26 +13,27 @@ import ConnectionKindPicker from '@/features/connection/components/ConnectionKin
 import ConnectionRootPathField from '@/features/connection/components/ConnectionRootPathField.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { slugify } from '@/features/catalog/model/catalog'
-import { CREDENTIAL_FIELD, ROOT_PATH_FIELD, TAKES_PROXY, TAKES_SELF_SIGNED, URL_FIELD } from '@/features/connection/lib/connection-fields'
+import { CREDENTIAL_FIELD, PROXY_HINT, ROOT_PATH_FIELD, TAKES_SELF_SIGNED, TITLE_EXAMPLE, URL_FIELD } from '@/features/connection/lib/connection-fields'
 import { emptyDraft, isComplete, isStarted } from '@/features/connection/lib/credential-draft'
 import { bindableProjects } from '@/features/connection/lib/connection-impact'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
 import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
+import { CONNECTION_KIND_NOUN } from '@/features/connection/model/connection'
 import type { Connection, ConnectionInput, ConnectionKind, CredentialDraft } from '@/features/connection/model/connection'
 import type { CompanyId, ProjectId } from '@/model/branded'
 
 /**
  * Creates a connection, with its credential and the companies it is shared with, or edits one's
  * title, address and root path. On an edit the kind is fixed and companies are changed from the
- * Shared with panel, so the form never offers two ways to do the same thing.
+ * connection itself, so the form never offers two ways to do the same thing.
  */
 const props = defineProps<{
   connection: Connection | null
   initialKind: ConnectionKind | null
   initialCompanyIds: readonly CompanyId[]
   bindToProject?: string | null
-  companies: readonly { readonly id: CompanyId; readonly name: string }[]
+  companies: readonly { readonly id: CompanyId; readonly name: string; readonly logoImageVersion?: string | null }[]
 }>()
 const emit = defineEmits<{ close: []; saved: [connection: Connection]; editCompanies: [] }>()
 
@@ -42,10 +43,16 @@ const toast = useToastStore()
 const { run, isRunning } = useAsyncAction()
 const isNew = props.connection === null
 
+const GITHUB_ADDRESS = 'https://github.com'
+
+function usualAddress(of: ConnectionKind): string {
+  return of === 'GITHUB' ? GITHUB_ADDRESS : ''
+}
+
 const kind = ref<ConnectionKind>(props.connection?.kind ?? props.initialKind ?? 'KUBERNETES')
 const title = ref(props.connection?.title ?? '')
 const label = ref(props.connection?.label ?? '')
-const baseUrl = ref(props.connection?.baseUrl ?? '')
+const baseUrl = ref(props.connection?.baseUrl ?? usualAddress(kind.value))
 const proxyUrl = ref(props.connection?.proxyUrl ?? '')
 const acceptSelfSigned = ref(props.connection?.acceptSelfSigned ?? false)
 const rootPath = ref(props.connection?.rootPath ?? '')
@@ -56,7 +63,8 @@ const submitted = ref(false)
 const summary = ref<HTMLElement | null>(null)
 const titleField = ref<HTMLElement | null>(null)
 
-watch(kind, (next) => {
+watch(kind, (next, previous) => {
+  if (baseUrl.value === usualAddress(previous)) baseUrl.value = usualAddress(next)
   credential.value = emptyDraft(next)
   rootPath.value = ''
 })
@@ -64,14 +72,13 @@ watch(kind, (next) => {
 const sharedCompanyNames = computed(() =>
   props.companies.filter((company) => props.initialCompanyIds.includes(company.id)).map((company) => company.name)
 )
-const chosenCompanies = computed(() => props.companies.filter((company) => companyIds.value.includes(company.id)))
 const selectableProjects = computed(() => companyIds.value.flatMap((companyId) => bindableProjects(consoleStore.projects, companyId)))
 const projectsToBind = computed(() => selectableProjects.value.filter((project) => projectIds.value.includes(project.id)))
-const heading = isNew ? 'New connection' : `Edit ${props.connection?.title}`
+const heading = computed(() => (props.connection ? `Edit ${props.connection.title}` : `New ${CONNECTION_KIND_NOUN[kind.value]}`))
 const slug = computed(() => slugify(label.value || title.value))
 const urlField = computed(() => URL_FIELD[kind.value])
 const credentialField = computed(() => CREDENTIAL_FIELD[kind.value])
-const takesProxy = computed(() => TAKES_PROXY[kind.value])
+const proxyHint = computed(() => PROXY_HINT[kind.value])
 const takesSelfSigned = computed(() => TAKES_SELF_SIGNED[kind.value])
 const takesRootPath = computed(() => ROOT_PATH_FIELD[kind.value] !== null)
 
@@ -84,7 +91,7 @@ const labelClash = computed(
 )
 const labelError = computed(() => {
   if (!slug.value) return null
-  return labelClash.value ? `The label ${slug.value} is already used by ${labelClash.value.title}.` : null
+  return labelClash.value ? `The short name ${slug.value} is already used by ${labelClash.value.title}.` : null
 })
 const credentialError = computed(() =>
   isStarted(credential.value) && !isComplete(credential.value) ? credentialField.value.incomplete : null
@@ -96,7 +103,7 @@ const errors = computed(() =>
 function input(): ConnectionInput {
   const typed = { title: title.value.trim(), label: slug.value }
   const withUrl = urlField.value ? { ...typed, baseUrl: baseUrl.value.trim() } : typed
-  const withProxy = takesProxy.value ? { ...withUrl, proxyUrl: proxyUrl.value.trim() } : withUrl
+  const withProxy = proxyHint.value ? { ...withUrl, proxyUrl: proxyUrl.value.trim() } : withUrl
   const withTrust = takesSelfSigned.value ? { ...withProxy, acceptSelfSigned: acceptSelfSigned.value } : withProxy
   const withRoot = takesRootPath.value ? { ...withTrust, rootPath: rootPath.value.trim() } : withTrust
   return isNew ? { ...withRoot, kind: kind.value, companyIds: companyIds.value } : withRoot
@@ -148,12 +155,12 @@ onMounted(async () => {
     panel-testid="connection-sheet"
     @dismiss="emit('close')"
   >
-    <header class="flex items-center gap-3 border-b border-border px-6 py-4">
-      <h2 class="min-w-0 flex-1 truncate text-title font-semibold tracking-[-0.01em] text-text">{{ heading }}</h2>
+    <header class="flex items-center gap-3 px-6 pb-3 pt-4">
+      <h2 class="min-w-0 flex-1 truncate text-title font-semibold tracking-[-0.01em] text-text" data-testid="sheet-heading">{{ heading }}</h2>
       <DialogCloseKey @click="emit('close')" />
     </header>
 
-    <form class="min-h-0 flex-1 overflow-y-auto px-6 py-5" novalidate @submit.prevent="save">
+    <form class="min-h-0 flex-1 overflow-y-auto px-6 pb-5 pt-1" novalidate @submit.prevent="save">
       <div
         v-if="submitted && errors.length"
         ref="summary"
@@ -168,102 +175,114 @@ onMounted(async () => {
         </ul>
       </div>
 
-      <ConnectionKindPicker v-if="isNew" v-model="kind" />
+      <ConnectionKindPicker v-if="isNew" v-model="kind" class="mb-6" />
 
-      <div ref="titleField">
-        <AppField v-slot="{ fieldId, describedBy }" label="Title" required :error="submitted ? titleError : null">
+      <fieldset class="mb-6">
+        <legend class="mb-2.5 text-title font-semibold text-text">{{ urlField ? 'Where it is' : 'Name' }}</legend>
+        <div ref="titleField">
+          <AppField v-slot="{ fieldId, describedBy }" label="Title" required :error="submitted ? titleError : null">
+            <AppInput
+              :id="fieldId"
+              v-model="title"
+              :described-by="describedBy"
+              data-testid="connection-title"
+              :placeholder="TITLE_EXAMPLE[kind]"
+            />
+          </AppField>
+        </div>
+
+        <AppField v-if="urlField" v-slot="{ fieldId, describedBy }" :label="urlField.title" required :error="submitted ? urlError : null">
           <AppInput
             :id="fieldId"
-            v-model="title"
+            v-model="baseUrl"
             :described-by="describedBy"
-            data-testid="connection-title"
-            placeholder="Production cluster"
+            mono
+            data-testid="connection-url"
+            :placeholder="urlField.placeholder"
           />
         </AppField>
-      </div>
 
-      <AppField v-if="urlField" v-slot="{ fieldId, describedBy }" :label="urlField.title" required :error="submitted ? urlError : null">
-        <AppInput
-          :id="fieldId"
-          v-model="baseUrl"
-          :described-by="describedBy"
-          mono
-          data-testid="connection-url"
-          :placeholder="urlField.placeholder"
-        />
-      </AppField>
+        <ConnectionRootPathField v-if="takesRootPath" :key="kind" v-model="rootPath" :kind="kind" />
 
-      <ConnectionRootPathField v-if="takesRootPath" :key="kind" v-model="rootPath" :kind="kind" />
+        <AppField v-if="proxyHint" v-slot="{ fieldId, describedBy }" label="Proxy URL" optional :hint="proxyHint">
+          <AppInput
+            :id="fieldId"
+            v-model="proxyUrl"
+            :described-by="describedBy"
+            mono
+            data-testid="connection-proxy"
+            placeholder="http://proxy.example.com:8080"
+          />
+        </AppField>
 
-      <AppField
-        v-if="takesProxy"
-        v-slot="{ fieldId, describedBy }"
-        label="Proxy URL"
-        hint="Optional. Check, the terminal helper and, on Jira, the issue import and, on Confluence, the project import all reach the site through it."
-      >
-        <AppInput
-          :id="fieldId"
-          v-model="proxyUrl"
-          :described-by="describedBy"
-          mono
-          data-testid="connection-proxy"
-          placeholder="http://proxy.example.com:8080"
-        />
-      </AppField>
+        <div v-if="takesSelfSigned">
+          <AppCheckbox
+            v-model="acceptSelfSigned"
+            described-by="self-signed-hint"
+            label="Accept a self-signed certificate"
+            data-testid="connection-accept-self-signed"
+          />
+          <p id="self-signed-hint" class="mt-1 pl-[26px] text-caption text-text-subtle">Skips verifying it, so only for a host you trust.</p>
+        </div>
+      </fieldset>
 
-      <AppField
-        v-if="takesSelfSigned"
-        v-slot="{ fieldId, describedBy }"
-        label="Certificate"
-        hint="For an instance that serves a self-signed certificate. Check and the terminal helper then skip verifying it, so only turn it on for a host you trust."
-      >
-        <AppCheckbox
-          :id="fieldId"
-          v-model="acceptSelfSigned"
-          :described-by="describedBy"
-          label="Accept a self-signed certificate"
-          data-testid="connection-accept-self-signed"
-        />
-      </AppField>
-
-      <AppField v-if="isNew" :label="credentialField.title" :hint="`${credentialField.hint} Set it later from the connection.`" :error="submitted ? credentialError : null">
-        <template #default="{ fieldId }">
+      <fieldset v-if="isNew" class="mb-6">
+        <legend class="text-title font-semibold text-text">How it signs in</legend>
+        <p class="mb-3 mt-1 text-small text-text-subtle">You can add this later. It stays in this machine’s credential store.</p>
+        <AppField
+          v-slot="{ fieldId }"
+          :label="credentialField.title"
+          optional
+          :hint="credentialField.hint ?? undefined"
+          :error="submitted ? credentialError : null"
+        >
           <ConnectionCredentialInput :id="fieldId" v-model="credential" />
-        </template>
-      </AppField>
+        </AppField>
+      </fieldset>
 
-      <section v-if="isNew" class="mb-4" aria-labelledby="sheet-sharing-heading">
-        <h3 id="sheet-sharing-heading" class="mb-1.5 text-small font-medium text-text-muted">Shared with</h3>
-        <p v-if="bindToProject" class="text-small text-text" data-testid="sheet-bind-note">
-          Will be shared with {{ sharedCompanyNames.join(', ') }} and bound to {{ bindToProject }}.
+      <fieldset v-if="isNew" class="mb-6" data-testid="sheet-sharing">
+        <legend class="text-title font-semibold text-text">Who can use it</legend>
+        <p v-if="bindToProject" class="mt-1 text-small text-text-muted" data-testid="sheet-bind-note">
+          It will be shared with {{ sharedCompanyNames.join(', ') }} and bound to {{ bindToProject }}.
         </p>
         <template v-else>
-          <ConnectionCompanyPicker v-model="companyIds" :companies="companies" />
+          <p class="mb-3 mt-1 text-small text-text-subtle">
+            Only projects of these companies can bind it. A bound project gets the whole connection, and can be narrowed later.
+          </p>
+          <ConnectionCompanyPicker v-model="companyIds" :companies="companies">
+            <template #chosen="{ company }">
+              <ConnectionProjectPicker
+                v-model="projectIds"
+                :company-name="company.name"
+                :projects="bindableProjects(consoleStore.projects, company.id)"
+              />
+            </template>
+          </ConnectionCompanyPicker>
           <p v-if="!companyIds.length" class="mt-1.5 text-caption text-warn" data-testid="sheet-unshared-note">
             Not shared yet. No project can use it.
           </p>
-          <p v-else class="mt-1.5 text-caption text-text-subtle">A project can bind the connection only if its company is in this list.</p>
         </template>
-      </section>
-      <section v-if="isNew && !bindToProject && companyIds.length" class="mb-4" aria-labelledby="sheet-projects-heading">
-        <h3 id="sheet-projects-heading" class="mb-1.5 text-small font-medium text-text-muted">Used by projects</h3>
-        <ConnectionProjectPicker v-model="projectIds" :companies="chosenCompanies" :projects="selectableProjects" />
-        <p class="mt-1.5 text-caption text-text-subtle">Optional. Each project you tick uses the whole connection; narrow it to a repository or namespace from the connection afterwards.</p>
-      </section>
-      <p v-else class="mb-4 text-small text-text-muted">
-        Companies are changed in
-        <button type="button" class="focus-ring rounded-key text-accent underline-offset-2 hover:underline" data-testid="sheet-edit-companies" @click="emit('editCompanies')">
-          Shared with</button
+      </fieldset>
+      <p v-else class="mb-6 text-small text-text-muted">
+        Who can use it is changed in
+        <button type="button" class="focus-ring cursor-pointer rounded-key text-text underline underline-offset-[3px]" data-testid="sheet-edit-companies" @click="emit('editCompanies')">
+          Edit companies</button
         >.
       </p>
 
-      <details class="mb-2" :open="submitted && !!labelError">
-        <summary class="focus-ring cursor-pointer rounded-key text-small font-medium text-text-muted">Label and advanced settings</summary>
+      <details class="group border-t border-border" :open="submitted && !!labelError">
+        <summary class="focus-ring flex h-11 cursor-pointer list-none items-center gap-2 rounded-key text-small font-medium text-text-muted hover:text-text">
+          <svg viewBox="0 0 16 16" class="size-3 text-text-subtle transition-transform duration-(--motion-quick) group-open:rotate-90" fill="none" aria-hidden="true">
+            <path d="m6.5 4 4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Name in sessions
+        </summary>
         <AppField
           v-slot="{ fieldId, describedBy }"
-          class="mt-3"
-          label="Label"
-          hint="The short name sessions use for this connection: kubectl --context, rekall-gitlab, rekall-github, rekall-jira and rekall-grafana --connection. Made from the title when left empty."
+          class="mt-1"
+          label="Short name"
+          optional
+          :hint="`What a session passes to reach it, such as ${kind === 'KUBERNETES' ? '--context' : '--connection'} ${slug || 'platform'}. Made from the title when left empty.`"
           :error="submitted ? labelError : null"
         >
           <AppInput
@@ -272,7 +291,7 @@ onMounted(async () => {
             :described-by="describedBy"
             mono
             data-testid="connection-label"
-            :placeholder="slug || 'prod'"
+            :placeholder="slug || 'platform'"
           />
         </AppField>
       </details>
@@ -281,7 +300,7 @@ onMounted(async () => {
     <footer class="flex items-center justify-end gap-2 border-t border-border bg-canvas px-6 py-3.5">
       <AppButton size="sm" variant="ghost" class="max-sm:min-h-11" @click="emit('close')">Cancel</AppButton>
       <AppButton size="sm" variant="primary" class="max-sm:min-h-11" :loading="isRunning" data-testid="save-connection" @click="save">
-        {{ isNew ? 'Create connection' : 'Save' }}
+        {{ isNew ? `Create ${CONNECTION_KIND_NOUN[kind]}` : 'Save' }}
       </AppButton>
     </footer>
   </AppDialog>

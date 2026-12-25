@@ -62,57 +62,109 @@ afterEach(() => {
   wrapper = null
 })
 
+function systemLines(page: VueWrapper): string[] {
+  return page.findAll('[role="tab"]').map((tab) => tab.text())
+}
+
 describe('the Connections pane', () => {
-  it('lists every connection in one table, ordered by kind with Kubernetes first, with nothing selected', async () => {
+  it('opens on one connection of the first system, beside the others of its kind only', async () => {
     const page = await render()
 
-    expect(rowTitles(page)).toEqual(['The prod', 'The platform', 'The jira'])
-    expect(page.get('[data-testid="connections-count"]').text()).toBe('3 of 3')
-    expect(page.find('[data-testid="connection-detail"]').exists()).toBe(false)
+    expect(rowTitles(page)).toEqual(['The prod'])
+    expect(page.get('[data-testid="connection-detail-title"]').text()).toBe('The prod')
+    expect(page.get('[data-testid="connection-row"]').attributes('aria-current')).toBe('true')
+    expect(router.currentRoute.value.fullPath).toBe('/connections/prod')
   })
 
-  it('narrows the list to the connections shared with the company in the URL', async () => {
-    const page = await render(`/connections?company=${GLOBEX}`)
+  it('says for each system how many there are and what waits', async () => {
+    const page = await render()
 
-    expect(rowTitles(page)).toEqual(['The prod', 'The platform'])
-    expect(page.find('[data-testid="clear-filters"]').exists()).toBe(true)
+    expect(systemLines(page)).toEqual([
+      expect.stringMatching(/^Kubernetes\s*1 cluster\s*1 waiting$/),
+      expect.stringMatching(/^GitLab\s*1 instance$/),
+      expect.stringMatching(/^GitHub\s*None yet$/),
+      expect.stringMatching(/^Jira\s*1 site$/),
+      expect.stringMatching(/^Confluence\s*None yet$/),
+      expect.stringMatching(/^Grafana\s*None yet$/)
+    ])
   })
 
-  it('names the filters when nothing matches and clears them from the empty state', async () => {
-    const page = await render(`/connections?company=${GLOBEX}&kind=JIRA`)
+  it('opens another system on its first connection', async () => {
+    const page = await render()
 
-    expect(page.get('[data-testid="connections-empty-filtered"]').text()).toContain('company Globex, kind Jira')
-    await page.get('[data-testid="empty-clear-filters"]').trigger('click')
+    await page.get('[data-testid="system-JIRA"]').trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.query).toEqual({})
-    expect(rowTitles(page)).toHaveLength(3)
+    expect(router.currentRoute.value.fullPath).toBe('/connections/jira')
+    expect(page.get('[data-testid="system-JIRA"]').attributes('aria-selected')).toBe('true')
+    expect(rowTitles(page)).toEqual(['The jira'])
+  })
+
+  it('walks the systems with the arrow keys without opening them', async () => {
+    const page = await render()
+    const tab = page.get('[data-testid="system-KUBERNETES"]')
+    ;(tab.element as HTMLElement).focus()
+
+    await tab.trigger('keydown', { key: 'ArrowLeft' })
+
+    expect(document.activeElement).toBe(page.get('[data-testid="system-GRAFANA"]').element)
+    expect(router.currentRoute.value.fullPath).toBe('/connections/prod')
+  })
+
+  it('says what a system with no connection needs, and creates one of it', async () => {
+    const page = await render()
+
+    await page.get('[data-testid="system-GRAFANA"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/connections?kind=GRAFANA')
+    expect(page.get('[data-testid="connections-empty"]').text()).toContain('No Grafana instance yet')
+    expect(page.get('[data-testid="connection-needs"]').text()).toContain('Self-signed ones can be accepted')
+    await page.get('[data-testid="new-connection"]').trigger('click')
+    expect(useConnectionSheetStore().request).toEqual({ connection: null, kind: 'GRAFANA', companyIds: [] })
+  })
+
+  it('narrows the list and the counts to the company in the URL', async () => {
+    const page = await render(`/connections?company=${GLOBEX}&kind=GITLAB`)
+
+    expect(rowTitles(page)).toEqual(['The platform'])
+    expect(systemLines(page)[3]).toMatch(/None shared/)
+    expect(router.currentRoute.value.fullPath).toBe(`/connections/platform?company=${GLOBEX}`)
+  })
+
+  it('keeps the open connection when the company chosen shares it, and leaves it when not', async () => {
+    const page = await render('/connections/platform')
+
+    await page.get('[data-testid="company-filter"] select').setValue(GLOBEX)
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe(`/connections/platform?company=${GLOBEX}`)
+
+    await router.push('/connections/jira')
+    await page.get('[data-testid="company-filter"] select').setValue(GLOBEX)
+    await flushPromises()
+    expect(page.get('[data-testid="connections-empty-filtered"]').text()).toContain('No Jira site is shared with Globex')
+
+    await page.get('[data-testid="empty-clear-company"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/connections/jira')
   })
 
   it('shows the selected connection with who it is shared with, every company, and where it is bound', async () => {
     const page = await render('/connections/platform')
 
-    expect(page.get('[data-testid="pane-title"]').text()).toBe('The platform')
+    expect(page.get('[data-testid="connection-detail-title"]').text()).toBe('The platform')
     expect(page.get('[data-testid="connection-root-path-value"]').text()).toBe('platform')
     const companies = page.findAll('[data-testid="sharing-company"]')
     expect(companies.map((company) => company.get('p').text())).toEqual(['Acme', 'Globex'])
+    expect(page.get('[data-testid="sharing-heading"]').text()).toBe('Used by 1 project')
     expect(companies[0]?.get('[data-testid="sharing-binding"]').text()).toContain('platform/billing')
     expect(companies[1]?.text()).toContain('This company has no active project to use it.')
-  })
-
-  it('offers a new connection for the company that has none, instead of a dead end', async () => {
-    const page = await render(`/connections?company=${GLOBEX}&kind=JIRA`)
-
-    expect(page.get('[data-testid="connections-empty-filtered"]').text()).toContain('No connections are shared with Globex')
-    expect(page.get('[data-testid="empty-new-connection"]').text()).toContain('New connection for Globex')
-    expect(page.find('[data-testid="clear-filters"]').exists()).toBe(false)
-    expect(page.find('[data-testid="nothing-selected"]').exists()).toBe(false)
   })
 
   it('says there is nothing to check when no credential is stored, and offers to add one', async () => {
     const page = await render('/connections/prod')
 
-    expect(page.get('[data-testid="credential-none-note"]').text()).toContain('No kubeconfig stored')
+    expect(page.get('[data-testid="credential-none-note"]').text()).toContain('Sessions cannot reach The prod until one is added.')
     expect(page.find('[data-testid="check-connection"]').exists()).toBe(false)
     expect(page.get('[data-testid="replace-credential"]').text()).toBe('Add kubeconfig')
   })
@@ -129,7 +181,7 @@ describe('the Connections pane', () => {
     expect(page.find('[data-testid="unbind-binding"]').exists()).toBe(true)
   })
 
-  it('shows every company in Shared with even when the list is filtered to one', async () => {
+  it('shows every company that uses it even when the list is filtered to one', async () => {
     const page = await render(`/connections/platform?company=${ACME}`)
 
     expect(page.findAll('[data-testid="sharing-company"]')).toHaveLength(2)
@@ -141,19 +193,15 @@ describe('the Connections pane', () => {
     expect(page.get('[data-testid="connection-not-found"]').text()).toContain('no longer exists')
   })
 
-  it('starts an empty workspace with the six kinds, and opens the sheet on the one picked', async () => {
+  it('opens an empty workspace on the first system, with all six to choose from', async () => {
     vi.mocked(api.fetchConnections).mockResolvedValue([])
     const page = await render()
 
-    expect(page.findAll('[data-testid^="start-"]').map((button) => button.attributes('data-testid'))).toEqual([
-      'start-KUBERNETES',
-      'start-GITLAB',
-      'start-GITHUB',
-      'start-JIRA',
-      'start-CONFLUENCE',
-      'start-GRAFANA'
-    ])
-    await page.get('[data-testid="start-GITHUB"]').trigger('click')
+    expect(page.findAll('[role="tab"]')).toHaveLength(6)
+    expect(page.get('[data-testid="connections-empty"]').text()).toContain('No cluster yet')
+    await page.get('[data-testid="system-GITHUB"]').trigger('click')
+    await flushPromises()
+    await page.get('[data-testid="new-connection"]').trigger('click')
 
     expect(useConnectionSheetStore().request).toEqual({ connection: null, kind: 'GITHUB', companyIds: [] })
   })
@@ -166,10 +214,10 @@ describe('the Connections pane', () => {
     await page.get('[data-testid="retry-load"]').trigger('click')
     await flushPromises()
 
-    expect(rowTitles(page)).toHaveLength(3)
+    expect(rowTitles(page)).toEqual(['The prod'])
   })
 
-  it('unbinds a project from the Shared with tree', async () => {
+  it('unbinds a project from the uses of the connection', async () => {
     const binding: ProjectConnection = {
       id: 'b-platform' as ProjectConnectionId,
       connectionId: 'platform' as ConnectionId,
@@ -194,7 +242,7 @@ describe('the Connections pane', () => {
     expect(api.unbindConnection).toHaveBeenCalledWith('p-billing', 'b-platform')
   })
 
-  it('binds a project of the company from the Shared with tree, with the target typed', async () => {
+  it('binds a project of the company from the uses of the connection, with the target typed', async () => {
     vi.mocked(api.fetchProjectConnections).mockResolvedValue([])
     vi.mocked(api.bindConnection).mockResolvedValue({
       id: 'b-new' as ProjectConnectionId,
@@ -228,7 +276,9 @@ describe('the Connections pane', () => {
     expect(page.get('[data-testid="bind-project"]').attributes('disabled')).toBeDefined()
   })
 
-  it('deletes after stating what goes with it, then selects the next connection', async () => {
+  it('deletes after stating what goes with it, then opens the next one of the system', async () => {
+    vi.mocked(api.fetchConnections).mockResolvedValue([...ALL, aKindedConnection('spare', 'GITLAB')])
+    vi.mocked(api.fetchConnection).mockImplementation(async (id) => aDetail(aKindedConnection(id, 'GITLAB'), id === 'platform' ? [aBinding('p-billing', ACME)] : []))
     vi.mocked(api.deleteConnection).mockResolvedValue({ unboundProjects: 1 })
     const page = await render('/connections/platform')
 
@@ -239,8 +289,20 @@ describe('the Connections pane', () => {
     await flushPromises()
 
     expect(api.deleteConnection).toHaveBeenCalledWith('platform')
-    expect(router.currentRoute.value.params.id).toBe('jira')
-    expect(page.get('[data-testid="pane-title"]').text()).toBe('The jira')
+    expect(router.currentRoute.value.params.id).toBe('spare')
+    expect(page.get('[data-testid="connection-detail-title"]').text()).toBe('The spare')
+  })
+
+  it('stays on the system when its last connection is deleted', async () => {
+    vi.mocked(api.deleteConnection).mockResolvedValue({ unboundProjects: 0 })
+    const page = await render('/connections/jira')
+
+    await page.get('[data-testid="delete-connection"]').trigger('click')
+    Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.trim().startsWith('Delete connection'))?.click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/connections?kind=JIRA')
+    expect(page.get('[data-testid="connections-empty"]').text()).toContain('No Jira site yet')
   })
 
   it('keeps the way back to the project that sent the reader here', async () => {
@@ -256,7 +318,7 @@ describe('the Connections pane', () => {
     expect(page.find('[data-testid="back-link"]').exists()).toBe(false)
   })
 
-  it('starts a new connection shared with the company the table is narrowed to', async () => {
+  it('starts a new connection shared with the company the list is narrowed to', async () => {
     const page = await render(`/connections?company=${GLOBEX}`)
 
     await page.get('[data-testid="new-connection"]').trigger('click')
@@ -264,9 +326,28 @@ describe('the Connections pane', () => {
     expect(useConnectionSheetStore().request?.companyIds).toEqual([GLOBEX])
   })
 
-  it('narrows the table to the connections with a stored credential', async () => {
-    const page = await render('/connections?status=credential-stored')
+  it('gives the one amber key to the credential while the open connection has none', async () => {
+    const page = await render('/connections/prod')
+    expect(page.get('[data-testid="new-connection"]').classes()).not.toContain('key-gold')
+    expect(page.get('[data-testid="replace-credential"]').classes()).toContain('key-gold')
 
-    expect(rowTitles(page)).toEqual(['The platform', 'The jira'])
+    await router.push('/connections/platform')
+    await flushPromises()
+    expect(page.get('[data-testid="new-connection"]').classes()).toContain('key-gold')
+  })
+
+  it('names the project once and dims what its paths share', async () => {
+    vi.mocked(api.fetchConnection).mockResolvedValue(
+      aDetail(ALL[1]!, [
+        aBinding('p-billing', ACME, { title: 'Billing', bindingLabel: 'api', target: 'platform/billing/api' }),
+        aBinding('p-billing', ACME, { title: 'Billing', bindingLabel: 'all' })
+      ])
+    )
+    const page = await render('/connections/platform')
+
+    expect(page.get('[data-testid="sharing-panel"]').findAll('a')).toHaveLength(1)
+    const rows = page.findAll('[data-testid="sharing-binding"]')
+    expect(rows[0]!.text()).toContain('platform/billing/api')
+    expect(rows[1]!.text()).toContain('Everything under platform')
   })
 })

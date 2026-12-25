@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import ConnectionStateGlyph from '@/features/connection/components/ConnectionStateGlyph.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { relativeTime } from '@/common/format/relative-time'
 import { useConnectionsStore } from '@/features/connection/store/connections.store'
@@ -31,27 +31,21 @@ defineExpose({ reload: load })
     <p v-if="loaded && !store.accessOf(connectionId).length" class="text-caption text-text-subtle">
       No terminal has asked for this credential yet.
     </p>
-    <ol v-else class="flex flex-col divide-y divide-border">
+    <ol v-else>
       <li
         v-for="access in store.accessOf(connectionId)"
         :key="access.id"
-        class="flex items-start gap-3 py-2"
+        class="flex min-h-8.5 flex-wrap items-center gap-x-2.5 text-small text-text-muted"
+        :title="`Terminal ${access.terminalId.slice(0, 8)}`"
         data-testid="access-row"
       >
-        <AppBadge :tone="access.granted ? 'safe' : 'danger'" dot>{{
-          access.granted ? 'Handed out' : 'Refused'
-        }}</AppBadge>
-        <span class="min-w-0 flex-1">
-          <span class="block truncate text-small text-text">
-            <template v-if="access.taskCode">task:{{ access.taskCode }}</template>
-            <template v-else>a project terminal</template>
-          </span>
-          <span v-if="access.reason" class="block text-caption text-danger">{{ access.reason }}</span>
-          <span class="block font-mono text-caption text-text-subtle"
-            >terminal {{ access.terminalId.slice(0, 8) }}</span
-          >
-        </span>
-        <span class="shrink-0 text-caption text-text-subtle">{{ relativeTime(access.accessedAt) }}</span>
+        <ConnectionStateGlyph :state="access.granted ? 'stored' : 'failed'" :class="access.granted ? 'text-text-subtle' : 'text-danger'" />
+        <span class="w-20 shrink-0" :class="!access.granted && 'text-danger'">{{ access.granted ? 'Handed out' : 'Refused' }}</span>
+        <span class="min-w-0 flex-1 truncate" :class="access.taskCode && 'font-mono text-caption text-anchor'">{{
+          access.taskCode ? `task:${access.taskCode}` : 'a project terminal'
+        }}</span>
+        <span class="shrink-0 text-text-subtle">{{ relativeTime(access.accessedAt) }}</span>
+        <span v-if="access.reason" class="basis-full pb-1.5 pl-6 text-caption text-danger">{{ access.reason }}</span>
       </li>
     </ol>
     <AppButton

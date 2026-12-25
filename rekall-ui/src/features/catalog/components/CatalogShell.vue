@@ -42,7 +42,7 @@ useConnectionStream(reloadForOtherPanes)
   <div class="flex min-h-0 flex-1 flex-col">
     <TreeShell tree-label="Navigator" :anchor="anchor">
       <template #tree-top>
-        <FindField v-model="needle" placeholder="Find a company or project" label="Find a company, project or connection" />
+        <FindField v-model="needle" placeholder="Find a company, project or connection" label="Find a company, project or connection" />
       </template>
       <template #tree>
         <CatalogTree :needle="needle" />

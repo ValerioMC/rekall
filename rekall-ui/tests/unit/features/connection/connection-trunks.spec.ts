@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { connectionTrunks, trunkMatching, trunksByKind, unusedConnections } from '@/features/connection/lib/connection-trunks'
+import { connectionTrunks, trunkMatching, unusedConnections } from '@/features/connection/lib/connection-trunks'
 import type { Connection, ConnectionKind, ProjectConnection } from '@/features/connection/model/connection'
 import type { CompanyId, ConnectionId, ProjectConnectionId, ProjectId } from '@/model/branded'
 
@@ -61,6 +61,12 @@ describe('the bindings of a project, by connection', () => {
     expect(connectionTrunks([binding('acme', 'gateway')], [])[0]!.credentialSetAt).toBeNull()
   })
 
+  it('shows the root path the token covers beside the host, as the other screens do', () => {
+    const scoped: Connection = { ...connection('acme'), rootPath: 'platform' }
+
+    expect(connectionTrunks([binding('acme', 'gateway')], [scoped])[0]!.endpoint).toBe('acme.example.com/platform')
+  })
+
   it('leaves out the connections the project binds, for the rest to be offered', () => {
     const unused = unusedConnections([binding('acme', 'gateway')], [connection('acme'), connection('public')])
 
@@ -74,33 +80,6 @@ describe('the bindings of a project, by connection', () => {
     const unused = unusedConnections([], [jira, connection('zeta'), cluster, connection('alpha')])
 
     expect(unused.map((each) => each.id)).toEqual(['prod', 'alpha', 'zeta', 'tracker'])
-  })
-})
-
-describe('the connections of a project, by kind', () => {
-  it('puts the clusters first, then GitLab, then Jira, each kind keeping its own order', () => {
-    const trunks = connectionTrunks(
-      [
-        binding('prod', 'prod', null, 'KUBERNETES'),
-        binding('acme', 'gateway'),
-        binding('tracker', 'ops', null, 'JIRA'),
-        binding('staging', 'staging', null, 'KUBERNETES'),
-        binding('public', 'sdk')
-      ],
-      []
-    )
-
-    expect(trunksByKind(trunks).map((group) => [group.kind, group.trunks.map((trunk) => trunk.connectionId)])).toEqual([
-      ['KUBERNETES', ['prod', 'staging']],
-      ['GITLAB', ['acme', 'public']],
-      ['JIRA', ['tracker']]
-    ])
-  })
-
-  it('leaves out a kind the project does not use', () => {
-    const groups = trunksByKind(connectionTrunks([binding('acme', 'gateway')], []))
-
-    expect(groups.map((group) => group.kind)).toEqual(['GITLAB'])
   })
 })
 
