@@ -155,18 +155,19 @@ async fn a_projects_notes_are_those_on_its_tasks() {
 
 async fn a_principle_set(db: &impl ConnectionTrait) -> principle_set::Model {
     let now = Instant::now();
-    let set = principle_set::Model { id: Id::random(), name: "Rust application".into(), description: None, created_at: now, updated_at: now };
+    let set = principle_set::Model { id: Id::random(), parent_id: None, name: "Rust application".into(), description: None, created_at: now, updated_at: now };
     set.clone().into_active_model().insert(db).await.unwrap();
     set
 }
 
-fn a_principle_of(set_id: Option<Id>, project_id: Option<Id>) -> principle::Model {
+async fn a_principle_of(db: &impl ConnectionTrait, set_id: Option<Id>, project_id: Option<Id>) -> principle::Model {
     let now = Instant::now();
-    principle::Model { id: Id::random(), set_id, project_id, title: "How to divide modules".into(), body_markdown: "One per domain.".into(), created_at: now, updated_at: now }
+    let topic_id = repo::principle_topic::last(db).await.unwrap().id;
+    principle::Model { id: Id::random(), set_id, project_id, topic_id, title: "How to divide modules".into(), body_markdown: "One per domain.".into(), created_at: now, updated_at: now }
 }
 
 async fn a_shared_principle(db: &impl ConnectionTrait, set: &principle_set::Model) -> principle::Model {
-    let principle = a_principle_of(Some(set.id), None);
+    let principle = a_principle_of(db, Some(set.id), None).await;
     principle.clone().into_active_model().insert(db).await.unwrap();
     principle
 }
@@ -179,9 +180,9 @@ async fn a_principle_has_exactly_one_owner() {
     let vega = a_project(db, &acme, "vega").await;
     let set = a_principle_set(db).await;
 
-    assert!(a_principle_of(Some(set.id), Some(vega.id)).into_active_model().insert(db).await.is_err());
-    assert!(a_principle_of(None, None).into_active_model().insert(db).await.is_err());
-    assert!(a_principle_of(None, Some(vega.id)).into_active_model().insert(db).await.is_ok());
+    assert!(a_principle_of(db, Some(set.id), Some(vega.id)).await.into_active_model().insert(db).await.is_err());
+    assert!(a_principle_of(db, None, None).await.into_active_model().insert(db).await.is_err());
+    assert!(a_principle_of(db, None, Some(vega.id)).await.into_active_model().insert(db).await.is_ok());
 }
 
 #[tokio::test]
@@ -242,4 +243,59 @@ async fn replacing_a_choice_with_nothing_leaves_nothing() {
 
     assert!(repo::principle_set::list_adopted(db, vega.id).await.unwrap().is_empty());
     assert!(repo::principle::list_picked(db, vega.id).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn what_a_project_leaves_out_is_replaced_whole() {
+    let database = rekall_store::open_temporary().await.unwrap();
+    let db = &database.conn;
+    let acme = a_company(db, "Acme").await;
+    let vega = a_project(db, &acme, "vega").await;
+    let set = a_principle_set(db).await;
+    let modules = a_shared_principle(db, &set).await;
+    let methods = a_shared_principle(db, &set).await;
+    repo::project_principle_exclusion::replace_of_project(db, vega.id, &[modules.id, modules.id]).await.unwrap();
+
+    repo::project_principle_exclusion::replace_of_project(db, vega.id, &[methods.id]).await.unwrap();
+
+    assert_eq!(repo::project_principle_exclusion::principle_ids_of_project(db, vega.id).await.unwrap(), [methods.id]);
+    assert!(repo::project_principle_exclusion::project_ids_excluding(db, modules.id).await.unwrap().is_empty());
+    assert_eq!(repo::project_principle_exclusion::project_ids_excluding(db, methods.id).await.unwrap(), [vega.id]);
+}
+
+#[tokio::test]
+async fn a_project_that_leaves_a_principle_out_no_longer_counts_as_using_it() {
+    let database = rekall_store::open_temporary().await.unwrap();
+    let db = &database.conn;
+    let acme = a_company(db, "Acme").await;
+    let vega = a_project(db, &acme, "vega").await;
+    let orion = a_project(db, &acme, "orion").await;
+    let set = a_principle_set(db).await;
+    let modules = a_shared_principle(db, &set).await;
+    repo::project_principle_set::replace_of_project(db, vega.id, &[set.id]).await.unwrap();
+    repo::project_principle_set::replace_of_project(db, orion.id, &[set.id]).await.unwrap();
+
+    repo::project_principle_exclusion::replace_of_project(db, vega.id, &[modules.id]).await.unwrap();
+
+    let using = repo::project_principle::projects_using(db, &modules).await.unwrap();
+    assert_eq!(using.into_iter().map(|project| project.label).collect::<Vec<_>>(), ["orion"]);
+}
+
+#[tokio::test]
+async fn the_frameworks_of_a_language_are_listed_without_the_others() {
+    let database = rekall_store::open_temporary().await.unwrap();
+    let db = &database.conn;
+    let rust = a_principle_set(db).await;
+    let typescript = a_principle_set(db).await;
+    let tauri = a_framework(db, &rust).await;
+    a_framework(db, &typescript).await;
+
+    assert_eq!(repo::principle_set::list_frameworks_of(db, rust.id).await.unwrap(), [tauri]);
+}
+
+async fn a_framework(db: &impl ConnectionTrait, language: &principle_set::Model) -> principle_set::Model {
+    let now = Instant::now();
+    let framework = principle_set::Model { id: Id::random(), parent_id: Some(language.id), name: "Tauri".into(), description: None, created_at: now, updated_at: now };
+    framework.clone().into_active_model().insert(db).await.unwrap();
+    framework
 }

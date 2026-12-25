@@ -16,6 +16,15 @@ pub async fn list_oldest_first(db: &impl ConnectionTrait) -> Result<Vec<Model>, 
     Ok(Entity::find().order_by_asc(Column::CreatedAt).order_by_asc(Column::Id).all(db).await?)
 }
 
+pub async fn list_frameworks_of(db: &impl ConnectionTrait, language_id: Id) -> Result<Vec<Model>, RekallError> {
+    Ok(Entity::find()
+        .filter(Column::ParentId.eq(language_id))
+        .order_by_asc(Column::CreatedAt)
+        .order_by_asc(Column::Id)
+        .all(db)
+        .await?)
+}
+
 /// The sets a project adopts whole, in library order.
 pub async fn list_adopted(db: &impl ConnectionTrait, project_id: Id) -> Result<Vec<Model>, RekallError> {
     let adopted = crate::repository::project_principle_set::set_ids_of_project(db, project_id).await?;

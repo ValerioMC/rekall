@@ -80,7 +80,7 @@ pub use knowledge::{
 pub use note::entity::document;
 pub use picture::repository::picture_text_repository::TextTable;
 pub use preview::entity::mockup_review;
-pub use principle::entity::{principle_set, project_principle, project_principle_set};
+pub use principle::entity::{principle_set, principle_topic, project_principle, project_principle_exclusion, project_principle_set};
 pub use profile::entity::developer_profile;
 pub use queue::{entity::run_queue, entity::run_queue_item};
 pub use section::entity::{project_section, section_context, section_coordinate};
@@ -121,7 +121,9 @@ pub mod prelude {
     pub use super::mockup_review::{Entity as MockupReview, Model as MockupReviewModel};
     pub use super::principle::{Entity as Principle, Model as PrincipleModel};
     pub use super::principle_set::{Entity as PrincipleSet, Model as PrincipleSetModel};
+    pub use super::principle_topic::{Entity as PrincipleTopic, Model as PrincipleTopicModel};
     pub use super::project_principle::{Entity as ProjectPrinciple, Model as ProjectPrincipleModel};
+    pub use super::project_principle_exclusion::{Entity as ProjectPrincipleExclusion, Model as ProjectPrincipleExclusionModel};
     pub use super::project_principle_set::{Entity as ProjectPrincipleSet, Model as ProjectPrincipleSetModel};
     pub use super::project::{Entity as Project, Model as ProjectModel};
     pub use super::project_component::{Entity as ProjectComponent, Model as ProjectComponentModel};

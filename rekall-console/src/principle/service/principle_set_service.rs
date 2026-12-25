@@ -33,6 +33,7 @@ impl PrincipleSetService {
             let now = self.ctx.now();
             let set = principle_set::Model {
                 id: Id::random(),
+                parent_id: None,
                 name: kept(command.name.as_deref()),
                 description: kept_description(command.description.as_deref()),
                 created_at: now,

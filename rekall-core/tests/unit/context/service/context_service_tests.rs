@@ -124,8 +124,9 @@ async fn a_tasks_context_carries_its_projects_principles_exactly_once() {
     let vega = a_project(db, |_| {}).await;
     a_task(db, &vega, 1, |_| {}).await;
     let now = Instant::now();
+    let topic_id = rekall_store::repository::principle_topic::last(db).await.unwrap().id;
     let own = principle::Model {
-        id: Id::random(), set_id: None, project_id: Some(vega.id), title: "How to name a channel".into(), body_markdown: "After its source.".into(),
+        id: Id::random(), set_id: None, project_id: Some(vega.id), topic_id, title: "How to name a channel".into(), body_markdown: "After its source.".into(),
         created_at: now, updated_at: now,
     };
     own.into_active_model().insert(db).await.unwrap();

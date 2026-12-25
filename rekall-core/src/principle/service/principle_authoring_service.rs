@@ -65,6 +65,7 @@ impl PrincipleAuthoringService {
         let now = self.ctx.now();
         let set = principle_set::Model {
             id: Id::random(),
+            parent_id: None,
             name,
             description: kept_description(description),
             created_at: now,
@@ -90,7 +91,8 @@ impl PrincipleAuthoringService {
             Shelf::Project { id, .. } => (None, Some(*id)),
         };
         let now = self.ctx.now();
-        let principle = principle::Model { id: Id::random(), set_id, project_id, title, body_markdown, created_at: now, updated_at: now };
+        let topic_id = repo::principle_topic::last(tx.db()).await?.id;
+        let principle = principle::Model { id: Id::random(), set_id, project_id, topic_id, title, body_markdown, created_at: now, updated_at: now };
         principle.validate()?;
         principle.clone().into_active_model().insert(tx.db()).await?;
         tx.publish(PrincipleStreamEvent { project_id });

@@ -74,6 +74,7 @@ impl PrincipleService {
             id: Id::random(),
             set_id,
             project_id,
+            topic_id: repo::principle_topic::last(tx.db()).await?.id,
             title: kept(command.title.as_deref()),
             body_markdown: command.body_markdown.unwrap_or_default(),
             created_at: now,

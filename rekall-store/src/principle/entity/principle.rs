@@ -17,6 +17,7 @@ pub struct Model {
     pub id: Id,
     pub set_id: Option<Id>,
     pub project_id: Option<Id>,
+    pub topic_id: Id,
     pub title: String,
     pub body_markdown: String,
     pub created_at: Instant,
@@ -29,6 +30,8 @@ pub enum Relation {
     Set,
     #[sea_orm(belongs_to = "crate::project::Entity", from = "Column::ProjectId", to = "crate::project::Column::Id", on_delete = "Cascade")]
     Project,
+    #[sea_orm(belongs_to = "crate::principle_topic::Entity", from = "Column::TopicId", to = "crate::principle_topic::Column::Id")]
+    Topic,
 }
 
 impl ActiveModelBehavior for ActiveModel {}

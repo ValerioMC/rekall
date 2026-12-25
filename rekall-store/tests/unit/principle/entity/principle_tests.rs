@@ -2,7 +2,7 @@ use super::*;
 
 fn a_principle(title: &str, body: String) -> Model {
     let now = Instant::now();
-    Model { id: Id::random(), set_id: Some(Id::random()), project_id: None, title: title.into(), body_markdown: body, created_at: now, updated_at: now }
+    Model { id: Id::random(), set_id: Some(Id::random()), project_id: None, topic_id: Id::random(), title: title.into(), body_markdown: body, created_at: now, updated_at: now }
 }
 
 #[test]

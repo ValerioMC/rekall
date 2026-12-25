@@ -132,14 +132,15 @@ async fn a_project(db: &DatabaseConnection) -> project::Model {
 
 async fn a_set(db: &DatabaseConnection, name: &str) -> principle_set::Model {
     let now = Instant::now();
-    let set = principle_set::Model { id: Id::random(), name: name.into(), description: None, created_at: now, updated_at: now };
+    let set = principle_set::Model { id: Id::random(), parent_id: None, name: name.into(), description: None, created_at: now, updated_at: now };
     set.clone().into_active_model().insert(db).await.unwrap();
     set
 }
 
 async fn a_principle(db: &DatabaseConnection, set_id: Option<Id>, project_id: Option<Id>, title: &str) -> principle::Model {
     let now = Instant::now();
-    let principle = principle::Model { id: Id::random(), set_id, project_id, title: title.into(), body_markdown: format!("{title}."), created_at: now, updated_at: now };
+    let topic_id = repo::principle_topic::last(db).await.unwrap().id;
+    let principle = principle::Model { id: Id::random(), set_id, project_id, topic_id, title: title.into(), body_markdown: format!("{title}."), created_at: now, updated_at: now };
     principle.clone().into_active_model().insert(db).await.unwrap();
     principle
 }
