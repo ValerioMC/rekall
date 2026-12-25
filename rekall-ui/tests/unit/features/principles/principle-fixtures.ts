@@ -37,6 +37,7 @@ export function principle(overrides: Partial<LibraryPrinciple> = {}): LibraryPri
     topicId: MODULES_ID,
     title: 'Divide modules by domain',
     bodyMarkdown: 'Cut by domain.',
+    createdAt: '2026-12-23T10:00:00Z',
     updatedAt: '2026-12-23T10:00:00Z',
     usedBy: [],
     leftOutBy: [],

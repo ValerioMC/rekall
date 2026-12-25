@@ -182,6 +182,8 @@ fn under_the_last_topic(principles: &[&principle::Model]) -> Vec<PrincipleView> 
             topic: "Other".into(),
             title: principle.title.clone(),
             body_markdown: principle.body_markdown.clone(),
+            created_at: principle.created_at,
+            updated_at: principle.updated_at,
         })
         .collect()
 }

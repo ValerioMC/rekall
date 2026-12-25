@@ -101,6 +101,7 @@ export const usePrincipleLibraryStore = defineStore('principle-library', () => {
         topicId: created.topicId,
         title: created.title,
         bodyMarkdown: created.bodyMarkdown,
+        createdAt: created.updatedAt,
         updatedAt: created.updatedAt,
         usedBy: owner.usedBy.filter((use) => use.adoptsSet),
         leftOutBy: []

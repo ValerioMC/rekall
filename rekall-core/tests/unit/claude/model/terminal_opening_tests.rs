@@ -19,6 +19,7 @@ fn asking(mode: TerminalMode) -> TerminalOpening {
 fn live(mode: TerminalMode) -> TerminalView {
     TerminalView {
         discussion: mode.page_discussion(),
+        principle: mode.principle_seed(),
         mode,
         ..InMemoryTerminalHost::session_on(TerminalTarget::Project(Id::random()), SessionKind::Chat)
     }

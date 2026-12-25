@@ -55,9 +55,10 @@ const SQL = asPrincipleSetId('11111111-1111-4111-8111-444444444444')
 
 const nothing: ProjectPrinciples = { setIds: [], principleIds: [], leftOutIds: [], groups: [], totalCharacters: 0 }
 
-const divide = { id: DIVIDE_ID, topicId: MODULES_ID, topic: 'Modules', title: 'Divide modules by domain', bodyMarkdown: 'Cut by domain.' }
-const values = { id: VALUES_ID, topicId: ERRORS_ID, topic: 'Errors', title: 'Return errors as values', bodyMarkdown: 'Return a Result.' }
-const channel = { id: OWN_ID, topicId: ERRORS_ID, topic: 'Errors', title: 'Name a channel', bodyMarkdown: 'Use kebab-case.' }
+const dated = { createdAt: '2026-12-23T10:00:00Z', updatedAt: '2026-12-23T10:00:00Z' }
+const divide = { id: DIVIDE_ID, topicId: MODULES_ID, topic: 'Modules', title: 'Divide modules by domain', bodyMarkdown: 'Cut by domain.', ...dated }
+const values = { id: VALUES_ID, topicId: ERRORS_ID, topic: 'Errors', title: 'Return errors as values', bodyMarkdown: 'Return a Result.', ...dated }
+const channel = { id: OWN_ID, topicId: ERRORS_ID, topic: 'Errors', title: 'Name a channel', bodyMarkdown: 'Use kebab-case.', ...dated }
 
 const rustWhole: ProjectPrinciples = {
   setIds: [RUST_ID],
@@ -70,7 +71,7 @@ const rustWhole: ProjectPrinciples = {
   totalCharacters: 45
 }
 
-const mistake = { id: MISTAKE_ID, topicId: ERRORS_ID, topic: 'Errors', title: 'Say whose mistake a failure is', bodyMarkdown: 'Keep it apart.' }
+const mistake = { id: MISTAKE_ID, topicId: ERRORS_ID, topic: 'Errors', title: 'Say whose mistake a failure is', bodyMarkdown: 'Keep it apart.', ...dated }
 
 const generalAndRust: ProjectPrinciples = {
   ...rustWhole,

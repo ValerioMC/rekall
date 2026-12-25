@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { useSlots } from 'vue'
+import { computed, useSlots } from 'vue'
 
-export type SelectOption = Readonly<{ value: string; label: string }>
+export type SelectOption = Readonly<{ value: string; label: string; disabled?: boolean; group?: string }>
 
-withDefaults(
+interface OptionRun {
+  readonly group: string | undefined
+  readonly options: readonly SelectOption[]
+}
+
+const props = withDefaults(
   defineProps<{
     modelValue: string | null
     options: readonly SelectOption[]
@@ -18,6 +23,14 @@ withDefaults(
 )
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+
+const runs = computed(() =>
+  props.options.reduce<OptionRun[]>((found, option) => {
+    const last = found.at(-1)
+    if (last && last.group === option.group) return [...found.slice(0, -1), { ...last, options: [...last.options, option] }]
+    return [...found, { group: option.group, options: [option] }]
+  }, [])
+)
 
 // A `trailing` slot sits inside the field, right-aligned before the chevron, and describes the chosen option.
 const slots = useSlots()
@@ -36,9 +49,18 @@ const slots = useSlots()
       @change="emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
     >
       <option v-if="placeholder" value="">{{ placeholder }}</option>
-      <option v-for="option in options" :key="option.value" :value="option.value">
-        {{ option.label }}
-      </option>
+      <template v-for="run in runs" :key="run.group ?? run.options[0]?.value">
+        <optgroup v-if="run.group" :label="run.group">
+          <option v-for="option in run.options" :key="option.value" :value="option.value" :disabled="option.disabled">
+            {{ option.label }}
+          </option>
+        </optgroup>
+        <template v-else>
+          <option v-for="option in run.options" :key="option.value" :value="option.value" :disabled="option.disabled">
+            {{ option.label }}
+          </option>
+        </template>
+      </template>
     </select>
     <span
       v-if="slots.trailing"

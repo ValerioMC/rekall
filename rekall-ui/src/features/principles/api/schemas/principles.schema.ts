@@ -21,6 +21,7 @@ export const LibraryPrincipleSchema = z.object({
   topicId: z.string().uuid().transform(asPrincipleTopicId),
   title: z.string(),
   bodyMarkdown: z.string(),
+  createdAt: z.string(),
   updatedAt: z.string(),
   usedBy: z.array(PrincipleUseSchema),
   leftOutBy: z.array(PrincipleUseSchema)
@@ -53,7 +54,9 @@ export const PrincipleViewSchema = z.object({
   topicId: z.string().uuid().transform(asPrincipleTopicId),
   topic: z.string(),
   title: z.string(),
-  bodyMarkdown: z.string()
+  bodyMarkdown: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string()
 })
 
 export const PrincipleOriginSchema = z.discriminatedUnion('kind', [

@@ -9,6 +9,7 @@ describe('the screen a session on a project alone opens on', () => {
   it.each([
     [['AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'HARVEST', 'DISCUSS_PAGE', 'DISCUSS_KNOWLEDGE'], 'knowledge'],
     [['INVENTORY', 'ASSESS', 'ASSESS_ALL'], 'security'],
+    [['DISCUSS_PRINCIPLE'], 'principles'],
     [['GENERATE', 'EXPLAIN', 'RECONCILE_DIAGRAM', 'ASK_STEP'], 'diagrams']
   ] as const)('%s open on %s', (modes, home) => {
     expect(modes.map((mode: TerminalMode) => sessionHome(mode))).toEqual(modes.map(() => home))
@@ -24,6 +25,18 @@ describe('the screen a session on a project alone opens on', () => {
     const current = { name: 'project-detail', params: { id: 'p-2', tab: 'knowledge' }, query: {} }
 
     expect(sessionHomeLocation({ ...SESSION, mode: 'HARVEST' }, current)).toEqual({ path: '/projects/p-1/knowledge', query: { session: 'term-1' } })
+  })
+
+  it('opens a principle discussion beside whatever the library already shows', () => {
+    const current = { name: 'principles', params: { setId: 'rust' }, query: { focus: 'language' } }
+
+    expect(sessionHomeLocation({ ...SESSION, mode: 'DISCUSS_PRINCIPLE' }, current)).toEqual({ query: { focus: 'language', session: 'term-1' } })
+  })
+
+  it('opens a principle discussion in the library from anywhere else', () => {
+    const current = { name: 'projects', params: {}, query: { tab: 'x' } }
+
+    expect(sessionHomeLocation({ ...SESSION, mode: 'DISCUSS_PRINCIPLE' }, current)).toEqual({ name: 'principles', query: { session: 'term-1' } })
   })
 
   it('shows an inventory beside the project\'s dependencies on Security', () => {

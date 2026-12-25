@@ -89,6 +89,7 @@ impl ChatSession {
             mode: self.mode.clone(),
             works_steps: self.given_work.load(Ordering::SeqCst),
             discussion: self.mode.page_discussion(),
+            principle: self.mode.principle_seed(),
             provider: self.provider,
             skip_permissions: self.skip_permissions,
             model: self.model.clone(),

@@ -55,6 +55,19 @@ describe('opening a terminal', () => {
     )
   })
 
+  it('sends the place and the topic of a principle discussion beside its idea', async () => {
+    const principle = { language: 'Rust', framework: 'Axum', topic: 'Errors' }
+    await openTerminal(
+      { projectId: 'p1' as ProjectId },
+      { skipPermissions: false, mode: 'DISCUSS_PRINCIPLE', request: 'Map errors once', principle }
+    ).catch(() => undefined)
+
+    expect(apiClient).toHaveBeenLastCalledWith(
+      '/api/projects/p1/terminals',
+      expect.objectContaining({ body: expect.objectContaining({ mode: 'DISCUSS_PRINCIPLE', request: 'Map errors once', principle }) })
+    )
+  })
+
   it('leaves the discussion out of every other launch', async () => {
     await openTerminal({ projectId: 'p1' as ProjectId }, { skipPermissions: false, mode: 'HARVEST' }).catch(() => undefined)
 
@@ -91,5 +104,14 @@ describe('reading a terminal mode', () => {
 
   it('reads a session that discusses the whole knowledge base', () => {
     expect(TerminalSchema.parse({ ...stored, mode: 'DISCUSS_KNOWLEDGE' }).mode).toBe('DISCUSS_KNOWLEDGE')
+  })
+
+  it('reads what a principle discussion was opened with, its unset places left out', () => {
+    const principle = { language: 'Rust', framework: null, topic: null, idea: 'Map errors once' }
+
+    expect(TerminalSchema.parse({ ...stored, mode: 'DISCUSS_PRINCIPLE', principle })).toMatchObject({
+      mode: 'DISCUSS_PRINCIPLE',
+      principle: { language: 'Rust', framework: undefined, topic: undefined, idea: 'Map errors once' }
+    })
   })
 })

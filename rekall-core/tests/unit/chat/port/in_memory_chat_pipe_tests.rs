@@ -20,6 +20,7 @@ fn view() -> TerminalView {
         mode: TerminalMode::Work,
         works_steps: false,
         discussion: None,
+        principle: None,
         provider: Default::default(),
         skip_permissions: false,
         model: None,

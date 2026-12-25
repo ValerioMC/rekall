@@ -3,6 +3,7 @@ import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useChatPaneShown } from '@/features/chat/composables/useChatPaneShown'
 import { useOpenSessionInPane } from '@/features/claude/composables/useOpenSessionInPane'
 import { useTerminalPaneShown } from '@/features/claude/composables/useTerminalPaneShown'
+import { opensBesideItsSubject } from '@/features/claude/lib/page-discussion'
 import { sessionHomeLocation } from '@/features/claude/lib/session-home'
 import type { Terminal } from '@/features/claude/model/terminal'
 
@@ -18,7 +19,7 @@ export function useOpenSession(): (session: Terminal) => void {
   const terminalOnScreen = useTerminalPaneShown()
   const chatOnScreen = useChatPaneShown()
   return (session) => {
-    if (session.kind === 'CHAT' && !session.discussion) {
+    if (session.kind === 'CHAT' && !opensBesideItsSubject(session)) {
       openInPane(session)
       return
     }

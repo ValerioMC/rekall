@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
+import PrincipleTalkGlyph from './PrincipleTalkGlyph.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import CopyGlyph from '@/components/ui/CopyGlyph.vue'
 
-const props = defineProps<{ projectLabel: string | null }>()
+const props = defineProps<{ projectLabel: string | null; discussing: boolean; waiting: boolean }>()
 
-const emit = defineEmits<{ write: []; newLanguage: [] }>()
+const emit = defineEmits<{ discuss: []; write: []; newLanguage: [] }>()
 
 const FLASH_MS = 1400
 const ASK =
@@ -42,7 +43,17 @@ onUnmounted(() => {
         ones it needs, and every session of it follows them.
       </p>
       <div class="mt-1 flex flex-wrap justify-center gap-2">
-        <AppButton variant="primary" data-testid="principles-empty-write" @click="emit('write')">
+        <AppButton
+          v-if="!discussing"
+          :variant="waiting ? 'secondary' : 'primary'"
+          title="Talk a rule over with a session"
+          data-testid="principles-new"
+          @click="emit('discuss')"
+        >
+          <PrincipleTalkGlyph />
+          New principle
+        </AppButton>
+        <AppButton variant="secondary" data-testid="principles-empty-write" @click="emit('write')">
           <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3" /></svg>
           Write one by hand
         </AppButton>

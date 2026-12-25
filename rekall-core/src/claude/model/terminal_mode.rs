@@ -140,6 +140,13 @@ impl TerminalMode {
             _ => None,
         }
     }
+
+    pub fn principle_seed(&self) -> Option<PrincipleSeed> {
+        match self {
+            TerminalMode::DiscussPrinciple { seed } => Some(seed.clone()),
+            _ => None,
+        }
+    }
 }
 
 /// `page:<uuid>` or `change:<uuid>`, the way `discussing.md` names the subject.

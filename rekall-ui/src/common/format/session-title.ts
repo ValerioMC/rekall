@@ -31,6 +31,8 @@ function projectWorkTitle(mode: Terminal['mode'], projectLabel: string): string 
       return `Page discussion in ${projectLabel}`
     case 'DISCUSS_KNOWLEDGE':
       return `Knowledge discussion in ${projectLabel}`
+    case 'DISCUSS_PRINCIPLE':
+      return `Principle discussion in ${projectLabel}`
     default:
       return `Diagram for ${projectLabel}`
   }

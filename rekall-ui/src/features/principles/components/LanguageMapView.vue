@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import PrincipleMapGrid from './PrincipleMapGrid.vue'
+import PrincipleMapGrid, { type DiscussedSpot } from './PrincipleMapGrid.vue'
+import PrincipleTalkGlyph from './PrincipleTalkGlyph.vue'
 import type { MoveTarget } from './MoveMenu.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
@@ -20,12 +21,17 @@ const props = defineProps<{
   topics: readonly PrincipleTopic[]
   focusedId: PrincipleSetId | null
   places: readonly PlaceGroup[]
+  discussing: boolean
+  waiting: boolean
+  discussed: DiscussedSpot | null
+  arrivedId: PrincipleId | null
 }>()
 
 const emit = defineEmits<{
   focus: [setId: PrincipleSetId | null]
   open: [setId: PrincipleSetId, principleId: PrincipleId]
   write: [setId: PrincipleSetId, topicId: PrincipleTopicId | null]
+  discuss: [setId: PrincipleSetId, topicId: PrincipleTopicId | null]
   newFramework: []
   describe: []
   move: [setId: PrincipleSetId, principleId: PrincipleId, target: MoveTarget]
@@ -55,9 +61,7 @@ const about = computed(() => {
   return `${sentence} ${used}`.trim()
 })
 
-function writeHere(): void {
-  emit('write', props.focusedId ?? props.language.language.id, null)
-}
+const here = computed(() => props.focusedId ?? props.language.language.id)
 </script>
 
 <template>
@@ -84,9 +88,19 @@ function writeHere(): void {
           <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           New framework
         </AppButton>
-        <AppButton variant="primary" data-testid="map-write" @click="writeHere">
+        <AppButton variant="secondary" data-testid="map-write" @click="emit('write', here, null)">
           <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3" /></svg>
           Write a principle
+        </AppButton>
+        <AppButton
+          v-if="!discussing"
+          :variant="waiting ? 'secondary' : 'primary'"
+          title="Talk a rule over with a session"
+          data-testid="principles-new"
+          @click="emit('discuss', here, null)"
+        >
+          <PrincipleTalkGlyph />
+          New principle
         </AppButton>
       </div>
     </div>
@@ -106,6 +120,10 @@ function writeHere(): void {
       :rows="rows"
       :focused-id="focusedId"
       :places="places"
+      :discussed="discussed"
+      :arrived-id="arrivedId"
+      discussable
+      @discuss="(setId, topicId) => emit('discuss', asPrincipleSetId(setId), topicId)"
       @move="(setId, principleId, target) => emit('move', asPrincipleSetId(setId), principleId, target)"
       @open="(setId, principleId) => emit('open', asPrincipleSetId(setId), principleId)"
       @add="(setId, topicId) => emit('write', asPrincipleSetId(setId), topicId)"

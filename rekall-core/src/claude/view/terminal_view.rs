@@ -1,7 +1,7 @@
 use rekall_kernel::{Id, Instant};
 use serde::Serialize;
 
-use crate::claude::{ChatSessionState, SessionKind, SessionProvider, TerminalConnectionView, TerminalMode, TerminalTarget};
+use crate::claude::{ChatSessionState, PrincipleSeed, SessionKind, SessionProvider, TerminalConnectionView, TerminalMode, TerminalTarget};
 use crate::knowledge::PageDiscussionTarget;
 
 /// A live session as the console sees it. The task fields are empty on one opened on a project.
@@ -22,6 +22,8 @@ pub struct TerminalView {
     /// The page or waiting proposal a `DISCUSS_PAGE` session is about; absent in every other mode.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub discussion: Option<PageDiscussionTarget>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub principle: Option<PrincipleSeed>,
     pub provider: SessionProvider,
     pub skip_permissions: bool,
     pub model: Option<String>,

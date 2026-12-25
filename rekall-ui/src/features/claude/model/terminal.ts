@@ -15,7 +15,7 @@ import type { ConnectionId, KnowledgeChangeId, ProjectId, ProjectSectionId, Task
  * `/rk <anchor> merge` to resolve the conflicts of an accepted task's branch, `DISCUSS_PAGE` types `/rk <anchor> discuss page:<id>` or `... discuss change:<id>` to talk over a knowledge page or a waiting proposal,
  * `DISCUSS_KNOWLEDGE` types `/rk <anchor> discuss knowledge` to talk over the project's whole knowledge base.
  */
-export type TerminalMode = 'WORK' | 'PLAN' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'RECONCILE_DIAGRAM' | 'ASK_STEP' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'CONSOLIDATE' | 'BLUEPRINT' | 'SCAN_COMPONENTS' | 'MERGE' | 'ENRICH' | 'HARVEST' | 'DISCUSS_PAGE' | 'DISCUSS_KNOWLEDGE'
+export type TerminalMode = 'WORK' | 'PLAN' | 'REPLAN' | 'REVISE' | 'REFINE' | 'DISCUSS' | 'REWRITE_FIX' | 'REWRITE_RESTRUCTURE' | 'GENERATE' | 'EXPLAIN' | 'RECONCILE_DIAGRAM' | 'ASK_STEP' | 'INVENTORY' | 'ASSESS' | 'ASSESS_ALL' | 'AUTOCONFIGURE' | 'CONSOLIDATE' | 'BLUEPRINT' | 'SCAN_COMPONENTS' | 'MERGE' | 'ENRICH' | 'HARVEST' | 'DISCUSS_PAGE' | 'DISCUSS_KNOWLEDGE' | 'DISCUSS_PRINCIPLE'
 
 /**
  * A terminal that acts on a task's plan or thread: a plan the session shapes as a checklist or a flow, a replan that swaps the task's draft and open steps for a new plan, or a revise
@@ -34,6 +34,16 @@ export type RewriteMode = Extract<TerminalMode, `REWRITE_${RewriteStyle}`>
 export type PageDiscussionTarget =
   | { readonly kind: 'page'; readonly id: ProjectSectionId }
   | { readonly kind: 'change'; readonly id: KnowledgeChangeId }
+
+export interface PrinciplePlace {
+  readonly language?: string
+  readonly framework?: string
+  readonly topic?: string
+}
+
+export interface PrincipleSeed extends PrinciplePlace {
+  readonly idea?: string
+}
 
 /** What a terminal is opened on: a task, or a project alone, which draws a diagram, inventories, assesses, autoconfigures, restructures, scans its components or reads its tasks into the knowledge base. */
 export type TerminalTarget = { readonly taskId: TaskId } | { readonly projectId: ProjectId }
@@ -60,6 +70,7 @@ export interface Terminal {
   readonly mode: TerminalMode
   /** What a `DISCUSS_PAGE` session is about; absent in every other mode. */
   readonly discussion?: PageDiscussionTarget
+  readonly principle?: PrincipleSeed
   readonly provider: SessionProvider
   readonly skipPermissions: boolean
   readonly model: string | null

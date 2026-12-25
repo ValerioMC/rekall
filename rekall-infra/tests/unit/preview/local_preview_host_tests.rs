@@ -118,6 +118,7 @@ fn live_session(task_id: Id, project_id: Id, kind: SessionKind) -> TerminalView 
         mode: TerminalMode::Work,
         works_steps: true,
         discussion: None,
+        principle: None,
         provider: SessionProvider::Claude,
         skip_permissions: false,
         model: None,

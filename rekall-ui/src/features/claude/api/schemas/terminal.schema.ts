@@ -11,6 +11,18 @@ function planFlowAsPlan(mode: unknown): unknown {
 
 export const ChatSessionStateSchema = z.enum(['working', 'waiting', 'idle', 'ended'])
 
+const seedText = z
+  .string()
+  .nullish()
+  .transform((text) => text ?? undefined)
+
+const PrincipleSeedSchema = z.object({
+  language: seedText,
+  framework: seedText,
+  topic: seedText,
+  idea: seedText
+})
+
 export const TerminalSchema = z.object({
   id: z.string().uuid().transform(asTerminalId),
   projectId: z.string().uuid().transform(asProjectId),
@@ -20,13 +32,14 @@ export const TerminalSchema = z.object({
   projectLabel: z.string(),
   taskCode: z.string().nullable(),
   taskTitle: z.string().nullable(),
-  mode: z.preprocess(planFlowAsPlan, z.enum(['WORK', 'PLAN', 'REPLAN', 'REVISE', 'REFINE', 'DISCUSS', 'REWRITE_FIX', 'REWRITE_RESTRUCTURE', 'GENERATE', 'EXPLAIN', 'RECONCILE_DIAGRAM', 'ASK_STEP', 'INVENTORY', 'ASSESS', 'ASSESS_ALL', 'AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'MERGE', 'ENRICH', 'HARVEST', 'DISCUSS_PAGE', 'DISCUSS_KNOWLEDGE'])),
+  mode: z.preprocess(planFlowAsPlan, z.enum(['WORK', 'PLAN', 'REPLAN', 'REVISE', 'REFINE', 'DISCUSS', 'REWRITE_FIX', 'REWRITE_RESTRUCTURE', 'GENERATE', 'EXPLAIN', 'RECONCILE_DIAGRAM', 'ASK_STEP', 'INVENTORY', 'ASSESS', 'ASSESS_ALL', 'AUTOCONFIGURE', 'CONSOLIDATE', 'BLUEPRINT', 'SCAN_COMPONENTS', 'MERGE', 'ENRICH', 'HARVEST', 'DISCUSS_PAGE', 'DISCUSS_KNOWLEDGE', 'DISCUSS_PRINCIPLE'])),
   discussion: z
     .discriminatedUnion('kind', [
       z.object({ kind: z.literal('page'), id: z.string().uuid().transform(asProjectSectionId) }),
       z.object({ kind: z.literal('change'), id: z.string().uuid().transform(asKnowledgeChangeId) })
     ])
     .optional(),
+  principle: PrincipleSeedSchema.optional(),
   provider: z.enum(SESSION_PROVIDERS).default('CLAUDE'),
   skipPermissions: z.boolean(),
   model: z.string().nullable(),

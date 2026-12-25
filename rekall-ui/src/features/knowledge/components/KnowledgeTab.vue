@@ -302,7 +302,7 @@ watch(
 </script>
 
 <template>
-  <div ref="tab" class="@container/knowledge relative h-full min-h-0" data-testid="knowledge-tab">
+  <div ref="tab" class="relative h-full min-h-0 [container:knowledge_beside/inline-size]" data-testid="knowledge-tab">
   <div
     class="grid h-full min-h-0 grid-cols-[232px_minmax(0,1fr)] gap-4 xl:grid-cols-[264px_minmax(0,1fr)]"
     :class="discussion.shown.value ? '@min-[72rem]/knowledge:grid-cols-[232px_minmax(0,1fr)_minmax(0,0.9fr)] @min-[72rem]/knowledge:xl:grid-cols-[264px_minmax(0,1fr)_minmax(0,0.9fr)]' : ''"

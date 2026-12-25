@@ -6,6 +6,12 @@ import { excerptOf } from '@/features/principles/lib/principle-copy'
 import { winningLayers, type MapLayer, type MapRow } from '@/features/principles/lib/principle-map'
 import type { PrincipleId, PrincipleSetId, PrincipleTopicId } from '@/model/branded'
 
+export interface DiscussedSpot {
+  readonly layerId: string
+  readonly topicId: PrincipleTopicId
+  readonly phase: 'starting' | 'talking'
+}
+
 const props = withDefaults(
   defineProps<{
     layers: readonly MapLayer[]
@@ -13,13 +19,17 @@ const props = withDefaults(
     focusedId?: string | null
     places?: readonly PlaceGroup[] | null
     ranked?: boolean
+    discussable?: boolean
+    discussed?: DiscussedSpot | null
+    arrivedId?: PrincipleId | null
   }>(),
-  { focusedId: null, places: null, ranked: false }
+  { focusedId: null, places: null, ranked: false, discussable: false, discussed: null, arrivedId: null }
 )
 
 const emit = defineEmits<{
   open: [layerId: string, principleId: PrincipleId]
   add: [layerId: string, topicId: PrincipleTopicId]
+  discuss: [layerId: string, topicId: PrincipleTopicId]
   move: [layerId: string, principleId: PrincipleId, target: MoveTarget]
 }>()
 
@@ -36,6 +46,11 @@ const over = ref<Spot | null>(null)
 
 function isTarget(layerId: string, topicId: PrincipleTopicId): boolean {
   return over.value?.layerId === layerId && over.value.topicId === topicId
+}
+
+function phaseOf(layerId: string, topicId: PrincipleTopicId): DiscussedSpot['phase'] | null {
+  const spot = props.discussed
+  return spot?.layerId === layerId && spot.topicId === topicId ? spot.phase : null
 }
 
 function isElsewhere(layerId: string, topicId: PrincipleTopicId): boolean {
@@ -140,6 +155,7 @@ const tracks = computed(() => ({
             <button
               type="button"
               class="principle focus-ring"
+              :class="principle.id === arrivedId && 'arrived'"
               :title="principle.title"
               :draggable="places ? 'true' : 'false'"
               :data-testid="`map-principle-${principle.id}`"
@@ -171,6 +187,60 @@ const tracks = computed(() => ({
           <template v-if="layer.silent">
             <span v-if="(row.cells[c]?.principles.length ?? 0) === 0" class="nothing">Says nothing</span>
           </template>
+          <p v-else-if="phaseOf(layer.id, row.topic.id) === 'starting'" class="spot" :data-testid="`map-spot-${layer.id}-${row.topic.id}`">
+            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m5 12.5 4.5 4.5L19 7.5" />
+            </svg>
+            Starts here
+          </p>
+          <p v-else-if="phaseOf(layer.id, row.topic.id) === 'talking'" class="spot talking" :data-testid="`map-spot-${layer.id}-${row.topic.id}`">
+            <span class="session-orb size-2 shrink-0 rounded-full bg-session" aria-hidden="true" />
+            Being discussed
+          </p>
+          <div v-else-if="discussable && (row.cells[c]?.principles.length ?? 0) > 0" class="addin pair">
+            <button
+              type="button"
+              class="focus-ring rounded-key"
+              :aria-label="`Discuss a principle on ${row.topic.name} for ${layer.name}`"
+              :data-testid="`map-discuss-${layer.id}-${row.topic.id}`"
+              @click="emit('discuss', layer.id, row.topic.id)"
+            >
+              + Discuss
+            </button>
+            <button
+              type="button"
+              class="focus-ring rounded-key"
+              :aria-label="`Write a principle on ${row.topic.name} in ${layer.name}`"
+              :data-testid="`map-add-${layer.id}-${row.topic.id}`"
+              @click="emit('add', layer.id, row.topic.id)"
+            >
+              + Write
+            </button>
+          </div>
+          <div v-else-if="discussable" class="slot choice">
+            <span class="rest" aria-hidden="true">Empty</span>
+            <span class="offer">
+              <button
+                type="button"
+                class="focus-ring-inset"
+                :aria-label="`Discuss a principle on ${row.topic.name} for ${layer.name}`"
+                :data-testid="`map-discuss-${layer.id}-${row.topic.id}`"
+                @click="emit('discuss', layer.id, row.topic.id)"
+              >
+                Discuss
+              </button>
+              <button
+                type="button"
+                class="focus-ring-inset"
+                title="Write it by hand"
+                :aria-label="`Write a principle on ${row.topic.name} in ${layer.name}`"
+                :data-testid="`map-add-${layer.id}-${row.topic.id}`"
+                @click="emit('add', layer.id, row.topic.id)"
+              >
+                Write
+              </button>
+            </span>
+          </div>
           <button
             v-else-if="(row.cells[c]?.principles.length ?? 0) > 0"
             type="button"
@@ -442,7 +512,24 @@ const tracks = computed(() => ({
   transition: opacity var(--motion-quick) var(--ease-move);
 }
 
+.addin.pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.addin.pair button {
+  cursor: pointer;
+}
+
+.addin.pair button:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .cell:hover .addin,
+.addin:focus-within,
 .addin:focus-visible {
   opacity: 1;
 }
@@ -476,6 +563,81 @@ const tracks = computed(() => ({
   opacity: 0;
 }
 
+.slot.choice {
+  place-items: stretch;
+}
+
+.slot.choice .rest {
+  place-self: center;
+}
+
+.slot.choice .offer {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+}
+
+.slot.choice button {
+  cursor: pointer;
+  color: var(--color-text-muted);
+}
+
+.slot.choice button:first-child {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.slot.choice button + button {
+  border-left: 1px solid var(--color-border-strong);
+}
+
+.slot.choice button:hover,
+.slot.choice button:focus-visible {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.spot {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  border: 1px solid var(--color-text);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.spot.talking {
+  border-color: var(--color-session-line);
+  background: var(--color-session-soft);
+  color: var(--color-session-strong);
+  font-weight: 500;
+}
+
+.solo .spot {
+  width: 100%;
+  max-width: 320px;
+}
+
+.principle.arrived {
+  border-color: color-mix(in srgb, var(--color-safe) 45%, transparent);
+}
+
+:root:not([data-motion='reduced']) .principle.arrived {
+  animation: land var(--motion-slow) var(--ease-enter) both;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
 .solo .slot {
   width: 100%;
   max-width: 320px;
@@ -489,14 +651,33 @@ const tracks = computed(() => ({
   color: var(--color-text);
 }
 
+.slot.choice:hover,
+.slot.choice:focus-within {
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: transparent;
+}
+
 .slot:hover .rest,
+.slot:focus-within .rest,
 .slot:focus-visible .rest {
   opacity: 0;
 }
 
 .slot:hover .offer,
+.slot:focus-within .offer,
 .slot:focus-visible .offer {
   opacity: 1;
+}
+
+@media (hover: none) {
+  .slot.choice .rest {
+    opacity: 0;
+  }
+
+  .slot.choice .offer {
+    opacity: 1;
+  }
 }
 
 @container principles (width < 50rem) {
@@ -546,11 +727,13 @@ const tracks = computed(() => ({
     font-weight: 600;
   }
 
-  .slot {
+  .slot,
+  .spot {
     min-height: 28px;
   }
 
-  .solo .slot {
+  .solo .slot,
+  .solo .spot {
     max-width: none;
   }
 }

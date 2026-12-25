@@ -1,4 +1,4 @@
-use rekall_kernel::Id;
+use rekall_kernel::{Id, Instant};
 use serde_json::json;
 
 use super::*;
@@ -8,7 +8,8 @@ fn principle(title: &str, body: &str) -> PrincipleView {
 }
 
 fn under(topic_id: Id, topic: &str, title: &str, body: &str) -> PrincipleView {
-    PrincipleView { id: Id::random(), topic_id, topic: topic.into(), title: title.into(), body_markdown: body.into() }
+    let now = Instant::now();
+    PrincipleView { id: Id::random(), topic_id, topic: topic.into(), title: title.into(), body_markdown: body.into(), created_at: now, updated_at: now }
 }
 
 fn rust_set(principles: Vec<PrincipleView>) -> Shelf {

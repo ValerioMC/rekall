@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clashesAsDiscussion, sameDiscussion } from '@/features/claude/lib/page-discussion'
+import { clashesAsDiscussion, opensBesideItsSubject, sameDiscussion } from '@/features/claude/lib/page-discussion'
 import { changeTargetOf, isDiscussable, pageTargetOf, subjectOf, submittedChangeOf } from '@/features/knowledge/lib/page-discussion'
 import type { PageDiscussionTarget } from '@/features/claude/model/terminal'
 import { asKnowledgeRunId } from '@/model/branded'
@@ -43,6 +43,23 @@ describe('knowledge_page_discussion targets', () => {
     expect(clashesAsDiscussion(running, onPage)).toBe(true)
     expect(clashesAsDiscussion({ mode: 'CONSOLIDATE' }, { mode: 'DISCUSS_KNOWLEDGE' })).toBe(true)
     expect(clashesAsDiscussion(onPage, { mode: 'DISCUSS_KNOWLEDGE' })).toBe(true)
+  })
+})
+
+describe('a principle discussion', () => {
+  it('shares its project with no other session, not even another principle discussion', () => {
+    const running = { mode: 'DISCUSS_PRINCIPLE' } as const
+
+    expect(clashesAsDiscussion(running, { mode: 'DISCUSS_PRINCIPLE' })).toBe(true)
+    expect(clashesAsDiscussion(running, { mode: 'HARVEST' })).toBe(true)
+    expect(clashesAsDiscussion({ mode: 'HARVEST' }, { mode: 'DISCUSS_PRINCIPLE' })).toBe(true)
+    expect(clashesAsDiscussion({ mode: 'DISCUSS_KNOWLEDGE' }, { mode: 'DISCUSS_PRINCIPLE' })).toBe(true)
+  })
+
+  it('opens beside its subject, as a page discussion does and a talk does not', () => {
+    expect(opensBesideItsSubject({ mode: 'DISCUSS_PRINCIPLE' })).toBe(true)
+    expect(opensBesideItsSubject({ mode: 'DISCUSS_PAGE', discussion: pageTargetOf(SAVED) })).toBe(true)
+    expect(opensBesideItsSubject({ mode: 'DISCUSS_KNOWLEDGE' })).toBe(false)
   })
 })
 

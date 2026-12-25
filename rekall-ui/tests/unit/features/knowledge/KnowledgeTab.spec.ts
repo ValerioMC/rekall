@@ -562,6 +562,21 @@ describe('knowledge_page_discussion in the Knowledge tab', () => {
     expect(useTerminalStore().terminals.map((session) => session.id)).toEqual(['t-5'])
   })
 
+  it('keeps its title, its way back and Alt+Esc in the frame it shares with other discussions', async () => {
+    useTerminalStore().upsert(live())
+    const tab = await render({ address: pageAddress() })
+    await router.push({ query: { session: 't-5' } })
+    await flushPromises()
+    const pane = tab.get('[data-testid="knowledge-discussion"]')
+
+    expect(pane.attributes('aria-label')).toBe('Page discussion')
+    expect(pane.get('[data-testid="discussion-back"]').text()).toBe('Back to page')
+    await pane.trigger('keydown', { key: 'Escape', altKey: true })
+    await flushPromises()
+
+    expect(tab.find('[data-testid="knowledge-discussion"]').exists()).toBe(false)
+  })
+
   it('starts a discussion on the open waiting proposal, by its own id', async () => {
     vi.mocked(changesApi.fetchChanges).mockResolvedValue({ pending: [pageRewrite('c-1', 'Monitoring')], settled: [] })
     vi.mocked(openTerminal).mockResolvedValue(live({ discussion: { kind: 'change', id: 'c-1' } } as Partial<Terminal>))

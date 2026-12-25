@@ -100,6 +100,10 @@ async fn the_routes_refuse_what_the_caller_got_wrong() {
     assert_eq!((blank.status, taken.status, unknown.status, own_pick.status), (400, 409, 404, 400));
 }
 
+fn assert_dated(principle: &Value) {
+    assert!(principle["createdAt"].is_string() && principle["updatedAt"].is_string(), "{principle}");
+}
+
 async fn topic_id(app: &App, name: &str) -> Value {
     let topics = app.get("/api/principle-topics").await;
     let topic = topics.body.as_array().unwrap().iter().find(|topic| topic["name"] == name).unwrap();
@@ -129,8 +133,10 @@ async fn the_library_is_arranged_and_every_project_keeps_what_it_should() {
     assert_eq!((held.status, deleted.status), (409, 204), "{} {}", held.text, deleted.text);
     let library = app.get("/api/principle-sets").await;
     assert_eq!(library.body[1]["principles"][0]["topicId"], errors);
+    assert_dated(&library.body[1]["principles"][0]);
 
     let own = id(&app.post(&format!("/api/projects/{vega}/principles"), json!({ "title": "A channel is named after its source", "bodyMarkdown": "Named so.", "topicId": errors })).await);
+    assert_dated(&app.get(&format!("/api/projects/{vega}/principles")).await.body["groups"][0]["principles"][0]);
     let into_rust = app.put(&format!("/api/principles/{own}"), json!({ "setId": rust })).await;
     assert_eq!(into_rust.body["projectId"], Value::Null, "{}", into_rust.text);
     assert_contains!(context(&app, "project:vega").await, "Named so.");

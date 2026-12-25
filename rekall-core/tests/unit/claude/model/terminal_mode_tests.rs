@@ -233,12 +233,14 @@ fn a_knowledge_discussion_names_the_whole_knowledge_base_and_works_on_the_projec
 #[test]
 fn a_principle_discussion_names_its_place_topic_and_idea_and_works_on_the_project_without_marking_work() {
     let seed = PrincipleSeed { language: Some("Rust".into()), framework: Some("Axum".into()), topic: Some("Errors".into()), idea: Some("One error type".into()) };
-    let mode = TerminalMode::DiscussPrinciple { seed };
+    let mode = TerminalMode::DiscussPrinciple { seed: seed.clone() };
 
     assert_eq!(mode.first_line("project:vega"), r#"/rk project:vega discuss principle language:"Rust" framework:"Axum" topic:"Errors" idea:"One error type""#);
     assert!(mode.works_on_a_project() && !mode.follows_steps() && !mode.marks_running_in_terminal());
     assert_eq!(mode.to_string(), "DISCUSS_PRINCIPLE");
     assert_eq!(mode.page_discussion(), None);
+    assert_eq!(mode.principle_seed(), Some(seed));
+    assert_eq!(TerminalMode::DiscussKnowledge.principle_seed(), None);
 }
 
 #[test]

@@ -26,6 +26,7 @@ export interface LibraryPrinciple {
   readonly topicId: PrincipleTopicId
   readonly title: string
   readonly bodyMarkdown: string
+  readonly createdAt: string
   readonly updatedAt: string
   readonly usedBy: readonly PrincipleUse[]
   readonly leftOutBy: readonly PrincipleUse[]
@@ -64,6 +65,8 @@ export interface PrincipleView {
   readonly topic: string
   readonly title: string
   readonly bodyMarkdown: string
+  readonly createdAt: string
+  readonly updatedAt: string
 }
 
 export type PrincipleOrigin =

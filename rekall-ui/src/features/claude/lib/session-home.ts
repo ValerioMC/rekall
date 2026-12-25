@@ -5,7 +5,7 @@ import type { KnowledgeAddress } from '@/features/knowledge/model/knowledge-addr
 import type { PageDiscussionTarget, Terminal, TerminalMode } from '@/features/claude/model/terminal'
 
 /** The screen that holds the session sheet for a terminal opened on a project alone. */
-export type SessionHome = 'knowledge' | 'security' | 'diagrams'
+export type SessionHome = 'knowledge' | 'security' | 'principles' | 'diagrams'
 
 /** Where the route stands when a session is opened: enough to tell whether it is already the session's screen. */
 export interface CurrentScreen {
@@ -20,6 +20,7 @@ const SECURITY_MODES: ReadonlySet<TerminalMode> = new Set(['INVENTORY', 'ASSESS'
 export function sessionHome(mode: TerminalMode): SessionHome {
   if (KNOWLEDGE_MODES.has(mode)) return 'knowledge'
   if (SECURITY_MODES.has(mode)) return 'security'
+  if (mode === 'DISCUSS_PRINCIPLE') return 'principles'
   return 'diagrams'
 }
 
@@ -30,7 +31,7 @@ export function sessionHomeLocation(session: Pick<Terminal, 'id' | 'projectId' |
   if (isShowing(home, session.projectId, current)) return { query: { ...current.query, session: session.id } }
   if (home === 'knowledge') return { path: knowledgePath(session.projectId), query: { session: session.id } }
   if (home === 'security') return { name: 'security', query: securityLocation(session) }
-  return { name: 'diagrams', query: { session: session.id } }
+  return { name: home, query: { session: session.id } }
 }
 
 function discussedAddress(target: PageDiscussionTarget): KnowledgeAddress {

@@ -1,10 +1,11 @@
-use rekall_kernel::Id;
+use rekall_kernel::{Id, Instant};
 
 use super::*;
 use crate::principle::{PrincipleGroupView, PrincipleOrigin, PrincipleView};
 
 fn a_principle(topic: &str, title: &str, body: &str) -> PrincipleView {
-    PrincipleView { id: Id::random(), topic_id: Id::random(), topic: topic.into(), title: title.into(), body_markdown: body.into() }
+    let now = Instant::now();
+    PrincipleView { id: Id::random(), topic_id: Id::random(), topic: topic.into(), title: title.into(), body_markdown: body.into(), created_at: now, updated_at: now }
 }
 
 fn from_set(name: &str, language: Option<&str>, principles: Vec<PrincipleView>) -> PrincipleGroupView {
