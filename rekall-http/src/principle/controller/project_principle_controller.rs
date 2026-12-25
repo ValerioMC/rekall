@@ -1,5 +1,6 @@
 use axum::extract::{Path, State};
-use axum::response::Response;
+use axum::http::{header, HeaderValue};
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
 use axum::{Json, Router};
 use rekall_console::principle::ProjectPrinciplesView;
@@ -14,6 +15,7 @@ pub fn routes() -> Router<ApiState> {
     Router::new()
         .route("/api/projects/{id}/principles", get(read).post(create_own))
         .route("/api/projects/{id}/principles/adoption", put(replace_choice))
+        .route("/api/projects/{id}/principles/file", get(download))
 }
 
 async fn read(State(state): State<ApiState>, Path(id): Path<String>) -> ApiResult<Json<ProjectPrinciplesView>> {
@@ -28,4 +30,15 @@ async fn create_own(State(state): State<ApiState>, Path(id): Path<String>, JsonB
 
 async fn replace_choice(State(state): State<ApiState>, Path(id): Path<String>, JsonBody(request): JsonBody<PrincipleChoiceRequest>) -> ApiResult<Json<ProjectPrinciplesView>> {
     Ok(Json(state.principle_adoption.replace(uuid("id", &id)?, request.into()).await?))
+}
+
+async fn download(State(state): State<ApiState>, Path(id): Path<String>) -> ApiResult<Response> {
+    let file = state.principle_export.export(uuid("id", &id)?).await?;
+    let mut response = file.text.into_response();
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    if let Ok(value) = HeaderValue::from_str(&format!("attachment; filename=\"{}\"", file.file_name)) {
+        headers.insert(header::CONTENT_DISPOSITION, value);
+    }
+    Ok(response)
 }

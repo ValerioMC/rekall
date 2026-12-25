@@ -1,4 +1,4 @@
-//! A database with the projects Vega and Orion, the set Rust application, and the three services over it.
+//! A database with the projects Vega and Orion, the set Rust application, and the services over it.
 
 use rekall_core::principle::ProjectPrincipleService;
 use rekall_core::{Ctx, EventBus, PublishedEvent};
@@ -8,7 +8,7 @@ use sea_orm::{ActiveModelTrait, IntoActiveModel};
 use tokio::sync::broadcast::Receiver;
 
 use crate::principle::{
-    PrincipleAdoptionService, PrincipleChoiceCommand, PrincipleCommand, PrincipleRecordView, PrincipleService, PrincipleSetCommand,
+    PrincipleAdoptionService, PrincipleChoiceCommand, PrincipleCommand, PrincipleExportService, PrincipleRecordView, PrincipleService, PrincipleSetCommand,
     PrincipleSetService, PrincipleSetView, PrincipleTopicRecordView, PrincipleTopicService,
 };
 
@@ -19,6 +19,7 @@ pub(crate) struct Fixture {
     pub principles: PrincipleService,
     pub adoption: PrincipleAdoptionService,
     pub topics: PrincipleTopicService,
+    pub exporting: PrincipleExportService,
     pub vega: Id,
     pub orion: Id,
     other: Id,
@@ -39,6 +40,7 @@ impl Fixture {
             sets: PrincipleSetService::new(ctx.clone()),
             principles: PrincipleService::new(ctx.clone()),
             topics: PrincipleTopicService::new(ctx.clone()),
+            exporting: PrincipleExportService::new(ctx.clone()),
             adoption: PrincipleAdoptionService::new(ctx.clone(), ProjectPrincipleService::new(ctx)),
             vega,
             orion,

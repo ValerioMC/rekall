@@ -18,6 +18,7 @@ pub use model::principle_written::PrincipleWritten;
 pub use model::principle_written_home::PrincipleWrittenHome;
 pub use rule::library_order::library_order;
 pub use rule::title_rules::{clashing, kept, kept_description};
+pub use rule::topic_rules::in_topic_order;
 pub use service::principle_authoring_service::PrincipleAuthoringService;
 pub use service::principle_library_service::PrincipleLibraryService;
 pub use service::project_principle_service::ProjectPrincipleService;

@@ -158,3 +158,36 @@ async fn the_library_is_arranged_and_every_project_keeps_what_it_should() {
     let statuses = (holding.status, nested.status, short_order.status, taken_topic.status, blank_topic.status, into_itself.status);
     assert_eq!(statuses, (409, 400, 400, 409, 400, 400));
 }
+
+#[tokio::test]
+async fn a_project_downloads_what_it_follows_as_one_file() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let vega = app.a_project(&acme, "vega", "ACTIVE").await;
+    let orion = app.a_project(&acme, "orion", "ACTIVE").await;
+    let errors = topic_id(&app, "Errors").await;
+    let rust = id(&app.post("/api/principle-sets", json!({ "name": "Rust", "description": "Any Rust code." })).await);
+    let principle = json!({ "title": "Return errors as values", "bodyMarkdown": "Use Result.", "topicId": errors });
+    app.post(&format!("/api/principle-sets/{rust}/principles"), principle).await;
+    app.put(&format!("/api/projects/{vega}/principles/adoption"), json!({ "setIds": [rust] })).await;
+
+    let file = app.get(&format!("/api/projects/{vega}/principles/file")).await;
+    let nothing = app.get(&format!("/api/projects/{orion}/principles/file")).await;
+    let unknown = app.get("/api/projects/00000000-0000-0000-0000-000000000000/principles/file").await;
+
+    assert_eq!(file.status, 200, "{}", file.text);
+    assert_eq!(file.headers["content-type"], "application/json");
+    assert_eq!(file.headers["content-disposition"], "attachment; filename=\"vega-principles.json\"");
+    assert_contains!(file.text, "{\n  \"format\": \"rekall-principles\",\n  \"version\": 1,");
+    let expected = json!([{
+        "language": "Rust",
+        "framework": null,
+        "description": "Any Rust code.",
+        "use": "WHOLE",
+        "principles": [{ "topic": "Errors", "title": "Return errors as values", "bodyMarkdown": "Use Result.", "leftOut": false }],
+    }]);
+    assert_eq!(file.body["sources"], expected);
+    assert_eq!(file.body["project"], json!({ "label": "vega", "title": "vega" }));
+    assert_eq!((nothing.status, unknown.status), (409, 404), "{} {}", nothing.text, unknown.text);
+    assert_contains!(nothing.text, "nothing to export");
+}
