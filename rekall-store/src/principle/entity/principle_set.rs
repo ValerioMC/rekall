@@ -5,6 +5,7 @@ use sea_orm::entity::prelude::*;
 
 use crate::constraints::Violations;
 
+pub const GENERAL_NAME: &str = "General";
 pub const NAME_MAX_CHARACTERS: usize = 200;
 pub const DESCRIPTION_MAX_CHARACTERS: usize = 500;
 
@@ -16,6 +17,7 @@ pub struct Model {
     pub parent_id: Option<Id>,
     pub name: String,
     pub description: Option<String>,
+    pub general: bool,
     pub created_at: Instant,
     pub updated_at: Instant,
 }

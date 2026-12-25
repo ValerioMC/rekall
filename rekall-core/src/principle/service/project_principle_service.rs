@@ -7,8 +7,6 @@ use crate::principle::rule::topic_rules::in_topic_order;
 use crate::principle::{PrincipleGroupView, PrincipleOrigin};
 use crate::{in_read, Ctx, Tx};
 
-/// What applies to a project, from general to specific: each language followed by its frameworks,
-/// then the project's own.
 #[derive(Clone)]
 pub struct ProjectPrincipleService {
     ctx: Ctx,
@@ -58,7 +56,7 @@ async fn all_but(tx: &Tx, set_id: Id, left_out: &[Id]) -> Result<Vec<principle::
 
 fn set_origin(set: &principle_set::Model, sets: &[principle_set::Model], adopted: bool) -> PrincipleOrigin {
     let language = sets.iter().find(|other| Some(other.id) == set.parent_id).map(|other| other.name.clone());
-    PrincipleOrigin::Set { id: set.id, name: set.name.clone(), language, adopted }
+    PrincipleOrigin::Set { id: set.id, name: set.name.clone(), language, general: set.general, adopted }
 }
 
 fn group<'a>(

@@ -121,7 +121,7 @@ async fn a_database_written_by_v0_2_moves_onto_the_baseline_with_its_rows() {
     let database = rekall_store::open(&path).await.unwrap();
     let db = &database.conn;
 
-    assert_eq!(applied_versions(db).await, ["000-baseline", "031-project-section", "032-project-icon-image", "033-project-component", "034-company-logo-image", "035-mermaid-diagram", "036-token-usage", "037-skill-placement", "038-skill-assignment", "039-step-flow", "040-flow-start-end", "041-token-usage-day", "042-step-max-visits", "043-diagram-walkthrough", "044-connection", "045-connection-proxy", "046-drop-task-revision", "047-vulnerability", "048-exposure-conclusion", "049-deployment-graph", "050-graph-step-place", "051-binding-label", "052-advisory-reach", "053-visit-report", "054-release-on-run", "055-epic", "056-step-session", "057-telemetry-setting", "058-run-queue-session-kind", "059-shared-connection", "060-step-snapshot", "061-done-check", "062-wrapup-version", "063-quick-task", "064-task-dependency", "065-parallel-sessions", "066-task-worktree", "067-task-deviation", "068-drop-orphan-note-links", "069-task-feedback", "070-drop-review-note", "071-feedback-passes", "072-connection-self-signed", "073-revision-target", "074-accept-done-tasks", "075-task-manager", "076-commit-reference-step-kept", "077-foreign-key-indexes", "078-enum-and-scope-checks", "079-step-owned-task-keys", "080-task-tracker-link", "081-pull-request-flow", "082-task-pull-request", "083-pull-request-merged", "084-note-owned-by-task", "085-task-tracker-synced-content", "086-task-code", "087-commit-reference-component", "088-skill-arguments", "089-confluence-connection", "090-component-summary", "091-task-decision", "092-section-context", "093-working-set", "094-context-fill", "095-project-export", "096-tracker-picture", "097-run-queue-provider", "098-task-branch-delivery", "099-run-queue-claude-options", "100-merge-waits-for-clean-worktree", "101-section-coordinate", "102-knowledge-change", "103-knowledge-version", "104-project-knowledge-proposals", "105-project-review-session-writes", "106-antigravity-provider", "107-knowledge-change-run", "108-step-session-provider", "109-project-auto-approve-steps", "110-task-review-feedback", "111-step-guide-and-developer-profile", "112-diagram-commit-hash", "113-automatic-revision", "114-run-queue-auto-switch-provider", "115-walkthrough-note", "116-project-live-preview", "117-mockup-review", "118-principle", "119-principle-layers"]);
+    assert_eq!(applied_versions(db).await, ["000-baseline", "031-project-section", "032-project-icon-image", "033-project-component", "034-company-logo-image", "035-mermaid-diagram", "036-token-usage", "037-skill-placement", "038-skill-assignment", "039-step-flow", "040-flow-start-end", "041-token-usage-day", "042-step-max-visits", "043-diagram-walkthrough", "044-connection", "045-connection-proxy", "046-drop-task-revision", "047-vulnerability", "048-exposure-conclusion", "049-deployment-graph", "050-graph-step-place", "051-binding-label", "052-advisory-reach", "053-visit-report", "054-release-on-run", "055-epic", "056-step-session", "057-telemetry-setting", "058-run-queue-session-kind", "059-shared-connection", "060-step-snapshot", "061-done-check", "062-wrapup-version", "063-quick-task", "064-task-dependency", "065-parallel-sessions", "066-task-worktree", "067-task-deviation", "068-drop-orphan-note-links", "069-task-feedback", "070-drop-review-note", "071-feedback-passes", "072-connection-self-signed", "073-revision-target", "074-accept-done-tasks", "075-task-manager", "076-commit-reference-step-kept", "077-foreign-key-indexes", "078-enum-and-scope-checks", "079-step-owned-task-keys", "080-task-tracker-link", "081-pull-request-flow", "082-task-pull-request", "083-pull-request-merged", "084-note-owned-by-task", "085-task-tracker-synced-content", "086-task-code", "087-commit-reference-component", "088-skill-arguments", "089-confluence-connection", "090-component-summary", "091-task-decision", "092-section-context", "093-working-set", "094-context-fill", "095-project-export", "096-tracker-picture", "097-run-queue-provider", "098-task-branch-delivery", "099-run-queue-claude-options", "100-merge-waits-for-clean-worktree", "101-section-coordinate", "102-knowledge-change", "103-knowledge-version", "104-project-knowledge-proposals", "105-project-review-session-writes", "106-antigravity-provider", "107-knowledge-change-run", "108-step-session-provider", "109-project-auto-approve-steps", "110-task-review-feedback", "111-step-guide-and-developer-profile", "112-diagram-commit-hash", "113-automatic-revision", "114-run-queue-auto-switch-provider", "115-walkthrough-note", "116-project-live-preview", "117-mockup-review", "118-principle", "119-principle-layers", "120-principle-general"]);
     let task = Task::find().one(db).await.unwrap().unwrap();
     assert_eq!((task.label.as_str(), task.title.as_str()), ("report", "Report"));
     let wrapup = Wrapup::find().one(db).await.unwrap().unwrap();
@@ -146,7 +146,7 @@ async fn a_database_on_the_baseline_opens_again_unchanged() {
 
     let database = rekall_store::open(&path).await.unwrap();
 
-    assert_eq!(applied_versions(&database.conn).await, ["000-baseline", "031-project-section", "032-project-icon-image", "033-project-component", "034-company-logo-image", "035-mermaid-diagram", "036-token-usage", "037-skill-placement", "038-skill-assignment", "039-step-flow", "040-flow-start-end", "041-token-usage-day", "042-step-max-visits", "043-diagram-walkthrough", "044-connection", "045-connection-proxy", "046-drop-task-revision", "047-vulnerability", "048-exposure-conclusion", "049-deployment-graph", "050-graph-step-place", "051-binding-label", "052-advisory-reach", "053-visit-report", "054-release-on-run", "055-epic", "056-step-session", "057-telemetry-setting", "058-run-queue-session-kind", "059-shared-connection", "060-step-snapshot", "061-done-check", "062-wrapup-version", "063-quick-task", "064-task-dependency", "065-parallel-sessions", "066-task-worktree", "067-task-deviation", "068-drop-orphan-note-links", "069-task-feedback", "070-drop-review-note", "071-feedback-passes", "072-connection-self-signed", "073-revision-target", "074-accept-done-tasks", "075-task-manager", "076-commit-reference-step-kept", "077-foreign-key-indexes", "078-enum-and-scope-checks", "079-step-owned-task-keys", "080-task-tracker-link", "081-pull-request-flow", "082-task-pull-request", "083-pull-request-merged", "084-note-owned-by-task", "085-task-tracker-synced-content", "086-task-code", "087-commit-reference-component", "088-skill-arguments", "089-confluence-connection", "090-component-summary", "091-task-decision", "092-section-context", "093-working-set", "094-context-fill", "095-project-export", "096-tracker-picture", "097-run-queue-provider", "098-task-branch-delivery", "099-run-queue-claude-options", "100-merge-waits-for-clean-worktree", "101-section-coordinate", "102-knowledge-change", "103-knowledge-version", "104-project-knowledge-proposals", "105-project-review-session-writes", "106-antigravity-provider", "107-knowledge-change-run", "108-step-session-provider", "109-project-auto-approve-steps", "110-task-review-feedback", "111-step-guide-and-developer-profile", "112-diagram-commit-hash", "113-automatic-revision", "114-run-queue-auto-switch-provider", "115-walkthrough-note", "116-project-live-preview", "117-mockup-review", "118-principle", "119-principle-layers"]);
+    assert_eq!(applied_versions(&database.conn).await, ["000-baseline", "031-project-section", "032-project-icon-image", "033-project-component", "034-company-logo-image", "035-mermaid-diagram", "036-token-usage", "037-skill-placement", "038-skill-assignment", "039-step-flow", "040-flow-start-end", "041-token-usage-day", "042-step-max-visits", "043-diagram-walkthrough", "044-connection", "045-connection-proxy", "046-drop-task-revision", "047-vulnerability", "048-exposure-conclusion", "049-deployment-graph", "050-graph-step-place", "051-binding-label", "052-advisory-reach", "053-visit-report", "054-release-on-run", "055-epic", "056-step-session", "057-telemetry-setting", "058-run-queue-session-kind", "059-shared-connection", "060-step-snapshot", "061-done-check", "062-wrapup-version", "063-quick-task", "064-task-dependency", "065-parallel-sessions", "066-task-worktree", "067-task-deviation", "068-drop-orphan-note-links", "069-task-feedback", "070-drop-review-note", "071-feedback-passes", "072-connection-self-signed", "073-revision-target", "074-accept-done-tasks", "075-task-manager", "076-commit-reference-step-kept", "077-foreign-key-indexes", "078-enum-and-scope-checks", "079-step-owned-task-keys", "080-task-tracker-link", "081-pull-request-flow", "082-task-pull-request", "083-pull-request-merged", "084-note-owned-by-task", "085-task-tracker-synced-content", "086-task-code", "087-commit-reference-component", "088-skill-arguments", "089-confluence-connection", "090-component-summary", "091-task-decision", "092-section-context", "093-working-set", "094-context-fill", "095-project-export", "096-tracker-picture", "097-run-queue-provider", "098-task-branch-delivery", "099-run-queue-claude-options", "100-merge-waits-for-clean-worktree", "101-section-coordinate", "102-knowledge-change", "103-knowledge-version", "104-project-knowledge-proposals", "105-project-review-session-writes", "106-antigravity-provider", "107-knowledge-change-run", "108-step-session-provider", "109-project-auto-approve-steps", "110-task-review-feedback", "111-step-guide-and-developer-profile", "112-diagram-commit-hash", "113-automatic-revision", "114-run-queue-auto-switch-provider", "115-walkthrough-note", "116-project-live-preview", "117-mockup-review", "118-principle", "119-principle-layers", "120-principle-general"]);
 }
 
 #[tokio::test]
@@ -756,9 +756,89 @@ async fn principles_written_before_119_become_a_language_filed_under_the_last_to
         text_rows(&db, "SELECT position || ':' || name FROM principle_topic ORDER BY position").await,
         ["0:Modules", "1:Types", "2:Methods", "3:Interfaces", "4:Errors", "5:Readability", "6:Testing", "7:Other"]
     );
-    assert_eq!(text_rows(&db, "SELECT name FROM principle_set WHERE parent_id IS NULL").await, ["Rust"]);
+    assert_eq!(text_rows(&db, "SELECT name FROM principle_set WHERE parent_id IS NULL AND general = 0").await, ["Rust"]);
     assert_eq!(text_rows(&db, "SELECT set_id || ':' || name FROM principle JOIN principle_topic ON principle_topic.id = topic_id").await, ["s:Other"]);
     assert_eq!(text_rows(&db, "SELECT project_id || '>' || set_id FROM project_principle_set").await, ["p>s"]);
     let topic = rekall_store::repository::principle_topic::last(&db).await.unwrap();
     assert_eq!(topic.created_at.to_db_string().len(), "2026-01-01T00:00:00.000000Z".len());
+}
+
+async fn a_database_before_120(statements: &[&str]) -> sea_orm::DatabaseConnection {
+    use sea_orm_migration::MigratorTrait;
+    let options = SqliteConnectOptions::new().filename(":memory:").foreign_keys(false);
+    let pool = SqlitePoolOptions::new().max_connections(1).connect_with(options).await.unwrap();
+    let db = SqlxSqliteConnector::from_sqlx_sqlite_pool(pool);
+    let before_120 = rekall_store::migration::Migrator::migrations().iter().position(|migration| migration.name() == "120-principle-general").unwrap() as u32;
+    rekall_store::migration::Migrator::up(&db, Some(before_120)).await.unwrap();
+    for statement in statements {
+        db.execute_unprepared(statement).await.unwrap();
+    }
+    db
+}
+
+async fn migrated_to_the_end(db: &sea_orm::DatabaseConnection) {
+    use sea_orm_migration::MigratorTrait;
+    rekall_store::migration::Migrator::up(db, None).await.unwrap();
+}
+
+const SETS_BY_NAME: &str = "SELECT name || ':' || general || ':' || coalesce(parent_id, '-') FROM principle_set ORDER BY name";
+
+#[tokio::test]
+async fn a_library_without_general_gains_an_empty_one_that_reads_like_any_set() {
+    let db = a_database_before_120(&["INSERT INTO principle_set (id, name, created_at, updated_at) VALUES ('s', 'Rust', 't', 't')"]).await;
+
+    migrated_to_the_end(&db).await;
+
+    assert_eq!(text_rows(&db, SETS_BY_NAME).await, ["General:1:-", "Rust:0:-"]);
+    db.execute_unprepared("DELETE FROM principle_set WHERE id = 's'").await.unwrap();
+    let sets = rekall_store::repository::principle_set::list_oldest_first(&db).await.unwrap();
+    let general = &sets[0];
+    assert_eq!((general.name.as_str(), general.general), (rekall_store::principle_set::GENERAL_NAME, true));
+    assert_eq!(general.description.as_deref(), Some("Principles for any application, whatever its language."));
+}
+
+#[tokio::test]
+async fn an_ordinary_language_general_becomes_the_first_level_with_its_principles_and_choices() {
+    let db = a_database_before_120(&[
+        "INSERT INTO company (id, name, created_at, updated_at) VALUES ('c', 'Acme', 't', 't')",
+        "INSERT INTO project (id, label, title, status, icon, auto_commit, company_id, task_key, created_at, updated_at) VALUES ('p', 'vega', 'Vega', 'ACTIVE', 'folder', 0, 'c', 'VG', 't', 't')",
+        "INSERT INTO principle_set (id, name, description, created_at, updated_at) VALUES ('g', 'general', 'Mine.', 't', 't')",
+        "INSERT INTO principle (id, set_id, topic_id, title, body_markdown, created_at, updated_at) SELECT 'r', 'g', id, 'Refuse first', 'Early.', 't', 't' FROM principle_topic WHERE name = 'Methods'",
+        "INSERT INTO principle (id, set_id, topic_id, title, body_markdown, created_at, updated_at) SELECT 'x', 'g', id, 'Left out', 'Text.', 't', 't' FROM principle_topic WHERE name = 'Methods'",
+        "INSERT INTO project_principle_set (project_id, set_id) VALUES ('p', 'g')",
+        "INSERT INTO project_principle_exclusion (project_id, principle_id) VALUES ('p', 'x')",
+    ])
+    .await;
+
+    migrated_to_the_end(&db).await;
+
+    assert_eq!(text_rows(&db, "SELECT id || ':' || name || ':' || description || ':' || general FROM principle_set").await, ["g:General:Mine.:1"]);
+    assert_eq!(text_rows(&db, "SELECT set_id || '>' || id FROM principle ORDER BY id").await, ["g>r", "g>x"]);
+    assert_eq!(text_rows(&db, "SELECT project_id || '>' || set_id FROM project_principle_set").await, ["p>g"]);
+    assert_eq!(text_rows(&db, "SELECT principle_id FROM project_principle_exclusion").await, ["x"]);
+}
+
+#[tokio::test]
+async fn a_language_general_that_holds_frameworks_steps_aside_for_the_first_level() {
+    let db = a_database_before_120(&[
+        "INSERT INTO principle_set (id, name, created_at, updated_at) VALUES ('g', 'GENERAL', 't', 't')",
+        "INSERT INTO principle_set (id, parent_id, name, created_at, updated_at) VALUES ('f', 'g', 'Web', 't', 't')",
+    ])
+    .await;
+
+    migrated_to_the_end(&db).await;
+
+    assert_eq!(text_rows(&db, SETS_BY_NAME).await, ["General:1:-", "General (language):0:-", "Web:0:g"]);
+}
+
+#[tokio::test]
+async fn the_library_holds_one_general_and_it_stays_a_first_level() {
+    let db = a_database_before_120(&["INSERT INTO principle_set (id, name, created_at, updated_at) VALUES ('s', 'Rust', 't', 't')"]).await;
+    migrated_to_the_end(&db).await;
+
+    let second = db.execute_unprepared("INSERT INTO principle_set (id, name, general, created_at, updated_at) VALUES ('x', 'Any', 1, 't', 't')").await;
+    let nested = db.execute_unprepared("UPDATE principle_set SET parent_id = 's' WHERE general = 1").await;
+
+    assert!(second.unwrap_err().to_string().contains("UNIQUE"));
+    assert!(nested.unwrap_err().to_string().contains("ck_principle_set_general"));
 }

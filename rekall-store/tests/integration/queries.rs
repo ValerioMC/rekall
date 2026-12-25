@@ -155,7 +155,7 @@ async fn a_projects_notes_are_those_on_its_tasks() {
 
 async fn a_principle_set(db: &impl ConnectionTrait) -> principle_set::Model {
     let now = Instant::now();
-    let set = principle_set::Model { id: Id::random(), parent_id: None, name: "Rust application".into(), description: None, created_at: now, updated_at: now };
+    let set = principle_set::Model { id: Id::random(), parent_id: None, name: "Rust application".into(), description: None, general: false, created_at: now, updated_at: now };
     set.clone().into_active_model().insert(db).await.unwrap();
     set
 }
@@ -295,7 +295,7 @@ async fn the_frameworks_of_a_language_are_listed_without_the_others() {
 
 async fn a_framework(db: &impl ConnectionTrait, language: &principle_set::Model) -> principle_set::Model {
     let now = Instant::now();
-    let framework = principle_set::Model { id: Id::random(), parent_id: Some(language.id), name: "Tauri".into(), description: None, created_at: now, updated_at: now };
+    let framework = principle_set::Model { id: Id::random(), parent_id: Some(language.id), name: "Tauri".into(), description: None, general: false, created_at: now, updated_at: now };
     framework.clone().into_active_model().insert(db).await.unwrap();
     framework
 }

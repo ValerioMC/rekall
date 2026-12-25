@@ -10,7 +10,7 @@ async fn sets_come_by_name_and_their_principles_oldest_first_each_with_its_topic
     world.write(shared("Rust application", "How to divide modules", "By domain.")).await;
     world.write(shared("Rust application", "How to define a method", "Refuse early.")).await;
 
-    let sets = world.library.sets().await.unwrap();
+    let sets = world.languages().await;
 
     let names: Vec<&str> = sets.iter().map(|set| set.name.as_str()).collect();
     let titles: Vec<&str> = sets[0].principles.iter().map(|principle| principle.title.as_str()).collect();
@@ -68,7 +68,7 @@ async fn a_framework_follows_its_language_and_is_found_inside_it() {
     world.write(shared("TypeScript", "How to type a prop", "Narrowly.")).await;
     world.write(in_framework("Rust", "Tauri", "How a command answers", "Readably.")).await;
 
-    let sets = world.library.sets().await.unwrap();
+    let sets = world.languages().await;
     let tauri = world.library.set("rust", Some(" tauri ")).await.unwrap();
 
     let names: Vec<(&str, Option<&str>)> = sets.iter().map(|set| (set.name.as_str(), set.language.as_deref())).collect();
@@ -85,5 +85,27 @@ async fn an_unknown_framework_names_the_ones_its_language_has() {
     let language = world.library.set("Tauri", None).await;
 
     assert!(matches!(framework, Err(RekallError::UnknownAnchor(message)) if message.contains("Its frameworks are: Tauri")));
-    assert!(matches!(language, Err(RekallError::UnknownAnchor(message)) if message.contains("The languages are: Rust.")));
+    assert!(matches!(language, Err(RekallError::UnknownAnchor(message)) if message.contains("Besides General, the languages are: Rust.")));
+}
+
+#[tokio::test]
+async fn general_is_listed_first_even_while_it_is_empty() {
+    let world = World::new().await;
+    world.write(shared("Ada", "How to name a package", "After its subject.")).await;
+
+    let sets = world.library.sets().await.unwrap();
+
+    let names: Vec<(&str, usize)> = sets.iter().map(|set| (set.name.as_str(), set.principles.len())).collect();
+    assert_eq!(names, [("General", 0), ("Ada", 1)]);
+}
+
+#[tokio::test]
+async fn a_framework_of_general_is_not_looked_for() {
+    let world = World::new().await;
+
+    let framework = world.library.set("General", Some("Tauri")).await;
+    let language = world.library.set("Java", None).await;
+
+    assert!(matches!(framework, Err(RekallError::UnknownAnchor(message)) if message.contains("General holds no frameworks")));
+    assert!(matches!(language, Err(RekallError::UnknownAnchor(message)) if message.contains("no languages yet, only General")));
 }

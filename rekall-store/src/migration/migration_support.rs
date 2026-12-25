@@ -1,6 +1,10 @@
 use sea_orm::{ConnectionTrait, DbErr};
 use sea_orm_migration::prelude::*;
 
+pub(crate) const NEW_ID: &str = "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))";
+
+pub(crate) const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%f', 'now') || '000Z'";
+
 /// One migration: a unit struct named after it, its id as the migration's name, run in a
 /// transaction of its own so it is applied whole or not at all.
 macro_rules! changeset {

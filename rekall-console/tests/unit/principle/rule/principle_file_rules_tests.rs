@@ -132,3 +132,13 @@ fn one_title_in_two_places_is_read() {
 fn a_topic_the_file_does_not_list_is_refused() {
     assert_refused(changed("/own/0/topic", json!("Security")), &["'Ours' in the project's own", "'Security'", "does not list"]);
 }
+
+#[test]
+fn a_framework_under_general_is_refused_before_anything_is_imported() {
+    let mut raw = a_file();
+    raw["sources"][0]["language"] = json!("general");
+    assert!(read_principle_file(&raw.to_string()).is_ok());
+
+    raw["sources"][0]["framework"] = json!("Web");
+    assert_refused(raw, &["Web (general)", "General holds no frameworks", "another language"]);
+}

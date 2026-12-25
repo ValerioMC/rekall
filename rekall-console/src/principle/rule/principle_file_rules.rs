@@ -78,6 +78,12 @@ fn require_sound_places(sources: &[PrincipleFileSource]) -> Result<()> {
         for name in std::iter::once(&source.language).chain(&source.framework) {
             set_row(name, source.description.clone()).validate().map_err(|reason| refused(&format!("The place '{place}'"), &reason))?;
         }
+        if source.framework.is_some() && equals_ignore_case(&source.language, principle_set::GENERAL_NAME) {
+            return Err(RekallError::illegal(format!(
+                "The place '{place}' cannot be imported. General holds no frameworks: give '{}' another language in the file.",
+                source.language
+            )));
+        }
         if sources[..index].iter().any(|other| is_same_place(other, source)) {
             return Err(RekallError::illegal(format!("The file holds {place} twice.")));
         }
@@ -136,6 +142,7 @@ fn set_row(name: &str, description: Option<String>) -> principle_set::Model {
         parent_id: None,
         name: name.to_string(),
         description,
+        general: false,
         created_at: Instant::EPOCH,
         updated_at: Instant::EPOCH,
     }

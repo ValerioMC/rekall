@@ -18,7 +18,7 @@ async fn a_choice_comes_back_with_what_applies_and_its_length() {
 
     assert_eq!((view.set_ids.clone(), view.principle_ids.clone()), (vec![], vec![modules.id]));
     let origins: Vec<&PrincipleOrigin> = view.groups.iter().map(|group| &group.origin).collect();
-    assert_eq!(origins, [&PrincipleOrigin::Set { id: set.id, name: "Rust application".into(), language: None, adopted: false }, &PrincipleOrigin::Project]);
+    assert_eq!(origins, [&PrincipleOrigin::Set { id: set.id, name: "Rust application".into(), language: None, general: false, adopted: false }, &PrincipleOrigin::Project]);
     assert_eq!(view.total_characters, modules.body_markdown.len() + own.body_markdown.len());
     assert_eq!(fixture.adoption.of_project(fixture.vega).await.unwrap(), view);
 }
@@ -94,4 +94,19 @@ async fn an_own_or_unknown_principle_cannot_be_left_out() {
 
     assert!(refused.is_illegal_argument(), "{refused}");
     assert!(matches!(unknown, RekallError::NotFound(_)), "{unknown}");
+}
+
+#[tokio::test]
+async fn general_is_adopted_like_any_level_and_one_of_its_principles_left_out() {
+    let fixture = Fixture::new().await;
+    let general = fixture.general().await;
+    let kept = fixture.shared(general.id, "Handle the refusals first").await;
+    let dropped = fixture.shared(general.id, "Write no comments").await;
+
+    let view = fixture.adoption.replace(fixture.vega, leaving_out(&[general.id], &[dropped.id])).await.unwrap();
+
+    assert_eq!((view.set_ids, view.left_out_ids), (vec![general.id], vec![dropped.id]));
+    assert_eq!(view.groups.len(), 1);
+    assert_eq!(view.groups[0].origin, PrincipleOrigin::Set { id: general.id, name: "General".into(), language: None, general: true, adopted: true });
+    assert_eq!(view.groups[0].principles.iter().map(|principle| principle.id).collect::<Vec<_>>(), [kept.id]);
 }

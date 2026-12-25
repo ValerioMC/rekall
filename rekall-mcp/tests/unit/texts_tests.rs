@@ -94,3 +94,9 @@ fn wrapup_prompt_explains_one_concept_per_section_and_keeps_out_pieces_and_trivi
     assert!(wrapup.contains("write the state, never the story of getting there"));
     assert!(wrapup.contains("auto-commit"));
 }
+
+#[test]
+fn a_rule_that_holds_in_any_language_is_sent_to_general() {
+    assert!(PRINCIPLE.contains("it holds in any language: `General`"));
+    assert!(READ_PRINCIPLES.contains("then General, then every language"));
+}

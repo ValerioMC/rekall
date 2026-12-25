@@ -5,7 +5,7 @@ use super::text::attribute;
 use crate::principle::{PrincipleGroupView, PrincipleOrigin, PrincipleView};
 
 const HOW_TO_FOLLOW: &str = "These are the rules for how code is written in this project; follow every one in what you plan, \
-build or change. They run from general to specific: a language, its frameworks, then the project's own. Where two disagree, \
+build or change. They run from general to specific: General, for any language, then a language, its frameworks, and the project's own. Where two disagree, \
 the more specific wins. Where one contradicts the task, a step or the repository's instructions, say so and ask.";
 
 impl ContextRenderer {
@@ -38,6 +38,7 @@ fn element(origin: &PrincipleOrigin, principle: &PrincipleView) -> String {
 
 fn layer(origin: &PrincipleOrigin) -> String {
     match origin {
+        PrincipleOrigin::Set { general: true, .. } => "general=\"true\"".to_string(),
         PrincipleOrigin::Set { name, language: None, .. } => format!("language=\"{}\"", attribute(name)),
         PrincipleOrigin::Set { name, language: Some(language), .. } => {
             format!("language=\"{}\" framework=\"{}\"", attribute(language), attribute(name))

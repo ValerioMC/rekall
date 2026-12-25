@@ -27,7 +27,7 @@ async fn a_set_is_reused_whatever_the_casing_and_keeps_its_description() {
     let written = world.write(second).await;
 
     assert_eq!(written.home, a_language("Rust application", false));
-    let sets = world.library.sets().await.unwrap();
+    let sets = world.languages().await;
     assert_eq!(sets.len(), 1);
     assert_eq!(sets[0].description.as_deref(), Some("How services are written."));
     assert_eq!(sets[0].principles.len(), 2);
@@ -80,7 +80,7 @@ async fn a_projects_own_principle_belongs_to_that_project_alone() {
     assert_eq!(written.home, PrincipleWrittenHome::Project { anchor: "project:vega".into() });
     let groups = world.library.applying_to(&ProjectRef::bare("vega")).await.unwrap();
     assert_eq!(groups[0].principles[0].title, "How to name a channel");
-    assert!(world.library.sets().await.unwrap().is_empty());
+    assert!(world.languages().await.is_empty());
 }
 
 #[tokio::test]
@@ -107,7 +107,7 @@ async fn a_blank_or_too_long_text_is_refused_and_leaves_no_set_behind() {
         assert!(matches!(world.authoring.write(draft).await, Err(RekallError::IllegalArgument(_))));
     }
 
-    assert!(world.library.sets().await.unwrap().is_empty());
+    assert!(world.languages().await.is_empty());
 }
 
 #[tokio::test]
@@ -157,7 +157,7 @@ async fn an_unknown_topic_lists_the_topics_and_writes_nothing() {
 
     let listed = matches!(&refused, Err(RekallError::IllegalArgument(message)) if message.contains("- Modules") && message.contains("- Other"));
     assert!(listed, "{refused:?}");
-    assert!(world.library.sets().await.unwrap().is_empty());
+    assert!(world.languages().await.is_empty());
 }
 
 #[tokio::test]
@@ -178,4 +178,26 @@ fn a_language(language: &str, new_language: bool) -> PrincipleWrittenHome {
 
 fn a_framework(language: &str, framework: &str, new_language: bool, new_framework: bool) -> PrincipleWrittenHome {
     PrincipleWrittenHome::Set { language: language.into(), framework: Some(framework.into()), new_language, new_framework }
+}
+
+#[tokio::test]
+async fn a_rule_for_any_language_goes_under_general_whatever_the_casing() {
+    let world = World::new().await;
+
+    let written = world.write(shared(" GENERAL ", "Handle the refusals first", "Early.")).await;
+
+    assert_eq!(written.home, PrincipleWrittenHome::General);
+    let general = world.library.set("General", None).await.unwrap();
+    assert_eq!(general.principles[0].title, "Handle the refusals first");
+    assert_eq!(general.description.as_deref(), Some("Principles for any application, whatever its language."));
+}
+
+#[tokio::test]
+async fn a_framework_under_general_is_refused_and_nothing_is_written() {
+    let world = World::new().await;
+
+    let refused = world.authoring.write(in_framework("general", "Tauri", "How to log", "With fields.")).await;
+
+    assert!(matches!(&refused, Err(RekallError::IllegalArgument(message)) if message.contains("Leave out `framework`")), "{refused:?}");
+    assert_eq!(world.library.sets().await.unwrap().len(), 1);
 }

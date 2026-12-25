@@ -165,7 +165,7 @@ fn set_group(
     principles: &[&principle::Model],
 ) -> PrincipleGroupView {
     let language = language.map(|language| language.name.clone());
-    let origin = PrincipleOrigin::Set { id: set.id, name: set.name.clone(), language, adopted };
+    let origin = PrincipleOrigin::Set { id: set.id, name: set.name.clone(), language, general: set.general, adopted };
     PrincipleGroupView { origin, principles: under_the_last_topic(principles) }
 }
 
@@ -201,14 +201,14 @@ async fn a_project(db: &DatabaseConnection) -> project::Model {
 
 async fn a_set(db: &DatabaseConnection, name: &str) -> principle_set::Model {
     let now = Instant::now();
-    let set = principle_set::Model { id: Id::random(), parent_id: None, name: name.into(), description: None, created_at: now, updated_at: now };
+    let set = principle_set::Model { id: Id::random(), parent_id: None, name: name.into(), description: None, general: false, created_at: now, updated_at: now };
     set.clone().into_active_model().insert(db).await.unwrap();
     set
 }
 
 async fn a_framework(db: &DatabaseConnection, language: &principle_set::Model, name: &str) -> principle_set::Model {
     let now = Instant::now();
-    let set = principle_set::Model { id: Id::random(), parent_id: Some(language.id), name: name.into(), description: None, created_at: now, updated_at: now };
+    let set = principle_set::Model { id: Id::random(), parent_id: Some(language.id), name: name.into(), description: None, general: false, created_at: now, updated_at: now };
     set.clone().into_active_model().insert(db).await.unwrap();
     set
 }
@@ -227,4 +227,20 @@ async fn insert_principle(db: &DatabaseConnection, topic_id: Id, set_id: Option<
     let principle = principle::Model { id: Id::random(), set_id, project_id, topic_id, title: title.into(), body_markdown: format!("{title}."), created_at: now, updated_at: now };
     principle.clone().into_active_model().insert(db).await.unwrap();
     principle
+}
+
+#[tokio::test]
+async fn general_applies_before_every_language() {
+    let library = Library::new().await;
+    let db = &library.database.conn;
+    let ada = a_set(db, "Ada").await;
+    let naming = a_principle(db, Some(ada.id), None, "How to name a package").await;
+    let sets = repo::principle_set::list_oldest_first(db).await.unwrap();
+    let general = sets.iter().find(|set| set.general).unwrap();
+    let refusals = a_principle(db, Some(general.id), None, "Handle the refusals first").await;
+    library.adopt(&[ada.id, general.id]).await;
+
+    let groups = library.applying().await;
+
+    assert_eq!(groups, [set_group(general, None, true, &[&refusals]), set_group(&ada, None, true, &[&naming])]);
 }

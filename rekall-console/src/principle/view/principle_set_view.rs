@@ -12,12 +12,13 @@ pub struct PrincipleSetView {
     pub parent_id: Option<Id>,
     pub name: String,
     pub description: Option<String>,
+    pub general: bool,
     pub principles: Vec<LibraryPrincipleView>,
     pub used_by: Vec<PrincipleUseView>,
 }
 
 impl PrincipleSetView {
     pub fn of(set: principle_set::Model, principles: Vec<LibraryPrincipleView>, used_by: Vec<PrincipleUseView>) -> Self {
-        Self { id: set.id, parent_id: set.parent_id, name: set.name, description: set.description, principles, used_by }
+        Self { id: set.id, parent_id: set.parent_id, name: set.name, description: set.description, general: set.general, principles, used_by }
     }
 }

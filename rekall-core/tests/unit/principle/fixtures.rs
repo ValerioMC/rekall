@@ -5,13 +5,13 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
 use rekall_kernel::{Id, Instant};
-use rekall_store::{company, project, ProjectStatus};
+use rekall_store::{company, principle_set, project, ProjectStatus};
 use sea_orm::{ActiveModelTrait, IntoActiveModel};
 use tokio::sync::broadcast::Receiver;
 
 use crate::principle::{
     PrincipleAuthoringService, PrincipleDraft, PrincipleHome, PrincipleLibraryService, PrincipleStreamEvent, PrincipleWritten,
-    ProjectPrincipleService,
+    ProjectPrincipleService, SharedPrincipleSetView,
 };
 use crate::{Ctx, EventBus, ProjectRef, PublishedEvent};
 
@@ -41,6 +41,10 @@ impl World {
 
     pub async fn write(&self, draft: PrincipleDraft) -> PrincipleWritten {
         self.authoring.write(draft).await.unwrap()
+    }
+
+    pub async fn languages(&self) -> Vec<SharedPrincipleSetView> {
+        self.library.sets().await.unwrap().into_iter().filter(|set| set.name != principle_set::GENERAL_NAME).collect()
     }
 
     pub fn events(&self) -> Receiver<PublishedEvent> {

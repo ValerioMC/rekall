@@ -1,11 +1,7 @@
 //! `119`: frameworks inside languages, the topics principles are filed under, and the principles a
 //! project leaves out. Every principle written before goes under the last topic.
 
-use super::{changeset, exec};
-
-const NEW_ID: &str = "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || substr('89ab', abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))";
-
-const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%f', 'now') || '000Z'";
+use super::{changeset, exec, NEW_ID, NOW};
 
 const TOPICS: [(&str, &str); 8] = [
     ("Modules", "How the code is divided, and which part may depend on which"),

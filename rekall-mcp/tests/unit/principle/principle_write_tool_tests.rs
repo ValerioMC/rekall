@@ -85,3 +85,11 @@ fn a_taken_title_reaches_the_session_as_a_refusal() {
 
     assert!(matches!(told, ToolError::Failure(message) if message.contains("already exists")));
 }
+
+#[test]
+fn the_report_calls_general_by_its_name_and_not_a_language() {
+    let said = written(PrincipleWrittenHome::General, false);
+
+    assert!(said.contains("added to General, under Errors"), "{said}");
+    assert!(said.contains("takes it or chooses it"), "{said}");
+}

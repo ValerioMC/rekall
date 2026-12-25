@@ -198,6 +198,11 @@ PROJECT_CONVENTIONS = [
     "A public endpoint is not merged without an integration test against it",
 ]
 
+GENERAL_PRINCIPLES = [
+    ("Methods", "Handle the refusals first", "Start with the cases a function does not accept, then write the normal one once."),
+    ("Readability", "Write code that needs no comments", "A name, a test or an error message holds the reason."),
+]
+
 PRINCIPLE_LIBRARY = [
     ("Rust", "Services and libraries written in Rust.", [
         ("Modules", "Divide modules by domain", "A folder names a part of the product, never a kind of file."),
@@ -420,11 +425,13 @@ def iso(dt: datetime) -> str:
 
 
 def seed_principles(client: Client, projects: list[dict]) -> None:
-    if client.call("GET", "/api/principle-sets"):
+    sets = client.call("GET", "/api/principle-sets")
+    general = next(held for held in sets if held["general"])
+    if len(sets) > 1 or general["principles"]:
         print("principles: the library is not empty, left as it is")
         return
     topics = {topic["name"]: topic["id"] for topic in client.call("GET", "/api/principle-topics")}
-    library = {}
+    library = {"General": {"id": general["id"], "principles": write_principles(client, topics, general["id"], GENERAL_PRINCIPLES)}}
     for language, description, principles, frameworks in PRINCIPLE_LIBRARY:
         library[language] = seed_source(client, topics, language, description, principles, None)
         for framework, about, own in frameworks:
@@ -434,7 +441,7 @@ def seed_principles(client: Client, projects: list[dict]) -> None:
     for topic, title, body in OWN_PRINCIPLES:
         client.call("POST", f"/api/projects/{projects[0]['id']}/principles",
                     {"title": title, "bodyMarkdown": body, "topicId": topics[topic]})
-    print(f"principles: {len(library)} languages and frameworks, chosen by "
+    print(f"principles: General and {len(library) - 1} languages and frameworks, chosen by "
           f"{', '.join(p['label'] for p in projects[:3])}")
 
 
@@ -442,18 +449,22 @@ def seed_source(client: Client, topics: dict, name: str, description: str,
                 principles: list, parent_id: str | None) -> dict:
     created = client.call("POST", "/api/principle-sets",
                           {"name": name, "description": description, "parentId": parent_id})
+    return {"id": created["id"], "principles": write_principles(client, topics, created["id"], principles)}
+
+
+def write_principles(client: Client, topics: dict, set_id: str, principles: list) -> dict:
     ids = {}
     for topic, title, body in principles:
-        written = client.call("POST", f"/api/principle-sets/{created['id']}/principles",
+        written = client.call("POST", f"/api/principle-sets/{set_id}/principles",
                               {"title": title, "bodyMarkdown": body, "topicId": topics[topic]})
         ids[title] = written["id"]
-    return {"id": created["id"], "principles": ids}
+    return ids
 
 
 def principle_choices(library: dict) -> list[dict]:
-    rust, typescript, vue = library["Rust"], library["TypeScript"], library["Vue"]
+    general, rust, typescript, vue = library["General"], library["Rust"], library["TypeScript"], library["Vue"]
     return [
-        {"setIds": [rust["id"], library["Tauri"]["id"]],
+        {"setIds": [general["id"], rust["id"], library["Tauri"]["id"]],
          "leftOutIds": [rust["principles"]["One assertion per test"]]},
         {"setIds": [rust["id"], library["REST interface"]["id"]]},
         {"setIds": [typescript["id"]],

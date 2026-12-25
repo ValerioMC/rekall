@@ -35,8 +35,8 @@ impl McpTool for PrincipleWriteTool {
 
     fn input_schema(&self) -> Value {
         ToolSchema::object()
-            .optional_string("language", "A shared language by name; a missing one is created. Not with `anchors`.")
-            .optional_string("framework", "A framework of that language by name; a missing one is created. Only beside `language`.")
+            .optional_string("language", "A shared language by name, or `General` for a rule that holds in any language; a missing language is created. Not with `anchors`.")
+            .optional_string("framework", "A framework of that language by name; a missing one is created. Only beside `language`, never beside `General`.")
             .optional_string("description", "What a new language or framework is for, up to 500 characters; used only when one is created.")
             .optional_string("anchors", "`project:vega`, for a principle of that project alone. Not with `language`.")
             .required_string("topic", "What the rule is about: an existing topic by name, as `rekall_read_principles` lists them.")
@@ -85,7 +85,7 @@ fn report(written: &PrincipleWritten) -> String {
     let PrincipleWritten { title, topic, body_characters, replaced, home } = written;
     let verb = if *replaced { "rewritten in" } else { "added to" };
     let reach = match home {
-        PrincipleWrittenHome::Set { .. } => " A project receives it once a person takes it or chooses it in the console.",
+        PrincipleWrittenHome::General | PrincipleWrittenHome::Set { .. } => " A project receives it once a person takes it or chooses it in the console.",
         PrincipleWrittenHome::Project { .. } => " Every session of that project receives it from now on.",
     };
     format!("Principle \"{title}\" {verb} {}, under {topic} ({body_characters} characters).{reach}", place(home))
@@ -93,6 +93,7 @@ fn report(written: &PrincipleWritten) -> String {
 
 fn place(home: &PrincipleWrittenHome) -> String {
     match home {
+        PrincipleWrittenHome::General => "General".to_string(),
         PrincipleWrittenHome::Set { language, framework: None, new_language, .. } => shelf_name("language", language, *new_language),
         PrincipleWrittenHome::Set { language, framework: Some(framework), new_language, new_framework } => {
             let language = if *new_language { format!("the new language \"{language}\"") } else { format!("\"{language}\"") };

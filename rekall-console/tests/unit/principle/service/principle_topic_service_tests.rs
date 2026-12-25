@@ -80,7 +80,7 @@ async fn a_topic_that_holds_principles_is_deleted_into_another() {
 
     assert!(matches!(&held, RekallError::Conflict(message) if message.contains("1 principle")), "{held}");
     assert!(itself.is_illegal_argument(), "{itself}");
-    assert_eq!(fixture.sets.list().await.unwrap()[0].principles[0].topic_id, testing.id);
+    assert_eq!(fixture.languages().await[0].principles[0].topic_id, testing.id);
     assert!(!names(&fixture).await.contains(&"Errors".to_string()));
 }
 

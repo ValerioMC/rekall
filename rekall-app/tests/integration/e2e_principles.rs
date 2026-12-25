@@ -29,7 +29,7 @@ async fn a_shared_principle_is_corrected_once_for_every_project_that_uses_it() {
     let adopted = app.put(&format!("/api/projects/{vega}/principles/adoption"), json!({ "setIds": [set_id] })).await;
     assert_eq!(adopted.status, 200, "{}", adopted.text);
     let picked = app.put(&format!("/api/projects/{orion}/principles/adoption"), json!({ "principleIds": [modules] })).await;
-    assert_eq!(picked.body["groups"][0]["origin"], json!({ "kind": "SET", "id": set_id, "name": "Rust application", "language": null, "adopted": false }));
+    assert_eq!(picked.body["groups"][0]["origin"], json!({ "kind": "SET", "id": set_id, "name": "Rust application", "language": null, "general": false, "adopted": false }));
     assert_eq!(picked.body["totalCharacters"], json!(15));
 
     let corrected = app.put(&format!("/api/principles/{modules}"), json!({ "bodyMarkdown": "One folder per domain." })).await;
@@ -42,7 +42,7 @@ async fn a_shared_principle_is_corrected_once_for_every_project_that_uses_it() {
     assert_lacks!(other, "Refuse early.");
 
     let library = app.get("/api/principle-sets").await;
-    let users: Vec<Value> = library.body[0]["usedBy"].as_array().unwrap().iter().map(|used| used["projectTitle"].clone()).collect();
+    let users: Vec<Value> = library.body[1]["usedBy"].as_array().unwrap().iter().map(|used| used["projectTitle"].clone()).collect();
     assert_eq!(users, [json!("vega"), json!("orion")]);
 
     let deleted = app.delete(&format!("/api/principle-sets/{set_id}")).await;
@@ -60,13 +60,13 @@ async fn a_session_writes_a_principle_a_person_then_adopts() {
 
     let written = app.call_tool("rekall_principle", draft.clone()).await;
     let library = app.get("/api/principle-sets").await;
-    let tauri_id = library.body[1]["id"].clone();
+    let tauri_id = library.body[2]["id"].clone();
     app.put(&format!("/api/projects/{vega}/principles/adoption"), json!({ "setIds": [tauri_id] })).await;
     let own = json!({ "anchors": "project:vega", "topic": "Other", "title": "How to name a channel", "body": "By its source." });
     let own = app.call_tool("rekall_principle", own).await;
 
     assert_contains!(written, "added to the new framework \"Tauri\" of the new language \"Rust\", under Errors");
-    assert_eq!(library.body[1]["principles"][0]["title"], json!("How a command answers"));
+    assert_eq!(library.body[2]["principles"][0]["title"], json!("How a command answers"));
     assert_contains!(own, "added to `project:vega`");
     let applying = context(&app, "project:vega").await;
     assert_contains!(applying, "<principles count=\"2\">", "language=\"Rust\" framework=\"Tauri\"", "Refuse early.", "By its source.");
@@ -128,7 +128,7 @@ async fn the_library_is_arranged_and_every_project_keeps_what_it_should() {
     let deleted = app.delete(&format!("/api/principle-topics/{security}?moveTo={}", errors.as_str().unwrap())).await;
     assert_eq!((held.status, deleted.status), (409, 204), "{} {}", held.text, deleted.text);
     let library = app.get("/api/principle-sets").await;
-    assert_eq!(library.body[0]["principles"][0]["topicId"], errors);
+    assert_eq!(library.body[1]["principles"][0]["topicId"], errors);
 
     let own = id(&app.post(&format!("/api/projects/{vega}/principles"), json!({ "title": "A channel is named after its source", "bodyMarkdown": "Named so.", "topicId": errors })).await);
     let into_rust = app.put(&format!("/api/principles/{own}"), json!({ "setId": rust })).await;
@@ -143,7 +143,7 @@ async fn the_library_is_arranged_and_every_project_keeps_what_it_should() {
     assert_contains!(applying, "It arrives.", "Named so.");
     assert_lacks!(applying, "Only one.");
     let library = app.get("/api/principle-sets").await;
-    assert_eq!(library.body[0]["principles"][0]["leftOutBy"][0]["projectTitle"], json!("vega"));
+    assert_eq!(library.body[1]["principles"][0]["leftOutBy"][0]["projectTitle"], json!("vega"));
 
     let order: Vec<Value> = app.get("/api/principle-topics").await.body.as_array().unwrap().iter().rev().map(|topic| topic["id"].clone()).collect();
     let reordered = app.put("/api/principle-topics/order", json!({ "topicIds": order })).await;
@@ -242,7 +242,7 @@ async fn a_projects_principles_travel_to_another_rekall() {
     assert_eq!((&preview.body["newLanguages"], &preview.body["newFrameworks"], &preview.body["newTopics"]), (&json!(["Rust", "SQL"]), &json!(["Axum"]), &json!(["Persistence"])));
     assert_eq!(preview.body["sources"][0]["principles"][0]["state"], json!("NEW"));
     assert_eq!((&preview.body["principlesAfter"], &preview.body["changesChoice"]), (&json!(4), &json!(true)));
-    assert_eq!(untouched.body, json!([]));
+    assert_eq!(untouched.body.as_array().unwrap().len(), 1, "{}", untouched.text);
     assert_eq!(imported.status, 200, "{}", imported.text);
     assert_eq!((&imported.body["added"], &imported.body["rewritten"], &imported.body["kept"]), (&json!(5), &json!(0), &json!(0)));
     assert_eq!(imported.body["principles"], second.get(&route).await.body);
@@ -278,4 +278,35 @@ async fn an_import_refuses_a_wrong_file_and_an_unknown_project() {
         let statuses = (not_a_file.status, too_new.status, missing.status, too_large.status, unknown.status);
         assert_eq!(statuses, (400, 400, 400, 400, 404), "{route}: {}", too_large.text);
     }
+}
+
+#[tokio::test]
+async fn general_comes_first_in_a_context_and_cannot_be_taken_away() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let vega = app.a_project(&acme, "vega", "ACTIVE").await;
+    let ada = json!({ "language": "Ada", "topic": "Errors", "title": "How to raise", "body": "By name." });
+    app.call_tool("rekall_principle", ada).await;
+    let any = json!({ "language": "general", "topic": "Methods", "title": "Handle the refusals first", "body": "Early." });
+    let written = app.call_tool("rekall_principle", any).await;
+    let own = json!({ "anchors": "project:vega", "topic": "Other", "title": "How to name a channel", "body": "By its source." });
+    app.call_tool("rekall_principle", own).await;
+
+    let library = app.get("/api/principle-sets").await;
+    let general = library.body[0]["id"].clone();
+    assert_contains!(written, "added to General, under Methods");
+    assert_eq!((&library.body[0]["general"], &library.body[1]["general"]), (&json!(true), &json!(false)), "{}", library.text);
+    app.put(&format!("/api/projects/{vega}/principles/adoption"), json!({ "setIds": [library.body[1]["id"], general] })).await;
+
+    let context = context(&app, "project:vega").await;
+    let places: Vec<usize> = ["general=\"true\">\nEarly.", "language=\"Ada\">\nBy name.", "own=\"true\">\nBy its source."].iter().map(|element| context.find(element).unwrap()).collect();
+    assert!(places.is_sorted(), "{places:?}");
+
+    let route = format!("/api/principle-sets/{}", general.as_str().unwrap());
+    let renamed = app.put(&route, json!({ "name": "Common" })).await;
+    let deleted = app.delete(&route).await;
+    let framework = app.post("/api/principle-sets", json!({ "name": "Web", "parentId": general })).await;
+    let from_a_session = app.call_tool("rekall_principle", json!({ "language": "General", "framework": "Web", "topic": "Other", "title": "T", "body": "B" })).await;
+    assert_eq!((renamed.status, deleted.status, framework.status), (409, 409, 400));
+    assert_contains!(from_a_session, "General holds no frameworks");
 }

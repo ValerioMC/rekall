@@ -22,7 +22,7 @@ async fn a_blank_name_or_a_text_over_its_cap_is_a_client_mistake() {
     for refused in [set_command("  "), set_command(&long_name), long_description] {
         assert!(fixture.sets.create(refused).await.unwrap_err().is_illegal_argument());
     }
-    assert!(fixture.sets.list().await.unwrap().is_empty());
+    assert!(fixture.languages().await.is_empty());
 }
 
 #[tokio::test]
@@ -56,7 +56,7 @@ async fn the_library_lists_sets_by_name_whatever_order_they_were_created_in() {
     fixture.set("Vue console").await;
     fixture.set("rust application").await;
 
-    let library = fixture.sets.list().await.unwrap();
+    let library = fixture.languages().await;
 
     let names: Vec<&str> = library.iter().map(|set| set.name.as_str()).collect();
     assert_eq!(names, ["rust application", "Vue console"]);
@@ -71,7 +71,7 @@ async fn the_library_says_which_projects_use_a_set_and_each_principle() {
     fixture.choose(fixture.orion, &[], &[modules.id]).await;
     fixture.choose(fixture.vega, &[set.id], &[]).await;
 
-    let library = fixture.sets.list().await.unwrap();
+    let library = fixture.languages().await;
 
     let vega = PrincipleUseView { project_id: fixture.vega, project_title: "Vega".into(), adopts_set: true };
     let orion = PrincipleUseView { project_id: fixture.orion, project_title: "Orion".into(), adopts_set: false };
@@ -89,7 +89,7 @@ async fn deleting_a_set_in_use_takes_it_from_the_projects() {
 
     fixture.sets.delete(set.id).await.unwrap();
 
-    assert!(fixture.sets.list().await.unwrap().is_empty());
+    assert!(fixture.languages().await.is_empty());
     assert!(fixture.adoption.of_project(fixture.vega).await.unwrap().groups.is_empty());
 }
 
@@ -192,7 +192,7 @@ async fn a_project_that_leaves_a_principle_out_is_listed_there_and_not_as_using_
     let modules = fixture.shared(set.id, "How to divide modules").await;
     fixture.leave_out(fixture.vega, &[set.id], &[modules.id]).await;
 
-    let library = fixture.sets.list().await.unwrap();
+    let library = fixture.languages().await;
 
     let vega = PrincipleUseView { project_id: fixture.vega, project_title: "Vega".into(), adopts_set: true };
     assert_eq!(library[0].principles[0].left_out_by, std::slice::from_ref(&vega));
@@ -211,8 +211,66 @@ async fn a_project_stays_listed_as_leaving_out_a_principle_moved_to_a_set_it_doe
     let command = PrincipleCommand { set_id: Some(java.id), ..Default::default() };
     fixture.principles.update(modules.id, command).await.unwrap();
 
-    let library = fixture.sets.list().await.unwrap();
+    let library = fixture.languages().await;
     let moved = &library.iter().find(|set| set.id == java.id).unwrap().principles[0];
     let vega = PrincipleUseView { project_id: fixture.vega, project_title: "Vega".into(), adopts_set: false };
     assert_eq!(moved.left_out_by, [vega]);
+}
+
+#[tokio::test]
+async fn general_is_listed_first_and_only_its_description_changes() {
+    let fixture = Fixture::new().await;
+    fixture.set("Ada").await;
+    let general = fixture.general().await;
+
+    let described = PrincipleSetCommand { description: Some("For all code.".into()), ..set_command("General") };
+    let updated = fixture.sets.update(general.id, described).await.unwrap();
+    let renamed = fixture.sets.update(general.id, set_command("Common")).await.unwrap_err();
+
+    assert_eq!((updated.name.as_str(), updated.description.as_deref(), updated.general), ("General", Some("For all code."), true));
+    assert!(matches!(&renamed, RekallError::Conflict(message) if message.contains("Change its description instead")), "{renamed}");
+    let library = fixture.sets.list().await.unwrap();
+    let names: Vec<(&str, bool)> = library.iter().map(|set| (set.name.as_str(), set.general)).collect();
+    assert_eq!(names, [("General", true), ("Ada", false)]);
+}
+
+#[tokio::test]
+async fn general_is_neither_deleted_nor_moved() {
+    let fixture = Fixture::new().await;
+    let rust = fixture.set("Rust").await;
+    let general = fixture.general().await;
+
+    let deleted = fixture.sets.delete(general.id).await.unwrap_err();
+    let moved = fixture.sets.move_under(general.id, Some(rust.id)).await.unwrap_err();
+
+    assert!(matches!(&deleted, RekallError::Conflict(message) if message.contains("stop following it")), "{deleted}");
+    assert!(matches!(&moved, RekallError::Conflict(message) if message.contains("Move single principles")), "{moved}");
+    assert_eq!(fixture.general().await, general);
+}
+
+#[tokio::test]
+async fn general_takes_no_framework_created_or_moved() {
+    let fixture = Fixture::new().await;
+    let general = fixture.general().await;
+    let tauri = fixture.set("Tauri").await;
+
+    let created = fixture.sets.create(PrincipleSetCommand { parent_id: Some(general.id), ..set_command("Axum") }).await.unwrap_err();
+    let moved = fixture.sets.move_under(tauri.id, Some(general.id)).await.unwrap_err();
+
+    for refused in [created, moved] {
+        assert!(refused.is_illegal_argument() && refused.to_string().contains("Choose the language"), "{refused}");
+    }
+}
+
+#[tokio::test]
+async fn a_second_general_is_refused_by_name() {
+    let fixture = Fixture::new().await;
+    let rust = fixture.set("Rust").await;
+
+    let created = fixture.sets.create(set_command("general")).await.unwrap_err();
+    let renamed = fixture.sets.update(rust.id, set_command("GENERAL")).await.unwrap_err();
+
+    for refused in [created, renamed] {
+        assert!(matches!(&refused, RekallError::Conflict(message) if message.contains("choose another name")), "{refused}");
+    }
 }

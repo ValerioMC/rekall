@@ -16,7 +16,7 @@ fn rust_set(principles: Vec<PrincipleView>) -> Shelf {
 }
 
 fn group(name: &str, language: Option<&str>, adopted: bool) -> Shelf {
-    let origin = PrincipleOrigin::Set { id: Id::random(), name: name.into(), language: language.map(str::to_string), adopted };
+    let origin = PrincipleOrigin::Set { id: Id::random(), name: name.into(), language: language.map(str::to_string), general: false, adopted };
     group_shelf(PrincipleGroupView { origin, principles: Vec::new() })
 }
 
@@ -96,4 +96,11 @@ fn a_group_says_its_source_and_how_the_project_takes_it() {
     assert_eq!(group("Rust", None, true).heading, "Rust: taken whole");
     assert_eq!(group("Tauri", Some("Rust"), false).heading, "Tauri, a framework of Rust: chosen one by one");
     assert_eq!(own.heading, "The project's own");
+}
+
+#[test]
+fn general_is_called_by_its_name_alone() {
+    let origin = PrincipleOrigin::Set { id: Id::random(), name: "General".into(), language: None, general: true, adopted: true };
+
+    assert_eq!(group_shelf(PrincipleGroupView { origin, principles: Vec::new() }).heading, "General: taken whole");
 }

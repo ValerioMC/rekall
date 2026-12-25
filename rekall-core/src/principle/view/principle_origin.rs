@@ -6,7 +6,7 @@ use serde::Serialize;
 #[serde(tag = "kind", rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum PrincipleOrigin {
     /// A shared set, adopted whole or only picked from.
-    Set { id: Id, name: String, language: Option<String>, adopted: bool },
+    Set { id: Id, name: String, language: Option<String>, general: bool, adopted: bool },
     /// The project itself: principles no other project sees.
     Project,
 }

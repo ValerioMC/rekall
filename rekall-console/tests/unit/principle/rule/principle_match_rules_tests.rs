@@ -8,7 +8,7 @@ fn topic(name: &str) -> principle_topic::Model {
 }
 
 fn set(name: &str, parent_id: Option<Id>) -> principle_set::Model {
-    principle_set::Model { id: Id::random(), parent_id, name: name.into(), description: None, created_at: Instant::EPOCH, updated_at: Instant::EPOCH }
+    principle_set::Model { id: Id::random(), parent_id, name: name.into(), description: None, general: false, created_at: Instant::EPOCH, updated_at: Instant::EPOCH }
 }
 
 fn held(topic_id: Id, body: &str) -> principle::Model {

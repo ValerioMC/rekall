@@ -2,7 +2,7 @@ use super::*;
 
 fn a_set(name: &str, description: Option<String>) -> Model {
     let now = Instant::now();
-    Model { id: Id::random(), parent_id: None, name: name.into(), description, created_at: now, updated_at: now }
+    Model { id: Id::random(), parent_id: None, name: name.into(), description, general: false, created_at: now, updated_at: now }
 }
 
 #[test]

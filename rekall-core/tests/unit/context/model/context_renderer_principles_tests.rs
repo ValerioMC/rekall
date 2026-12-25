@@ -8,7 +8,7 @@ fn a_principle(topic: &str, title: &str, body: &str) -> PrincipleView {
 }
 
 fn from_set(name: &str, language: Option<&str>, principles: Vec<PrincipleView>) -> PrincipleGroupView {
-    let origin = PrincipleOrigin::Set { id: Id::random(), name: name.into(), language: language.map(str::to_string), adopted: true };
+    let origin = PrincipleOrigin::Set { id: Id::random(), name: name.into(), language: language.map(str::to_string), general: false, adopted: true };
     PrincipleGroupView { origin, principles }
 }
 
@@ -30,7 +30,7 @@ fn each_principle_says_its_topic_and_layer_and_the_block_how_to_follow_them() {
 
     assert!(rendered.starts_with("\n<principles count=\"3\">\n"), "{rendered}");
     assert!(rendered.contains("follow every one in what you plan, build or change"), "{rendered}");
-    assert!(rendered.contains("from general to specific: a language, its frameworks, then the project's own"), "{rendered}");
+    assert!(rendered.contains("from general to specific: General, for any language, then a language, its frameworks, and the project's own"), "{rendered}");
     assert!(rendered.contains("the more specific wins"), "{rendered}");
     assert!(rendered.contains("say so and ask"), "{rendered}");
     let language = "<principle title=\"Return errors as 'values'\" topic=\"Errors\" language=\"Rust\">\nThrough Result.\n</principle>";
@@ -50,4 +50,15 @@ fn a_body_at_its_cap_comes_out_whole() {
 
     assert!(rendered.contains(&body));
     assert!(!rendered.contains("[truncated"));
+}
+
+#[test]
+fn a_general_principle_names_its_level_and_no_language() {
+    let origin = PrincipleOrigin::Set { id: Id::random(), name: "General".into(), language: None, general: true, adopted: true };
+    let group = PrincipleGroupView { origin, principles: vec![a_principle("Methods", "Handle the refusals first", "Early.")] };
+
+    let rendered = ContextRenderer.render_principles(&[group]);
+
+    assert!(rendered.contains("<principle title=\"Handle the refusals first\" topic=\"Methods\" general=\"true\">"), "{rendered}");
+    assert!(!rendered.contains("language=\""), "{rendered}");
 }

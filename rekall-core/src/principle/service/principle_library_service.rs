@@ -62,11 +62,14 @@ fn find<'a>(sets: &'a [principle_set::Model], language: &str, framework: Option<
     let wanted = kept(Some(language));
     let languages = sets.iter().filter(|set| set.parent_id.is_none());
     let Some(language) = languages.clone().find(|set| equals_ignore_case(&set.name, &wanted)) else {
-        return Err(no_such_language(&wanted, &names(languages)));
+        return Err(no_such_language(&wanted, &names(languages.filter(|set| !set.general))));
     };
     let Some(framework) = framework else {
         return Ok(language);
     };
+    if language.general {
+        return Err(RekallError::unknown_anchor("General holds no frameworks. Leave out `framework` to read it, or pass the `language` the framework belongs to."));
+    }
     let wanted = kept(Some(framework));
     let frameworks = sets.iter().filter(|set| set.parent_id == Some(language.id));
     frameworks
@@ -80,7 +83,7 @@ fn names<'a>(sets: impl Iterator<Item = &'a principle_set::Model>) -> Vec<&'a st
 }
 
 fn no_such_language(wanted: &str, names: &[&str]) -> RekallError {
-    let held = if names.is_empty() { "There are no languages yet".to_string() } else { format!("The languages are: {}", names.join(", ")) };
+    let held = if names.is_empty() { "There are no languages yet, only General".to_string() } else { format!("Besides General, the languages are: {}", names.join(", ")) };
     RekallError::unknown_anchor(format!("No language named '{wanted}'. {held}."))
 }
 

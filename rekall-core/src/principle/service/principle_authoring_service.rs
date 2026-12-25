@@ -76,6 +76,9 @@ impl PrincipleAuthoringService {
     async fn set_in(&self, tx: &Tx, language: &str, framework: Option<&str>, description: Option<&str>) -> Result<Shelf> {
         let of_language = description.filter(|_| framework.is_none());
         let (language, new_language) = self.found_or_created(tx, None, language, of_language).await?;
+        if language.general {
+            return general_shelf(&language, framework);
+        }
         let Some(framework) = framework else {
             let home = PrincipleWrittenHome::Set { language: language.name, framework: None, new_language, new_framework: false };
             return Ok(Shelf { owner: Owner::Set(language.id), home });
@@ -99,7 +102,7 @@ impl PrincipleAuthoringService {
         }
         let now = self.ctx.now();
         let description = kept_description(description);
-        let set = principle_set::Model { id: Id::random(), parent_id, name, description, created_at: now, updated_at: now };
+        let set = principle_set::Model { id: Id::random(), parent_id, name, description, general: false, created_at: now, updated_at: now };
         set.validate()?;
         set.clone().into_active_model().insert(tx.db()).await?;
         Ok((set, true))
@@ -132,6 +135,16 @@ impl PrincipleAuthoringService {
         tx.publish(PrincipleStreamEvent { project_id });
         Ok(principle)
     }
+}
+
+fn general_shelf(general: &principle_set::Model, framework: Option<&str>) -> Result<Shelf> {
+    if framework.is_some() {
+        return Err(RekallError::illegal(
+            "General holds no frameworks, so nothing was written. Leave out `framework` for a rule that holds in any language, \
+or pass the `language` the framework belongs to.",
+        ));
+    }
+    Ok(Shelf { owner: Owner::Set(general.id), home: PrincipleWrittenHome::General })
 }
 
 fn require_body(body_markdown: &str) -> Result<()> {

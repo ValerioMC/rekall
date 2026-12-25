@@ -41,6 +41,7 @@ impl PrincipleSetService {
             let before = repo::principle_set::require(tx.db(), id).await?;
             let after = edited(&before, &command);
             if after.name != before.name {
+                require_not_general(&before, "be renamed. Change its description instead, or create a language with the name you want")?;
                 require_name_free(&tx, &after, Some(id)).await?;
             }
             self.save_in(&mut tx, &before, after).await
@@ -52,6 +53,7 @@ impl PrincipleSetService {
             let before = repo::principle_set::require(tx.db(), id).await?;
             let after = principle_set::Model { parent_id, ..before.clone() };
             if after.parent_id != before.parent_id {
+                require_not_general(&before, "be moved: it comes before every language. Move single principles out of it instead")?;
                 if let Some(parent_id) = parent_id {
                     require_can_become_framework(&tx, &before, parent_id).await?;
                 }
@@ -65,6 +67,7 @@ impl PrincipleSetService {
     pub async fn delete(&self, id: Id) -> Result<()> {
         in_write!(&self.ctx, |tx| {
             let set = repo::principle_set::require(tx.db(), id).await?;
+            require_not_general(&set, "be deleted. Delete the principles in it, or stop following it in a project")?;
             require_no_frameworks(&tx, &set, "Move or delete").await?;
             principle_set::Entity::delete_by_id(set.id).exec(tx.db()).await?;
             tx.publish(PrincipleStreamEvent { project_id: None });
@@ -79,6 +82,7 @@ impl PrincipleSetService {
             parent_id: command.parent_id,
             name: kept(command.name.as_deref()),
             description: kept_description(command.description.as_deref()),
+            general: false,
             created_at: now,
             updated_at: now,
         };
@@ -112,8 +116,18 @@ fn edited(before: &principle_set::Model, command: &PrincipleSetCommand) -> princ
     after
 }
 
+fn require_not_general(set: &principle_set::Model, refusal: &str) -> Result<()> {
+    if set.general {
+        return Err(RekallError::conflict(format!("General cannot {refusal}.")));
+    }
+    Ok(())
+}
+
 async fn require_language(tx: &Tx, id: Id) -> Result<()> {
     let language = repo::principle_set::require(tx.db(), id).await?;
+    if language.general {
+        return Err(RekallError::illegal("General holds no frameworks: its principles hold in any language. Choose the language the framework belongs to."));
+    }
     if language.parent_id.is_some() {
         return Err(RekallError::illegal(format!("'{}' is a framework: a framework belongs to a language.", language.name)));
     }
@@ -147,6 +161,9 @@ async fn require_name_free(tx: &Tx, set: &principle_set::Model, except: Option<I
         .iter()
         .find(|other| Some(other.id) != except && other.parent_id == set.parent_id && equals_ignore_case(&other.name, &set.name));
     match taken {
+        Some(existing) if existing.general => {
+            Err(RekallError::conflict("'General' already exists, for principles that hold in any language. Write them there, or choose another name."))
+        }
         Some(existing) => Err(RekallError::conflict(format!("A {} named '{}' already exists.", level_of(set), existing.name))),
         None => Ok(()),
     }

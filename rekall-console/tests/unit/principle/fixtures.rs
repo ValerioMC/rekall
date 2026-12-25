@@ -60,6 +60,14 @@ impl Fixture {
         PrincipleCommand { topic_id: Some(self.other), ..command(title, body) }
     }
 
+    pub async fn languages(&self) -> Vec<PrincipleSetView> {
+        self.sets.list().await.unwrap().into_iter().filter(|set| !set.general).collect()
+    }
+
+    pub async fn general(&self) -> PrincipleSetView {
+        self.sets.list().await.unwrap().into_iter().find(|set| set.general).unwrap()
+    }
+
     pub async fn set(&self, name: &str) -> PrincipleSetView {
         self.sets.create(set_command(name)).await.unwrap()
     }

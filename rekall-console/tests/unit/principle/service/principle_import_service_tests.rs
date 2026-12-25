@@ -59,7 +59,7 @@ async fn a_file_creates_what_the_library_lacks() {
     let view = imported(&fixture, fixture.vega, &raw, &[]).await;
 
     assert_eq!((counts(&view), applying(&view)), ((1, 0, 0), vec!["Thin"]));
-    let library = fixture.sets.list().await.unwrap();
+    let library = fixture.languages().await;
     let sets: Vec<_> = library.iter().map(|set| (set.name.as_str(), set.description.as_deref(), set.parent_id.is_some())).collect();
     assert_eq!(sets, [("Rust", None, false), ("Axum", Some("About Rust."), true), ("SQL", Some("About SQL."), false)]);
     let topics = fixture.topics.list().await.unwrap();
@@ -97,7 +97,7 @@ async fn only_a_ticked_principle_takes_the_text_and_topic_of_the_file() {
     let view = imported(&fixture, fixture.vega, &raw, &[ticked.id]).await;
 
     assert_eq!(counts(&view), (0, 1, 1));
-    let library = fixture.sets.list().await.unwrap();
+    let library = fixture.languages().await;
     let texts: Vec<_> = library[0].principles.iter().map(|held| (held.title.as_str(), held.body_markdown.as_str(), held.topic_id)).collect();
     let errors = fixture.topic("Errors").await.id;
     assert_eq!(texts, [("Ticked", "New text.", errors), ("Unticked", "Unticked.", unticked.topic_id)]);
@@ -114,7 +114,7 @@ async fn a_ticked_id_that_no_longer_differs_is_ignored() {
     let view = imported(&fixture, fixture.vega, &raw, &[same.id, elsewhere.id, Id::random()]).await;
 
     assert_eq!(counts(&view), (0, 0, 1));
-    let library = fixture.sets.list().await.unwrap();
+    let library = fixture.languages().await;
     assert_eq!(library[0].principles.iter().map(|held| held.updated_at).collect::<Vec<_>>(), [same.updated_at, elsewhere.updated_at]);
 }
 
@@ -178,7 +178,7 @@ async fn the_preview_tells_what_the_import_then_does_and_writes_nothing() {
     fixture.choose(fixture.vega, &[], &[differs.id]).await;
     let entries = vec![principle("Differs", "New text."), principle("Same", "Same."), principle("New", "Text."), left_out("Left out")];
     let raw = file(vec![source("Rust", "WHOLE", entries), source("SQL", "CHOSEN", vec![principle("Index", "Text.")])], vec![principle("Own", "Text.")]);
-    let library = fixture.sets.list().await.unwrap();
+    let library = fixture.languages().await;
     let topics = fixture.topics.list().await.unwrap();
     let before = fixture.adoption.of_project(fixture.vega).await.unwrap();
     let mut events = fixture.listen();
@@ -196,7 +196,7 @@ async fn the_preview_tells_what_the_import_then_does_and_writes_nothing() {
     assert!(preview.sources[0].principles[2].held.is_none());
     assert_eq!((preview.sources[0].applying_beyond_file, preview.sources[1].applying_beyond_file), (1, 0));
     assert!(preview.changes_choice);
-    assert_eq!(fixture.sets.list().await.unwrap(), library);
+    assert_eq!(fixture.languages().await, library);
     assert_eq!(fixture.topics.list().await.unwrap(), topics);
     assert_eq!(fixture.adoption.of_project(fixture.vega).await.unwrap(), before);
     assert!(announced(&mut events).is_empty());
@@ -246,7 +246,7 @@ async fn a_failure_halfway_leaves_nothing_behind() {
     let command = PrincipleImportCommand { file: raw.to_string(), overwrite_ids: vec![] };
     fixture.importing.import(fixture.vega, command).await.unwrap_err();
 
-    assert!(fixture.sets.list().await.unwrap().is_empty());
+    assert!(fixture.languages().await.is_empty());
     assert_eq!(fixture.topics.list().await.unwrap(), topics);
     assert!(fixture.adoption.of_project(fixture.vega).await.unwrap().set_ids.is_empty());
     assert!(announced(&mut events).is_empty());
@@ -282,4 +282,23 @@ async fn an_exported_file_imports_into_a_project_that_then_exports_the_same() {
 
     let again = fixture.exporting.export(fixture.orion).await.unwrap().text;
     assert_eq!(again.replace("orion", "vega").replace("Orion", "Vega"), exported);
+}
+
+#[tokio::test]
+async fn general_travels_by_its_name_into_the_general_of_another_library() {
+    let (here, there) = tokio::join!(Fixture::new(), Fixture::new());
+    let general = here.general().await;
+    here.shared(general.id, "Handle the refusals first").await;
+    let dropped = here.shared(general.id, "Write no comments").await;
+    here.leave_out(here.vega, &[general.id], &[dropped.id]).await;
+    let exported = here.exporting.export(here.vega).await.unwrap().text;
+
+    let preview = there.importing.preview(there.vega, &exported).await.unwrap();
+    let command = PrincipleImportCommand { file: exported.clone(), overwrite_ids: vec![] };
+    let view = there.importing.import(there.vega, command).await.unwrap();
+
+    assert!(preview.new_languages.is_empty(), "{:?}", preview.new_languages);
+    assert_eq!((view.principles.set_ids.clone(), applying(&view)), (vec![there.general().await.id], vec!["Handle the refusals first"]));
+    assert!(there.languages().await.is_empty());
+    assert_eq!(there.exporting.export(there.vega).await.unwrap().text, exported);
 }

@@ -66,7 +66,7 @@ impl McpTool for PrincipleReadTool {
 
     fn input_schema(&self) -> Value {
         ToolSchema::object()
-            .optional_string("language", "One shared language, by name. Not with `anchors`.")
+            .optional_string("language", "One shared language, by name, or `General`. Not with `anchors`.")
             .optional_string("framework", "One framework of that language, by name; only beside `language`.")
             .optional_string("anchors", "`project:vega`, for the principles that apply to that project. Not with `language`.")
             .optional_string("title", "One principle there, to read whole; only beside `language` or `anchors`.")
