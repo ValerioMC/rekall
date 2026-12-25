@@ -2,12 +2,14 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import PrincipleMapGrid from './PrincipleMapGrid.vue'
+import type { MoveTarget } from './MoveMenu.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import { languageLayers } from '@/features/principles/lib/language-layers'
 import { formatProjectList } from '@/features/principles/lib/principle-copy'
 import { projectsUsing } from '@/features/principles/lib/principle-library'
 import { principleMap } from '@/features/principles/lib/principle-map'
+import type { PlaceGroup } from '@/features/principles/lib/places'
 import type { PrincipleLanguage, PrincipleTopic } from '@/features/principles/model/principles'
 import { asPrincipleSetId, type PrincipleId, type PrincipleSetId, type PrincipleTopicId } from '@/model/branded'
 
@@ -17,6 +19,7 @@ const props = defineProps<{
   language: PrincipleLanguage
   topics: readonly PrincipleTopic[]
   focusedId: PrincipleSetId | null
+  places: readonly PlaceGroup[]
 }>()
 
 const emit = defineEmits<{
@@ -24,6 +27,7 @@ const emit = defineEmits<{
   open: [setId: PrincipleSetId, principleId: PrincipleId]
   write: [setId: PrincipleSetId, topicId: PrincipleTopicId | null]
   newFramework: []
+  move: [setId: PrincipleSetId, principleId: PrincipleId, target: MoveTarget]
 }>()
 
 const layers = computed(() => languageLayers(props.language, props.focusedId))
@@ -91,6 +95,8 @@ function writeHere(): void {
       :layers="layers"
       :rows="rows"
       :focused-id="focusedId"
+      :places="places"
+      @move="(setId, principleId, target) => emit('move', asPrincipleSetId(setId), principleId, target)"
       @open="(setId, principleId) => emit('open', asPrincipleSetId(setId), principleId)"
       @add="(setId, topicId) => emit('write', asPrincipleSetId(setId), topicId)"
     />

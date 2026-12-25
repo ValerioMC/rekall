@@ -86,6 +86,10 @@ export const usePrincipleLibraryStore = defineStore('principle-library', () => {
     input: PrincipleInput
   ): Promise<PrincipleRecord> {
     const updated = await updatePrinciple(id, input)
+    if (input.setId && input.setId !== setId) {
+      await load()
+      return updated
+    }
     const owner = sets.value.find((set) => set.id === setId)
     const existing = owner?.principles.find((principle) => principle.id === id)
     if (owner && existing) {

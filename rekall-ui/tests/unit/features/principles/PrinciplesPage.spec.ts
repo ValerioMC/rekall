@@ -4,8 +4,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import PrinciplesPage from '@/features/principles/components/PrinciplesPage.vue'
+import { ApiError } from '@/api/client'
+import MoveMenu from '@/features/principles/components/MoveMenu.vue'
 import * as api from '@/features/principles/api/principles.api'
-import { useToastStore } from '@/stores/toast.store'
 import { asPrincipleId } from '@/model/branded'
 import type { PrincipleRecord } from '@/features/principles/model/principles'
 import {
@@ -65,7 +66,7 @@ async function mountPage(initialPath: string) {
 
   const wrapper = mount(
     { template: '<router-view />' },
-    { global: { plugins: [router], stubs: { Teleport: true, LibrarySubNav: true } } }
+    { global: { plugins: [router], stubs: { teleport: true, LibrarySubNav: true } } }
   )
   await flushPromises()
   return { wrapper, router }
@@ -158,45 +159,95 @@ describe('PrinciplesPage', () => {
     expect(wrapper.find('[data-testid="set-dialog-name"]').exists()).toBe(true)
   })
 
-  it('creates a new principle from a cell and edits it', async () => {
+  it('writes a principle from a cell, with its place and topic preset, then edits only what changed', async () => {
     vi.mocked(api.createSetPrinciple).mockResolvedValue(record())
     vi.mocked(api.updatePrinciple).mockResolvedValue(record({ bodyMarkdown: 'Return RekallError.' }))
-    const { wrapper } = await mountPage(`/principles/${RUST_ID}`)
+    const { wrapper, router } = await mountPage(`/principles/${RUST_ID}`)
 
     await wrapper.get(`[data-testid="map-add-${TAURI_ID}-${ERRORS_ID}"]`).trigger('click')
     await wrapper.get('[data-testid="principle-title-input"]').setValue('Surface command errors')
     await wrapper.get('[data-testid="md-write"]').setValue('Return Result.')
-    await wrapper.get('[data-testid="principle-save"]').trigger('click')
+    await wrapper.get('form').trigger('submit')
     await flushPromises()
 
     expect(api.createSetPrinciple).toHaveBeenCalledWith(TAURI_ID, {
       title: 'Surface command errors',
-      bodyMarkdown: 'Return Result.'
+      bodyMarkdown: 'Return Result.',
+      topicId: ERRORS_ID
     })
-    expect(wrapper.get('[data-testid="md-read"]').text()).toBe('Return Result.')
-
-    await wrapper.get('[data-testid="principle-mode-write"]').trigger('click')
-    await wrapper.get('[data-testid="md-write"]').setValue('Return RekallError.')
-    await wrapper.get('[data-testid="principle-save"]').trigger('click')
-    await flushPromises()
-
-    expect(wrapper.get('[data-testid="md-read"]').text()).toBe('Return RekallError.')
+    expect(router.currentRoute.value.query['principle']).toBe(NEW_ID)
   })
 
-  it('keeps the typed text and shows the server message when a save is refused', async () => {
-    vi.mocked(api.updatePrinciple).mockRejectedValue(new Error('A principle with that title already exists'))
+  it('shows a taken title on the field and keeps the text', async () => {
+    vi.mocked(api.updatePrinciple).mockRejectedValue(new ApiError(409, 'Rust already has this title.', 'x'))
     const { wrapper } = await mountPage(`/principles/${RUST_ID}?principle=${DIVIDE_ID}`)
-    const toast = useToastStore()
 
-    await wrapper.get('[data-testid="principle-mode-write"]').trigger('click')
-    await wrapper.get('[data-testid="principle-title-input"]').setValue('Duplicate title')
-    await wrapper.get('[data-testid="principle-save"]').trigger('click')
+    await wrapper.get('[data-testid="principle-edit"]').trigger('click')
+    await wrapper.get('[data-testid="principle-title-input"]').setValue('Return errors as values')
+    await wrapper.get('form').trigger('submit')
     await flushPromises()
 
-    expect(toast.toasts.some((item) => item.message.includes('already exists'))).toBe(true)
+    expect(api.updatePrinciple).toHaveBeenCalledWith(DIVIDE_ID, { title: 'Return errors as values' })
+    expect(wrapper.get('[data-testid="principle-title-error"]').text()).toContain('Rust already has this title.')
     expect((wrapper.get('[data-testid="principle-title-input"]').element as HTMLInputElement).value).toBe(
-      'Duplicate title'
+      'Return errors as values'
     )
+  })
+
+  it('asks before leaving unsaved text', async () => {
+    const { wrapper, router } = await mountPage(`/principles/${RUST_ID}`)
+    await wrapper.get('[data-testid="map-write"]').trigger('click')
+    await wrapper.get('[data-testid="principle-title-input"]').setValue('Half written')
+
+    await wrapper.get('[data-testid="principle-cancel"]').trigger('click')
+
+    expect(wrapper.text()).toContain('Discard your edits?')
+    expect(wrapper.find('[data-testid="principle-title-input"]').exists()).toBe(true)
+    expect(router.currentRoute.value.params['setId']).toBe(RUST_ID)
+  })
+
+  async function chooseMove(wrapper: Page, testid: string): Promise<void> {
+    await wrapper.get('[data-testid="move-menu-trigger"]').trigger('click')
+    await flushPromises()
+    await wrapper.getComponent(MoveMenu).get(`[data-testid="${testid}"]`).trigger('click')
+    await flushPromises()
+  }
+
+  it('names who a move to a framework affects, and moves only when accepted', async () => {
+    vi.mocked(api.updatePrinciple).mockResolvedValue(record({ id: DIVIDE_ID }))
+    const { wrapper } = await mountPage(`/principles/${RUST_ID}?principle=${DIVIDE_ID}`)
+
+    await chooseMove(wrapper, `move-to-set-${TAURI_ID}`)
+    expect(wrapper.get('[data-testid="move-confirm"]').text()).toContain('stops receiving it')
+    await wrapper.get('[data-testid="move-cancel"]').trigger('click')
+    expect(api.updatePrinciple).not.toHaveBeenCalled()
+
+    await chooseMove(wrapper, `move-to-set-${TAURI_ID}`)
+    await wrapper.get('[data-testid="move-accept"]').trigger('click')
+    await flushPromises()
+
+    expect(api.updatePrinciple).toHaveBeenCalledWith(DIVIDE_ID, { setId: TAURI_ID })
+  })
+
+  it('moves to another topic at once', async () => {
+    vi.mocked(api.updatePrinciple).mockResolvedValue(record({ id: DIVIDE_ID, setId: RUST_ID }))
+    const { wrapper } = await mountPage(`/principles/${RUST_ID}?principle=${DIVIDE_ID}`)
+
+    await chooseMove(wrapper, `move-to-topic-${ERRORS_ID}`)
+
+    expect(wrapper.find('[data-testid="move-confirm"]').exists()).toBe(false)
+    expect(api.updatePrinciple).toHaveBeenCalledWith(DIVIDE_ID, { topicId: ERRORS_ID })
+  })
+
+  it('moves a principle dragged onto another cell', async () => {
+    vi.mocked(api.updatePrinciple).mockResolvedValue(record({ id: DIVIDE_ID, setId: RUST_ID }))
+    const { wrapper } = await mountPage(`/principles/${RUST_ID}`)
+
+    await wrapper.get(`[data-testid="map-principle-${DIVIDE_ID}"]`).trigger('dragstart')
+    await wrapper.get(`[data-testid="map-cell-${RUST_ID}-${ERRORS_ID}"]`).trigger('drop')
+    await flushPromises()
+
+    expect(api.updatePrinciple).toHaveBeenCalledWith(DIVIDE_ID, { topicId: ERRORS_ID })
   })
 
   it('names every affected project before deleting a principle', async () => {

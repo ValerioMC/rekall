@@ -4,7 +4,7 @@ import { usePrincipleLibraryStore } from '@/features/principles/store/principleL
 import * as api from '@/features/principles/api/principles.api'
 import { asPrincipleId } from '@/model/branded'
 import type { PrincipleRecord, PrincipleSet } from '@/features/principles/model/principles'
-import { MODULES_ID, REST_ID, RUST_ID, SQL_ID, TAURI_ID, library, rust, topics, vegaWhole } from './principle-fixtures'
+import { DIVIDE_ID, MODULES_ID, REST_ID, RUST_ID, SQL_ID, TAURI_ID, library, rust, topics, vegaWhole } from './principle-fixtures'
 
 vi.mock('@/features/principles/api/principles.api')
 
@@ -36,6 +36,38 @@ describe('principleLibrary store', () => {
     await store.load()
 
     expect(store.sets).toHaveLength(library.length)
+  })
+
+  it('reads the library again after a move, so both places are right', async () => {
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rust])
+    vi.mocked(api.updatePrinciple).mockResolvedValue({
+      id: DIVIDE_ID,
+      setId: TAURI_ID,
+      projectId: null,
+      topicId: MODULES_ID,
+      title: 'Divide modules by domain',
+      bodyMarkdown: 'Cut by domain.',
+      updatedAt: '2026-12-23T11:00:00Z'
+    })
+    const store = usePrincipleLibraryStore()
+    await store.load()
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue(library)
+
+    await store.savePrinciple(RUST_ID, DIVIDE_ID, { setId: TAURI_ID })
+
+    expect(api.updatePrinciple).toHaveBeenCalledWith(DIVIDE_ID, { setId: TAURI_ID })
+    expect(store.sets).toHaveLength(library.length)
+  })
+
+  it('leaves the library as it was when a move is refused', async () => {
+    vi.mocked(api.fetchPrincipleSets).mockResolvedValue([rust])
+    vi.mocked(api.updatePrinciple).mockRejectedValue(new Error('Refused'))
+    const store = usePrincipleLibraryStore()
+    await store.load()
+
+    await expect(store.savePrinciple(RUST_ID, DIVIDE_ID, { setId: TAURI_ID })).rejects.toThrow('Refused')
+
+    expect(store.sets).toEqual([rust])
   })
 
   it('loads sets and updates them in place on create, edit and delete', async () => {

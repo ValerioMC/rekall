@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -9,22 +9,32 @@ import FindField from '@/components/ui/FindField.vue'
 import LibrarySubNav from '@/features/diagram/components/LibrarySubNav.vue'
 import LanguageMapView from './LanguageMapView.vue'
 import LibraryShelf from './LibraryShelf.vue'
-import PrincipleDetailView from './PrincipleDetailView.vue'
+import MoveConfirm from './MoveConfirm.vue'
+import type { MoveTarget } from './MoveMenu.vue'
 import PrincipleFindResults from './PrincipleFindResults.vue'
 import PrincipleLibraryEmpty from './PrincipleLibraryEmpty.vue'
+import PrincipleReadView from './PrincipleReadView.vue'
 import PrincipleSetDialog from './PrincipleSetDialog.vue'
+import PrincipleWriteView from './PrincipleWriteView.vue'
 import { claimCustomHeader } from '@/composables/useHeaderAnchor'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useDiscardGuard } from '@/composables/useDiscardGuard'
+import { usePrincipleMove } from '@/features/principles/composables/usePrincipleMove'
 import { usePrincipleStream } from '@/features/principles/composables/usePrincipleStream'
+import { placeGroups } from '@/features/principles/lib/places'
 import { principleDeleteBlast } from '@/features/principles/lib/principle-copy'
 import { findPrinciples } from '@/features/principles/lib/principle-find'
 import { languageHolding, libraryTotals } from '@/features/principles/lib/principle-library'
 import type { PrincipleSet, PrincipleSetInput } from '@/features/principles/model/principles'
 import { usePrincipleLibraryStore } from '@/features/principles/store/principleLibrary.store'
-import { asPrincipleId, asPrincipleSetId, type PrincipleId, type PrincipleSetId } from '@/model/branded'
+import { asPrincipleId, asPrincipleSetId, type PrincipleId, type PrincipleSetId, type PrincipleTopicId } from '@/model/branded'
 import { useConsoleStore } from '@/stores/console.store'
-import { useToastStore } from '@/stores/toast.store'
+
+interface Writing {
+  readonly edited: boolean
+  readonly setId: PrincipleSetId | null
+  readonly topicId: PrincipleTopicId | null
+}
 
 claimCustomHeader()
 
@@ -33,17 +43,17 @@ const router = useRouter()
 const store = usePrincipleLibraryStore()
 const { sets, topics, languages, loaded } = storeToRefs(store)
 const consoleStore = useConsoleStore()
-const toast = useToastStore()
 const { run, isRunning } = useAsyncAction()
 
 const loadFailed = ref(false)
 const needle = ref('')
 const setDialog = ref<{ readonly parent: PrincipleSet | null } | null>(null)
 const deletingPrinciple = ref(false)
-const creatingIn = ref<PrincipleSetId | null>(null)
-const mode = ref<'write' | 'read'>('read')
-const draftTitle = ref('')
-const draftBody = ref('')
+const writing = ref<Writing | null>(null)
+const dirty = ref(false)
+
+const { asking, guard, askToLeave, confirm, cancel } = useDiscardGuard(dirty)
+const { pending, impact, moving, request, accept, cancel: cancelMove } = usePrincipleMove(followMoved)
 
 const routeSetId = computed<PrincipleSetId | null>(() => {
   const raw = Array.isArray(route.params['setId']) ? route.params['setId'][0] : route.params['setId']
@@ -60,8 +70,7 @@ const language = computed(() => (routeSetId.value ? languageHolding(languages.va
 const selectedPrinciple = computed(
   () => routeSet.value?.principles.find((principle) => principle.id === routePrincipleId.value) ?? null
 )
-const creatingSet = computed(() => store.setById(creatingIn.value))
-const editedSet = computed(() => creatingSet.value ?? (selectedPrinciple.value ? routeSet.value : null))
+const places = computed(() => placeGroups(languages.value))
 
 const focusedId = computed<PrincipleSetId | null>(() => {
   if (!routeSet.value) return null
@@ -73,34 +82,12 @@ const totals = computed(() => libraryTotals(languages.value))
 const hits = computed(() => findPrinciples(languages.value, topics.value, needle.value))
 const finding = computed(() => needle.value.trim().length > 0)
 const exampleProject = computed(() => consoleStore.projects[0]?.label ?? null)
-
-const dirty = computed(() => {
-  if (creatingIn.value) return draftTitle.value.trim().length > 0 || draftBody.value.trim().length > 0
-  if (mode.value !== 'write' || !selectedPrinciple.value) return false
-  return draftTitle.value !== selectedPrinciple.value.title || draftBody.value !== selectedPrinciple.value.bodyMarkdown
-})
-
-const { asking, guard, askToLeave, confirm, cancel } = useDiscardGuard(dirty)
-
-function resetDraft(): void {
-  draftTitle.value = selectedPrinciple.value?.title ?? ''
-  draftBody.value = selectedPrinciple.value?.bodyMarkdown ?? ''
-}
-
-watch(
-  () => selectedPrinciple.value?.id,
-  () => {
-    if (creatingIn.value) return
-    mode.value = 'read'
-    resetDraft()
-  },
-  { immediate: true }
-)
+const movingTopic = computed(() => topics.value.find((topic) => topic.id === pending.value?.topicId)?.name ?? '')
 
 watch(
   () => route.fullPath,
   () => {
-    creatingIn.value = null
+    writing.value = null
   }
 )
 
@@ -129,6 +116,11 @@ function openPrinciple(setId: PrincipleSetId, principleId: PrincipleId): void {
   void router.push({ name: 'principles', params: { setId }, query: { principle: principleId } })
 }
 
+function followMoved(setId: PrincipleSetId, principleId: PrincipleId): void {
+  if (routePrincipleId.value !== principleId || routeSetId.value === setId) return
+  void router.replace({ name: 'principles', params: { setId }, query: { principle: principleId } })
+}
+
 function focusColumn(setId: PrincipleSetId | null): void {
   const owner = language.value
   if (!owner) return
@@ -139,32 +131,30 @@ function focusColumn(setId: PrincipleSetId | null): void {
   openSet(setId ?? owner.language.id)
 }
 
-function startNewPrinciple(setId: PrincipleSetId): void {
-  creatingIn.value = setId
-  draftTitle.value = ''
-  draftBody.value = ''
-  mode.value = 'write'
+function write(setId: PrincipleSetId | null, topicId: PrincipleTopicId | null): void {
+  writing.value = { edited: false, setId, topicId }
 }
 
-function switchMode(next: 'write' | 'read'): void {
-  if (next === mode.value) return
-  if (next === 'read') {
-    guard(() => {
-      resetDraft()
-      mode.value = 'read'
-    })
-    return
-  }
-  resetDraft()
-  mode.value = 'write'
+function edit(): void {
+  writing.value = { edited: true, setId: routeSetId.value, topicId: null }
 }
 
-function cancelEdit(): void {
+function stopWriting(): void {
   guard(() => {
-    creatingIn.value = null
-    resetDraft()
-    mode.value = 'read'
+    writing.value = null
   })
+}
+
+function showSaved(setId: PrincipleSetId, principleId: PrincipleId): void {
+  writing.value = null
+  dirty.value = false
+  openPrinciple(setId, principleId)
+}
+
+function move(setId: PrincipleSetId, principleId: PrincipleId, target: MoveTarget): void {
+  const from = store.setById(setId)
+  const principle = from?.principles.find((candidate) => candidate.id === principleId)
+  if (from && principle) request(principle, from, target)
 }
 
 async function submitSet(input: PrincipleSetInput): Promise<void> {
@@ -173,23 +163,6 @@ async function submitSet(input: PrincipleSetInput): Promise<void> {
   if (!created) return
   setDialog.value = null
   openSet(created.id)
-}
-
-async function savePrinciple(): Promise<void> {
-  const set = editedSet.value
-  if (!set) return
-  const payload = { title: draftTitle.value.trim(), bodyMarkdown: draftBody.value }
-  if (creatingIn.value) {
-    const created = await run(() => store.createPrinciple(set.id, payload), 'Principle created.')
-    if (!created) return
-    creatingIn.value = null
-    openPrinciple(set.id, created.id)
-    return
-  }
-  const current = selectedPrinciple.value
-  if (!current) return
-  const saved = await run(() => store.savePrinciple(set.id, current.id, payload), 'Principle saved.')
-  if (saved) mode.value = 'read'
 }
 
 async function confirmDeletePrinciple(): Promise<void> {
@@ -204,25 +177,10 @@ async function confirmDeletePrinciple(): Promise<void> {
   if (ok) openSet(set.id)
 }
 
-function onKeydown(event: KeyboardEvent): void {
-  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return
-  if (!creatingIn.value && !(mode.value === 'write' && selectedPrinciple.value)) return
-  event.preventDefault()
-  if (dirty.value && draftTitle.value.trim().length > 0) void savePrinciple()
-  else if (!dirty.value && !creatingIn.value) toast.notify('Nothing to save.')
-}
-
 onBeforeRouteLeave(() => askToLeave())
 onBeforeRouteUpdate(() => askToLeave())
 
-onMounted(() => {
-  window.addEventListener('keydown', onKeydown)
-  void loadLibrary()
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
-})
+onMounted(() => void loadLibrary())
 </script>
 
 <template>
@@ -270,27 +228,18 @@ onUnmounted(() => {
         </AppEmptyState>
       </div>
 
-      <div
-        v-else-if="editedSet"
-        class="flex min-h-[520px] flex-1 overflow-hidden rounded-card border border-border bg-surface"
-      >
-        <PrincipleDetailView
-          :key="creatingIn ? `new-${editedSet.id}` : selectedPrinciple!.id"
-          :set="editedSet"
-          :principle="creatingIn ? null : selectedPrinciple"
-          :mode="mode"
-          :draft-title="draftTitle"
-          :draft-body="draftBody"
-          :dirty="dirty"
-          :saving="isRunning"
-          @update:mode="switchMode"
-          @update:draft-title="draftTitle = $event"
-          @update:draft-body="draftBody = $event"
-          @save="savePrinciple"
-          @cancel-edit="cancelEdit"
-          @delete-principle="deletingPrinciple = true"
-        />
-      </div>
+      <PrincipleWriteView
+        v-else-if="writing"
+        :key="writing.edited ? `${selectedPrinciple?.id}:${selectedPrinciple?.updatedAt}` : 'new'"
+        :set="writing.edited ? routeSet : null"
+        :principle="writing.edited ? selectedPrinciple : null"
+        :preset="writing"
+        :topics="topics"
+        :places="places"
+        @dirty="dirty = $event"
+        @cancel="stopWriting"
+        @saved="showSaved"
+      />
 
       <div v-else-if="routeSetId && !language" data-testid="principles-unknown">
         <AppEmptyState title="This is not in the library" description="The language or framework at this address does not exist, or it was deleted.">
@@ -300,15 +249,31 @@ onUnmounted(() => {
         </AppEmptyState>
       </div>
 
+      <PrincipleReadView
+        v-else-if="language && routeSet && selectedPrinciple"
+        :key="selectedPrinciple.id"
+        :language="language"
+        :set="routeSet"
+        :principle="selectedPrinciple"
+        :topics="topics"
+        :places="places"
+        @edit="edit"
+        @delete="deletingPrinciple = true"
+        @move="move(routeSet.id, selectedPrinciple.id, $event)"
+        @write="write"
+      />
+
       <LanguageMapView
         v-else-if="language"
         :key="language.language.id"
         :language="language"
         :topics="topics"
         :focused-id="focusedId"
+        :places="places"
         @focus="focusColumn"
         @open="openPrinciple"
-        @write="startNewPrinciple"
+        @write="write"
+        @move="move"
         @new-framework="setDialog = { parent: language.language }"
       />
 
@@ -331,7 +296,13 @@ onUnmounted(() => {
           </span>
           <span class="flex-1" />
           <AppButton v-if="finding" variant="ghost" data-testid="principles-clear" @click="needle = ''">Clear</AppButton>
-          <AppButton v-else variant="primary" data-testid="principles-new-language" @click="setDialog = { parent: null }">
+          <AppButton data-testid="principles-write" :disabled="languages.length === 0" @click="write(null, null)">
+            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Write a principle
+          </AppButton>
+          <AppButton v-if="!finding" variant="primary" data-testid="principles-new-language" @click="setDialog = { parent: null }">
             <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
@@ -367,10 +338,24 @@ onUnmounted(() => {
     </Transition>
 
     <Transition name="dialog">
+      <MoveConfirm
+        v-if="pending"
+        :title="pending.principle.title"
+        :from="pending.from.name"
+        :to="pending.to.name"
+        :topic="movingTopic"
+        :lines="impact"
+        :busy="moving"
+        @cancel="cancelMove"
+        @confirm="accept"
+      />
+    </Transition>
+
+    <Transition name="dialog">
       <AppConfirm
         v-if="asking"
         title="Discard your edits?"
-        :body="`${creatingIn ? 'This new principle' : (selectedPrinciple?.title ?? 'This principle')} has changes that are not saved.`"
+        :body="`${writing?.edited ? (selectedPrinciple?.title ?? 'This principle') : 'This new principle'} has changes that are not saved.`"
         blast="the unsaved text is lost"
         confirm-label="Discard"
         @cancel="cancel"

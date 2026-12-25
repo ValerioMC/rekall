@@ -1,18 +1,72 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import MoveMenu, { type MoveTarget } from './MoveMenu.vue'
+import type { PlaceGroup } from '@/features/principles/lib/places'
 import { excerptOf } from '@/features/principles/lib/principle-copy'
 import type { MapLayer, MapRow } from '@/features/principles/lib/principle-map'
-import type { PrincipleId, PrincipleTopicId } from '@/model/branded'
+import type { PrincipleId, PrincipleSetId, PrincipleTopicId } from '@/model/branded'
 
 const props = withDefaults(
-  defineProps<{ layers: readonly MapLayer[]; rows: readonly MapRow[]; focusedId?: string | null }>(),
-  { focusedId: null }
+  defineProps<{
+    layers: readonly MapLayer[]
+    rows: readonly MapRow[]
+    focusedId?: string | null
+    /** Where a principle may be moved; without it nothing on the map moves. */
+    places?: readonly PlaceGroup[] | null
+  }>(),
+  { focusedId: null, places: null }
 )
 
 const emit = defineEmits<{
   open: [layerId: string, principleId: PrincipleId]
   add: [layerId: string, topicId: PrincipleTopicId]
+  move: [layerId: string, principleId: PrincipleId, target: MoveTarget]
 }>()
+
+interface Spot {
+  readonly layerId: string
+  readonly topicId: PrincipleTopicId
+}
+
+const topics = computed(() => props.rows.map((row) => row.topic))
+const dragging = ref<(Spot & { readonly principleId: PrincipleId }) | null>(null)
+const over = ref<Spot | null>(null)
+
+function isTarget(layerId: string, topicId: PrincipleTopicId): boolean {
+  return over.value?.layerId === layerId && over.value.topicId === topicId
+}
+
+function isElsewhere(layerId: string, topicId: PrincipleTopicId): boolean {
+  const from = dragging.value
+  return from !== null && (from.layerId !== layerId || from.topicId !== topicId)
+}
+
+function lift(event: DragEvent, layerId: string, topicId: PrincipleTopicId, principleId: PrincipleId): void {
+  event.dataTransfer?.setData('text/plain', principleId)
+  dragging.value = { layerId, topicId, principleId }
+}
+
+function hover(event: DragEvent, layerId: string, topicId: PrincipleTopicId): void {
+  if (!isElsewhere(layerId, topicId)) return
+  event.preventDefault()
+  over.value = { layerId, topicId }
+}
+
+function settle(): void {
+  dragging.value = null
+  over.value = null
+}
+
+function drop(layerId: string, topicId: PrincipleTopicId): void {
+  const from = dragging.value
+  if (from && isElsewhere(layerId, topicId)) {
+    emit('move', from.layerId, from.principleId, {
+      ...(layerId !== from.layerId ? { setId: layerId as PrincipleSetId } : {}),
+      ...(topicId !== from.topicId ? { topicId } : {})
+    })
+  }
+  settle()
+}
 
 function trackOf(layer: MapLayer): string {
   if (!props.focusedId) return 'minmax(196px, 1fr)'
@@ -64,22 +118,51 @@ const tracks = computed(() => ({
           v-for="(row, t) in rows"
           :key="row.topic.id"
           class="cell"
+          :class="{ target: isTarget(layer.id, row.topic.id) }"
           :style="{ '--t': t + 1, '--c': c + 1 }"
           :data-layer="layer.name"
           :data-testid="`map-cell-${layer.id}-${row.topic.id}`"
+          @dragover="hover($event, layer.id, row.topic.id)"
+          @dragleave="isTarget(layer.id, row.topic.id) && (over = null)"
+          @drop.prevent="drop(layer.id, row.topic.id)"
         >
-          <button
+          <p v-if="isTarget(layer.id, row.topic.id)" class="landing">Move to {{ layer.name }}, under {{ row.topic.name }}</p>
+          <div
             v-for="principle in row.cells[c]?.principles ?? []"
             :key="principle.id"
-            type="button"
-            class="principle focus-ring"
-            :title="principle.title"
-            :data-testid="`map-principle-${principle.id}`"
-            @click="emit('open', layer.id, principle.id)"
+            class="chip"
+            :class="{ movable: places, lifted: dragging?.principleId === principle.id }"
           >
-            <span class="title">{{ principle.title }}</span>
-            <span v-if="layer.id === focusedId" class="excerpt">{{ excerptOf(principle.bodyMarkdown) }}</span>
-          </button>
+            <button
+              type="button"
+              class="principle focus-ring"
+              :title="principle.title"
+              :draggable="places ? 'true' : 'false'"
+              :data-testid="`map-principle-${principle.id}`"
+              @click="emit('open', layer.id, principle.id)"
+              @dragstart="lift($event, layer.id, row.topic.id, principle.id)"
+              @dragend="settle"
+            >
+              <span class="title">{{ principle.title }}</span>
+              <span v-if="layer.id === focusedId" class="excerpt">{{ excerptOf(principle.bodyMarkdown) }}</span>
+            </button>
+            <MoveMenu
+              v-if="places"
+              :places="places"
+              :topics="topics"
+              :set-id="layer.id"
+              :topic-id="row.topic.id"
+              :label="`Move ${principle.title}`"
+              trigger-class="more"
+              @move="emit('move', layer.id, principle.id, $event)"
+            >
+              <svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.6" />
+                <circle cx="12" cy="12" r="1.6" />
+                <circle cx="19" cy="12" r="1.6" />
+              </svg>
+            </MoveMenu>
+          </div>
           <button
             v-if="(row.cells[c]?.principles.length ?? 0) > 0"
             type="button"
@@ -204,6 +287,58 @@ const tracks = computed(() => ({
   min-height: 62px;
   padding: 8px;
   border-top: 1px solid var(--color-border);
+}
+
+.chip {
+  position: relative;
+}
+
+.chip :deep(.more) {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-key);
+  color: var(--color-text-muted);
+  opacity: 0;
+}
+
+.chip:hover :deep(.more),
+.chip:focus-within :deep(.more),
+.chip :deep(.more[aria-expanded='true']) {
+  opacity: 1;
+}
+
+.chip :deep(.more:hover) {
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
+
+.movable .principle {
+  padding-right: 28px;
+}
+
+.lifted .principle {
+  border-style: dashed;
+  border-color: var(--color-border-field);
+  background: transparent;
+  color: var(--color-text-subtle);
+}
+
+.cell.target {
+  background: var(--color-accent-soft);
+}
+
+.landing {
+  padding: 6px 8px;
+  border: 1px dashed var(--color-accent);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  text-align: center;
 }
 
 .principle {
