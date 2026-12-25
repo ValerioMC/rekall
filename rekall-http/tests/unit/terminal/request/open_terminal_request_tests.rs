@@ -218,3 +218,28 @@ fn knowledge_page_discussion_leaves_the_task_discuss_mode_as_it_was() {
 fn a_knowledge_discussion_request_needs_no_other_field() {
     assert_eq!(parsed(r#"{"mode":"DISCUSS_KNOWLEDGE"}"#).mode().unwrap(), TerminalMode::DiscussKnowledge);
 }
+
+#[test]
+fn a_principle_discussion_carries_its_place_and_the_request_as_its_idea() {
+    let request = parsed(r#"{"mode":"DISCUSS_PRINCIPLE","request":" Order lists ","principle":{"language":"Rust","framework":"SeaORM","topic":"Methods"}}"#);
+
+    let seed = PrincipleSeed { language: Some("Rust".into()), framework: Some("SeaORM".into()), topic: Some("Methods".into()), idea: Some("Order lists".into()) };
+    assert_eq!(request.mode().unwrap(), TerminalMode::DiscussPrinciple { seed });
+}
+
+#[test]
+fn a_principle_discussion_reads_blank_values_as_absent() {
+    let bare = parsed(r#"{"mode":"DISCUSS_PRINCIPLE"}"#);
+    let blank = parsed(r#"{"mode":"DISCUSS_PRINCIPLE","request":"  ","principle":{"language":" ","framework":"","topic":" "}}"#);
+
+    for request in [bare, blank] {
+        assert_eq!(request.mode().unwrap(), TerminalMode::DiscussPrinciple { seed: PrincipleSeed::default() });
+    }
+}
+
+#[test]
+fn a_principle_discussion_refuses_a_framework_without_its_language() {
+    let refused = parsed(r#"{"mode":"DISCUSS_PRINCIPLE","principle":{"language":" ","framework":"Axum"}}"#).mode();
+
+    assert!(matches!(refused, Err(RekallError::IllegalArgument(message)) if message.contains("`principle.language`")));
+}

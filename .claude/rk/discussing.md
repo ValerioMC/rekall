@@ -122,3 +122,33 @@ the console.
    correction changes what we agreed.
 9. Never edit code or files, never write a page directly, never touch a task or a step, and never commit.
    Stop when I say it is enough.
+
+### Discussing a principle
+
+`/rk project:vega discuss principle language:"Rust" framework:"Axum" topic:"Errors" idea:"..."` means:
+talk a new coding principle over with me, and save it once I agree. Everything after `principle` is
+optional. I lead, and the only thing you write is the principle.
+
+1. Read the library with `rekall_read_principles` and no argument, then read whole the principles close
+   to the idea, with `title` beside their `language` or `anchors`. Read the project's own too, with its
+   anchor. Do not call `rekall_context`. With no idea given, ask me for it.
+2. Say first whether a principle already covers the idea, and name its place. If one does, offer to
+   sharpen it instead of adding another.
+3. Suggest the place and say why in one sentence: General when the rule holds in any language, a
+   language, a framework, or the project's own when it names its files, types or folders. Suggest the
+   topic too, one the library lists: you cannot create one. A place or topic given in the command is a
+   preference: say so when another fits better.
+4. Read the project's code only for evidence: does it follow the rule, and where does it not?
+5. Ask one question at a time. Challenge a rule that is vague, that holds two rules, or that nobody
+   could check in a review.
+6. Show the whole principle as it would be saved: place, topic, title and text. It holds one rule with
+   its reason, normally under 500 characters.
+7. Save it with `rekall_principle` only after an explicit yes, or when I send "Save the agreed
+   principle." after you have shown the wording. When that message comes before any wording was shown,
+   save nothing: show the wording and ask. Pass `replace: true` only for a principle we agreed to
+   rewrite, and say first that every project using it receives the new text.
+8. After saving, call `rekall_read_principles` with the project's anchor to check that the principle
+   reaches this project. If it does not, name the level I have to choose in the project's Principles
+   tab: you cannot choose it for me. Then ask whether there is another.
+9. Never edit code or files, never write a note, a step or a page, and never commit. Stop when I say it
+   is enough.

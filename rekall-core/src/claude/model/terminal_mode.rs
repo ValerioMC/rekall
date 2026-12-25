@@ -1,7 +1,7 @@
 use rekall_diagram::DiagramKind;
 use rekall_kernel::Id;
 
-use crate::claude::{SessionProvider, session_command_prompt};
+use crate::claude::{PrincipleSeed, SessionProvider, session_command_prompt};
 use crate::claude::model::rewrite_style::RewriteStyle;
 use crate::knowledge::PageDiscussionTarget;
 
@@ -59,6 +59,7 @@ pub enum TerminalMode {
     Rewrite { style: RewriteStyle },
     DiscussPage { target: PageDiscussionTarget },
     DiscussKnowledge,
+    DiscussPrinciple { seed: PrincipleSeed },
 }
 
 impl TerminalMode {
@@ -95,6 +96,7 @@ impl TerminalMode {
             TerminalMode::Rewrite { style } => format!("/rk {anchors} rewrite {}", style.term()),
             TerminalMode::DiscussPage { target } => format!("/rk {anchors} discuss {}", discussion_term(*target)),
             TerminalMode::DiscussKnowledge => format!("/rk {anchors} discuss knowledge"),
+            TerminalMode::DiscussPrinciple { seed } => format!("/rk {anchors} discuss principle{}", principle_terms(seed)),
         }
     }
 
@@ -116,7 +118,7 @@ impl TerminalMode {
     pub fn works_on_a_project(&self) -> bool {
         matches!(
             self,
-            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::ReconcileDiagram { .. } | TerminalMode::AskStep { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Blueprint | TerminalMode::Harvest | TerminalMode::ScanComponents | TerminalMode::DiscussPage { .. } | TerminalMode::DiscussKnowledge
+            TerminalMode::Generate { .. } | TerminalMode::Explain { .. } | TerminalMode::ReconcileDiagram { .. } | TerminalMode::AskStep { .. } | TerminalMode::Inventory | TerminalMode::Assess { .. } | TerminalMode::AssessAll | TerminalMode::Autoconfigure | TerminalMode::Consolidate | TerminalMode::Blueprint | TerminalMode::Harvest | TerminalMode::ScanComponents | TerminalMode::DiscussPage { .. } | TerminalMode::DiscussKnowledge | TerminalMode::DiscussPrinciple { .. }
         )
     }
 
@@ -125,12 +127,11 @@ impl TerminalMode {
     }
 
     pub fn marks_running_in_terminal(&self) -> bool {
-        !matches!(self, TerminalMode::Discuss | TerminalMode::DiscussPage { .. } | TerminalMode::DiscussKnowledge | TerminalMode::Refine | TerminalMode::Enrich { .. } | TerminalMode::AskStep { .. })
+        !self.is_project_discussion() && !matches!(self, TerminalMode::Discuss | TerminalMode::Refine | TerminalMode::Enrich { .. } | TerminalMode::AskStep { .. })
     }
 
-    /// Whether the session talks over a project's knowledge, one page of it or the whole.
-    pub fn discusses_knowledge(&self) -> bool {
-        matches!(self, TerminalMode::DiscussPage { .. } | TerminalMode::DiscussKnowledge)
+    pub fn is_project_discussion(&self) -> bool {
+        matches!(self, TerminalMode::DiscussPage { .. } | TerminalMode::DiscussKnowledge | TerminalMode::DiscussPrinciple { .. })
     }
 
     pub fn page_discussion(&self) -> Option<PageDiscussionTarget> {
@@ -147,6 +148,13 @@ fn discussion_term(target: PageDiscussionTarget) -> String {
         PageDiscussionTarget::Page { id } => format!("page:{id}"),
         PageDiscussionTarget::Change { id } => format!("change:{id}"),
     }
+}
+
+fn principle_terms(seed: &PrincipleSeed) -> String {
+    [("language", &seed.language), ("framework", &seed.framework), ("topic", &seed.topic), ("idea", &seed.idea)]
+        .into_iter()
+        .filter_map(|(term, value)| value.as_deref().map(|value| format!(" {term}:\"{}\"", one_line(value))))
+        .collect()
 }
 
 /// ` kinds:sequence,state`, or nothing when the session is left to choose.
@@ -192,6 +200,7 @@ impl std::fmt::Display for TerminalMode {
             TerminalMode::Rewrite { style: RewriteStyle::Restructure } => "REWRITE_RESTRUCTURE",
             TerminalMode::DiscussPage { .. } => "DISCUSS_PAGE",
             TerminalMode::DiscussKnowledge => "DISCUSS_KNOWLEDGE",
+            TerminalMode::DiscussPrinciple { .. } => "DISCUSS_PRINCIPLE",
         })
     }
 }

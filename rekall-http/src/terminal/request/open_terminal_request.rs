@@ -1,5 +1,5 @@
 use rekall_console::terminal::OpenTerminalCommand;
-use rekall_core::claude::{RewriteStyle, SessionKind, SessionProvider, TerminalMode, TerminalTarget};
+use rekall_core::claude::{PrincipleSeed, RewriteStyle, SessionKind, SessionProvider, TerminalMode, TerminalTarget};
 use rekall_core::knowledge::PageDiscussionTarget;
 use rekall_core::vulnerability::rule::rules;
 use rekall_core::diagram::QUESTION_MAX_CHARACTERS;
@@ -7,7 +7,7 @@ use rekall_diagram::{DiagramKind, StepReference};
 use rekall_kernel::{jstr, Id, RekallError};
 use serde::Deserialize;
 
-use crate::terminal::TerminalModeName;
+use crate::terminal::{PrinciplePlaceRequest, TerminalModeName};
 
 /// What the console sends to open a terminal. `model` and `effort` are optional; a
 /// malformed or blank model, or an unknown effort, leaves the account default. A missing `mode` is
@@ -36,6 +36,7 @@ pub struct OpenTerminalRequest {
     pub diagram_id: Option<String>,
     pub walkthrough_step: Option<String>,
     pub discussion: Option<PageDiscussionTarget>,
+    pub principle: Option<PrinciplePlaceRequest>,
 }
 
 impl OpenTerminalRequest {
@@ -57,7 +58,7 @@ impl OpenTerminalRequest {
         match self.mode {
             None | Some(TerminalModeName::Work) => Ok(TerminalMode::Work),
             Some(TerminalModeName::Plan) => Ok(TerminalMode::Plan),
-            Some(TerminalModeName::Replan) => Ok(TerminalMode::Replan { message: self.replan_message() }),
+            Some(TerminalModeName::Replan) => Ok(TerminalMode::Replan { message: given(&self.request) }),
             Some(TerminalModeName::Revise) => Ok(TerminalMode::Revise),
             Some(TerminalModeName::Refine) => Ok(TerminalMode::Refine),
             Some(TerminalModeName::Discuss) => Ok(TerminalMode::Discuss),
@@ -78,11 +79,22 @@ impl OpenTerminalRequest {
             Some(TerminalModeName::RewriteRestructure) => Ok(TerminalMode::Rewrite { style: RewriteStyle::Restructure }),
             Some(TerminalModeName::DiscussPage) => Ok(TerminalMode::DiscussPage { target: self.discussed_page()? }),
             Some(TerminalModeName::DiscussKnowledge) => Ok(TerminalMode::DiscussKnowledge),
+            Some(TerminalModeName::DiscussPrinciple) => Ok(TerminalMode::DiscussPrinciple { seed: self.principle_seed()? }),
         }
     }
 
-    fn replan_message(&self) -> Option<String> {
-        self.request.as_deref().filter(|request| !jstr::is_blank(request)).map(str::to_string)
+    fn principle_seed(&self) -> Result<PrincipleSeed, RekallError> {
+        let place = self.principle.clone().unwrap_or_default();
+        let seed = PrincipleSeed {
+            language: given(&place.language),
+            framework: given(&place.framework),
+            topic: given(&place.topic),
+            idea: given(&self.request),
+        };
+        if seed.framework.is_some() && seed.language.is_none() {
+            return Err(RekallError::illegal("Say which language the framework belongs to: `principle.language`."));
+        }
+        Ok(seed)
     }
 
     fn enriched_step(&self) -> Result<Option<i32>, RekallError> {
@@ -134,6 +146,10 @@ impl OpenTerminalRequest {
         }
         Ok(kinds)
     }
+}
+
+fn given(text: &Option<String>) -> Option<String> {
+    text.as_deref().map(jstr::strip).filter(|text| !text.is_empty()).map(str::to_string)
 }
 
 #[cfg(test)]

@@ -165,5 +165,17 @@ fn packaged_discussing_covers_the_whole_knowledge_base_and_submits_only_after_ag
     assert!(section.contains("When I mention a task, read it whole before you answer"));
     assert!(section.contains("Never send `covered`"));
     assert!(section.contains("`consolidating.md`"));
-    assert!(PACKAGED_COMMAND.contains("[discuss [page:<id>|change:<id>|knowledge]]"));
+    assert!(PACKAGED_COMMAND.contains("[discuss [page:<id>|change:<id>|knowledge|principle "));
+}
+
+#[test]
+fn packaged_discussing_saves_a_principle_only_after_agreement_with_tools_the_command_allows() {
+    let section = packaged_mode("discussing.md").split("### Discussing a principle\n").nth(1).expect("discussing.md covers a principle");
+    let prose = section.split_whitespace().collect::<Vec<_>>().join(" ");
+
+    assert!(prose.contains("only after an explicit yes, or when I send \"Save the agreed principle.\""));
+    assert!(prose.contains("Never edit code or files"));
+    for tool in ["mcp__rekall__rekall_principle,", "mcp__rekall__rekall_read_principles,"] {
+        assert!(PACKAGED_COMMAND.contains(tool), "{tool}");
+    }
 }

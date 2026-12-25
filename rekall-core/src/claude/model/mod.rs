@@ -9,6 +9,7 @@ pub(super) mod memory_analysis;
 pub(super) mod memory_group;
 pub(super) mod memory_ref;
 pub(super) mod obsolete_memory;
+pub(super) mod principle_seed;
 pub(super) mod promotion_candidate;
 pub(super) mod promotion_target;
 pub(super) mod remaining;

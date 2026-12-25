@@ -47,18 +47,26 @@ impl TerminalOpening {
 }
 
 impl TerminalOpening {
-    /// Whether `existing` is already the knowledge discussion this opening asks for, so its first line is not typed again.
-    /// A discussion of a page or of the whole knowledge base never shares a session with another subject or mode: that is a conflict.
     pub fn continues_live_discussion(&self, existing: &TerminalView) -> Result<bool> {
-        if !self.mode.discusses_knowledge() && !existing.mode.discusses_knowledge() {
+        if !self.mode.is_project_discussion() && !existing.mode.is_project_discussion() {
             return Ok(false);
         }
         if self.mode == existing.mode {
             return Ok(true);
         }
-        Err(RekallError::conflict(
-            "A knowledge discussion cannot share this project's session with anything else. Close the open session to continue with the other.",
-        ))
+        Err(RekallError::conflict(format!(
+            "This project's session is taken by {}, and a discussion shares it with nothing else. Close that one to continue.",
+            session_label(&existing.mode),
+        )))
+    }
+}
+
+fn session_label(mode: &TerminalMode) -> String {
+    match mode {
+        TerminalMode::DiscussPage { .. } => "the discussion of a knowledge page".to_string(),
+        TerminalMode::DiscussKnowledge => "the discussion of the knowledge base".to_string(),
+        TerminalMode::DiscussPrinciple { .. } => "the discussion of a principle".to_string(),
+        other => format!("the {} session", other.to_string().to_lowercase().replace('_', " ")),
     }
 }
 

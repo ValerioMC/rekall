@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use rekall_core::claude::{SessionKind, SessionProvider, TerminalEnded, TerminalMode};
+use rekall_core::claude::{PrincipleSeed, SessionKind, SessionProvider, TerminalEnded, TerminalMode};
 use rekall_core::knowledge::{KnowledgeProposal, KnowledgeProposalService, PageDiscussionTarget, PageEdit, ProposedChange, ProposedEdit};
 use rekall_core::worktree::{ScriptedWorktreeHost, WorktreeLayout};
 use rekall_core::{Ctx, EventBus, ProjectRef};
@@ -319,4 +319,18 @@ async fn a_knowledge_discussion_opens_on_the_project_and_is_refused_on_a_task() 
     assert!(matches!(refused, Err(RekallError::IllegalArgument(_))));
     let openings = host.openings.lock().unwrap();
     assert_eq!(openings.iter().map(|opening| &opening.mode).collect::<Vec<_>>(), [&TerminalMode::DiscussKnowledge]);
+}
+
+#[tokio::test]
+async fn a_principle_discussion_opens_on_the_project_and_is_refused_on_a_task() {
+    let (service, host, seed) = service().await;
+    let task_id = seed.task("report").await;
+    let mode = TerminalMode::DiscussPrinciple { seed: PrincipleSeed { idea: Some("Order lists".into()), ..Default::default() } };
+
+    let refused = service.open(command(TerminalTarget::Task(task_id), mode.clone())).await;
+    service.open(command(TerminalTarget::Project(seed.project_id), mode.clone())).await.unwrap();
+
+    assert!(matches!(refused, Err(RekallError::IllegalArgument(message)) if message.contains("principle opens on a project")));
+    let openings = host.openings.lock().unwrap();
+    assert_eq!(openings.iter().map(|opening| &opening.mode).collect::<Vec<_>>(), [&mode]);
 }

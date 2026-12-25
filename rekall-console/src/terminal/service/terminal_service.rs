@@ -37,18 +37,17 @@ impl TerminalService {
                 "A terminal on a project only generates a diagram, records the inventory or assesses an advisory. Open one on a task to work or plan.",
             ));
         }
-        self.require_discussable_knowledge(&command).await?;
+        self.require_discussable(&command).await?;
         self.give_work_its_branch(&command).await?;
         self.host.open(opening_of(command)).await
     }
 
-    /// A knowledge discussion opens on a project only, and one about a page only on a page or proposal that can be discussed: the refusals of the discussion read come through before anything is spawned.
-    async fn require_discussable_knowledge(&self, command: &OpenTerminalCommand) -> Result<()> {
-        if !command.mode.discusses_knowledge() {
+    async fn require_discussable(&self, command: &OpenTerminalCommand) -> Result<()> {
+        if !command.mode.is_project_discussion() {
             return Ok(());
         }
         let TerminalTarget::Project(project_id) = command.target else {
-            return Err(RekallError::illegal("A knowledge discussion opens on a project, not on a task."));
+            return Err(RekallError::illegal("A discussion of the knowledge base or of a principle opens on a project, not on a task."));
         };
         let Some(target) = command.mode.page_discussion() else { return Ok(()) };
         self.discussions.read_on_project(project_id, target).await.map(|_| ())

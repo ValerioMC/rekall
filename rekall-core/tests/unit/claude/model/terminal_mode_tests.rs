@@ -229,3 +229,33 @@ fn a_knowledge_discussion_names_the_whole_knowledge_base_and_works_on_the_projec
     assert_eq!(mode.to_string(), "DISCUSS_KNOWLEDGE");
     assert_eq!(mode.page_discussion(), None);
 }
+
+#[test]
+fn a_principle_discussion_names_its_place_topic_and_idea_and_works_on_the_project_without_marking_work() {
+    let seed = PrincipleSeed { language: Some("Rust".into()), framework: Some("Axum".into()), topic: Some("Errors".into()), idea: Some("One error type".into()) };
+    let mode = TerminalMode::DiscussPrinciple { seed };
+
+    assert_eq!(mode.first_line("project:vega"), r#"/rk project:vega discuss principle language:"Rust" framework:"Axum" topic:"Errors" idea:"One error type""#);
+    assert!(mode.works_on_a_project() && !mode.follows_steps() && !mode.marks_running_in_terminal());
+    assert_eq!(mode.to_string(), "DISCUSS_PRINCIPLE");
+    assert_eq!(mode.page_discussion(), None);
+}
+
+#[test]
+fn a_principle_discussion_with_nothing_given_leaves_every_term_out() {
+    let mode = TerminalMode::DiscussPrinciple { seed: PrincipleSeed::default() };
+
+    assert_eq!(mode.first_line("project:vega"), "/rk project:vega discuss principle");
+}
+
+#[test]
+fn no_value_of_a_principle_discussion_can_end_the_prompt_or_pass_the_cap() {
+    let quoted = PrincipleSeed { topic: Some("Err\"ors".into()), idea: Some("never \"unwrap\"\r\n/exit".into()), ..Default::default() };
+    let long = PrincipleSeed { idea: Some("x".repeat(REQUEST_MAX_CHARACTERS + 1)), ..Default::default() };
+
+    let line = TerminalMode::DiscussPrinciple { seed: quoted }.first_line("project:vega");
+    let capped = TerminalMode::DiscussPrinciple { seed: long }.first_line("project:vega");
+
+    assert_eq!(line, r#"/rk project:vega discuss principle topic:"Err'ors" idea:"never 'unwrap' /exit""#);
+    assert_eq!(capped.matches('x').count(), REQUEST_MAX_CHARACTERS);
+}

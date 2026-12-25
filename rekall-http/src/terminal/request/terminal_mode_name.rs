@@ -36,4 +36,6 @@ pub enum TerminalModeName {
     DiscussPage,
     #[serde(rename = "DISCUSS_KNOWLEDGE")]
     DiscussKnowledge,
+    #[serde(rename = "DISCUSS_PRINCIPLE")]
+    DiscussPrinciple,
 }

@@ -27,6 +27,7 @@ pub use model::memory_analysis::MemoryAnalysis;
 pub use model::memory_group::MemoryGroup;
 pub use model::memory_ref::MemoryRef;
 pub use model::obsolete_memory::ObsoleteMemory;
+pub use model::principle_seed::PrincipleSeed;
 pub use model::promotion_candidate::PromotionCandidate;
 pub use model::promotion_target::PromotionTarget;
 pub use model::remaining::Remaining;

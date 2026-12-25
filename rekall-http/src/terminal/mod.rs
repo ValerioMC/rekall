@@ -15,5 +15,6 @@ mod support;
 mod routes;
 
 pub use request::open_terminal_request::OpenTerminalRequest;
+pub use request::principle_place_request::PrinciplePlaceRequest;
 pub use request::terminal_mode_name::TerminalModeName;
 pub(crate) use routes::{routes, socket_routes};
