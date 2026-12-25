@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-28T12:33:46+00:00",
+  "generatedAt": "2026-12-25T11:25:48+00:00",
   "title": "Design System: Rekall",
   "extensions": {
     "colorMeta": {
@@ -410,6 +410,11 @@
         "name": "glow",
         "value": "0 0 28px -6px #eaa43c24",
         "purpose": "The one halo, for a session at work."
+      },
+      {
+        "name": "key-pressed",
+        "value": "inset 0 1px 2px rgb(0 0 0 / 0.35)",
+        "purpose": "A key held down."
       }
     ],
     "motion": [
@@ -432,6 +437,31 @@
         "name": "slow",
         "value": "320ms",
         "purpose": "A seal or a reveal."
+      },
+      {
+        "name": "loop",
+        "value": "1.7s",
+        "purpose": "A repeating pulse of work in progress."
+      },
+      {
+        "name": "spin",
+        "value": "800ms",
+        "purpose": "One turn of a spinner."
+      },
+      {
+        "name": "ease-enter",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Something arriving."
+      },
+      {
+        "name": "ease-exit",
+        "value": "cubic-bezier(0.55, 0, 0.75, 0.2)",
+        "purpose": "Something leaving."
+      },
+      {
+        "name": "ease-move",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Something changing place or colour."
       }
     ],
     "breakpoints": [
@@ -452,7 +482,7 @@
       "refersTo": "button-primary",
       "description": "The one gold key of a screen.",
       "html": "<button class=\"ds-btn-primary\">Accept</button>",
-      "css": ".ds-btn-primary{height:32px;padding:0 14px;border:0;border-radius:5px;background:var(--color-accent,#eaa43c);color:var(--color-accent-ink,#2b1804);font:600 13.5px \"Fira Sans\",sans-serif;cursor:pointer;box-shadow:inset 0 0 0 1px var(--color-accent-shade,#c27a22),0 1px 2px rgb(0 0 0 / 0.5)}.ds-btn-primary:hover{filter:brightness(1.06)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-accent,#eaa43c);outline-offset:2px}.ds-btn-primary:active{transform:translateY(1px);filter:brightness(0.96);box-shadow:inset 0 0 0 1px var(--color-accent-shade,#c27a22)}"
+      "css": ".ds-btn-primary{height:32px;padding:0 14px;border:0;border-radius:5px;background:var(--color-accent,#eaa43c);color:var(--color-accent-ink,#2b1804);font:600 13.5px \"Fira Sans\",sans-serif;cursor:pointer;box-shadow:inset 0 0 0 1px var(--color-accent-shade,#c27a22),0 1px 2px rgb(0 0 0 / 0.5)}.ds-btn-primary:hover{filter:brightness(1.06)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-accent,#eaa43c);outline-offset:2px}.ds-btn-primary:active{transform:translateY(1px);filter:brightness(0.96);box-shadow:inset 0 0 0 1px var(--color-accent-shade,#c27a22)}.ds-btn-primary:disabled{background:#151922;color:#8c96a6;box-shadow:inset 0 0 0 1px #2a3243;cursor:not-allowed;transform:none;filter:none}"
     },
     {
       "name": "Secondary Button",
@@ -460,7 +490,7 @@
       "refersTo": "button-secondary",
       "description": "The default key.",
       "html": "<button class=\"ds-btn-secondary\">Send back</button>",
-      "css": ".ds-btn-secondary{height:32px;padding:0 14px;border:0;border-radius:5px;background:var(--color-surface-raised,#1d2330);color:var(--color-text,#f2f5f9);font:400 13.5px \"Fira Sans\",sans-serif;cursor:pointer;box-shadow:inset 0 0 0 1px var(--color-border-strong,#3b4558),0 1px 0 rgb(255 255 255 / 0.05),0 1px 2px rgb(0 0 0 / 0.5)}.ds-btn-secondary:hover{background:var(--color-surface-hover,#262d3c)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-accent,#eaa43c);outline-offset:2px}.ds-btn-secondary:active{transform:translateY(1px);box-shadow:inset 0 0 0 1px var(--color-border-strong,#3b4558),inset 0 1px 2px rgb(0 0 0 / 0.35)}"
+      "css": ".ds-btn-secondary{height:32px;padding:0 14px;border:0;border-radius:5px;background:var(--color-surface-raised,#1d2330);color:var(--color-text,#f2f5f9);font:400 13.5px \"Fira Sans\",sans-serif;cursor:pointer;box-shadow:inset 0 0 0 1px var(--color-border-strong,#3b4558),0 1px 0 rgb(255 255 255 / 0.05),0 1px 2px rgb(0 0 0 / 0.5)}.ds-btn-secondary:hover{background:var(--color-surface-hover,#262d3c)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-accent,#eaa43c);outline-offset:2px}.ds-btn-secondary:active{transform:translateY(1px);box-shadow:inset 0 0 0 1px var(--color-border-strong,#3b4558),inset 0 1px 2px rgb(0 0 0 / 0.35)}.ds-btn-secondary:disabled{background:#151922;color:#8c96a6;box-shadow:inset 0 0 0 1px #2a3243;cursor:not-allowed;transform:none;filter:none}"
     },
     {
       "name": "Status Pill",
@@ -506,9 +536,9 @@
       "name": "Field",
       "kind": "input",
       "refersTo": "field",
-      "description": "A flat text field with a hairline edge and an amber focus ring.",
+      "description": "A flat text field: amber edge on focus, rose when invalid.",
       "html": "<input class=\"ds-field\" placeholder=\"Search title, code or step\">",
-      "css": ".ds-field{height:32px;width:260px;padding:0 12px;border:1px solid var(--color-border-field,#5e6a82);border-radius:5px;background:var(--color-canvas,#0d1017);color:var(--color-text,#f2f5f9);font:400 13.5px \"Fira Sans\",sans-serif;outline:none}.ds-field::placeholder{color:var(--color-text-subtle,#8c96a6)}.ds-field:hover{border-color:var(--color-border-strong,#3b4558)}.ds-field:focus{border-color:var(--color-accent,#eaa43c);box-shadow:0 0 0 1px color-mix(in srgb,var(--color-accent,#eaa43c) 45%,transparent)}"
+      "css": ".ds-field{height:32px;width:260px;padding:0 12px;border:1px solid var(--color-border-field,#5e6a82);border-radius:5px;background:var(--color-canvas,#0d1017);color:var(--color-text,#f2f5f9);font:400 13.5px \"Fira Sans\",sans-serif;outline:none}.ds-field::placeholder{color:var(--color-text-subtle,#8c96a6)}.ds-field:hover{border-color:var(--color-border-strong,#3b4558)}.ds-field:focus{border-color:var(--color-accent,#eaa43c);box-shadow:0 0 0 1px color-mix(in srgb,var(--color-accent,#eaa43c) 45%,transparent)}.ds-field[aria-invalid=\"true\"]{border-color:#fb7185}.ds-field:disabled{background:#151922;color:#8c96a6}"
     },
     {
       "name": "Plan Tube",
@@ -522,9 +552,16 @@
       "name": "Header Capsule",
       "kind": "nav",
       "refersTo": "header-capsule",
-      "description": "Usage, queue and review in one capsule; review is the only amber segment.",
+      "description": "Usage meters, queue and review in one capsule; review is the only amber segment.",
       "html": "<div class=\"ds-capsule\"><span>3%</span><span>2 queued</span><span class=\"rev\">3 to review</span></div>",
       "css": ".ds-capsule{display:inline-flex;align-items:center;gap:2px;height:36px;padding:0 4px;border:1px solid #2a3243;border-radius:8px;background:#151922;font:400 12.5px \"Fira Sans\",sans-serif;color:#a3acba}.ds-capsule span{padding:0 10px;height:28px;display:flex;align-items:center;border-radius:5px}.ds-capsule .rev{color:#eaa43c}.ds-capsule span+span{border-left:1px solid #2a3243}"
+    },
+    {
+      "name": "Dialog Close Key",
+      "kind": "button",
+      "description": "The one way a dialog, sheet or panel is closed; an alert has none.",
+      "html": "<button class=\"ds-close\" aria-label=\"Close\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button>",
+      "css": ".ds-close{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:5px;background:transparent;color:#a3acba;cursor:pointer}.ds-close:hover{background:#262d3c;color:#f2f5f9}.ds-close:focus-visible{outline:2px solid #eaa43c;outline-offset:2px}.ds-close:active{transform:translateY(1px)}.ds-close:disabled{color:#8c96a6;cursor:not-allowed}"
     }
   ],
   "narrative": {
@@ -544,7 +581,7 @@
       },
       {
         "name": "The Cyan Is Copyable Rule",
-        "body": "Cyan means an anchor you can paste after /rk. Do not use it for links, selection or decoration.",
+        "body": "Cyan means an anchor you can paste after `/rk`. Do not use it for links, selection or decoration.",
         "section": "colors"
       },
       {
@@ -553,8 +590,13 @@
         "section": "colors"
       },
       {
+        "name": "The Alarm Is Not A Count Rule",
+        "body": "Red marks a record that failed or a risk that exists whatever you do, never a sum of things that wait and never a chip repeated down a list. A standing hint (a folder not set, a credential not stored) is Muted text, not amber: amber is only what you do next.",
+        "section": "colors"
+      },
+      {
         "name": "The Eight Steps Rule",
-        "body": "The scale has eight sizes and none between them; a bracketed pixel size is a bug and design-tokens.spec.ts fails on it.",
+        "body": "The scale has eight sizes and none between them; a bracketed pixel size is a bug and `design-tokens.spec.ts` fails on it.",
         "section": "typography"
       },
       {
@@ -563,34 +605,44 @@
         "section": "typography"
       },
       {
-        "name": "The Alarm Is Not A Count Rule",
-        "body": "Red marks a record that failed or a risk that exists whatever you do, never a sum of things that wait and never a chip repeated down a list. A standing hint is Muted text, not amber: amber is only what you do next.",
-        "section": "colors"
-      },
-      {
         "name": "The Flat Rule",
         "body": "A surface is a tone and a hairline: never a gradient, an inner shade or a halo. The plan tube, the running-step plate and the session orb are the only objects that carry light, because each shows a state.",
         "section": "elevation"
       },
       {
+        "name": "The Transform And Opacity Rule",
+        "body": "What moves is `transform` and `opacity`. Colour, border colour and shadow may change on hover and press, and a measure bar (the plan tube, a usage gauge) may change its fill, because that is the value. Nothing animates height, margin or position, and nothing overshoots: a curve never leaves 0 to 1 and a stamp lands without a rebound.",
+        "section": "shapes"
+      },
+      {
+        "name": "The One Switch Rule",
+        "body": "`data-motion` on the document is `reduced` when the Motion setting says Reduced or the system asks for less motion, and the stylesheet and scripts read nothing else. Under it every transition lands at once and every loop stops, and each state still ends in its new look.",
+        "section": "shapes"
+      },
+      {
         "name": "The Native Scroll Rule",
         "body": "Scroll panes use native wheel and touch input. Revealing a document heading, a plan step, a page of project tasks or a walkthrough step uses the browser's smooth scroll. Reduced motion makes these reveals immediate. Walkthrough keyboard steps and the first reveal in a source file are immediate so the reader can move directly to the new lines.",
-        "section": "motion"
+        "section": "shapes"
       }
     ],
     "dos": [
       "Do keep exactly one amber thing asking for action on a screen, and let the review count be the only amber segment of the header.",
       "Do show an anchor as a cyan Fira Code chip with a copy key, wherever a task, project or note is named.",
       "Do show a project's company beside its name wherever the name could be ambiguous.",
-      "Do read sizes, radii, durations and colours from the tokens in main.css; the 11px floor and the three corners are the whole scale.",
+      "Do read sizes, radii, durations and colours from the tokens in `main.css`; the 11px floor and the three corners are the whole scale.",
       "Do make a state change visible without motion: the seal, the pill and the tube must still end in their new state under Reduced motion."
     ],
     "donts": [
       "Don't introduce a palette, a typeface or a new token family; a redesign changes structure and hierarchy, never the world.",
       "Don't use amber, cyan or the status colours for decoration, series colours or selection that is not \"here\".",
       "Don't add a light theme or a mobile layout; both are out of scope.",
-      "Don't put a bracketed font size, a bracketed radius or a numeric duration-* in a component; the tokens spec fails on them.",
+      "Don't put a bracketed font size, a bracketed radius, a numeric `duration-*`, a literal `cubic-bezier`, `transition-all` or a `prefers-reduced-motion` query in a component; the tokens spec fails on them.",
       "Don't let Claude's work read as accepted: only the console marks a step done, and the UI must make the claimed state legible as waiting."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "03b3f76007f1c7b2d0569367f4b5380bb3ffab04838a0fa7efd831b2a556bf81"
   }
 }
