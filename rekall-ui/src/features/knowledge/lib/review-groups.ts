@@ -36,7 +36,7 @@ export function buildKnowledgeReviewGroup(
   }
 }
 
-/** Case-insensitive substring filter over company, project, source task codes and pending change verbs or titles. */
+/** Case-insensitive substring filter over company, project, source task codes and pending change verbs, titles or reasons. */
 export function filterKnowledgeReviewGroups(
   groups: readonly KnowledgeReviewGroupItem[],
   query: string
@@ -51,6 +51,6 @@ function matchesGroup(group: KnowledgeReviewGroupItem, query: string): boolean {
   if (group.projectTitle.toLowerCase().includes(query)) return true
   if (group.sourceTaskCodes.some((code) => code.toLowerCase().includes(query))) return true
   return group.pending.some(
-    (change) => change.title.toLowerCase().includes(query) || verbOf(change).toLowerCase().includes(query)
+    (change) => [change.title, change.reason, verbOf(change)].some((value) => value.toLowerCase().includes(query))
   )
 }

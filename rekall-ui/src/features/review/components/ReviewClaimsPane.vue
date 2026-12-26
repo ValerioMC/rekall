@@ -10,8 +10,9 @@ import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.sto
 import { useOpenClaimInPlan } from '@/features/review/composables/useOpenClaimInPlan'
 import { useReviewEvidence } from '@/features/review/composables/useReviewEvidence'
 import { useReviewKeys } from '@/features/review/composables/useReviewKeys'
-import { groupByProject } from '@/features/review/lib/review-groups'
+import { claimCount, groupByProject } from '@/features/review/lib/review-groups'
 import { keyAfterLeaving } from '@/features/review/lib/review-selection'
+import type { ProjectId } from '@/model/branded'
 import { useConsoleStore } from '@/stores/console.store'
 
 const store = useConsoleStore()
@@ -34,6 +35,9 @@ const groups = computed(() => {
     : reviewQueue.value
   return groupByProject(matching, taskById.value)
 })
+const waitingByProject = computed(
+  () => new Map(groupByProject(reviewQueue.value, taskById.value).map((project) => [project.projectId, claimCount(project)]))
+)
 const items = computed(() => groups.value.flatMap((group) => group.tasks.flatMap((task) => task.items)))
 
 const keyInUrl = computed(() => (route.name === 'review' && typeof route.params.key === 'string' ? route.params.key : null))
@@ -46,6 +50,11 @@ useReviewEvidence(items)
 async function show(key: string | null): Promise<void> {
   if (route.name !== 'review') return
   await router.replace(key === null ? { name: 'review' } : { name: 'review', params: { key } })
+}
+
+function waitingIn(projectId: ProjectId): string {
+  const count = waitingByProject.value.get(projectId) ?? 0
+  return `${count} ${count === 1 ? 'claim' : 'claims'} waiting`
 }
 
 function move(by: 1 | -1): void {
@@ -89,7 +98,7 @@ defineExpose({ canGoPrevious, canGoNext, move })
       </span>
     </div>
 
-    <section v-if="items.length" class="flex max-w-4xl shrink-0 flex-col gap-5" aria-label="Waiting for review" data-testid="review-list">
+    <section v-if="items.length" class="@container flex shrink-0 flex-col gap-5" aria-label="Waiting for review" data-testid="review-list">
       <section
         v-for="project in groups"
         :key="project.projectId"
@@ -102,6 +111,7 @@ defineExpose({ canGoPrevious, canGoNext, move })
           :project-id="project.projectId"
           :title="project.projectTitle"
           :company="project.companyName"
+          :waiting="waitingIn(project.projectId)"
           :project="projectById.get(project.projectId)"
         />
         <ReviewTaskGroup

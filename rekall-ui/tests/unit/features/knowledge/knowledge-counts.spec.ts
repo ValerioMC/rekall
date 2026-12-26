@@ -165,6 +165,32 @@ describe('the Knowledge tab on Review', () => {
     expect(view.find('[data-testid="review-knowledge-p-2"]').exists()).toBe(true)
   })
 
+  it('says on each row why the change was proposed, which task it came from and that it is out of date', async () => {
+    seedTwoProjects()
+    const view = mount(KnowledgeReviewPane, { global: { plugins: [pinia, router] } })
+    await flushPromises()
+
+    const rows = view.get('[data-testid="review-knowledge-p-2"]').findAll('[data-testid="review-knowledge-change"]')
+    expect(rows[0]!.get('[data-testid="review-knowledge-reason"]').text()).toBe(pageRewrite('c-4', 'WAL recovery runbook').reason)
+    expect(rows[0]!.get('[data-testid="task-code-chip"]').text()).toBe('task:OR-19')
+    expect(view.get('[data-testid="review-knowledge-p-1"]').findAll('[data-testid="review-knowledge-change"]')[2]!.text()).toContain('Out of date')
+  })
+
+  it('filters by the reason a change was proposed', async () => {
+    seedTwoProjects()
+    vi.mocked(changesApi.fetchChanges).mockImplementation(async (projectId) => ({
+      pending: [pageRewrite(`c-${projectId}`, 'Setup', { projectId, reason: projectId === OTHER ? 'Ledger was rebuilt' : 'Ports moved' })],
+      settled: []
+    }))
+    const view = mount(KnowledgeReviewPane, { global: { plugins: [pinia, router] } })
+    await flushPromises()
+
+    await view.get('[data-testid="review-knowledge-filter"]').setValue('rebuilt')
+
+    expect(view.find('[data-testid="review-knowledge-p-2"]').exists()).toBe(true)
+    expect(view.find('[data-testid="review-knowledge-p-1"]').exists()).toBe(false)
+  })
+
   it('links back to Claims when no knowledge changes wait but claims do', async () => {
     vi.mocked(changesApi.fetchPendingCounts).mockResolvedValue([])
     useConsoleStore().tasks = [

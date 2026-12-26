@@ -47,3 +47,7 @@ export function groupByProject(
     tasks: groupByTask(items)
   }))
 }
+
+export function claimCount(project: ReviewProjectGroup): number {
+  return project.tasks.reduce((sum, task) => sum + task.items.length, 0)
+}

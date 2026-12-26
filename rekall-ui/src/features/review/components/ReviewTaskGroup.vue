@@ -48,9 +48,9 @@ async function acceptTask(): Promise<void> {
 </script>
 
 <template>
-  <section class="review-task @container" :aria-labelledby="headingId" data-testid="review-group">
-    <header class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-4 py-2">
-      <div class="flex min-w-0 flex-[1_1_16rem] flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+  <section class="review-task" :aria-labelledby="headingId" data-testid="review-group">
+    <header class="task-head review-columns min-h-11 border-b border-border py-2">
+      <div class="name flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
         <h3 :id="headingId" class="min-w-0 text-body font-semibold text-text [overflow-wrap:anywhere]" data-testid="review-group-title">
           {{ group.taskTitle }}
         </h3>
@@ -59,12 +59,12 @@ async function acceptTask(): Promise<void> {
           <CopyAnchorButton :anchor="group.anchor" class="!size-5" />
         </span>
       </div>
-      <div class="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
-        <span v-if="blocked" :id="blockedId" class="text-caption text-text-subtle">
-          {{ unfinished === 1 ? '1 step is still open or running' : `${unfinished} steps are still open or running` }}
-        </span>
+      <span v-if="blocked" :id="blockedId" class="note text-caption text-text-subtle">
+        {{ unfinished === 1 ? '1 step is still open or running' : `${unfinished} steps are still open or running` }}
+      </span>
+      <div class="action">
         <AppButton
-          class="w-24"
+          class="w-full"
           size="sm"
           :disabled="blocked || isRunning"
           :aria-describedby="blocked ? blockedId : undefined"
@@ -96,4 +96,17 @@ async function acceptTask(): Promise<void> {
 
 <style scoped>
 .review-task + .review-task { border-top: 1px solid var(--color-border-strong); }
+.task-head { grid-template-areas: '. name name note note action'; }
+.name { grid-area: name; }
+.note { grid-area: note; }
+.action { grid-area: action; }
+
+@container (max-width: 64rem) {
+  .task-head { grid-template-areas: '. name name name action' '. note note note action'; }
+}
+
+@container (max-width: 39rem) {
+  .task-head { grid-template-areas: '. name name' '. note note' '. action action'; row-gap: 6px; }
+  .action { justify-self: end; width: 10rem; }
+}
 </style>

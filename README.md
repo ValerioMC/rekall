@@ -80,7 +80,7 @@ mkdir -p ~/.claude/rk && cp .claude/rk/*.md ~/.claude/rk/
 
 ## Review claimed work
 
-**Claims** groups waiting work by project and task. Use **Accept step** for one claim, **Accept task** for the task’s claimed work, or **Details** to open Plan. Task acceptance is available when every unfinished step has been claimed. **Knowledge** uses the same project header with its icon and company.
+**Claims** groups waiting work by project and task. Use **Accept step** for one claim, **Accept task** for the task’s claimed work, or press a claim’s row to open Plan. Task acceptance is available when every unfinished step has been claimed. **Knowledge** uses the same project header, and each waiting change shows why it was proposed and the task it came from.
 
 ## Review a static mockup
 

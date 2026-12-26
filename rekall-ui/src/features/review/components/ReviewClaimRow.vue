@@ -44,61 +44,60 @@ const FACT_DOT: Readonly<Record<ClaimFactTone, string>> = {
 </script>
 
 <template>
-  <li class="claim-row flex items-center gap-x-3 border-t border-border pr-4 first:border-t-0 hover:bg-surface-raised" :class="{ 'bg-surface-raised': selected }" :data-claim-key="item.key" :data-selected="selected" data-testid="review-item">
+  <li
+    class="claim-row group review-columns relative min-h-11 border-t border-border py-2 first:border-t-0 hover:bg-surface-raised"
+    :class="{ 'selected-row': selected }"
+    :data-claim-key="item.key"
+    :data-selected="selected"
+    data-testid="review-item"
+  >
+    <span class="gutter grid place-items-center" aria-hidden="true">
+      <span class="size-5"><StepSeal state="CLAIMED" style="--seal: var(--color-session); --seal-hi: var(--color-session-strong)" /></span>
+    </span>
     <button
       type="button"
-      class="claim-body focus-ring flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left"
+      class="claim-open min-w-0 text-left text-body font-medium text-text [overflow-wrap:anywhere]"
       :aria-current="selected || undefined"
       data-testid="review-item-open"
       @click="$emit('open')"
     >
-      <span class="size-5.5 shrink-0" aria-hidden="true"><StepSeal state="CLAIMED" style="--seal: var(--color-session); --seal-hi: var(--color-session-strong)" /></span>
-      <span class="min-w-0 flex-1">
-        <span class="block text-body font-medium text-text [overflow-wrap:anywhere]" data-testid="review-item-title">
-          {{ item.stepTitle ?? 'Handed in whole' }}
-        </span>
-        <span v-if="claim.place.value || claim.facts.value.length" class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-text-muted">
-          <span v-if="claim.place.value" data-testid="review-item-line">Step {{ claim.place.value.number }} of {{ claim.place.value.total }}</span>
-          <span v-for="fact in claim.facts.value" :key="fact.id" class="inline-flex items-center gap-1.5" :class="FACT_TONE[fact.tone]" :data-fact="fact.id">
-            <span class="size-1.5 rounded-full" :class="FACT_DOT[fact.tone]" aria-hidden="true" />
-            {{ fact.text }}
-          </span>
-        </span>
-      </span>
-      <span v-if="item.claimedAt" class="shrink-0 text-caption tabular-nums text-text-subtle">{{ ageLabel(item.claimedAt, now) }} ago</span>
+      <span data-testid="review-item-title">{{ item.stepTitle ?? 'Handed in whole' }}</span>
+      <svg class="ml-1 inline-block size-3.5 align-text-bottom" :class="selected ? 'text-accent' : 'text-text-subtle group-hover:text-text'" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
     </button>
-    <div class="claim-actions grid shrink-0 grid-cols-[6rem_4.5rem] items-center gap-2">
-      <AppButton
-        v-if="item.stepId"
-        class="col-start-1"
-        size="sm"
-        :disabled="isRunning"
-        data-testid="review-accept-step"
-        @click="acceptStep"
-      >
+    <span v-if="claim.place.value || claim.facts.value.length" class="facts flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-text-muted">
+      <span v-if="claim.place.value" data-testid="review-item-line">Step {{ claim.place.value.number }} of {{ claim.place.value.total }}</span>
+      <span v-for="fact in claim.facts.value" :key="fact.id" class="inline-flex items-center gap-1.5" :class="FACT_TONE[fact.tone]" :data-fact="fact.id">
+        <span class="size-1.5 rounded-full" :class="FACT_DOT[fact.tone]" aria-hidden="true" />
+        {{ fact.text }}
+      </span>
+    </span>
+    <span v-if="item.claimedAt" class="age text-right text-caption tabular-nums text-text-subtle">{{ ageLabel(item.claimedAt, now) }} ago</span>
+    <div class="action relative z-10">
+      <AppButton v-if="item.stepId" class="w-full" size="sm" :disabled="isRunning" data-testid="review-accept-step" @click="acceptStep">
         Accept step
       </AppButton>
-      <button
-        type="button"
-        class="focus-ring col-start-2 inline-flex h-7 items-center justify-center gap-1.5 rounded-control text-small hover:bg-surface-hover hover:text-text"
-        :class="selected ? 'text-accent' : 'text-text-muted'"
-        :data-testid="selected ? 'review-open-key' : 'review-details'"
-        :aria-label="`Details for ${item.stepTitle ?? item.taskTitle}`"
-        @click="$emit('open')"
-      >
-        Details
-        <svg class="size-2" viewBox="0 0 8 8" fill="none" aria-hidden="true">
-          <path d="m3 1.5 2.5 2.5L3 6.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </button>
     </div>
   </li>
 </template>
 
 <style scoped>
+.claim-row { grid-template-areas: 'gutter title title facts age action'; }
+.gutter { grid-area: gutter; }
+.claim-open { grid-area: title; outline: none; }
+.claim-open::after { content: ''; position: absolute; inset: 0; }
+.claim-open:focus-visible::after { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.facts { grid-area: facts; }
+.age { grid-area: age; }
+.action { grid-area: action; }
+
+@container (max-width: 64rem) {
+  .claim-row { grid-template-areas: 'gutter title title age action' 'gutter facts facts age action'; }
+}
+
 @container (max-width: 39rem) {
-  .claim-row { flex-wrap: wrap; }
-  .claim-body { flex-basis: 100%; }
-  .claim-actions { margin: 0 0 0.625rem auto; }
+  .claim-row { grid-template-areas: 'gutter title age' '. facts facts' '. action action'; row-gap: 6px; }
+  .action { justify-self: end; width: 10rem; }
 }
 </style>

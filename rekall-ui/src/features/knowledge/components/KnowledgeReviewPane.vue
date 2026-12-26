@@ -3,13 +3,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { RouterLink } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
-import { relativeTime } from '@/common/format/relative-time'
 import { useAsyncAction } from '@/composables/useAsyncAction'
-import { useNarrowerThan } from '@/composables/useNarrowerThan'
 import KnowledgeGlyph from '@/features/knowledge/components/KnowledgeGlyph.vue'
-import TaskCodeChip from '@/features/knowledge/components/TaskCodeChip.vue'
+import KnowledgeReviewRow from '@/features/knowledge/components/KnowledgeReviewRow.vue'
 import { useKnowledgeStream } from '@/features/knowledge/composables/useKnowledgeStream'
-import { verbOf } from '@/features/knowledge/lib/change-words'
 import { buildKnowledgeReviewGroup, filterKnowledgeReviewGroups } from '@/features/knowledge/lib/review-groups'
 import { useKnowledgeChangesStore } from '@/features/knowledge/store/changes.store'
 import { useProjectComponentStream } from '@/features/project/composables/useProjectComponentStream'
@@ -28,8 +25,6 @@ const consoleStore = useConsoleStore()
 const { reviewQueue, projects } = storeToRefs(consoleStore)
 const { run } = useAsyncAction()
 
-const paneRoot = ref<HTMLElement | null>(null)
-const narrow = useNarrowerThan(paneRoot, 48)
 const filter = ref('')
 const loading = ref(!store.countsLoaded)
 
@@ -79,7 +74,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="paneRoot" class="flex min-h-0 flex-1 flex-col" data-testid="review-knowledge-pane">
+  <div class="flex min-h-0 flex-1 flex-col" data-testid="review-knowledge-pane">
     <div v-if="loading" class="flex flex-col gap-3 py-3" aria-hidden="true" data-testid="review-knowledge-loading">
       <div class="skeleton h-8 w-80 max-w-full rounded-control" />
       <div class="skeleton h-28 w-full rounded-card" />
@@ -130,7 +125,7 @@ onMounted(() => {
         <AppButton size="sm" variant="quiet" data-testid="review-knowledge-clear-filter" @click="filter = ''">Clear filter</AppButton>
       </div>
 
-      <section v-else class="flex max-w-4xl flex-col gap-5" aria-label="Projects with waiting knowledge changes" data-testid="review-knowledge">
+      <section v-else class="@container flex flex-col gap-5" aria-label="Projects with waiting knowledge changes" data-testid="review-knowledge">
         <article
           v-for="(group, index) in visibleGroups"
           :key="group.projectId"
@@ -143,76 +138,53 @@ onMounted(() => {
             :project-id="group.projectId"
             :title="group.projectTitle"
             :company="group.companyName"
+            :waiting="`${group.count} ${group.count === 1 ? 'change' : 'changes'} waiting`"
             :project="projectById.get(group.projectId)"
-          />
-          <div class="flex flex-wrap items-center gap-x-3.5 gap-y-3 px-4 py-2.5">
-            <div class="min-w-0 flex-1">
-              <span class="text-small tabular-nums text-text-muted">{{ group.count }} {{ group.count === 1 ? 'change' : 'changes' }} waiting</span>
-              <div
-                v-if="group.restructureCount || group.staleCount || group.sourceTaskCodes.length"
-                class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-small text-text-subtle"
-              >
-                <span
-                  v-if="group.restructureCount"
-                  class="inline-flex items-center gap-1.5 rounded-full border border-session/30 bg-session/12 px-2 py-0.5 text-caption font-medium text-session-strong"
-                  data-testid="review-knowledge-restructure"
+          >
+            <span
+              v-if="group.restructureCount"
+              class="inline-flex items-center gap-1.5 rounded-full border border-session/30 bg-session/12 px-2 py-0.5 text-caption font-medium text-session-strong"
+              data-testid="review-knowledge-restructure"
+            >
+              <KnowledgeGlyph shape="CHANGES" class="size-3" />
+              Restructure · {{ group.restructureCount }} {{ group.restructureCount === 1 ? 'change' : 'changes' }}
+            </span>
+            <span
+              v-if="group.staleCount"
+              class="inline-flex items-center rounded-full bg-warn-soft px-2 py-0.5 text-caption font-semibold text-warn"
+              data-testid="review-knowledge-stale"
+            >
+              {{ group.staleCount }} out of date
+            </span>
+            <template #action>
+              <RouterLink v-slot="{ href, navigate }" :to="group.path" custom>
+                <a
+                  :href="href"
+                  class="review-open focus-ring inline-flex h-7 w-full items-center justify-center rounded-control px-2.5 text-caption"
+                  :class="index === 0 ? 'key-gold font-semibold' : 'key-slate font-medium'"
+                  data-testid="review-knowledge-open"
+                  @click="navigate"
                 >
-                  <KnowledgeGlyph shape="CHANGES" class="size-3" />
-                  Restructure · {{ group.restructureCount }} {{ group.restructureCount === 1 ? 'change' : 'changes' }}
-                </span>
-                <span
-                  v-if="group.staleCount"
-                  class="inline-flex items-center rounded-full bg-warn-soft px-2 py-0.5 text-caption font-semibold text-warn"
-                  data-testid="review-knowledge-stale"
-                >
-                  {{ group.staleCount }} out of date
-                </span>
-                <template v-if="group.sourceTaskCodes.length">
-                  <span>from</span>
-                  <TaskCodeChip v-for="code in group.sourceTaskCodes" :key="code" :code="code" />
-                </template>
-              </div>
-            </div>
-            <RouterLink v-slot="{ href, navigate }" :to="group.path" custom>
-              <a
-                :href="href"
-                class="focus-ring inline-flex h-8 shrink-0 items-center rounded-control px-3.5 text-body"
-                :class="index === 0 ? 'key-gold font-semibold' : 'key-slate'"
-                data-testid="review-knowledge-open"
-                @click="navigate"
-              >
-                Review {{ group.count }} {{ group.count === 1 ? 'change' : 'changes' }}
-              </a>
-            </RouterLink>
-          </div>
+                  Review {{ group.count }} {{ group.count === 1 ? 'change' : 'changes' }}
+                </a>
+              </RouterLink>
+            </template>
+          </ReviewProjectHeading>
 
           <ul
             v-if="group.pending.length"
-            class="divide-y divide-border/65 border-t border-border bg-canvas/35"
+            class="divide-y divide-border/65 bg-canvas/35"
             :aria-label="`Pending changes in ${group.projectTitle}`"
             data-testid="review-knowledge-preview"
           >
-            <li
-              v-for="change in group.pending"
-              :key="change.id"
-              class="grid min-h-9 items-center gap-3 py-1.5 pr-4 text-small"
-              :class="narrow ? 'grid-cols-[8rem_minmax(0,1fr)_auto] pl-4' : 'grid-cols-[8.75rem_minmax(0,1fr)_auto] pl-12'"
-              data-testid="review-knowledge-change"
-            >
-              <span class="inline-flex items-center gap-1.5 whitespace-nowrap text-text-muted">
-                <KnowledgeGlyph :shape="change.subject" class="size-3.5" />
-                <span>{{ verbOf(change) }}</span>
-              </span>
-              <span class="min-w-0 truncate font-medium text-text">{{ change.title }}</span>
-              <span class="inline-flex items-center gap-2.5 whitespace-nowrap text-caption tabular-nums text-text-subtle">
-                <span v-if="change.stale" class="font-medium text-warn">Out of date</span>
-                <span v-if="change.runId" class="font-medium text-session-strong">Restructure</span>
-                <span>{{ relativeTime(change.updatedAt) }}</span>
-              </span>
-            </li>
+            <KnowledgeReviewRow v-for="change in group.pending" :key="change.id" :change="change" />
           </ul>
         </article>
       </section>
     </template>
   </div>
 </template>
+
+<style scoped>
+.review-open.key-slate:not(:hover) { background: var(--color-surface); }
+</style>

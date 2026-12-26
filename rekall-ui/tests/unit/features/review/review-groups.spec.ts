@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupByProject, groupByTask } from '@/features/review/lib/review-groups'
+import { claimCount, groupByProject, groupByTask } from '@/features/review/lib/review-groups'
 import type { ReviewItem } from '@/features/catalog/model/review'
 import type { ProjectId, TaskId, TaskStepId } from '@/model/branded'
 
@@ -41,5 +41,16 @@ describe('groupByProject', () => {
       [['a1', 'a2'], ['c1']], [['b1']]
     ])
     expect(groupByProject(queue.filter((entry) => entry.taskId !== 'A'), tasks).map((group) => group.projectId)).toEqual(['west', 'east'])
+  })
+})
+
+describe('claimCount', () => {
+  it('counts the waiting claims of every task in a project', () => {
+    const project = { projectId: 'east' as ProjectId, projectTitle: 'Atlas', companyName: 'Northwind' }
+    const tasks = new Map<TaskId, typeof project>([['A' as TaskId, project], ['B' as TaskId, project]])
+
+    const [group] = groupByProject([item('a1', 'A'), item('a2', 'A'), item('b1', 'B')], tasks)
+
+    expect(claimCount(group!)).toBe(3)
   })
 })
