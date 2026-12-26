@@ -20,17 +20,21 @@ function talkEntry(item: TimelineItem, commandStart: string): readonly TalkEntry
   return [{ kind: 'typed', key: item.key, text: item.text }]
 }
 
-/** How many turns ended with something said to the person. */
-export function answerCount(timeline: Timeline): number {
-  let count = 0
-  let spoke = false
+export function answeredTurns(timeline: Timeline): readonly (readonly string[])[] {
+  const turns: (readonly string[])[] = []
+  let answers: readonly string[] = []
   for (const item of timeline.items) {
-    if (isAnswer(item)) spoke = true
+    if (isAnswer(item)) answers = [...answers, item.key]
     if (item.kind !== 'turn-footer') continue
-    count += Number(spoke)
-    spoke = false
+    if (answers.length > 0) turns.push(answers)
+    answers = []
   }
-  return count
+  return turns
+}
+
+export function turnWasStopped({ items }: Timeline): boolean {
+  const last = items.filter(({ kind }) => kind === 'user' || kind === 'turn-footer').at(-1)
+  return last?.kind === 'turn-footer' && last.outcome === 'interrupted'
 }
 
 function isAnswer(item: TimelineItem): item is Extract<TimelineItem, { kind: 'assistant' }> {

@@ -28,6 +28,23 @@ export interface Utterance {
   readonly speed: SpeechSpeed
 }
 
+export interface SentenceToRead {
+  readonly reader: string
+  readonly id: string
+  readonly utterance: Utterance
+}
+
+export interface Reading {
+  readonly reader: string
+  readonly sentenceId: string
+  readonly stage: 'asked' | 'started' | 'ended'
+}
+
+export interface ReadingFailure {
+  readonly reader: string
+  readonly text: string
+}
+
 export type SpeechEvent =
   | { readonly kind: 'started' | 'finished' | 'silenced' }
   | { readonly kind: 'failed'; readonly text: string }

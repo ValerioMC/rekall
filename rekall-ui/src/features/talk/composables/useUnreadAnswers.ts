@@ -1,12 +1,21 @@
 import { computed, ref, watch, type ComputedRef } from 'vue'
 
-/** How many answers arrived since the panel was last open. */
-export function useUnreadAnswers(answers: () => number, folded: () => boolean): ComputedRef<number> {
-  const read = ref(answers())
+export function useUnreadAnswers(
+  answeredTurns: () => readonly (readonly string[])[],
+  heardAnswers: () => ReadonlySet<string>,
+  isFolded: () => boolean
+): ComputedRef<number> {
+  const seen = ref(answeredTurns().length)
 
-  watch([answers, folded], ([count, isFolded]) => {
-    if (!isFolded || count < read.value) read.value = count
+  watch([() => answeredTurns().length, isFolded], ([count, folded]) => {
+    if (!folded || count < seen.value) seen.value = count
   })
 
-  return computed(() => (folded() ? Math.max(0, answers() - read.value) : 0))
+  return computed(() => {
+    if (!isFolded()) return 0
+    const heard = heardAnswers()
+    return answeredTurns()
+      .slice(seen.value)
+      .filter((answers) => !answers.every((key) => heard.has(key))).length
+  })
 }

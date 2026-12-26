@@ -620,6 +620,11 @@
   cursor: crosshair !important;
 }
 
+::highlight(talk-spoken) {
+  color: var(--color-text);
+  background-color: color-mix(in srgb, var(--color-session) 34%, transparent);
+}
+
 /* Destructive key: {@link key-slate} with a red label; the face stays neutral. */
 @utility key-danger {
   @apply key-slate;

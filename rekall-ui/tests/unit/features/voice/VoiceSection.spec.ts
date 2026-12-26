@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import VoiceSection from '@/features/voice/components/VoiceSection.vue'
@@ -59,6 +59,7 @@ async function chooseLanguage(section: VueWrapper, language: string): Promise<vo
   await flushPromises()
 }
 
+afterEach(() => vi.useRealTimers())
 enableAutoUnmount(afterEach)
 
 describe('the choices of Talk and dictation', () => {
@@ -268,6 +269,8 @@ describe('the choices of Talk and dictation', () => {
   })
 
   describe('the sample', () => {
+    beforeEach(() => void vi.useFakeTimers())
+
     it.each([
       ['en-US', 'ava', 'The discount comes off first, and VAT is added to what is left.'],
       ['it-IT', 'alice', "Lo sconto si toglie prima, e l'IVA si aggiunge a quello che resta."]
@@ -358,7 +361,7 @@ describe('the choices of Talk and dictation', () => {
       expect(sampleSays(section)).toBe('Play a sample')
     })
 
-    it('is not heard by dictation: the microphone rests while it plays', async () => {
+    it('is not heard by dictation: the microphone rests until its echo has died', async () => {
       const { restVoice } = installVoice()
       const { emit } = installSpeech(DOWNLOADED)
       const section = await openReadingAloud()
@@ -369,7 +372,9 @@ describe('the choices of Talk and dictation', () => {
       expect(restVoice.mock.calls).toEqual([[true]])
 
       emit({ kind: 'finished' })
-      await flushPromises()
+      await vi.advanceTimersByTimeAsync(299)
+      expect(restVoice.mock.calls).toEqual([[true]])
+      await vi.advanceTimersByTimeAsync(1)
       expect(restVoice.mock.calls).toEqual([[true], [false]])
     })
 
@@ -382,7 +387,7 @@ describe('the choices of Talk and dictation', () => {
       await flushPromises()
 
       section.unmount()
-      await flushPromises()
+      await vi.advanceTimersByTimeAsync(300)
 
       expect(restVoice.mock.lastCall).toEqual([false])
     })

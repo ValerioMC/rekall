@@ -26,7 +26,7 @@ const basicVoices = computed(() => {
 
 function toggleSample(): void {
   if (isPlaying.value) stop()
-  else void play({ language: language.value, voiceId: voiceId.value || undefined, speed: speed.value })
+  else play({ language: language.value, voiceId: voiceId.value || undefined, speed: speed.value })
 }
 
 watch([readAloud, voiceId, speed, () => dictation.language], stop)

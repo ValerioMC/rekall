@@ -67,12 +67,19 @@ export class FakeEventSource {
   onopen: (() => void) | null = null
   onmessage: ((message: MessageEvent<string>) => void) | null = null
   onerror: (() => void) | null = null
+  private readonly listeners = new Map<string, () => void>()
 
   constructor(readonly url: string) {
     FakeEventSource.instances.push(this)
   }
 
-  addEventListener(): void {}
+  addEventListener(name: string, listener: () => void): void {
+    this.listeners.set(name, listener)
+  }
+
+  finishReplay(): void {
+    this.listeners.get('replayed')?.()
+  }
 
   close(): void {
     this.closed = true

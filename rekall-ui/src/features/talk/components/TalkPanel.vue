@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { runsOnMac } from '@/common/shell/history-shortcut'
 import CloseGlyph from '@/components/ui/CloseGlyph.vue'
 import ProjectMark from '@/components/ui/ProjectMark.vue'
@@ -14,15 +14,20 @@ import TalkConversation from '@/features/talk/components/TalkConversation.vue'
 import TalkDraft from '@/features/talk/components/TalkDraft.vue'
 import TalkPointer from '@/features/talk/components/TalkPointer.vue'
 import TalkGlyph from '@/features/talk/components/TalkGlyph.vue'
+import TalkVoiceKey from '@/features/talk/components/TalkVoiceKey.vue'
+import { useAutoSend } from '@/features/talk/composables/useAutoSend'
+import { useHeard } from '@/features/talk/composables/useHeard'
 import { usePointing } from '@/features/talk/composables/usePointing'
+import { useSpokenAnswers } from '@/features/talk/composables/useSpokenAnswers'
 import { useStartTalk } from '@/features/talk/composables/useStartTalk'
 import { useTalkHeading } from '@/features/talk/composables/useTalkHeading'
 import { useTalkMicrophone } from '@/features/talk/composables/useTalkMicrophone'
 import { useUnreadAnswers } from '@/features/talk/composables/useUnreadAnswers'
 import { draftRows } from '@/features/talk/lib/draft-rows'
 import { sendShortcutLabel, sendsTalk } from '@/features/talk/lib/send-shortcut'
-import { answerCount, talkEntries } from '@/features/talk/lib/talk-entries'
+import { answeredTurns, talkEntries, turnWasStopped } from '@/features/talk/lib/talk-entries'
 import { talkMessage } from '@/features/talk/lib/talk-message'
+import { voiceWaitsFor } from '@/features/talk/lib/turn'
 import type { TalkSubject } from '@/features/talk/model/talk'
 import { useTalkStore } from '@/features/talk/store/talk.store'
 import ThreadApproval from '@/features/thread/components/ThreadApproval.vue'
@@ -52,10 +57,6 @@ const heading = useTalkHeading(
 const status = usePeekedChat(() => props.session)
 const timeline = computed(() => chat.timelineOf(props.session.id))
 const entries = computed(() => talkEntries(timeline.value, props.session.provider))
-const unread = useUnreadAnswers(
-  () => answerCount(timeline.value),
-  () => talk.folded
-)
 const { sendError, answerError, answeredDecision, stopRequested, pending, answering, send, stopTurn, answer } = useChatReplies(
   () => props.session,
   () => undefined
@@ -67,19 +68,72 @@ const { refusal, isOpening, start } = useStartTalk(() => props.subject)
 
 const rows = computed(() => draftRows(talk.draft, place.value, provisional.value))
 const takesMessages = computed(() => (status.value === 'idle' || status.value === 'working') && !chat.sending)
-const canSend = computed(() => takesMessages.value && (talk.canSend || typed.value.trim() !== ''))
+const hasSettledWords = computed(() => talk.canSend || typed.value.trim() !== '')
+const { heard, hasFinished } = useHeard(() => provisional.value)
+const { phase, fill, hold, sendNow } = useAutoSend({
+  microphone: () => microphone.value,
+  heard: () => heard.value,
+  dottedWords: () => provisional.value,
+  hasSettledWords: () => hasSettledWords.value,
+  takesMessages: () => takesMessages.value && isModalOpen.value === 0,
+  isPointing: () => isPointing.value,
+  send: sendDraft
+})
+const waitsForLastWords = computed(() => phase.value !== null && provisional.value !== '')
+const canSend = computed(() => takesMessages.value && (hasSettledWords.value || waitsForLastWords.value))
+
+const { isReading, spoken, heardAnswers, problem: readingProblem, cutIn } = useSpokenAnswers({
+  session: () => props.session.id,
+  isReplayed: () => chat.isReplayed(props.session.id),
+  isWorking: () => timeline.value.turn !== 'idle',
+  wasStopped: () => turnWasStopped(timeline.value),
+  entries: () => entries.value,
+  requestId: () => pending.value?.requestId ?? null,
+  mayStart: () => hasFinished.value && !voiceWaitsFor(phase.value)
+})
+const unread = useUnreadAnswers(
+  () => answeredTurns(timeline.value),
+  () => heardAnswers.value,
+  () => talk.folded
+)
 
 function addTyped(): void {
   talk.hear(place.value, typed.value)
   typed.value = ''
 }
 
-async function sendDraft(): Promise<void> {
-  if (!canSend.value) return
+async function sendDraft(): Promise<boolean> {
+  if (!takesMessages.value || !hasSettledWords.value) return false
   addTyped()
   const sent = talk.draft
-  if (await send(talkMessage(sent))) talk.clearSent(props.subject, sent)
+  const isSent = await send(talkMessage(sent))
+  if (isSent) talk.clearSent(props.subject, sent)
+  return isSent
 }
+
+function takeTurn(): void {
+  if (isReading.value) cutIn()
+  else sendNow()
+}
+
+function stopAnswer(): void {
+  cutIn()
+  void stopTurn()
+}
+
+function edit(id: string, words: string): void {
+  talk.edit(id, words)
+  hold()
+}
+
+function remove(id: string): void {
+  talk.remove(id)
+  hold()
+}
+
+watch(typed, (text) => {
+  if (text !== '') hold()
+})
 
 async function fold(fromKeyboard: boolean): Promise<void> {
   const heldFocus = sheet.value?.contains(document.activeElement) ?? false
@@ -101,15 +155,16 @@ function onPanelKey(event: KeyboardEvent): void {
   if (event.key === 'Escape' && !event.isComposing) void fold(true)
 }
 
-function onSendShortcut(event: KeyboardEvent): void {
-  if (!sendsTalk(event, mac) || event.repeat || isModalOpen.value > 0 || !canSend.value) return
+function onTurnShortcut(event: KeyboardEvent): void {
+  if (!sendsTalk(event, mac) || event.repeat || isModalOpen.value > 0) return
+  if (!isReading.value && !canSend.value) return
   event.preventDefault()
   event.stopPropagation()
-  void sendDraft()
+  takeTurn()
 }
 
-onMounted(() => document.addEventListener('keydown', onSendShortcut, { capture: true }))
-onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { capture: true }))
+onMounted(() => document.addEventListener('keydown', onTurnShortcut, { capture: true }))
+onBeforeUnmount(() => document.removeEventListener('keydown', onTurnShortcut, { capture: true }))
 </script>
 
 <template>
@@ -133,15 +188,18 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
               <ProjectMark v-if="heading.project" :project-id="heading.project.id" :icon="heading.project.icon" :image-version="heading.project.iconImageVersion" :size="14" />
               <span class="truncate">{{ heading.owner }}</span>
             </span>
-            <button type="button" class="talk-corner focus-ring" title="Fold" aria-label="Fold the talk" data-testid="talk-fold" @click="fold($event.detail === 0)">
-              <TalkGlyph name="fold" class="!size-3.5" />
-            </button>
-            <button type="button" class="talk-corner focus-ring" title="Close" aria-label="Close the talk" data-testid="talk-close" @click="talk.close($event.detail === 0)">
-              <CloseGlyph />
-            </button>
+            <span class="flex shrink-0">
+              <TalkVoiceKey class="talk-corner" />
+              <button type="button" class="talk-corner focus-ring" title="Fold" aria-label="Fold the talk" data-testid="talk-fold" @click="fold($event.detail === 0)">
+                <TalkGlyph name="fold" class="!size-3.5" />
+              </button>
+              <button type="button" class="talk-corner focus-ring" title="Close" aria-label="Close the talk" data-testid="talk-close" @click="talk.close($event.detail === 0)">
+                <CloseGlyph />
+              </button>
+            </span>
           </header>
 
-          <TalkConversation :heading="heading" :entries="entries" :provider="session.provider" :status="status" :stopping="stopRequested" @stop="stopTurn">
+          <TalkConversation :heading="heading" :entries="entries" :provider="session.provider" :status="status" :stopping="stopRequested" :spoken="spoken" @stop="stopAnswer">
             <ThreadApproval
               v-if="pending"
               :key="pending.requestId"
@@ -158,7 +216,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
             />
           </TalkConversation>
 
-          <TalkDraft v-if="rows.length > 0" :rows="rows" @edit="talk.edit" @remove="talk.remove" />
+          <TalkDraft v-if="rows.length > 0" :rows="rows" @edit="edit" @remove="remove" @focusin="hold" />
 
           <TalkControls
             v-model="typed"
@@ -173,8 +231,14 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
             :ended="status === 'ended'"
             :restart-refusal="refusal"
             :restarting="isOpening"
+            :phase="phase"
+            :fill="fill"
+            :reading="isReading"
+            :reading-problem="readingProblem"
+            :asks-approval="pending !== null"
             @add="addTyped"
-            @send="sendDraft"
+            @turn="takeTurn"
+            @wait="hold"
             @listen="listen"
             @mute="mute"
             @point="isPointing ? stopPointing() : startPointing()"
@@ -184,7 +248,20 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onSendShortcut, { 
       </Transition>
     </div>
     <Transition name="talk-bar" :css="!talk.instant">
-      <TalkBar v-if="talk.folded" ref="bar" :heading="heading" :microphone="microphone" :unread="unread" :asks-approval="pending !== null" @unfold="unfold" />
+      <TalkBar
+        v-if="talk.folded"
+        ref="bar"
+        :heading="heading"
+        :microphone="microphone"
+        :phase="phase"
+        :fill="fill"
+        :working="status === 'working'"
+        :reading="isReading"
+        :not-sent="sendError !== null"
+        :unread="unread"
+        :asks-approval="pending !== null"
+        @unfold="unfold"
+      />
     </Transition>
     <TalkPointer v-if="isPointing" :target="pointedAt" />
   </div>

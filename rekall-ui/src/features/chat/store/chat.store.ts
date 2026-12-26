@@ -25,6 +25,7 @@ export const useChatStore = defineStore('chat', () => {
   const activeChatId = ref<TerminalId | null>(null)
   const connection = ref<ChatConnection>({ connected: false, reconnecting: false })
   const followingIds = ref<readonly TerminalId[]>([])
+  const replayedIds = ref<readonly TerminalId[]>([])
   const executionChatId = ref<TerminalId | null>(null)
   const sendState = ref('saved')
   const answerState = ref('saved')
@@ -73,6 +74,18 @@ export const useChatStore = defineStore('chat', () => {
 
   function noteConnection(next: ChatConnection): void {
     connection.value = next
+  }
+
+  function isReplayed(id: TerminalId): boolean {
+    return replayedIds.value.includes(id)
+  }
+
+  function noteReplaying(id: TerminalId): void {
+    replayedIds.value = replayedIds.value.filter((replayed) => replayed !== id)
+  }
+
+  function noteReplayed(id: TerminalId): void {
+    if (!isReplayed(id)) replayedIds.value = [...replayedIds.value, id]
   }
 
   function chatForTask(taskId: TaskId | null): Terminal | null {
@@ -184,6 +197,9 @@ export const useChatStore = defineStore('chat', () => {
     knowledgeChatOf,
     sessionFor,
     noteConnection,
+    isReplayed,
+    noteReplaying,
+    noteReplayed,
     ingest,
     send,
     stop,

@@ -7,7 +7,7 @@ import { taskChipHtml, taskReferenceLabel } from '@/common/markdown/task-referen
 type MarkdownIt = Parameters<NonNullable<Parameters<typeof config>[0]['markdownItConfig']>>[0]
 type InlineRule = Parameters<MarkdownIt['inline']['ruler']['before']>[2]
 
-const TOKEN = 'rk_component_ref'
+export const REFERENCE_TOKEN = 'rk_component_ref'
 export const CHIP_CLASS = 'rk-component-ref'
 const DESCRIPTION_TITLE_MAX = 280
 
@@ -28,7 +28,7 @@ const referenceRule: InlineRule = (state, silent) => {
   if (close === -1 || close >= posMax) return false
   const name = src.slice(pos + 2, close)
   if (name.includes('\n') || name.trim() === '' || name.startsWith('[')) return false
-  if (!silent) state.push(TOKEN, '', 0).content = name
+  if (!silent) state.push(REFERENCE_TOKEN, '', 0).content = name
   state.pos = close + 2
   return true
 }
@@ -40,8 +40,8 @@ const referenceRule: InlineRule = (state, silent) => {
  * settle each chip once it does.
  */
 export function markComponentReferences(md: MarkdownIt): void {
-  md.inline.ruler.before('link', TOKEN, referenceRule)
-  md.renderer.rules[TOKEN] = (tokens, index) => {
+  md.inline.ruler.before('link', REFERENCE_TOKEN, referenceRule)
+  md.renderer.rules[REFERENCE_TOKEN] = (tokens, index) => {
     const written = tokens[index]?.content ?? ''
     const label = connectionReferenceLabel(written)
     if (label !== null) return connectionChipHtml(md.utils.escapeHtml(label))
@@ -52,6 +52,10 @@ export function markComponentReferences(md: MarkdownIt): void {
     const name = md.utils.escapeHtml(written)
     return `<span class="${CHIP_CLASS}" data-component="${name}" data-state="plain">${name}</span>`
   }
+}
+
+export function referenceName(written: string): string {
+  return connectionReferenceLabel(written) ?? taskReferenceLabel(written) ?? pageReferenceTitle(written) ?? written.trim()
 }
 
 export function componentTitle(component: ProjectComponent): string {

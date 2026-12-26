@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { emptyTimeline } from '@/features/chat/lib/timeline'
+import type { TurnOutcome } from '@/features/chat/model/chat-event'
 import type { AssistantItem, Timeline, TimelineItem, TurnFooterItem } from '@/features/chat/model/timeline'
-import { answerCount, talkEntries } from '@/features/talk/lib/talk-entries'
+import { answeredTurns, talkEntries, turnWasStopped } from '@/features/talk/lib/talk-entries'
 import { toolItem } from '../chat/support'
 
 function said(key: string, text: string): TimelineItem {
@@ -12,8 +13,8 @@ function answer(key: string, text: string, parentToolUseId: string | null = null
   return { kind: 'assistant', key, messageId: key, text, complete: true, parentToolUseId }
 }
 
-function turnEnd(key: string): TurnFooterItem {
-  return { kind: 'turn-footer', key, usage: emptyTimeline().tokens, durationMs: 1, outcome: 'completed', costUsd: null, context: null } as TurnFooterItem
+function turnEnd(key: string, outcome: TurnOutcome = 'completed'): TurnFooterItem {
+  return { kind: 'turn-footer', key, usage: emptyTimeline().tokens, durationMs: 1, outcome, costUsd: null, context: null }
 }
 
 function timelineOf(...items: TimelineItem[]): Timeline {
@@ -40,9 +41,17 @@ describe('what the talk panel shows of a chat', () => {
     ])
   })
 
-  it('counts a turn as one answer however many messages it holds', () => {
+  it('lists the answers of each turn that ended with something said', () => {
     const timeline = timelineOf(answer('a', 'Let me look.'), answer('b', 'Done.'), turnEnd('1'), turnEnd('2'), answer('c', 'Yes.'), turnEnd('3'), answer('d', 'still'))
 
-    expect(answerCount(timeline)).toBe(2)
+    expect(answeredTurns(timeline)).toEqual([['a', 'b'], ['c']])
+  })
+
+  it('knows a turn that was stopped, until the next message', () => {
+    const stopped = [said('1', 'go'), answer('a', 'Let me'), turnEnd('2', 'interrupted')]
+
+    expect(turnWasStopped(timelineOf(...stopped))).toBe(true)
+    expect(turnWasStopped(timelineOf(...stopped, said('3', 'again')))).toBe(false)
+    expect(turnWasStopped(timelineOf(said('1', 'go'), answer('a', 'Done.'), turnEnd('2')))).toBe(false)
   })
 })

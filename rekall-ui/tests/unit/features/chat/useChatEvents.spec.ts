@@ -105,6 +105,24 @@ describe('useChatEvents', () => {
     expect(latest().url).toBe(`/api/chat/${FIRST}/events?after=2`)
   })
 
+  it('knows when everything said before has been replayed, each time it opens the stream', async () => {
+    const chat = useChatStore()
+    start(FIRST)
+    latest().open()
+    latest().emit({ seq: 1, type: 'userMessage', text: 'go' })
+    expect(chat.isReplayed(FIRST)).toBe(false)
+
+    latest().finishReplay()
+    expect(chat.isReplayed(FIRST)).toBe(true)
+
+    session.value = SECOND
+    await nextTick()
+    expect([chat.isReplayed(FIRST), chat.isReplayed(SECOND)]).toEqual([true, false])
+    session.value = FIRST
+    await nextTick()
+    expect(chat.isReplayed(FIRST)).toBe(false)
+  })
+
   it('closes the previous stream when the session changes', async () => {
     start(FIRST)
     const first = latest()

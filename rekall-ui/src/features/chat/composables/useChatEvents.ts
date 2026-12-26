@@ -31,6 +31,8 @@ export function useChatEvents(sessionId: Ref<TerminalId | null>): ChatEventStrea
   function open(id: TerminalId): void {
     const next = new EventSource(chatEventsUrl(id, chat.timelineOf(id).lastSeq))
     source = next
+    chat.noteReplaying(id)
+    next.addEventListener('replayed', () => chat.noteReplayed(id))
     next.onopen = () => {
       connected.value = true
       reconnecting.value = false

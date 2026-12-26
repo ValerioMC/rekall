@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import TalkBarSignal from '@/features/talk/components/TalkBarSignal.vue'
 import TalkGlyph from '@/features/talk/components/TalkGlyph.vue'
 import type { TalkHeading } from '@/features/talk/composables/useTalkHeading'
 import type { MicrophoneState } from '@/features/talk/composables/useTalkMicrophone'
-import DictationLevel from '@/features/voice/components/DictationLevel.vue'
+import type { PauseFill } from '@/features/talk/lib/pause-fill'
+import type { TurnPhase } from '@/features/talk/lib/turn'
 
 /** The folded talk, at the right end of the dock's row: still listening, and marked when something waits to be read. */
-const props = defineProps<{ heading: TalkHeading; microphone: MicrophoneState; unread: number; asksApproval: boolean }>()
+const props = defineProps<{
+  heading: TalkHeading
+  microphone: MicrophoneState
+  phase: TurnPhase | null
+  fill: PauseFill | null
+  working: boolean
+  reading: boolean
+  notSent: boolean
+  unread: number
+  asksApproval: boolean
+}>()
 
 const emit = defineEmits<{ unfold: [fromKeyboard: boolean] }>()
 
@@ -15,6 +27,7 @@ const name = computed(() => (props.heading.kind === 'task' ? props.heading.owner
 const hint = computed(() => (props.heading.kind === 'task' ? 'Open the talk' : `Open the talk about ${props.heading.about}`))
 const news = computed(() => {
   if (props.asksApproval) return 'Asks approval'
+  if (props.notSent) return 'Not sent'
   if (props.unread === 0) return null
   return props.unread === 1 ? '1 answer' : `${props.unread} answers`
 })
@@ -31,8 +44,7 @@ defineExpose({ focus: () => key.value?.focus() })
     data-testid="talk-bar"
     @click="emit('unfold', $event.detail === 0)"
   >
-    <DictationLevel v-if="microphone === 'listening'" level="live" />
-    <TalkGlyph v-else name="talk" class="!size-3.5 text-text-subtle" />
+    <TalkBarSignal :microphone="microphone" :phase="phase" :fill="fill" :working="working" :reading="reading" />
     <span>Talk <span class="text-caption text-text-subtle" :class="heading.kind === 'task' ? 'font-mono' : 'font-normal'">{{ name }}</span></span>
     <span role="status">
       <span v-if="news" class="inline-flex h-5.5 items-center rounded-full bg-session px-2 text-caption font-semibold text-session-ink" data-testid="talk-bar-news">{{ news }}</span>

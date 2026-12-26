@@ -38,18 +38,33 @@ impl EventStream {
         Self { response, buffer: String::new() }
     }
 
-    async fn next(&mut self) -> Option<Frame> {
+    async fn next_block(&mut self) -> Option<String> {
         loop {
             if let Some(end) = self.buffer.find("\n\n") {
-                let block: String = self.buffer.drain(..end + 2).collect();
-                if let Some(frame) = frame_of(&block) {
-                    return Some(frame);
-                }
-                continue;
+                return Some(self.buffer.drain(..end + 2).collect());
             }
             let chunk = tokio::time::timeout(Duration::from_secs(10), self.response.chunk()).await.expect("an event within 10 s").expect("the stream is readable")?;
             self.buffer.push_str(&String::from_utf8_lossy(&chunk));
         }
+    }
+
+    async fn next(&mut self) -> Option<Frame> {
+        loop {
+            if let Some(frame) = frame_of(&self.next_block().await?) {
+                return Some(frame);
+            }
+        }
+    }
+
+    async fn backlog(&mut self) -> Vec<Frame> {
+        let mut seen = Vec::new();
+        while let Some(block) = self.next_block().await {
+            if block.contains("event: replayed") {
+                return seen;
+            }
+            seen.extend(frame_of(&block));
+        }
+        panic!("the stream ended before its backlog did");
     }
 
     async fn until(&mut self, mut found: impl FnMut(&Value) -> bool) -> Vec<Frame> {
@@ -140,6 +155,26 @@ async fn a_chat_session_streams_its_turns_takes_a_message_and_resumes_from_the_l
     assert_eq!(newer.first().unwrap().id, last_seen + 1);
     assert_eq!(types(&newer), types(&second_turn));
 
+    assert_eq!(app.delete(&format!("/api/terminals/{id}")).await.status, 204);
+    app.stop().await;
+}
+
+#[tokio::test]
+async fn a_reader_is_told_where_the_events_from_before_it_end() {
+    let stubs = tempfile::tempdir().unwrap();
+    let app = chat_app(&stubs).await;
+    let folder = tempfile::tempdir().unwrap();
+    let id = open_chat(&app, folder.path()).await;
+    let first_turn = EventStream::open(&app, &id, None).await.until(is_turn_finished).await;
+
+    let mut late = EventStream::open(&app, &id, None).await;
+    assert_eq!(types(&late.backlog().await), types(&first_turn));
+    assert_eq!(app.post(&format!("/api/chat/{id}/messages"), json!({ "text": "hello" })).await.status, 204);
+    let second_turn = late.until(is_turn_finished).await;
+    assert_eq!(second_turn[0].event["text"], "hello");
+
+    let mut up_to_date = EventStream::open(&app, &id, Some(second_turn.last().unwrap().id)).await;
+    assert!(up_to_date.backlog().await.is_empty());
     assert_eq!(app.delete(&format!("/api/terminals/{id}")).await.status, 204);
     app.stop().await;
 }

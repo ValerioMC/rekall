@@ -11,37 +11,39 @@ export function matchOffsets(text: string, query: string): number[] {
 }
 
 interface TextSlice {
-  node: Text
-  start: number
+  readonly node: Text
+  readonly start: number
 }
 
-function collectTextSlices(root: Node): { slices: TextSlice[]; text: string } {
+export interface DrawnText {
+  readonly text: string
+  readonly slices: readonly TextSlice[]
+}
+
+export function drawnText(root: Node, leftOut: (element: Element) => boolean = () => false): DrawnText {
   const slices: TextSlice[] = []
   let text = ''
   const visit = (node: Node): void => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      slices.push({ node: node as Text, start: text.length })
-      text += node.nodeValue ?? ''
+    if (node instanceof Text) {
+      slices.push({ node, start: text.length })
+      text += node.data
       return
     }
+    if (node instanceof Element && leftOut(node)) return
     node.childNodes.forEach(visit)
   }
   visit(root)
   return { slices, text }
 }
 
-function pointAt(
-  slices: TextSlice[],
-  last: TextSlice,
-  offset: number,
-  isEnd: boolean
-): { node: Text; offset: number } {
-  const reaches = (slice: TextSlice): boolean => {
-    const end = slice.start + slice.node.length
-    return offset >= slice.start && (isEnd ? offset <= end : offset < end)
-  }
-  const slice = slices.find(reaches) ?? last
-  return { node: slice.node, offset: offset - slice.start }
+export function rangeBetween({ slices }: DrawnText, start: number, end: number): Range | null {
+  const first = slices.find((slice) => start < slice.start + slice.node.length)
+  const last = slices.find((slice) => end <= slice.start + slice.node.length)
+  if (!first || !last) return null
+  const range = document.createRange()
+  range.setStart(first.node, start - first.start)
+  range.setEnd(last.node, end - last.start)
+  return range
 }
 
 /**
@@ -49,15 +51,6 @@ function pointAt(
  * an occurrence may cross inline markup (`foo **bar**` matches "foo bar").
  */
 export function findTextRanges(root: Node, query: string): Range[] {
-  const { slices, text } = collectTextSlices(root)
-  const last = slices[slices.length - 1]
-  if (!last) return []
-  return matchOffsets(text, query).map((offset) => {
-    const from = pointAt(slices, last, offset, false)
-    const to = pointAt(slices, last, offset + query.length, true)
-    const range = document.createRange()
-    range.setStart(from.node, from.offset)
-    range.setEnd(to.node, to.offset)
-    return range
-  })
+  const drawn = drawnText(root)
+  return matchOffsets(drawn.text, query).flatMap((offset) => rangeBetween(drawn, offset, offset + query.length) ?? [])
 }

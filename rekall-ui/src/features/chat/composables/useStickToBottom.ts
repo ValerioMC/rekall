@@ -15,7 +15,8 @@ export interface StickToBottom {
  */
 export function useStickToBottom(
   scroller: Ref<HTMLElement | null>,
-  items: () => readonly unknown[]
+  items: () => readonly unknown[],
+  follows: () => boolean = () => true
 ): StickToBottom {
   const stuck = ref(true)
   const unseen = ref(0)
@@ -30,7 +31,7 @@ export function useStickToBottom(
 
   function onScroll(): void {
     const element = scroller.value
-    if (!element) return
+    if (!element || !follows()) return
     stuck.value = distanceFromBottom(element) <= STICK_DISTANCE_PX
     if (stuck.value) unseen.value = 0
   }
@@ -52,7 +53,7 @@ export function useStickToBottom(
       return
     }
     await nextTick()
-    if (scroller.value) scrollToBottom(scroller.value)
+    if (scroller.value && follows()) scrollToBottom(scroller.value)
   })
 
   return { stuck, unseen, onScroll, jumpToLatest }

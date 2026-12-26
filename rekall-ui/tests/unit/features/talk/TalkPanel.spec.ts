@@ -9,14 +9,15 @@ import { useChatStore } from '@/features/chat/store/chat.store'
 import type { Terminal } from '@/features/claude/model/terminal'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useModalGate } from '@/composables/useModalGate'
-import { saveAutoSend, saveReadAloud, saveSendingPause } from '@/features/voice/lib/voice-storage'
+import { isReadAloudOn, saveAutoSend, saveReadAloud, saveSendingPause } from '@/features/voice/lib/voice-storage'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { useConsoleStore } from '@/stores/console.store'
+import { useToastStore } from '@/stores/toast.store'
 import { CHAT_ID, FakeEventSource, MarkdownStub, chatSession } from '../chat/support'
 import { page } from '../knowledge/knowledge-fixtures'
 import { installStorage } from '../../support/memoryStorage'
-import { installVoice } from '../voice/support'
+import { installSpeech, installVoice } from '../voice/support'
 import { ON_KNOWLEDGE, ON_TASK, PROJECT, projectSession, talkProject, talkTask } from './support'
 
 const chatApi = vi.hoisted(() => ({ sendMessage: vi.fn(), interrupt: vi.fn(), answerPermission: vi.fn() }))
@@ -86,6 +87,7 @@ describe('the Talk panel', () => {
   afterEach(() => {
     panel?.unmount()
     panel = null
+    vi.useRealTimers()
     delete window.rekallDesktop
     vi.unstubAllGlobals()
     document.body.innerHTML = ''
@@ -301,7 +303,6 @@ describe('the Talk panel', () => {
 
     afterEach(() => {
       delete document.documentElement.dataset.motion
-      vi.useRealTimers()
     })
 
     const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
@@ -526,6 +527,341 @@ describe('the Talk panel', () => {
       await sendKey(wrapper).trigger('click')
       await wait(0)
       expect(chatApi.sendMessage).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('that reads the answers aloud', () => {
+    let voice: ReturnType<typeof installVoice>
+    let speech: ReturnType<typeof installSpeech>
+    let seq = 0
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      seq = 0
+      voice = installVoice()
+      speech = installSpeech()
+      saveReadAloud(true)
+      saveAutoSend(true)
+      chatApi.sendMessage.mockResolvedValue(undefined)
+      useChatStore().noteReplayed(CHAT_ID)
+    })
+
+    const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
+    const line = (wrapper: VueWrapper) => wrapper.get('[data-testid=talk-turn]').text()
+    const microphone = (wrapper: VueWrapper) => wrapper.get('[data-testid=talk-microphone]')
+    const isReading = (wrapper: VueWrapper) => wrapper.find('[data-testid=talk-cut-in]').exists()
+    const spoken = () => speech.speak.mock.calls.map(([utterance]) => utterance.text)
+
+    async function listen(): Promise<VueWrapper> {
+      const wrapper = await openPanel()
+      voice.emit({ kind: 'listening' })
+      await wait(1_000)
+      return wrapper
+    }
+
+    async function told(event: object): Promise<void> {
+      useChatStore().ingest(CHAT_ID, { seq: (seq += 1), ...event } as never)
+      await wait(0)
+    }
+
+    const answer = (text: string, messageId = 'm') => told({ type: 'assistantText', messageId, text, complete: true, parentToolUseId: null })
+    const endTurn = (outcome = 'completed') => told({ type: 'turnFinished', usage: useChatStore().timelineOf(CHAT_ID).tokens, durationMs: 1, outcome, costUsd: null, context: null })
+
+    const askApproval = () => told({ type: 'permissionRequested', requestId: 'r', toolUseId: 'u', name: 'Bash', input: { tool: 'bash', command: 'ls', description: null } })
+
+    async function hearSentence(): Promise<void> {
+      speech.emit({ kind: 'started' })
+      speech.emit({ kind: 'finished' })
+      await wait(0)
+    }
+
+    function pressShortcut(): void {
+      const mac = /mac/i.test(navigator.platform)
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, metaKey: mac, ctrlKey: !mac, bubbles: true }))
+    }
+
+    it('says so, offers to cut in and pauses the microphone, then goes back to listening', async () => {
+      const wrapper = await listen()
+      const width = microphone(wrapper).classes().includes('mic-key')
+
+      await answer('It runs. It is done.')
+
+      expect(line(wrapper)).toBe('Reading aloud')
+      expect(wrapper.get('[data-testid=talk-cut-in]').text()).toContain('Cut in')
+      expect(wrapper.get('[data-testid=talk-cut-in]').classes()).toContain('key-slate')
+      expect(wrapper.find('[data-testid=talk-send]').exists()).toBe(false)
+      expect([microphone(wrapper).text(), microphone(wrapper).attributes('aria-pressed')]).toEqual(['Paused', 'true'])
+      expect(microphone(wrapper).classes().includes('mic-key')).toBe(width)
+
+      await hearSentence()
+      await hearSentence()
+      await wait(300)
+      expect(isReading(wrapper)).toBe(false)
+      expect(microphone(wrapper).text()).toBe('Listening')
+      expect(line(wrapper)).toBe('Sends 2 s after you stop')
+    })
+
+    it.each<[string, (wrapper: VueWrapper) => unknown]>([
+      ['its key', (wrapper) => wrapper.get('[data-testid=talk-cut-in]').trigger('click')],
+      ['the shortcut', () => pressShortcut()]
+    ])('is cut in with %s, and the microphone listens again', async (_with, act) => {
+      const wrapper = await listen()
+      await answer('It runs. It is done.')
+
+      act(wrapper)
+      await wait(300)
+
+      expect(speech.silence).toHaveBeenCalledOnce()
+      expect(isReading(wrapper)).toBe(false)
+      expect(microphone(wrapper).text()).toBe('Listening')
+      expect(spoken()).toEqual(['It runs.'])
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+    })
+
+    it('keeps the focus on the key that was Cut in and is Send again', async () => {
+      const wrapper = await listen()
+      await answer('It runs.')
+      const key = wrapper.get<HTMLButtonElement>('[data-testid=talk-cut-in]').element
+      key.focus()
+
+      key.click()
+      await wait(300)
+
+      expect(wrapper.get('[data-testid=talk-send]').element).toBe(key)
+    })
+
+    it('stops the voice together with the answer', async () => {
+      const wrapper = await listen()
+      await told({ type: 'userMessage', text: 'Go on.' })
+      await answer('It runs. It is done.')
+
+      await wrapper.get('[data-testid=talk-stop]').trigger('click')
+
+      expect(chatApi.interrupt).toHaveBeenCalledOnce()
+      expect(speech.silence).toHaveBeenCalledOnce()
+      expect(isReading(wrapper)).toBe(false)
+    })
+
+    it('waits for the pause and the message of a person who is speaking', async () => {
+      await listen()
+      voice.emit({ kind: 'speaking' })
+      voice.emit({ kind: 'provisional', text: 'and this' })
+      await answer('It runs.')
+      voice.emit({ kind: 'final', text: 'And this.' })
+      voice.emit({ kind: 'quiet' })
+      await wait(1_700)
+      expect(spoken()).toEqual([])
+
+      await wait(300)
+      expect(chatApi.sendMessage).toHaveBeenCalledOnce()
+      expect(spoken()).toEqual(['It runs.'])
+    })
+
+    it('waits for the last words of the person also when messages leave by hand', async () => {
+      saveAutoSend(false)
+      await listen()
+      voice.emit({ kind: 'speaking' })
+      voice.emit({ kind: 'provisional', text: 'and this' })
+      voice.emit({ kind: 'quiet' })
+      await answer('It runs.')
+      await wait(60_000)
+      expect(spoken()).toEqual([])
+
+      voice.emit({ kind: 'final', text: 'And this.' })
+      await wait(0)
+      expect(spoken()).toEqual(['It runs.'])
+    })
+
+    it('leaves a sound the time to become words before it reads', async () => {
+      saveAutoSend(false)
+      await listen()
+      voice.emit({ kind: 'speaking' })
+      await answer('It runs.')
+      voice.emit({ kind: 'quiet' })
+      await wait(749)
+      expect(spoken()).toEqual([])
+
+      await wait(1)
+      expect(spoken()).toEqual(['It runs.'])
+    })
+
+    it('reads what is left of an answer when its turn ends halfway', async () => {
+      await listen()
+      await told({ type: 'userMessage', text: 'Go on.' })
+      await told({ type: 'assistantText', messageId: 'm', text: 'It runs. It is do', complete: false, parentToolUseId: null })
+      await hearSentence()
+      expect(spoken()).toEqual(['It runs.'])
+
+      await endTurn('failed')
+
+      expect(spoken()).toEqual(['It runs.', 'It is do'])
+    })
+
+    it('reads while a message is held, and holds it still', async () => {
+      const wrapper = await listen()
+      voice.emit({ kind: 'speaking' })
+      voice.emit({ kind: 'final', text: 'A summary.' })
+      voice.emit({ kind: 'quiet' })
+      await wait(600)
+      await wrapper.get('[data-testid=talk-wait]').trigger('click')
+      await wait(1_000)
+
+      await answer('It runs.')
+      expect(isReading(wrapper)).toBe(true)
+      await hearSentence()
+      await wait(60_000)
+
+      expect(line(wrapper)).toBe('Waiting for you')
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+    })
+
+    it('turns the microphone off when its key is pressed during the pause', async () => {
+      const wrapper = await listen()
+      await answer('It runs. It is done.')
+
+      await microphone(wrapper).trigger('click')
+      voice.emit({ kind: 'finished' })
+      await wait(0)
+
+      expect(microphone(wrapper).text()).toBe('Listen')
+      expect(isReading(wrapper)).toBe(true)
+    })
+
+    it('announces a request, then listens and asks to answer it first', async () => {
+      const wrapper = await listen()
+      await askApproval()
+      expect(spoken()).toEqual(['A request is waiting for you.'])
+      expect(line(wrapper)).toBe('Reading aloud')
+
+      await hearSentence()
+      await wait(300)
+
+      expect(line(wrapper)).toBe('Answer the request first')
+      expect(microphone(wrapper).text()).toBe('Listening')
+      expect(wrapper.get<HTMLButtonElement>('[data-testid=talk-send]').element.disabled).toBe(true)
+    })
+
+    it('still sends by itself the message that waited for the request', async () => {
+      await listen()
+      voice.emit({ kind: 'speaking' })
+      voice.emit({ kind: 'final', text: 'A summary.' })
+      voice.emit({ kind: 'quiet' })
+      await askApproval()
+      await wait(750)
+      expect(spoken()).toEqual(['A request is waiting for you.'])
+      await hearSentence()
+      await wait(300)
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+
+      await told({ type: 'permissionResolved', requestId: 'r', allowed: true })
+      await wait(2_000)
+      expect(chatApi.sendMessage).toHaveBeenCalledOnce()
+    })
+
+    it('says in the panel why the voice stopped, until it reads again', async () => {
+      const wrapper = await listen()
+      await answer('It runs.')
+
+      speech.emit({ kind: 'failed', text: 'macOS stopped the voice.' })
+      await wait(300)
+      expect(wrapper.get('[data-testid=talk-reading-problem]').text()).toBe('Not read aloud. macOS stopped the voice.')
+      expect(microphone(wrapper).text()).toBe('Listening')
+
+      await told({ type: 'userMessage', text: 'Go on.' })
+      await answer('It is done.', 'n')
+      expect(wrapper.find('[data-testid=talk-reading-problem]').exists()).toBe(false)
+    })
+
+    it('has a key for the option, the same that Settings changes', async () => {
+      const wrapper = await listen()
+      const key = wrapper.get('[data-testid=talk-voice]')
+      expect([key.attributes('aria-pressed'), key.attributes('title')]).toEqual(['true', 'Answers are read aloud. Click to silence them'])
+      await answer('It runs. It is done.')
+
+      await key.trigger('click')
+      expect(isReadAloudOn()).toBe(false)
+      expect(isReading(wrapper)).toBe(false)
+      expect([key.attributes('aria-pressed'), key.attributes('title')]).toEqual(['false', 'Answers are not read aloud. Click to hear them'])
+
+      saveReadAloud(true)
+      await wait(0)
+      expect(key.attributes('aria-pressed')).toBe('true')
+    })
+
+    it('says when the choice cannot be saved, and goes on reading', async () => {
+      const wrapper = await listen()
+      await answer('It runs. It is done.')
+      installStorage({
+        getItem: (key) => (key === 'rekall.voice.readAloud' ? 'on' : null),
+        setItem: () => {
+          throw new Error('The storage is full.')
+        }
+      })
+
+      await wrapper.get('[data-testid=talk-voice]').trigger('click')
+
+      expect(useToastStore().toasts.map(({ message }) => message)).toEqual(['Could not save your choice'])
+      expect(wrapper.get('[data-testid=talk-voice]').attributes('aria-pressed')).toBe('true')
+      expect(isReading(wrapper)).toBe(true)
+    })
+
+    it('has no such key on a Mac that cannot speak, and reads nothing', async () => {
+      delete window.rekallDesktop
+      voice = installVoice()
+      const wrapper = await listen()
+      await answer('It runs.')
+
+      expect(wrapper.find('[data-testid=talk-voice]').exists()).toBe(false)
+      expect(wrapper.get('[data-testid=talk-microphone]').text()).toBe('Listening')
+      expect(isReading(wrapper)).toBe(false)
+    })
+
+    it('introduces the answer that is read, with the pause or alone', async () => {
+      const wrapper = await listen()
+      const promise = () => wrapper.get('[data-testid=talk-intro-turn]').text()
+      expect(promise()).toBe('Stop for 2 s and they are sent. The answer is read to you.')
+
+      saveAutoSend(false)
+      await wait(0)
+      expect(promise()).toBe('The answer is read to you.')
+    })
+
+    describe('while folded', () => {
+      const news = (wrapper: VueWrapper) => wrapper.find('[data-testid=talk-bar-news]')
+
+      async function listenFolded(): Promise<VueWrapper> {
+        const wrapper = await listen()
+        await wrapper.get('[data-testid=talk-fold]').trigger('click')
+        return wrapper
+      }
+
+      it('shows the speaker, and marks no answer that it reads to its end', async () => {
+        const wrapper = await listenFolded()
+        const speaker = () => wrapper.get('[data-testid=talk-bar-signal]').find('[data-testid=talk-bar-speaker]').exists()
+
+        await answer('It runs. It is done.')
+        await endTurn()
+        expect([speaker(), news(wrapper).exists()]).toEqual([true, false])
+        await hearSentence()
+        await hearSentence()
+        await wait(300)
+
+        expect([speaker(), news(wrapper).exists()]).toEqual([false, false])
+      })
+
+      it('marks an answer that was cut in, or that holds nothing to hear', async () => {
+        const wrapper = await listenFolded()
+        await answer('It runs. It is done.')
+        await endTurn()
+        pressShortcut()
+        await wait(0)
+        expect(news(wrapper).text()).toBe('1 answer')
+
+        await told({ type: 'userMessage', text: 'Show me.' })
+        await answer('```js\nonly = code\n```', 'n')
+        await endTurn()
+        expect(news(wrapper).text()).toBe('2 answers')
+      })
     })
   })
 })

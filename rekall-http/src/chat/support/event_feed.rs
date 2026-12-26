@@ -26,10 +26,10 @@ impl EventFeed {
         Self { listener: Arc::new(SseListener::new(sender, pending.clone())), receiver, pending }
     }
 
-    /// The backlog, then every event as it comes, until the session ends or the reader is dropped.
-    /// The attachment is let go of when the stream is, whichever end closed it.
+    /// The backlog, a `replayed` frame, then every event as it comes, until the session ends or the
+    /// reader is dropped. The attachment is let go of when the stream is, whichever end closed it.
     pub(in crate::chat) fn into_stream(self, backlog: Vec<ChatEvent>, attachment: Attachment) -> impl Stream<Item = Result<Event, Infallible>> {
-        let replayed = stream::iter(backlog.iter().filter_map(Frame::of).collect::<Vec<_>>());
+        let backlog = stream::iter(backlog.iter().filter_map(Frame::of).map(numbered).collect::<Vec<_>>());
         let pending = self.pending;
         let live = UnboundedReceiverStream::new(self.receiver)
             .take_while(|queued| std::future::ready(matches!(queued, Queued::Frame(_))))
@@ -41,13 +41,21 @@ impl EventFeed {
                     }
                     Queued::Close => None,
                 };
-                std::future::ready(frame)
+                std::future::ready(frame.map(numbered))
             });
-        replayed.chain(live).map(move |frame| {
+        backlog.chain(stream::once(async { end_of_backlog() })).chain(live).map(move |event| {
             let _keep = &attachment;
-            Ok(Event::default().id(frame.seq.to_string()).data(frame.json))
+            Ok(event)
         })
     }
+}
+
+fn numbered(frame: Frame) -> Event {
+    Event::default().id(frame.seq.to_string()).data(frame.json)
+}
+
+fn end_of_backlog() -> Event {
+    Event::default().event("replayed").data("ready")
 }
 
 /// Detaches the reader from its session when dropped.

@@ -8,7 +8,11 @@ import { useDictationStore } from '@/features/voice/store/dictation.store'
 const DESTINATION = 'Talk'
 
 /** `none` is a console with no native voice: there the person types. */
-export type MicrophoneState = 'none' | 'off' | 'starting' | 'downloading' | 'listening' | 'finishing'
+export type MicrophoneState = 'none' | 'off' | 'starting' | 'downloading' | 'listening' | 'resting' | 'finishing'
+
+export function keepsListening(microphone: MicrophoneState): boolean {
+  return microphone === 'listening' || microphone === 'resting'
+}
 
 export interface TalkMicrophone {
   readonly state: ComputedRef<MicrophoneState>
@@ -33,7 +37,7 @@ export function useTalkMicrophone(subject: TalkSubject): TalkMicrophone {
   const state = computed<MicrophoneState>(() => {
     if (!available) return 'none'
     if (!isOurs.value || dictation.phase === 'idle' || dictation.phase === 'error') return 'off'
-    return dictation.phase
+    return dictation.phase === 'listening' && dictation.isResting ? 'resting' : dictation.phase
   })
 
   function begin(): void {

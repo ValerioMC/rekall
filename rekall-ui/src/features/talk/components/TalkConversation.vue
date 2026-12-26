@@ -1,22 +1,37 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, shallowRef } from 'vue'
 import ChatMessage from '@/features/chat/components/ChatMessage.vue'
-import { useStickToBottom } from '@/features/chat/composables/useStickToBottom'
 import type { ChatStatus } from '@/features/chat/lib/chat-status'
 import { SESSION_PROVIDER_LABEL, type SessionProvider } from '@/features/claude/model/session-provider'
 import TalkIntro from '@/features/talk/components/TalkIntro.vue'
 import TalkSaid from '@/features/talk/components/TalkSaid.vue'
+import { useSpokenHighlight } from '@/features/talk/composables/useSpokenHighlight'
+import { useSpokenView } from '@/features/talk/composables/useSpokenView'
 import type { TalkHeading } from '@/features/talk/composables/useTalkHeading'
+import type { SpokenPlace } from '@/features/talk/lib/spoken-lines'
 import type { TalkEntry } from '@/features/talk/lib/talk-entries'
 import ThreadLiveDot from '@/features/thread/components/ThreadLiveDot.vue'
 
 /** What was sent and what came back. Tool work is one line that says the session is working. */
-const props = defineProps<{ heading: TalkHeading; entries: readonly TalkEntry[]; provider: SessionProvider; status: ChatStatus; stopping: boolean }>()
+const props = defineProps<{
+  heading: TalkHeading
+  entries: readonly TalkEntry[]
+  provider: SessionProvider
+  status: ChatStatus
+  stopping: boolean
+  spoken: SpokenPlace | null
+}>()
 
 const emit = defineEmits<{ stop: [] }>()
 
-const scroller = ref<HTMLElement | null>(null)
-const { onScroll, jumpToLatest } = useStickToBottom(scroller, () => props.entries)
+const scroller = shallowRef<HTMLElement | null>(null)
+const lit = useSpokenHighlight(scroller, () => props.spoken)
+const { onScroll, jumpToLatest } = useSpokenView(scroller, {
+  entries: () => props.entries,
+  spoken: () => props.spoken,
+  lit: () => lit.value,
+  asksApproval: () => props.status === 'waiting'
+})
 
 /** What the panel opened on is already there: only what comes in while it is read arrives. */
 const presentAtOpening = new Set(props.entries.map(({ key }) => key))
@@ -41,7 +56,14 @@ onMounted(jumpToLatest)
     <template v-for="entry in entries" :key="entry.key">
       <TalkSaid v-if="entry.kind === 'said'" :class="!presentAtOpening.has(entry.key) && 'talk-lift'" :passages="entry.passages" />
       <ChatMessage v-else-if="entry.kind === 'typed'" role="user" :text="entry.text" complete />
-      <ChatMessage v-else :class="!presentAtOpening.has(entry.key) && 'thread-arrive'" role="assistant" :text="entry.text" :complete="entry.complete" />
+      <ChatMessage
+        v-else
+        :class="!presentAtOpening.has(entry.key) && 'thread-arrive'"
+        role="assistant"
+        :text="entry.text"
+        :complete="entry.complete"
+        :data-answer="entry.key"
+      />
     </template>
     <p v-if="progress" class="flex min-h-7 items-center gap-2 text-small text-session-strong" role="status" data-testid="talk-progress">
       <ThreadLiveDot />
