@@ -10,7 +10,7 @@ import { usePreferencesStore } from '@/features/settings/store/preferences.store
 
 const preferences = usePreferencesStore()
 const { workdayGoalHours, usageWarningPercent } = storeToRefs(preferences)
-const { message, announce } = useSettingFeedback()
+const { announce } = useSettingFeedback()
 
 const workdayNote = ref<string | null>(null)
 const usageNote = ref<string | null>(null)
@@ -39,14 +39,7 @@ function updateUsageWarning(raw: string): void {
 </script>
 
 <template>
-  <FormPanel title="Time and usage" aria-label="Time and usage" data-testid="time-usage-section">
-    <template #status>
-      <Transition name="fade-quick" @leave="(_element, done) => done()">
-        <span v-if="message" class="text-caption text-safe" role="status" aria-live="polite" data-testid="time-usage-feedback">
-          {{ message }}
-        </span>
-      </Transition>
-    </template>
+  <FormPanel flush aria-label="Time and usage" data-testid="time-usage-section">
     <FormRow label="Workday goal, in hours" label-for="workday-goal" :hint="`The dashed line on the time report. From ${WORKDAY_GOAL_RANGE.min} to ${WORKDAY_GOAL_RANGE.max}.`">
       <div class="flex flex-col items-end gap-1">
         <div class="w-24">

@@ -21,7 +21,7 @@ const VIEW_OPTIONS: readonly SegmentOption<SessionView>[] = SESSION_VIEWS.map((v
 }))
 
 const { installation } = storeToRefs(useClaudeConnectionStore())
-const { message, announce } = useSettingFeedback()
+const { announce } = useSettingFeedback()
 
 const provider = computed(preferredProvider)
 
@@ -48,13 +48,6 @@ function chooseSessionView(choice: SessionView): void {
     aria-label="All providers"
     data-testid="shared-session-settings"
   >
-    <template #status>
-      <Transition name="fade-quick" @leave="(_element, done) => done()">
-        <span v-if="message" class="text-caption text-safe" role="status" aria-live="polite" data-testid="shared-session-feedback">
-          {{ message }}
-        </span>
-      </Transition>
-    </template>
     <FormRow
       label="Session provider"
       hint="Starts new interactive sessions. You can also change it in the top bar."

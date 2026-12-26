@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
-import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppField from '@/components/ui/AppField.vue'
 import AppInput from '@/components/ui/AppInput.vue'
@@ -86,12 +85,7 @@ onMounted(() => void load())
     <Transition name="route-pane" @leave="(_element, done) => done()">
       <div v-if="loading" key="loading" class="skeleton h-80 rounded-card" aria-hidden="true" />
 
-      <FormPanel v-else-if="profile" key="form" title="About you">
-        <template #status>
-          <AppBadge v-if="configured" tone="safe" dot data-testid="developer-profile-status">Read by sessions</AppBadge>
-          <AppBadge v-else dot data-testid="developer-profile-status">Not set</AppBadge>
-        </template>
-
+      <FormPanel v-else-if="profile" key="form" flush aria-label="Developer profile">
         <form class="px-5 pt-4 pb-5" @submit.prevent="save">
           <div class="mb-5 max-w-[70ch] space-y-2 text-small leading-relaxed text-text-subtle">
             <p>

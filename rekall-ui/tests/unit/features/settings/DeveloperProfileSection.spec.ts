@@ -36,14 +36,13 @@ describe('DeveloperProfileSection', () => {
     saveDeveloperProfile.mockReset()
   })
 
-  it('fills the form with the saved profile and says sessions read it', async () => {
+  it('fills the form with the saved profile', async () => {
     fetchDeveloperProfile.mockResolvedValue(profile({ role: 'Backend architect', learning: 'Vue 3 reactivity' }))
 
     const wrapper = await mountSection()
 
     expect(valueOf(wrapper, 'developer-profile-role')).toBe('Backend architect')
     expect(valueOf(wrapper, 'developer-profile-learning')).toBe('Vue 3 reactivity')
-    expect(wrapper.get('[data-testid="developer-profile-status"]').text()).toBe('Read by sessions')
     expect(wrapper.find('[data-testid="developer-profile-fallback"]').exists()).toBe(false)
   })
 
@@ -52,8 +51,16 @@ describe('DeveloperProfileSection', () => {
 
     const wrapper = await mountSection()
 
-    expect(wrapper.get('[data-testid="developer-profile-status"]').text()).toBe('Not set')
     expect(wrapper.get('[data-testid="developer-profile-fallback"]').text()).toContain('experienced engineer')
+  })
+
+  it('names its panel without repeating the title of the page', async () => {
+    fetchDeveloperProfile.mockResolvedValue(EMPTY)
+
+    const wrapper = await mountSection()
+
+    expect(wrapper.find('section[aria-label="Developer profile"]').exists()).toBe(true)
+    expect(wrapper.find('h2').exists()).toBe(false)
   })
 
   it('offers Save only once a field differs from the saved profile', async () => {
@@ -103,7 +110,7 @@ describe('DeveloperProfileSection', () => {
     await flushPromises()
 
     expect(saveDeveloperProfile).toHaveBeenCalledWith(EMPTY)
-    expect(wrapper.get('[data-testid="developer-profile-status"]').text()).toBe('Not set')
+    expect(wrapper.find('[data-testid="developer-profile-fallback"]').exists()).toBe(true)
   })
 
   it('keeps the edits in the form when saving fails', async () => {

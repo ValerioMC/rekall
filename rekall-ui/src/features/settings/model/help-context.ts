@@ -363,7 +363,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     commands: [
       {
         line: 'claude mcp add --scope user --transport http rekall http://localhost:47355/mcp',
-        does: 'Registers the server for every folder. Sessions and run queue does the same in one click and repairs a registration.',
+        does: 'Registers the server for every folder. Providers and models, in Settings, does the same in one click and repairs a registration.',
         calls: []
       }
     ],

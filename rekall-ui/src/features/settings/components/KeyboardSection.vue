@@ -19,7 +19,7 @@ const SHORTCUTS: readonly Shortcut[] = [
 </script>
 
 <template>
-  <FormPanel title="Keyboard" description="Shortcuts are bare keys, and ignored while a field has focus." aria-label="Keyboard" data-testid="keyboard-section">
+  <FormPanel flush aria-label="Keyboard" data-testid="keyboard-section">
     <dl class="divide-y divide-border">
       <div v-for="shortcut in SHORTCUTS" :key="shortcut.keys" class="flex items-center justify-between gap-4 px-5 py-2.5">
         <dd class="order-first text-body text-text">{{ shortcut.does }}</dd>

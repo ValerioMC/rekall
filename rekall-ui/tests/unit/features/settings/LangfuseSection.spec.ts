@@ -50,6 +50,13 @@ describe('LangfuseSection', () => {
     expect(wrapper.get('[data-testid="langfuse-enabled"]').attributes('aria-checked')).toBe('false')
   })
 
+  it('names itself, since its panel has no title', async () => {
+    const wrapper = await mountSection()
+
+    expect(wrapper.get('[data-testid="langfuse-section"]').attributes('aria-label')).toBe('Langfuse traces')
+    expect(wrapper.find('h2').exists()).toBe(false)
+  })
+
   it('sends the secret key when one was typed', async () => {
     saveTelemetrySettings.mockResolvedValue(
       settings({ enabled: true, publicKey: 'pk-lf-1', secretSaved: true })

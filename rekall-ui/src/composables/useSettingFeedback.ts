@@ -1,28 +1,52 @@
-import { onUnmounted, ref } from 'vue'
+import { inject, onUnmounted, provide, readonly, ref, type InjectionKey, type Ref } from 'vue'
+
+export interface SettingNotice {
+  readonly text: string
+  readonly failed: boolean
+}
+
+export interface SettingFeedback {
+  readonly notice: Readonly<Ref<SettingNotice | null>>
+  announce(text: string): void
+  announceFailure(text: string): void
+  clear(): void
+}
 
 const FEEDBACK_MS = 2200
 
-/** Brief local confirmation that an instant setting took effect, cleared cleanly on unmount. */
-export function useSettingFeedback() {
-  const message = ref<string | null>(null)
-  let timer: ReturnType<typeof setTimeout> | null = null
+const SHARED_FEEDBACK: InjectionKey<SettingFeedback> = Symbol('setting feedback')
 
-  function announce(text: string): void {
-    message.value = text
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(() => {
-      message.value = null
-      timer = null
-    }, FEEDBACK_MS)
+function createSettingFeedback(): SettingFeedback {
+  const notice = ref<SettingNotice | null>(null)
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  function show(shown: SettingNotice): void {
+    clearTimeout(timer)
+    notice.value = shown
+    timer = setTimeout(clear, FEEDBACK_MS)
   }
 
   function clear(): void {
-    if (timer) clearTimeout(timer)
-    timer = null
-    message.value = null
+    clearTimeout(timer)
+    notice.value = null
   }
 
   onUnmounted(clear)
 
-  return { message, announce, clear }
+  return {
+    notice: readonly(notice),
+    announce: (text) => show({ text, failed: false }),
+    announceFailure: (text) => show({ text, failed: true }),
+    clear
+  }
+}
+
+export function provideSettingFeedback(): SettingFeedback {
+  const feedback = createSettingFeedback()
+  provide(SHARED_FEEDBACK, feedback)
+  return feedback
+}
+
+export function useSettingFeedback(): SettingFeedback {
+  return inject(SHARED_FEEDBACK, createSettingFeedback, true)
 }

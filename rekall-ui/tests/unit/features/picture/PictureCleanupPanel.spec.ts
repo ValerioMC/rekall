@@ -77,8 +77,19 @@ describe('the unused images panel', () => {
     expect(row.text()).toContain('old-mock-77aa01de.png')
     expect(row.text()).toContain('acme/web/web-12')
     expect(row.text()).toContain('240 KB')
-    expect(panel.text()).toContain('1 image no text shows, 240 KB')
+    expect(panel.get('[data-testid="picture-cleanup-summary"]').text()).toBe('1 image no text shows, 240 KB')
+    expect(panel.text().startsWith('1 image no text shows, 240 KB')).toBe(true)
     expect(panel.get('[data-testid="picture-cleanup-delete"]').text()).toBe('Delete 1 image')
+  })
+
+  it('names its panel without repeating the title of the page', async () => {
+    fakeCleanupServer()
+
+    const panel = await mountPanel()
+
+    expect(panel.get('[data-testid="picture-cleanup"]').attributes('aria-label')).toBe('Unused images')
+    expect(panel.find('h2').exists()).toBe(false)
+    expect(panel.find('[data-testid="picture-cleanup-summary"]').exists()).toBe(false)
   })
 
   it('deletes only after the confirm that says the files go for good', async () => {

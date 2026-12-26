@@ -63,6 +63,14 @@ describe('DatabaseSection', () => {
     expect(rows[1]!.text()).not.toContain('In use')
   })
 
+  it('names its panel without repeating the title of the page', async () => {
+    const wrapper = mountPanel()
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="database-section"]').attributes('aria-label')).toBe('Databases')
+    expect(wrapper.find('h2').exists()).toBe(false)
+  })
+
   it('never offers to forget the database currently in use', async () => {
     const wrapper = mountPanel()
     await flushPromises()

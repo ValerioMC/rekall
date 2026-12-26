@@ -24,7 +24,7 @@ const rest = computed(() => (status.value ? restOf(status.value) : null))
 const listed = computed(() => (status.value?.state === 'READY' && status.value.pictures.length > 0 ? status.value : null))
 const listedCount = computed(() => listed.value?.pictures.length ?? 0)
 const listedSize = computed(() => formatFileSize(listed.value?.totalBytes ?? 0))
-const summary = computed(() => (listed.value ? `${plural(listedCount.value, 'image')} no text shows, ${listedSize.value}` : undefined))
+const summary = computed(() => `${plural(listedCount.value, 'image')} no text shows, ${listedSize.value}`)
 
 async function load(): Promise<void> {
   unreadable.value = false
@@ -48,7 +48,7 @@ onMounted(load)
 </script>
 
 <template>
-  <FormPanel title="Unused images" :description="summary" aria-label="Unused images" data-testid="picture-cleanup">
+  <FormPanel flush aria-label="Unused images" data-testid="picture-cleanup">
     <Transition name="route-pane" @leave="(_element, done) => done()">
       <div v-if="!status && unreadable" key="unreadable" class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <p class="text-small text-text-subtle">Couldn't read where the image cleanup stands.</p>
@@ -74,6 +74,7 @@ onMounted(load)
       />
 
       <div v-else-if="listed" key="listed">
+        <p class="border-b border-border px-5 py-3 text-body font-medium text-text" data-testid="picture-cleanup-summary">{{ summary }}</p>
         <UnusedPictureList :pictures="listed.pictures" />
         <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-canvas px-5 py-3">
           <p class="mr-auto text-small text-text-subtle">Deleting removes these files for good.</p>

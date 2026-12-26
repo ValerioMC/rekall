@@ -17,7 +17,7 @@ defineProps<{ context: HelpContext; values: HelpValues; showSummary: boolean }>(
     </header>
     <p v-if="context.id === 'outside'" class="-mt-3 text-small text-text-muted">
       Registration, and its repair, is in
-      <RouterLink to="/settings/sessions" class="focus-ring rounded-key text-text underline underline-offset-2 hover:text-accent">Sessions and run queue</RouterLink>.
+      <RouterLink to="/settings/sessions" class="focus-ring rounded-key text-text underline underline-offset-2 hover:text-accent">Providers and models</RouterLink>.
     </p>
     <p v-if="context.id === 'principles'" class="-mt-3 text-small text-text-muted">
       Languages and frameworks live in

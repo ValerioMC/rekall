@@ -72,16 +72,11 @@ onMounted(() => void load())
 </script>
 
 <template>
-  <section data-testid="langfuse-section">
+  <section aria-label="Langfuse traces" data-testid="langfuse-section">
     <Transition name="route-pane" @leave="(_element, done) => done()">
       <div v-if="loading" key="loading" class="skeleton h-20 rounded-control" aria-hidden="true" />
 
-      <form
-        v-else-if="settings"
-        key="form"
-        class="rounded-control border border-border bg-canvas px-3.5 py-3"
-        @submit.prevent="save"
-      >
+      <form v-else-if="settings" key="form" @submit.prevent="save">
         <div class="flex items-start gap-3">
           <div class="min-w-0 flex-1">
             <p class="text-small text-text">Send Claude Code traces to Langfuse</p>

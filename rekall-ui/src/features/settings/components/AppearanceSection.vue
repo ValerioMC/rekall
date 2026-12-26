@@ -14,7 +14,7 @@ const preferences = usePreferencesStore()
 const projectTasks = useProjectTasksStore()
 const { motion, scale, taskWidth } = storeToRefs(preferences)
 const { density } = storeToRefs(projectTasks)
-const { message, announce } = useSettingFeedback()
+const { announce } = useSettingFeedback()
 
 const DENSITY: readonly SegmentOption<ProjectTaskDensity>[] = [
   { value: 'comfortable', label: 'Comfortable' },
@@ -54,14 +54,7 @@ function chooseWidth(value: TaskWidth): void {
 </script>
 
 <template>
-  <FormPanel title="Appearance" aria-label="Appearance" data-testid="appearance-section">
-    <template #status>
-      <Transition name="fade-quick" @leave="(_element, done) => done()">
-        <span v-if="message" :key="message" class="text-caption text-safe" role="status" aria-live="polite" data-testid="appearance-feedback">
-          {{ message }}
-        </span>
-      </Transition>
-    </template>
+  <FormPanel flush aria-label="Appearance" data-testid="appearance-section">
     <FormRow label="Density" hint="How tall a row of a project's task list is.">
       <SegmentedControl :model-value="density" :options="DENSITY" label="Density" @update:model-value="chooseDensity" />
     </FormRow>

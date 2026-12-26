@@ -52,6 +52,14 @@ describe('GuardProtectionSection', () => {
     expect(wrapper.findAll('[data-testid="guard-rules"] li')).toHaveLength(3)
   })
 
+  it('heads each provider directly under the title of the page', async () => {
+    const { wrapper } = await mountSection()
+
+    expect(wrapper.get('[data-testid="guard-section"]').attributes('aria-label')).toBe('Protections')
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Claude Code', 'Codex', 'Antigravity'])
+    expect(wrapper.find('h3').exists()).toBe(false)
+  })
+
   it('installs only Codex, shows the trust instructions, and refreshes just that provider', async () => {
     installGuardProtection.mockResolvedValue(
       protection({ state: 'TRUST_REQUIRED', configured: true, problem: 'Trust the Rekall hooks in /hooks.' })

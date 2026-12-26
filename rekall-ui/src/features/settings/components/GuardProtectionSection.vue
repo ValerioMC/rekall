@@ -55,7 +55,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <FormPanel title="Protections" aria-label="Protections" data-testid="guard-section">
+  <FormPanel flush aria-label="Protections" data-testid="guard-section">
     <ul class="divide-y divide-border">
       <li
         v-for="provider in SESSION_PROVIDERS"
@@ -66,7 +66,7 @@ onMounted(() => {
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <SessionProviderMark :provider="provider" />
-            <h3 class="text-small font-semibold text-text">{{ SESSION_PROVIDER_LABEL[provider] }}</h3>
+            <h2 class="text-small font-semibold text-text">{{ SESSION_PROVIDER_LABEL[provider] }}</h2>
             <span role="status">
               <Transition name="fade-quick" @leave="(_element, done) => done()">
                 <span
