@@ -13,6 +13,7 @@ import type { Terminal } from '@/features/claude/model/terminal'
 import type { CompanyId, ProjectId, TaskId, TerminalId, TimeEntryId } from '@/model/branded'
 import type { Company, Project, Task } from '@/features/catalog/model/catalog'
 import type { TimeEntry } from '@/features/time/model/time-entry'
+import { FakeEventSource } from './features/chat/support'
 
 const terminalApi = {
   fetchTerminals: vi.fn(),
@@ -208,15 +209,6 @@ async function openSessions(wrapper: VueWrapper): Promise<void> {
   if (allSessions.exists()) await allSessions.trigger('click')
 }
 
-class QuietEventSource {
-  static readonly CONNECTING = 0
-  readyState = 0
-  onopen: (() => void) | null = null
-  onmessage: ((message: MessageEvent<string>) => void) | null = null
-  onerror: (() => void) | null = null
-  close(): void {}
-}
-
 describe('ShellDock', () => {
   beforeEach(() => {
     Object.values(terminalApi).forEach((fn) => fn.mockReset())
@@ -225,7 +217,7 @@ describe('ShellDock', () => {
     recordLatestCommit.mockReset()
     routeName.value = 'projects'
     push.mockReset()
-    vi.stubGlobal('EventSource', QuietEventSource)
+    vi.stubGlobal('EventSource', FakeEventSource)
   })
 
   afterEach(() => {
