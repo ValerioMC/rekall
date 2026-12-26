@@ -15,10 +15,10 @@ func rekallVoiceAvailable() -> Bool {
 func rekallVoiceStart(
     locale: UnsafePointer<CChar>,
     context: UnsafeMutableRawPointer,
-    notify: NotifyVoice
+    notify: NotifyRust
 ) {
     let identifier = String(cString: locale)
-    let events = VoiceCallback(context: context, notify: notify)
+    let events = RustCallback<DictationEvent>(context: context, notify: notify)
     DispatchQueue.main.async {
         guard #available(macOS 27, *), rekallVoiceAvailable() else {
             events.send(.failed, VoiceError.unsupported.localizedDescription)

@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "speech",
+  "description": "This Mac's own voices, for the answers the Rekall desktop console reads aloud.",
+  "platforms": ["macOS"],
+  "local": false,
+  "windows": ["main"],
+  "remote": { "urls": ["http://127.0.0.1:*", "http://localhost:*"] },
+  "permissions": ["allow-speech-voices", "allow-speak", "allow-silence", "allow-open-voice-settings"]
+}

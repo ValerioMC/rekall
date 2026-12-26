@@ -1,3 +1,3 @@
 mod service;
 
-pub use service::VoiceService;
+pub use service::{SpeechService, VoiceService};

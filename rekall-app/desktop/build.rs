@@ -14,6 +14,10 @@ fn main() {
             "answer_leave",
             "start_voice",
             "stop_voice",
+            "speech_voices",
+            "speak",
+            "silence",
+            "open_voice_settings",
         ]),
     ))
     .expect("the Tauri build step");

@@ -68,8 +68,6 @@ pub fn bridge_script() -> String {
         .replace("__INSTALLS_UPDATES__", if cfg!(target_os = "macos") { "true" } else { "false" })
         .replace("__PLATFORM__", PLATFORM);
     #[cfg(target_os = "macos")]
-    if rekall_app::voice::apple_voice().available() {
-        return script + include_str!("../voice/voice_bridge.js");
-    }
+    let script = script + &crate::voice::voice_script();
     script
 }

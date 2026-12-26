@@ -1,47 +1,10 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { runInNewContext } from 'node:vm'
 import { describe, expect, it, vi } from 'vitest'
-import type { VoiceEvent } from '@/features/voice/model/voice'
-
-const source = readFileSync(join(__dirname, '../../../../../rekall-app/desktop/src/voice/voice_bridge.js'), 'utf8')
-
-type ChannelMessage =
-  | { index: number; message: VoiceEvent }
-  | { index: number; end: true }
-
-function bridge() {
-  const desktop = { startVoice: vi.fn<(language: string, onEvent: (event: VoiceEvent) => void) => Promise<void>>() }
-  let callback: ((message: ChannelMessage) => void) | undefined
-  const invoke = vi.fn(async () => {})
-  const unregisterCallback = vi.fn()
-  runInNewContext(source, {
-    window: {
-      rekallDesktop: desktop,
-      __TAURI_INTERNALS__: {
-        invoke,
-        unregisterCallback,
-        transformCallback: (listener: (message: ChannelMessage) => void) => {
-          callback = listener
-          return 7
-        }
-      }
-    }
-  })
-  return {
-    desktop,
-    invoke,
-    unregisterCallback,
-    deliver(message: ChannelMessage) {
-      if (!callback) throw new Error('The bridge did not register a callback')
-      callback(message)
-    }
-  }
-}
+import type { VoiceEvent, VoiceHost } from '@/features/voice/model/voice'
+import { loadBridge } from './native-bridge'
 
 describe('the native dictation channel', () => {
   it('delivers late final messages before releasing the listener', async () => {
-    const { desktop, invoke, unregisterCallback, deliver } = bridge()
+    const { desktop, invoke, unregisterCallback, deliver } = loadBridge<Required<VoiceHost>, VoiceEvent>('voice_bridge.js')
     const observed = vi.fn()
     await desktop.startVoice('it-IT', observed)
     expect(invoke).toHaveBeenCalledWith('start_voice', { language: 'it-IT', channel: '__CHANNEL__:7' })

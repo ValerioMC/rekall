@@ -4,13 +4,13 @@ import Speech
 @available(macOS 27, *)
 @MainActor
 final class VoiceRun {
-    private let events: VoiceCallback
+    private let events: RustCallback<DictationEvent>
     private var transcript = Transcript()
     private var analysis: AnalysisSession?
     private var task: Task<Void, Never>?
     private var listening = false
 
-    init(events: VoiceCallback) {
+    init(events: RustCallback<DictationEvent>) {
         self.events = events
     }
 
@@ -72,7 +72,7 @@ final class VoiceRun {
         if !events.send(.provisional, transcript.provisionalText) { stop(finalize: false) }
     }
 
-    private func publish(_ event: VoiceCallback.Event) throws {
+    private func publish(_ event: DictationEvent) throws {
         guard events.send(event) else { throw CancellationError() }
     }
 }

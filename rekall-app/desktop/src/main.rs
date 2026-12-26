@@ -82,7 +82,15 @@ fn main() {
             #[cfg(target_os = "macos")]
             voice::voice_controller::start_voice,
             #[cfg(target_os = "macos")]
-            voice::voice_controller::stop_voice
+            voice::voice_controller::stop_voice,
+            #[cfg(target_os = "macos")]
+            voice::speech_controller::speech_voices,
+            #[cfg(target_os = "macos")]
+            voice::speech_controller::speak,
+            #[cfg(target_os = "macos")]
+            voice::speech_controller::silence,
+            #[cfg(target_os = "macos")]
+            voice::speech_controller::open_voice_settings
         ])
         .menu(|handle| {
             let reload = MenuItemBuilder::with_id("reload", "Reload").accelerator("CmdOrCtrl+R").build(handle)?;
@@ -126,7 +134,10 @@ fn main() {
         })
         .setup(|app| {
             #[cfg(target_os = "macos")]
-            voice::manage(app);
+            {
+                voice::manage(app);
+                voice::manage_speech(app);
+            }
             build_window(app.handle())?;
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move { boot(handle).await });
