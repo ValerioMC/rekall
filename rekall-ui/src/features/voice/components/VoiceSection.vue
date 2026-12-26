@@ -1,35 +1,16 @@
 <script setup lang="ts">
-import AppSelect from '@/components/ui/AppSelect.vue'
-import FormPanel from '@/components/ui/FormPanel.vue'
-import FormRow from '@/components/ui/FormRow.vue'
-import { useSettingFeedback } from '@/composables/useSettingFeedback'
-import { VOICE_LANGUAGES } from '@/features/voice/model/voice'
-import { useDictationStore } from '@/features/voice/store/dictation.store'
+import { nativeSpeech } from '@/features/voice/api/speech.api'
+import { nativeVoice } from '@/features/voice/api/voice.api'
+import ReadAloudPanel from '@/features/voice/components/ReadAloudPanel.vue'
+import SendingPausePanel from '@/features/voice/components/SendingPausePanel.vue'
+import SpokenLanguagePanel from '@/features/voice/components/SpokenLanguagePanel.vue'
 
-const dictation = useDictationStore()
-const { announce, announceFailure } = useSettingFeedback()
-
-function chooseLanguage(language: string): void {
-  if (dictation.language === language) return
-  if (dictation.selectLanguage(language)) announce('Saved')
-  else announceFailure('Could not save your language')
-}
+const canDictate = nativeVoice() !== null
+const canSpeak = nativeSpeech() !== null
 </script>
 
 <template>
-  <FormPanel flush aria-label="Dictation">
-    <FormRow
-      label="Language"
-      label-for="dictation-language"
-      hint="Rekall transcribes on this Mac. The first session in a language may download its Apple speech model."
-    >
-      <AppSelect
-        id="dictation-language"
-        :model-value="dictation.language"
-        :options="VOICE_LANGUAGES"
-        :disabled="dictation.isOn"
-        @update:model-value="chooseLanguage"
-      />
-    </FormRow>
-  </FormPanel>
+  <SpokenLanguagePanel :can-dictate="canDictate" />
+  <SendingPausePanel v-if="canDictate" />
+  <ReadAloudPanel v-if="canSpeak" />
 </template>

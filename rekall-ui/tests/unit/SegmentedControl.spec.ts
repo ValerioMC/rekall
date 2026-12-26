@@ -19,4 +19,15 @@ describe('SegmentedControl', () => {
     await wrapper.get('[data-testid="segment-comfortable"]').trigger('click')
     expect(wrapper.emitted('update:modelValue')).toEqual([['comfortable']])
   })
+
+  it('keeps showing the chosen option while it is disabled, and takes no other', async () => {
+    const wrapper = mount(SegmentedControl, {
+      props: { options: OPTIONS, label: 'Density', modelValue: 'compact', disabled: true }
+    })
+
+    expect(wrapper.findAll('button').map((key) => key.attributes('disabled'))).toEqual(['', ''])
+    expect(wrapper.get('[data-testid="segment-compact"]').attributes('aria-pressed')).toBe('true')
+    await wrapper.get('[data-testid="segment-comfortable"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
 })

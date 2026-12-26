@@ -1,5 +1,6 @@
 import type { SessionProvider } from '@/features/claude/model/session-provider'
 import type { TaskId } from '@/model/branded'
+import type { SpeechHost } from '@/features/voice/model/speech'
 import type { VoiceHost } from '@/features/voice/model/voice'
 
 export interface ClaudeCodeLaunch {
@@ -21,7 +22,7 @@ export interface DesktopNotice {
 /** The operating system the native host was built for. */
 export type DesktopPlatform = 'macos' | 'windows' | 'linux'
 
-export interface DesktopHost extends VoiceHost {
+export interface DesktopHost extends VoiceHost, SpeechHost {
   pickFolder(currentPath: string): Promise<string | null>
 
   /** Set by the host; absent in a browser tab. */

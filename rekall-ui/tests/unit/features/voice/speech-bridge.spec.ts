@@ -1,28 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { SpeechEvent, SpeechHost, SpeechSpeed, Utterance } from '@/features/voice/model/speech'
 import { loadBridge } from './native-bridge'
-
-type SpeechEvent =
-  | { readonly kind: 'started' | 'finished' | 'silenced' }
-  | { readonly kind: 'failed'; readonly text: string }
-
-interface Utterance {
-  readonly text: string
-  readonly language: string
-  readonly voiceId?: string
-  readonly speed: string
-}
-
-interface SpeechHost {
-  speechVoices(language: string): Promise<unknown>
-  speak(utterance: Utterance, onEvent: (event: SpeechEvent) => void): Promise<void>
-  silence(): Promise<void>
-  openVoiceSettings(): Promise<void>
-}
 
 const SENTENCE: Utterance = { text: 'Lo sconto viene prima.', language: 'it-IT', voiceId: 'alice', speed: '1.2' }
 
 function speechBridge() {
-  return loadBridge<SpeechHost, SpeechEvent>('speech_bridge.js')
+  return loadBridge<Required<SpeechHost>, SpeechEvent>('speech_bridge.js')
 }
 
 describe('the native voice', () => {
@@ -47,7 +30,7 @@ describe('the native voice', () => {
     const { desktop, invoke, unregisterCallback } = speechBridge()
     invoke.mockRejectedValueOnce('unknown variant `3`')
 
-    await expect(desktop.speak({ ...SENTENCE, speed: '3' }, vi.fn())).rejects.toThrow('unknown variant `3`')
+    await expect(desktop.speak({ ...SENTENCE, speed: '3' as SpeechSpeed }, vi.fn())).rejects.toThrow('unknown variant `3`')
     expect(unregisterCallback).toHaveBeenCalledWith(7)
   })
 

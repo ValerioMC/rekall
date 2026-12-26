@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { namePlace, type PlaceCatalog, type PlaceName } from '@/common/shell/history-place'
 import { asCompanyId, asDocumentId, asProjectComponentId, asProjectId, asProjectSectionId, asTaskId } from '@/model/branded'
 import { router } from '@/router'
+import { installSpeech, installVoice } from './features/voice/support'
 
 const PROJECT_ID = asProjectId('p-vr')
 
@@ -50,6 +51,10 @@ const SCREENS: ReadonlyArray<readonly [string, string]> = [
 ]
 
 describe('naming a place of the trail', () => {
+  afterEach(() => {
+    delete window.rekallDesktop
+  })
+
   it('names the four places of the journey', () => {
     const journey = [
       '/task/t-253/plan',
@@ -139,6 +144,20 @@ describe('naming a place of the trail', () => {
   it.each(SCREENS)('names the screen at %s', (path, title) => {
     const kind = path === '/diagrams' ? 'diagram' : path === '/review/knowledge' ? 'knowledge' : 'screen'
     expect(placeAt(path)).toEqual({ title, context: null, kind, gone: false })
+  })
+
+  it.each([
+    ['dictates', installVoice],
+    ['speaks', installSpeech]
+  ])('names Talk and dictation by its title on a Mac that %s', (_what, install) => {
+    install()
+
+    expect(titleAt('/settings/talk')).toBe('Settings · Talk and dictation')
+    expect(titleAt('/settings/voice')).toBe('Settings · Talk and dictation')
+  })
+
+  it('names Talk and dictation as the first section where the Mac neither dictates nor speaks', () => {
+    expect(titleAt('/settings/talk')).toBe('Settings · Providers and models')
   })
 
   it('reads a deleted task by its stored name and marks it gone', () => {

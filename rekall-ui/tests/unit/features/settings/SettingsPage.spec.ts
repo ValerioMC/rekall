@@ -11,7 +11,7 @@ import { readVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
 import { mountWithHeaderChrome } from '../../support/mountWithHeaderChrome'
-import { installVoice } from '../voice/support'
+import { installSpeech, installVoice } from '../voice/support'
 
 const NO_PROFILE: DeveloperProfile = { role: '', familiarWith: '', learning: '', preferences: '' }
 const fetchDeveloperProfile = vi.fn<() => Promise<DeveloperProfile>>()
@@ -93,8 +93,11 @@ describe('the Settings screen', () => {
     ])
   })
 
-  it('lists Talk and dictation after the providers when the Mac supports dictation', async () => {
-    installVoice()
+  it.each([
+    ['dictates', installVoice],
+    ['speaks', installSpeech]
+  ])('lists Talk and dictation after the providers when the Mac %s', async (_what, install) => {
+    install()
     const page = await mountAt('/settings')
 
     expect(sectionsListed(page).slice(0, 3)).toEqual(['Providers and models', 'Talk and dictation', 'Developer profile'])
@@ -149,7 +152,6 @@ describe('the Settings screen', () => {
   })
 
   it.each([
-    ['talk', 'Dictation'],
     ['profile', 'Developer profile'],
     ['protections', 'Protections'],
     ['traces', 'Langfuse traces'],
@@ -160,7 +162,6 @@ describe('the Settings screen', () => {
     ['backups', 'Backups'],
     ['images', 'Unused images']
   ])('gives %s one panel that names itself without repeating the title', async (address, label) => {
-    installVoice()
     const page = await mountAt(`/settings/${address}`)
 
     const panels = page.findAllComponents(FormPanel)
@@ -212,6 +213,9 @@ describe('the Settings screen', () => {
     ['microphone', 'Talk and dictation'],
     ['dictation', 'Talk and dictation'],
     ['talk', 'Talk and dictation'],
+    ['pause', 'Talk and dictation'],
+    ['aloud', 'Talk and dictation'],
+    ['speed', 'Talk and dictation'],
     ['profile', 'Developer profile'],
     ['notify', 'Review and notifications'],
     ['sqlite', 'Database'],
@@ -233,7 +237,7 @@ describe('the Settings screen', () => {
     expect(sectionsListed(page)).toHaveLength(13)
   })
 
-  it('finds nothing for dictation where the Mac cannot dictate', async () => {
+  it('finds nothing for dictation where the Mac neither dictates nor speaks', async () => {
     const page = await mountAt('/settings')
 
     expect(await sectionsFoundBy(page, 'dictation')).toEqual([])
@@ -303,9 +307,11 @@ describe('the Settings screen', () => {
     })
     const page = await mountAt('/settings/talk')
 
-    await page.get('#dictation-language').setValue('it-IT')
+    const language = page.get<HTMLSelectElement>('#dictation-language')
+    await language.setValue('it-IT')
 
-    expect(page.get('[data-testid="setting-feedback"] .text-danger').text()).toBe('Could not save your language')
+    expect(page.get('[data-testid="setting-feedback"] .text-danger').text()).toBe('Could not save your choice')
+    expect(language.element.value).toBe('en-US')
   })
 
   it('saves the session provider for new sessions and keeps every provider open', async () => {

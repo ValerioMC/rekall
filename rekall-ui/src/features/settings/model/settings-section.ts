@@ -65,7 +65,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 
 export const SETTINGS_SECTION_KEYWORDS: Readonly<Record<SettingsSection, string>> = {
   sessions: 'provider model effort permissions mcp claude codex antigravity agy queue terminal chat parallel ceiling',
-  talk: 'voice dictation microphone language speech transcription audio',
+  talk: 'voice dictation microphone language speech transcription audio pause send read aloud speed sample',
   profile: 'developer profile background stack languages experience learning style explanations plan guide',
   protections: 'guard',
   traces: 'langfuse traces telemetry',

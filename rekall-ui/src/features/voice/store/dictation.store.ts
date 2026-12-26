@@ -2,6 +2,7 @@ import { computed, shallowRef, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { nativeVoice } from '@/features/voice/api/voice.api'
 import { focusedDictationField, writeIntoField, writeIntoFocusedField, type DictationField } from '@/features/voice/lib/dictation-field'
+import { reasonOf } from '@/features/voice/lib/failure-reason'
 import { readVoiceLanguage, saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { QUIET_ARRIVES_AFTER_MS, VOICE_LANGUAGES, type DictationDestination, type VoiceEvent } from '@/features/voice/model/voice'
 
@@ -130,7 +131,7 @@ export const useDictationStore = defineStore('dictation', () => {
   }
 
   function fail(run: DictationRun, cause: unknown): void {
-    if (current.value === run) end(cause instanceof Error ? cause.message : String(cause))
+    if (current.value === run) end(reasonOf(cause))
   }
 
   function selectLanguage(value: string): boolean {

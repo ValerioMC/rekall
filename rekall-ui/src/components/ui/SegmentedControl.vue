@@ -2,11 +2,18 @@
 export type SegmentOption<Value extends string> = Readonly<{ value: Value; label: string; count?: number }>
 
 /** A short choice between a few named states, one always on, as keys in a well. `sm` sits beside small buttons. */
-withDefaults(defineProps<{ options: readonly SegmentOption<Value>[]; label: string; size?: 'sm' | 'md' }>(), {
-  size: 'md'
-})
+const props = withDefaults(
+  defineProps<{ options: readonly SegmentOption<Value>[]; label: string; size?: 'sm' | 'md'; disabled?: boolean }>(),
+  { size: 'md', disabled: false }
+)
 
 const selected = defineModel<Value>({ required: true })
+
+function faceOf(value: Value): string {
+  const isSelected = selected.value === value
+  if (props.disabled) return isSelected ? 'text-text-subtle inset-ring inset-ring-border' : 'text-text-subtle'
+  return isSelected ? 'cursor-pointer bg-surface-raised text-text shadow-key' : 'cursor-pointer text-text-muted hover:text-text'
+}
 </script>
 
 <template>
@@ -20,8 +27,9 @@ const selected = defineModel<Value>({ required: true })
       v-for="option in options"
       :key="option.value"
       type="button"
-      class="focus-ring flat-control-feedback inline-flex h-full cursor-pointer items-center gap-1.5 rounded-key px-3 text-small"
-      :class="selected === option.value ? 'bg-surface-raised text-text shadow-key' : 'text-text-muted hover:text-text'"
+      class="focus-ring flat-control-feedback inline-flex h-full items-center gap-1.5 rounded-key px-3 text-small disabled:cursor-not-allowed"
+      :class="faceOf(option.value)"
+      :disabled="disabled"
       :aria-pressed="selected === option.value"
       :data-testid="`segment-${option.value}`"
       @click="selected = option.value"
@@ -30,7 +38,7 @@ const selected = defineModel<Value>({ required: true })
       <span
         v-if="option.count !== undefined"
         class="font-mono text-micro tabular-nums"
-        :class="selected === option.value ? 'text-accent' : 'text-text-subtle'"
+        :class="selected === option.value && !disabled ? 'text-accent' : 'text-text-subtle'"
       >
         {{ option.count }}
       </span>

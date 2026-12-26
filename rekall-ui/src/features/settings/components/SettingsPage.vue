@@ -23,7 +23,7 @@ import NotificationsSection from '@/features/settings/components/NotificationsSe
 import ReviewSection from '@/features/settings/components/ReviewSection.vue'
 import TimeUsageSection from '@/features/settings/components/TimeUsageSection.vue'
 import VersionSection from '@/features/settings/components/VersionSection.vue'
-import { nativeVoice } from '@/features/voice/api/voice.api'
+import { canDictateOrSpeak } from '@/features/voice/api/voice.api'
 import VoiceSection from '@/features/voice/components/VoiceSection.vue'
 import SettingsTree from '@/features/settings/components/SettingsTree.vue'
 import { provideSettingFeedback } from '@/composables/useSettingFeedback'
@@ -35,7 +35,7 @@ const route = useRoute()
 const claudeConnection = useClaudeConnectionStore()
 const { notice, clear: clearNotice } = provideSettingFeedback()
 const needle = ref('')
-const voiceAvailable = nativeVoice() !== null
+const voiceAvailable = canDictateOrSpeak()
 const section = computed(() => settingsSectionOf(typeof route.params.section === 'string' ? route.params.section : undefined, voiceAvailable))
 const line = computed(() => SETTINGS_SECTION_LINE[section.value])
 const helpTopic = computed(() => helpContextOf(typeof route.params.topic === 'string' ? route.params.topic : undefined).id)
