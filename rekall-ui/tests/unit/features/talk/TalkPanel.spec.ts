@@ -8,6 +8,8 @@ import { useTalkStore } from '@/features/talk/store/talk.store'
 import { useChatStore } from '@/features/chat/store/chat.store'
 import type { Terminal } from '@/features/claude/model/terminal'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
+import { useModalGate } from '@/composables/useModalGate'
+import { saveAutoSend, saveReadAloud, saveSendingPause } from '@/features/voice/lib/voice-storage'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { useConsoleStore } from '@/stores/console.store'
@@ -70,7 +72,8 @@ describe('the Talk panel', () => {
       routes: [
         { path: '/review', name: 'review', component: Blank },
         { path: '/projects', name: 'projects', component: Blank },
-        { path: '/projects/:id/:tab?/:view?/:record?/:sub?', name: 'project-detail', component: Blank }
+        { path: '/projects/:id/:tab?/:view?/:record?/:sub?', name: 'project-detail', component: Blank },
+        { path: '/settings/:section?/:topic?', name: 'settings', component: Blank }
       ]
     })
     await router.push('/review')
@@ -284,5 +287,245 @@ describe('the Talk panel', () => {
 
     expect(chatApi.sendMessage).toHaveBeenCalledWith(CHAT_ID, expect.stringContaining('At: Vega Platform · Knowledge · Voice dictation (Acme)\nAnchor: project:vega'))
     expect(draftWords()).toEqual([])
+  })
+
+  describe('that sends by itself after a pause', () => {
+    let voice: ReturnType<typeof installVoice>
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      voice = installVoice()
+      saveAutoSend(true)
+      chatApi.sendMessage.mockResolvedValue(undefined)
+    })
+
+    afterEach(() => {
+      delete document.documentElement.dataset.motion
+      vi.useRealTimers()
+    })
+
+    const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
+    const nextStep = (wrapper: VueWrapper) => wrapper.get('[data-testid=talk-turn]').text()
+    const sendKey = (wrapper: VueWrapper) => wrapper.get<HTMLButtonElement>('[data-testid=talk-send]')
+    const isFilling = (wrapper: VueWrapper) => wrapper.find('[data-testid=talk-send-fill]').exists()
+
+    async function listen(): Promise<VueWrapper> {
+      const wrapper = await openPanel()
+      voice.emit({ kind: 'listening' })
+      await wait(1_000)
+      return wrapper
+    }
+
+    async function say(words: string): Promise<void> {
+      voice.emit({ kind: 'speaking' })
+      voice.emit({ kind: 'provisional', text: words })
+      await wait(0)
+    }
+
+    async function sayAndStop(words: string): Promise<void> {
+      await say(words)
+      voice.emit({ kind: 'final', text: words })
+      voice.emit({ kind: 'quiet' })
+      await wait(0)
+    }
+
+    function askApproval(): void {
+      useChatStore().ingest(CHAT_ID, { seq: 1, type: 'permissionRequested', requestId: 'r', toolUseId: 'u', name: 'Bash', input: { tool: 'bash', command: 'ls', description: null } })
+    }
+
+    it('says how long after the last word it sends, and Send waits in slate', async () => {
+      saveSendingPause('1.5')
+      const wrapper = await listen()
+      expect(nextStep(wrapper)).toBe('Sends 1.5 s after you stop')
+      expect(wrapper.get('[data-testid=talk-rule]').attributes('href')).toBe('/settings/talk')
+      expect(sendKey(wrapper).element.disabled).toBe(true)
+
+      await say('a summary')
+
+      expect(nextStep(wrapper)).toBe('Sends 1.5 s after you stop')
+      expect(sendKey(wrapper).element.disabled).toBe(false)
+      expect(wrapper.find('.key-gold').exists()).toBe(false)
+    })
+
+    it('fills Send with gold during the pause, then sends once', async () => {
+      const wrapper = await listen()
+      await sayAndStop('A summary.')
+      await wait(400)
+
+      expect(nextStep(wrapper)).toContain('About to send')
+      expect(wrapper.find('[data-testid=talk-wait]').exists()).toBe(true)
+      expect(sendKey(wrapper).classes()).toContain('key-slate')
+      expect(isFilling(wrapper)).toBe(true)
+      await wait(60_000)
+
+      expect(chatApi.sendMessage).toHaveBeenCalledOnce()
+      expect(chatApi.sendMessage).toHaveBeenCalledWith(CHAT_ID, '[Talk]\n\nAt: Review\nAddress: /review\nSaid: A summary.')
+      expect(draftWords()).toEqual([])
+      expect(isFilling(wrapper)).toBe(false)
+    })
+
+    it('says in how many seconds it sends when motion is reduced', async () => {
+      document.documentElement.dataset.motion = 'reduced'
+      const wrapper = await listen()
+      await sayAndStop('A summary.')
+      await wait(400)
+
+      expect(nextStep(wrapper)).toContain('Sends in 2 s')
+    })
+
+    it('waits for the person after Wait, with Send in gold', async () => {
+      const wrapper = await listen()
+      await sayAndStop('A summary.')
+      await wait(400)
+      await wrapper.get('[data-testid=talk-wait]').trigger('click')
+      await wait(60_000)
+
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+      expect(nextStep(wrapper)).toBe('Waiting for you')
+      expect(sendKey(wrapper).classes()).toContain('key-gold')
+      expect(isFilling(wrapper)).toBe(false)
+
+      await sendKey(wrapper).trigger('click')
+      await wait(0)
+      expect(chatApi.sendMessage).toHaveBeenCalledOnce()
+    })
+
+    it.each<[string, (wrapper: VueWrapper) => Promise<unknown>]>([
+      ['types', (wrapper) => wrapper.get('[data-testid=talk-field]').setValue('and')],
+      ['touches what was said', (wrapper) => wrapper.get('[data-testid=talk-words]').trigger('focusin')],
+      ['turns the microphone off', (wrapper) => wrapper.get('[data-testid=talk-microphone]').trigger('click')],
+      ['points at something', (wrapper) => wrapper.get('[data-testid=talk-point]').trigger('click')]
+    ])('holds the message when the person %s', async (_what, act) => {
+      const wrapper = await listen()
+      await sayAndStop('A summary.')
+      await act(wrapper)
+      await wait(60_000)
+
+      expect(nextStep(wrapper)).toBe('Waiting for you')
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+    })
+
+    it('holds what is left when a passage is removed', async () => {
+      const wrapper = await listen()
+      await sayAndStop('A summary.')
+      await router.push('/projects')
+      await sayAndStop('And this list.')
+      await wrapper.get('[data-testid=talk-passage-remove]').trigger('click')
+      await wait(60_000)
+
+      expect(draftWords()).toEqual(['Projects: And this list.'])
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+    })
+
+    it('asks for an answer to the approval first, then waits the whole pause again', async () => {
+      const wrapper = await listen()
+      askApproval()
+      await sayAndStop('A summary.')
+      await wait(60_000)
+
+      expect(nextStep(wrapper)).toBe('Answer the request first')
+      expect(sendKey(wrapper).element.disabled).toBe(true)
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+
+      useChatStore().ingest(CHAT_ID, { seq: 2, type: 'permissionResolved', requestId: 'r', allowed: true })
+      await wait(1_999)
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+      await wait(1)
+      expect(chatApi.sendMessage).toHaveBeenCalledOnce()
+    })
+
+    it('sends nothing behind an open dialog', async () => {
+      const dialog = useModalGate()
+      await listen()
+      dialog.open()
+      await sayAndStop('A summary.')
+      await wait(60_000)
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+
+      dialog.close()
+      await wait(2_000)
+      expect(chatApi.sendMessage).toHaveBeenCalledOnce()
+    })
+
+    it('keeps a message that could not be sent, says so in the folded bar, and does not try again', async () => {
+      chatApi.sendMessage.mockRejectedValue(new Error('The session has closed.'))
+      const wrapper = await listen()
+      await wrapper.get('[data-testid=talk-fold]').trigger('click')
+      await sayAndStop('A summary.')
+      await wait(60_000)
+
+      expect(chatApi.sendMessage).toHaveBeenCalledOnce()
+      expect(draftWords()).toEqual(['Review: A summary.'])
+      expect(wrapper.get('[data-testid=talk-bar-news]').text()).toBe('Not sent')
+    })
+
+    it('sends the last words too when Send is pressed while they are still dotted', async () => {
+      const wrapper = await listen()
+      await say('a summary')
+      await sendKey(wrapper).trigger('click')
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+
+      voice.emit({ kind: 'final', text: 'A summary.' })
+      await wait(0)
+
+      expect(chatApi.sendMessage).toHaveBeenCalledWith(CHAT_ID, expect.stringContaining('Said: A summary.'))
+    })
+
+    it('shows the pause and the work of the session in one place of the folded bar', async () => {
+      const wrapper = await listen()
+      await wrapper.get('[data-testid=talk-fold]').trigger('click')
+      const signal = () => wrapper.get('[data-testid=talk-bar-signal]')
+      expect(signal().find('.dictation-eq--live').exists()).toBe(true)
+
+      await sayAndStop('A summary.')
+      await wait(400)
+      expect(signal().find('[data-testid=talk-bar-ring]').exists()).toBe(true)
+
+      await wait(60_000)
+      useChatStore().ingest(CHAT_ID, { seq: 1, type: 'userMessage', text: 'A summary.' })
+      await wait(0)
+      expect(signal().find('[data-testid=thread-live-dot]').exists()).toBe(true)
+    })
+
+    it('introduces the pause, and the settings when both options are off', async () => {
+      const wrapper = await listen()
+      const introduction = () => wrapper.get('[data-testid=talk-intro]').text()
+      expect(introduction()).toContain('Stop for 2 s and they are sent.')
+
+      saveAutoSend(false)
+      await wait(0)
+      expect(introduction()).toContain('Rekall can also send by itself when you stop, and read the answers to you.')
+      expect(wrapper.get('[data-testid=talk-intro-setup]').attributes('href')).toBe('/settings/talk')
+
+      saveReadAloud(true)
+      await wait(0)
+      expect(wrapper.find('[data-testid=talk-intro-setup]').exists()).toBe(false)
+    })
+
+    it('says nothing of it on a machine that cannot dictate', async () => {
+      delete window.rekallDesktop
+      const wrapper = await openPanel()
+
+      expect(nextStep(wrapper)).toBe('')
+      expect(wrapper.find('[data-testid=talk-intro-turn]').exists()).toBe(false)
+      expect(sendKey(wrapper).classes()).toContain('key-gold')
+    })
+
+    it('waits for Send as before when the option is off', async () => {
+      saveAutoSend(false)
+      const wrapper = await listen()
+      await sayAndStop('A summary.')
+      await wait(60_000)
+
+      expect(nextStep(wrapper)).toBe('')
+      expect(isFilling(wrapper)).toBe(false)
+      expect(sendKey(wrapper).classes()).toContain('key-gold')
+      expect(chatApi.sendMessage).not.toHaveBeenCalled()
+
+      await say('and more')
+      await sendKey(wrapper).trigger('click')
+      await wait(0)
+      expect(chatApi.sendMessage).toHaveBeenCalledOnce()
+    })
   })
 })
