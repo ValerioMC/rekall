@@ -339,7 +339,10 @@ that subject: `DISCUSS` on the task, `DISCUSS_KNOWLEDGE` on the project. It send
 chat's own route. Each subject keeps its own draft, a list of passages, each with the screen it was said on
 (named by the history's `namePlace`), its address and anchor, and what was pointed at.
 `lib/talk-message.ts` writes the draft as a `[Talk]` message and reads it back for the panel.
-`.claude/rk/discussing.md` tells the session how to read it, so the two change together.
+`.claude/rk/discussing.md` tells the session how to read it, so the two change together. While answers are
+read aloud, a line under the mark names the language the answer is heard in (`Aloud: English`). The session
+then answers in that language, opens with two or three short sentences, and puts the rest below a line of
+`---`, where the voice stops.
 
 **Sending after a pause.** With the option on, the panel sends the draft by itself. `lib/turn.ts` is a
 pure function from the facts (what was heard and when, whether words are still dotted, what holds the

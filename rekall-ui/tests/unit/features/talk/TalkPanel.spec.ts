@@ -9,7 +9,7 @@ import { useChatStore } from '@/features/chat/store/chat.store'
 import type { Terminal } from '@/features/claude/model/terminal'
 import { useTerminalStore } from '@/features/claude/store/terminal.store'
 import { useModalGate } from '@/composables/useModalGate'
-import { isReadAloudOn, saveAutoSend, saveReadAloud, saveSendingPause } from '@/features/voice/lib/voice-storage'
+import { isReadAloudOn, saveAutoSend, saveReadAloud, saveSendingPause, saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
 import { useProjectSectionsStore } from '@/features/project/store/projectSections.store'
 import { useConsoleStore } from '@/stores/console.store'
@@ -814,6 +814,38 @@ describe('the Talk panel', () => {
       expect(wrapper.find('[data-testid=talk-voice]').exists()).toBe(false)
       expect(wrapper.get('[data-testid=talk-microphone]').text()).toBe('Listening')
       expect(isReading(wrapper)).toBe(false)
+    })
+
+    describe('what it sends', () => {
+      async function sendAloud(): Promise<string> {
+        const wrapper = await listen()
+        await type(wrapper, 'Is step 2 ready?')
+        await wrapper.get('[data-testid=talk-send]').trigger('click')
+        await wait(0)
+        return chatApi.sendMessage.mock.lastCall?.[1]
+      }
+
+      it('names the language the answer is heard in, and shows only what was said', async () => {
+        saveVoiceLanguage('it-IT')
+
+        const message = await sendAloud()
+        await told({ type: 'userMessage', text: message })
+
+        expect(message).toBe('[Talk]\nAloud: Italian\n\nAt: Review\nAddress: /review\nSaid: Is step 2 ready?')
+        expect(panel?.findAll('[data-testid=talk-said-place]').map((place) => place.text())).toEqual(['Review'])
+        expect(panel?.get('[data-testid=talk-said]').text()).not.toContain('Aloud')
+      })
+
+      it('names no language while the answers are not read', async () => {
+        saveReadAloud(false)
+        expect(await sendAloud()).toBe('[Talk]\n\nAt: Review\nAddress: /review\nSaid: Is step 2 ready?')
+      })
+
+      it('names no language on a Mac that cannot speak', async () => {
+        delete window.rekallDesktop
+        voice = installVoice()
+        expect(await sendAloud()).toBe('[Talk]\n\nAt: Review\nAddress: /review\nSaid: Is step 2 ready?')
+      })
     })
 
     it('introduces the answer that is read, with the pause or alone', async () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isTalkMessage, saidPassages, talkMessage } from '@/features/talk/lib/talk-message'
 import type { Passage, TalkPlace } from '@/features/talk/model/talk'
+import type { VoiceLanguage } from '@/features/voice/model/voice'
 
 const WRAPUP: TalkPlace = { title: 'RV-298 · Wrapup', context: 'VFORGE / Rekall vR', anchor: 'task:RV-298', address: '/task/t-298/wrapup' }
 const REVIEW: TalkPlace = { title: 'Review', context: null, anchor: null, address: '/review' }
@@ -11,7 +12,7 @@ function passage(place: TalkPlace, words: string, pointed: Passage['pointed'] = 
 
 describe('the message of a talk', () => {
   it('writes each passage with its screen, and leaves out what a screen does not have', () => {
-    expect(talkMessage([passage(WRAPUP, 'This list is too long.'), passage(REVIEW, 'Here I want the same summary.')])).toBe(
+    expect(talkMessage([passage(WRAPUP, 'This list is too long.'), passage(REVIEW, 'Here I want the same summary.')], null)).toBe(
       `[Talk]
 
 At: RV-298 · Wrapup (VFORGE / Rekall vR)
@@ -29,7 +30,7 @@ Said: Here I want the same summary.`
     const list = passage(REVIEW, 'this one', { label: 'Pieces', tag: 'ul', testId: 'pieces', text: 'Store Panel' })
     const key = passage(REVIEW, '', { label: 'Accept', tag: 'button', testId: null, text: null })
 
-    expect(talkMessage([list, key])).toBe(
+    expect(talkMessage([list, key], null)).toBe(
       `[Talk]
 
 At: Review
@@ -44,16 +45,30 @@ Pointed at: "Accept" (button)`
     )
   })
 
-  it('is empty when nothing was said or pointed at', () => {
-    expect(talkMessage([])).toBe('')
-    expect(talkMessage([passage(REVIEW, '  ')])).toBe('')
+  it.each<[VoiceLanguage, string]>([
+    ['en-US', 'English'],
+    ['it-IT', 'Italian']
+  ])('names under its mark the language the answer is heard in, %s', (language, name) => {
+    expect(talkMessage([passage(REVIEW, 'Is step 2 ready?')], language)).toBe(
+      `[Talk]
+Aloud: ${name}
+
+At: Review
+Address: /review
+Said: Is step 2 ready?`
+    )
   })
 
-  it('reads back the passages it wrote, words over several lines included', () => {
+  it.each([null, 'en-US'] as const)('is empty when nothing was said or pointed at, heard in %s', (language) => {
+    expect(talkMessage([], language)).toBe('')
+    expect(talkMessage([passage(REVIEW, '  ')], language)).toBe('')
+  })
+
+  it.each([null, 'en-US', 'it-IT'] as const)('gives back the passages it was written from, heard in %s', (language) => {
     const list = { label: 'Pieces', tag: 'ul', testId: 'pieces', text: 'Store "Panel"' }
     const key = { label: 'Accept (all)', tag: 'button', testId: null, text: null }
     const passages = [passage(WRAPUP, 'Too long.\n\nOnly what changed.', list), passage(REVIEW, '', key), passage(REVIEW, 'Same here.')]
-    const message = talkMessage(passages)
+    const message = talkMessage(passages, language)
 
     expect(isTalkMessage(message)).toBe(true)
     expect(saidPassages(message)).toEqual(passages.map(({ place, pointed, words }) => ({ place, pointed, words })))

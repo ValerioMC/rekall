@@ -2,9 +2,7 @@
 import AppButton from '@/components/ui/AppButton.vue'
 import { useSettingFeedback } from '@/composables/useSettingFeedback'
 import { nativeSpeech } from '@/features/voice/api/speech.api'
-import type { VoiceLanguage } from '@/features/voice/model/voice'
-
-const LANGUAGE_NAME: Readonly<Record<VoiceLanguage, string>> = { 'it-IT': 'Italian', 'en-US': 'English' }
+import { LANGUAGE_NAME, type VoiceLanguage } from '@/features/voice/model/voice'
 
 defineProps<{ language: VoiceLanguage; voiceCount: number; dimmed: boolean }>()
 

@@ -48,6 +48,10 @@ export function isSilent(passage: SaidPassage): boolean {
   return passage.words.trim() === ''
 }
 
+export function saysSomething(passage: SaidPassage): boolean {
+  return passage.pointed !== null || !isSilent(passage)
+}
+
 function newPassage(place: TalkPlace, pointed: PointedElement | null, words: string): Passage {
   return { id: crypto.randomUUID(), place, pointed, words }
 }

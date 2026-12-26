@@ -82,7 +82,7 @@ const { phase, fill, hold, sendNow } = useAutoSend({
 const waitsForLastWords = computed(() => phase.value !== null && provisional.value !== '')
 const canSend = computed(() => takesMessages.value && (hasSettledWords.value || waitsForLastWords.value))
 
-const { isReading, spoken, heardAnswers, problem: readingProblem, cutIn } = useSpokenAnswers({
+const { aloudIn, isReading, spoken, heardAnswers, problem: readingProblem, cutIn } = useSpokenAnswers({
   session: () => props.session.id,
   isReplayed: () => chat.isReplayed(props.session.id),
   isWorking: () => timeline.value.turn !== 'idle',
@@ -106,7 +106,7 @@ async function sendDraft(): Promise<boolean> {
   if (!takesMessages.value || !hasSettledWords.value) return false
   addTyped()
   const sent = talk.draft
-  const isSent = await send(talkMessage(sent))
+  const isSent = await send(talkMessage(sent, aloudIn.value))
   if (isSent) talk.clearSent(props.subject, sent)
   return isSent
 }

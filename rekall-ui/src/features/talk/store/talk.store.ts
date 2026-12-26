@@ -1,7 +1,6 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
-import { addPointed, addWords, editWords, removePassage, withoutSent } from '@/features/talk/lib/passages'
-import { talkMessage } from '@/features/talk/lib/talk-message'
+import { addPointed, addWords, editWords, removePassage, saysSomething, withoutSent } from '@/features/talk/lib/passages'
 import { talkKey } from '@/features/talk/lib/talk-subject'
 import type { Passage, PointedElement, TalkPlace, TalkSubject } from '@/features/talk/model/talk'
 
@@ -14,7 +13,7 @@ export const useTalkStore = defineStore('talk', () => {
   const drafts = ref<Readonly<Record<string, readonly Passage[]>>>({})
 
   const draft = computed<readonly Passage[]>(() => (subject.value ? draftOf(subject.value) : []))
-  const canSend = computed(() => talkMessage(draft.value) !== '')
+  const canSend = computed(() => draft.value.some(saysSomething))
 
   function isAbout(asked: TalkSubject): boolean {
     return subject.value !== null && talkKey(subject.value) === talkKey(asked)

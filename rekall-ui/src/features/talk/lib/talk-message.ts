@@ -1,12 +1,17 @@
-import { isSilent } from '@/features/talk/lib/passages'
+import { isSilent, saysSomething } from '@/features/talk/lib/passages'
 import type { Passage, PointedElement, SaidPassage, TalkPlace } from '@/features/talk/model/talk'
+import { LANGUAGE_NAME, type VoiceLanguage } from '@/features/voice/model/voice'
 
 const TALK_MARK = '[Talk]'
 
 /** The one message a draft is sent as; empty when nothing was said or pointed at. */
-export function talkMessage(passages: readonly Passage[]): string {
-  const blocks = passages.filter((passage) => passage.pointed !== null || !isSilent(passage)).map(passageBlock)
-  return blocks.length === 0 ? '' : [TALK_MARK, ...blocks].join('\n\n')
+export function talkMessage(passages: readonly Passage[], aloudIn: VoiceLanguage | null): string {
+  const blocks = passages.filter(saysSomething).map(passageBlock)
+  return blocks.length === 0 ? '' : [messageHeading(aloudIn), ...blocks].join('\n\n')
+}
+
+function messageHeading(aloudIn: VoiceLanguage | null): string {
+  return aloudIn === null ? TALK_MARK : `${TALK_MARK}\nAloud: ${LANGUAGE_NAME[aloudIn]}`
 }
 
 function passageBlock(passage: Passage): string {
@@ -32,7 +37,8 @@ export function isTalkMessage(text: string): boolean {
 
 /** The passages of a message `talkMessage` wrote, to show it by its places and words. */
 export function saidPassages(message: string): readonly SaidPassage[] {
-  return message.slice(TALK_MARK.length).trim().split(/\n\n(?=At: )/).map(saidPassage)
+  const [, ...blocks] = message.split(/\n\n(?=At: )/)
+  return blocks.map(saidPassage)
 }
 
 function saidPassage(block: string): SaidPassage {

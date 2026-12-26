@@ -80,6 +80,16 @@ fn packaged_mode(file: &str) -> &'static str {
         .unwrap_or_else(|| panic!("{file} is not packaged"))
 }
 
+fn discussing_section(heading: &str) -> String {
+    packaged_mode("discussing.md")
+        .split("\n### ")
+        .find_map(|section| section.strip_prefix(heading))
+        .unwrap_or_else(|| panic!("discussing.md has no section named {heading}"))
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 #[test]
 fn every_knowledge_mode_references_knowledge_contract() {
     for file in KNOWLEDGE_MODE_FILES {
@@ -156,9 +166,19 @@ fn packaged_wrapup_contract_explains_one_concept_per_section_and_keeps_out_piece
 }
 
 #[test]
+fn packaged_discussing_answers_a_talk_heard_aloud_in_its_language_and_keeps_the_rest_below_a_line() {
+    let section = discussing_section("A message from a talk\n");
+
+    assert!(section.contains("`Aloud: Italian`, on the line under `[Talk]`, means that a voice reads your answer to me"));
+    assert!(section.contains("Answer in it, whatever language the record is written in"));
+    assert!(section.contains("two or three short sentences that are clear when heard once"));
+    assert!(section.contains("below a line with only `---`, with an empty line before it: the voice stops there"));
+    assert!(section.contains("What you save to Rekall keeps the language of the record"));
+}
+
+#[test]
 fn packaged_discussing_covers_the_whole_knowledge_base_and_submits_only_after_agreement() {
-    let discussing = packaged_mode("discussing.md");
-    let section = discussing.split("### Discussing the knowledge base\n").nth(1).expect("discussing.md covers the whole knowledge base");
+    let section = discussing_section("Discussing the knowledge base\n");
 
     assert!(section.contains("After an explicit yes, submit everything with one `rekall_propose_knowledge` call"));
     assert!(section.contains("Propose only what we agreed"));
@@ -170,11 +190,10 @@ fn packaged_discussing_covers_the_whole_knowledge_base_and_submits_only_after_ag
 
 #[test]
 fn packaged_discussing_saves_a_principle_only_after_agreement_with_tools_the_command_allows() {
-    let section = packaged_mode("discussing.md").split("### Discussing a principle\n").nth(1).expect("discussing.md covers a principle");
-    let prose = section.split_whitespace().collect::<Vec<_>>().join(" ");
+    let section = discussing_section("Discussing a principle\n");
 
-    assert!(prose.contains("only after an explicit yes, or when I send \"Save the agreed principle.\""));
-    assert!(prose.contains("Never edit code or files"));
+    assert!(section.contains("only after an explicit yes, or when I send \"Save the agreed principle.\""));
+    assert!(section.contains("Never edit code or files"));
     for tool in ["mcp__rekall__rekall_principle,", "mcp__rekall__rekall_read_principles,"] {
         assert!(PACKAGED_COMMAND.contains(tool), "{tool}");
     }

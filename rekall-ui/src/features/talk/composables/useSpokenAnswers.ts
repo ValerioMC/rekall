@@ -12,6 +12,7 @@ import type { TalkEntry } from '@/features/talk/lib/talk-entries'
 import { nativeSpeech } from '@/features/voice/api/speech.api'
 import { isReadAloudOn, readSpeakerId, readSpeechSpeed, readVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import type { Reading } from '@/features/voice/model/speech'
+import type { VoiceLanguage } from '@/features/voice/model/voice'
 import { useReaderStore } from '@/features/voice/store/reader.store'
 import type { TerminalId } from '@/model/branded'
 
@@ -28,6 +29,7 @@ export interface SpokenAnswerSources {
 }
 
 export interface SpokenAnswers {
+  readonly aloudIn: ComputedRef<VoiceLanguage | null>
   readonly isReading: ComputedRef<boolean>
   readonly spoken: Readonly<Ref<SpokenPlace | null>>
   readonly heardAnswers: ComputedRef<ReadonlySet<string>>
@@ -54,7 +56,8 @@ export function useSpokenAnswers(talk: SpokenAnswerSources): SpokenAnswers {
   const personHasFloor = ref(false)
   let current: SpokenLine | null = null
 
-  const followed = computed(() => (canSpeak && isReadAloudOn() && replayed.value === talk.session() ? replayed.value : null))
+  const aloudIn = computed(() => (canSpeak && isReadAloudOn() ? readVoiceLanguage() : null))
+  const followed = computed(() => (aloudIn.value !== null && replayed.value === talk.session() ? replayed.value : null))
   const isReading = computed(() => reader.reading?.reader === READER)
   const answers = computed<readonly ReadableAnswer[]>(() => {
     if (followed.value === null) return []
@@ -162,6 +165,7 @@ export function useSpokenAnswers(talk: SpokenAnswerSources): SpokenAnswers {
   onScopeDispose(() => reader.silence(READER))
 
   return {
+    aloudIn,
     isReading,
     spoken: readonly(spoken),
     heardAnswers: computed(() => new Set([...readToEnd.value, ...keysWithWords(answers.value)])),
