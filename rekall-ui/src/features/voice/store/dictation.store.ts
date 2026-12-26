@@ -3,12 +3,13 @@ import { defineStore } from 'pinia'
 import { nativeVoice } from '@/features/voice/api/voice.api'
 import { focusedDictationField, writeIntoField, writeIntoFocusedField, type DictationField } from '@/features/voice/lib/dictation-field'
 import { readVoiceLanguage, saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
-import { VOICE_LANGUAGES, type DictationDestination, type VoiceEvent } from '@/features/voice/model/voice'
+import { QUIET_ARRIVES_AFTER_MS, VOICE_LANGUAGES, type DictationDestination, type VoiceEvent } from '@/features/voice/model/voice'
 
 type DictationPhase = 'idle' | 'starting' | 'downloading' | 'listening' | 'finishing' | 'error'
 
 interface DictationRun {
   ready: Promise<void>
+  rest: (resting: boolean) => Promise<void>
   stop: () => Promise<void>
   destination: DictationDestination | null
   finalTarget: DictationField | null
@@ -20,6 +21,9 @@ export const useDictationStore = defineStore('dictation', () => {
   const failure = ref('')
   const provisional = ref('')
   const elapsedSeconds = ref(0)
+  const isSpeaking = ref(false)
+  const quietSince = ref<number | null>(null)
+  const isResting = ref(false)
   let elapsedTimer: ReturnType<typeof setInterval> | undefined
   const current = shallowRef<DictationRun | null>(null)
   const isOn = computed(() => current.value !== null)
@@ -29,6 +33,9 @@ export const useDictationStore = defineStore('dictation', () => {
     clearInterval(elapsedTimer)
     current.value = null
     provisional.value = ''
+    isSpeaking.value = false
+    quietSince.value = null
+    isResting.value = false
     failure.value = problem
     phase.value = problem ? 'error' : 'idle'
   }
@@ -51,6 +58,14 @@ export const useDictationStore = defineStore('dictation', () => {
           elapsedTimer = setInterval(() => (elapsedSeconds.value += 1), 1000)
         }
         break
+      case 'speaking':
+        isSpeaking.value = true
+        quietSince.value = null
+        break
+      case 'quiet':
+        isSpeaking.value = false
+        quietSince.value = Date.now() - QUIET_ARRIVES_AFTER_MS
+        break
       case 'provisional':
         provisional.value = event.text
         break
@@ -72,6 +87,7 @@ export const useDictationStore = defineStore('dictation', () => {
     if (!voice || isOn.value) return
     const run: DictationRun = {
       ready: Promise.resolve(),
+      rest: voice.restVoice,
       stop: voice.stopVoice,
       destination: destination ?? null,
       finalTarget: null
@@ -94,9 +110,20 @@ export const useDictationStore = defineStore('dictation', () => {
     if (!run.destination) run.finalTarget = focusedDictationField()
     clearInterval(elapsedTimer)
     phase.value = 'finishing'
+    await ask(run, run.stop)
+  }
+
+  async function rest(resting: boolean): Promise<void> {
+    const run = current.value
+    if (!run || isResting.value === resting) return
+    isResting.value = resting
+    await ask(run, () => run.rest(resting))
+  }
+
+  async function ask(run: DictationRun, request: () => Promise<void>): Promise<void> {
     try {
       await run.ready
-      if (current.value === run) await run.stop()
+      if (current.value === run) await request()
     } catch (cause) {
       fail(run, cause)
     }
@@ -115,5 +142,21 @@ export const useDictationStore = defineStore('dictation', () => {
     if (!isOn.value) end()
   }
 
-  return { language, phase, failure, provisional, elapsedSeconds, isOn, destinationName, start, stop, dismiss, selectLanguage }
+  return {
+    language,
+    phase,
+    failure,
+    provisional,
+    elapsedSeconds,
+    isOn,
+    isSpeaking,
+    quietSince,
+    isResting,
+    destinationName,
+    start,
+    rest,
+    stop,
+    dismiss,
+    selectLanguage
+  }
 })

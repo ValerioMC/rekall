@@ -47,6 +47,7 @@ const pendingLabel = computed(() => {
 })
 
 const level = computed<VoiceLevel>(() => {
+  if (isListening.value && dictation.isResting) return 'resting'
   if (noField.value) return 'warn'
   if (isListening.value) return 'live'
   if (isStarting.value) return 'starting'

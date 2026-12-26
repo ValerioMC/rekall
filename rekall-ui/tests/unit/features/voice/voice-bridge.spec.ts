@@ -18,4 +18,11 @@ describe('the native dictation channel', () => {
     expect(observed.mock.calls).toEqual([[{ kind: 'final', text: 'Ciao.' }], [{ kind: 'finished' }]])
     expect(unregisterCallback).toHaveBeenCalledWith(7)
   })
+
+  it('tells the desktop whether the microphone rests', async () => {
+    const { desktop, invoke } = loadBridge<Required<VoiceHost>, VoiceEvent>('voice_bridge.js')
+    await desktop.restVoice(true)
+    await desktop.restVoice(false)
+    expect(invoke.mock.calls).toEqual([['rest_voice', { resting: true }], ['rest_voice', { resting: false }]])
+  })
 })

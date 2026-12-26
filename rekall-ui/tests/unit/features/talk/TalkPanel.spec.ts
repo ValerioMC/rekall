@@ -14,7 +14,8 @@ import { useConsoleStore } from '@/stores/console.store'
 import { CHAT_ID, FakeEventSource, MarkdownStub, chatSession } from '../chat/support'
 import { page } from '../knowledge/knowledge-fixtures'
 import { installStorage } from '../../support/memoryStorage'
-import { ON_KNOWLEDGE, ON_TASK, PROJECT, installVoice, projectSession, talkProject, talkTask } from './support'
+import { installVoice } from '../voice/support'
+import { ON_KNOWLEDGE, ON_TASK, PROJECT, projectSession, talkProject, talkTask } from './support'
 
 const chatApi = vi.hoisted(() => ({ sendMessage: vi.fn(), interrupt: vi.fn(), answerPermission: vi.fn() }))
 const closeTerminal = vi.hoisted(() => vi.fn())

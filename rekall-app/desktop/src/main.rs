@@ -82,6 +82,8 @@ fn main() {
             #[cfg(target_os = "macos")]
             voice::voice_controller::start_voice,
             #[cfg(target_os = "macos")]
+            voice::voice_controller::rest_voice,
+            #[cfg(target_os = "macos")]
             voice::voice_controller::stop_voice,
             #[cfg(target_os = "macos")]
             voice::speech_controller::speech_voices,

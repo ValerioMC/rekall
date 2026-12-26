@@ -2,17 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { installStorage } from '../../support/memoryStorage'
+import { installVoice } from './support'
 import { useModalGate } from '@/composables/useModalGate'
 import GlobalDictation from '@/features/voice/components/GlobalDictation.vue'
 import { saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
-import type { VoiceEvent, VoiceLanguage } from '@/features/voice/model/voice'
-
-let receive: ((event: VoiceEvent) => void) | undefined
-const startVoice = vi.fn(async (_language: VoiceLanguage, onEvent: (event: VoiceEvent) => void) => {
-  receive = onEvent
-})
-const stopVoice = vi.fn(async () => {})
+import type { VoiceEvent } from '@/features/voice/model/voice'
 
 function field(label: string): HTMLInputElement {
   const input = document.createElement('input')
@@ -21,33 +16,30 @@ function field(label: string): HTMLInputElement {
   return input
 }
 
-async function emit(event: VoiceEvent): Promise<void> {
-  if (!receive) throw new Error('Dictation has no listener')
-  receive(event)
-  await flushPromises()
-}
-
 describe('GlobalDictation', () => {
   let wrapper: VueWrapper
+  let voice: ReturnType<typeof installVoice>
 
   beforeEach(() => {
     installStorage()
     setActivePinia(createPinia())
     saveVoiceLanguage('it-IT')
-    window.rekallDesktop = { pickFolder: async () => null, startVoice, stopVoice }
-    startVoice.mockClear()
-    stopVoice.mockClear()
-    receive = undefined
+    voice = installVoice()
     wrapper = mount(GlobalDictation, { attachTo: document.body })
   })
 
   afterEach(async () => {
-    if (receive) await emit({ kind: 'finished' })
+    await emit({ kind: 'finished' })
     wrapper.unmount()
     document.body.innerHTML = ''
     delete window.rekallDesktop
     vi.useRealTimers()
   })
+
+  async function emit(event: VoiceEvent): Promise<void> {
+    voice.emit(event)
+    await flushPromises()
+  }
 
   async function turnOn(): Promise<void> {
     await wrapper.get('[data-testid="dictation-start"]').trigger('click')
@@ -66,7 +58,7 @@ describe('GlobalDictation', () => {
     await emit({ kind: 'final', text: 'Primo.' })
     expect(title.value).toBe('Primo.')
     expect(wrapper.find('[data-testid="dictation-provisional"]').exists()).toBe(false)
-    expect(startVoice).toHaveBeenCalledWith('it-IT', expect.any(Function))
+    expect(voice.startVoice).toHaveBeenCalledWith('it-IT', expect.any(Function))
   })
 
   it('moves to the focused field for subsequent final text', async () => {
@@ -89,7 +81,7 @@ describe('GlobalDictation', () => {
     title.focus()
     await turnOn()
     await wrapper.get('[data-testid="dictation-stop"]').trigger('click')
-    expect(stopVoice).toHaveBeenCalledOnce()
+    expect(voice.stopVoice).toHaveBeenCalledOnce()
     expect(wrapper.get('[data-testid="dictation-bar"]').text()).toContain('Finishing…')
     notes.focus()
     await emit({ kind: 'final', text: 'Ultime parole.' })
@@ -131,6 +123,23 @@ describe('GlobalDictation', () => {
       expect(wrapper.get('[data-testid="dictation-bar"]').classes()).not.toContain('is-warn')
       expect(wrapper.find('[data-testid="dictation-provisional"]').exists()).toBe(false)
     })
+  })
+
+  it('stills and dims the bars while the microphone rests, and the clock goes on', async () => {
+    vi.useFakeTimers()
+    const bars = () => wrapper.get('.dictation-eq').classes()
+    field('Title').focus()
+    await turnOn()
+    expect(bars()).toContain('dictation-eq--live')
+
+    await useDictationStore().rest(true)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(bars()).toEqual(['dictation-eq', 'dictation-eq--resting'])
+    expect(wrapper.get('[data-testid="dictation-timer"]').text()).toBe('0:02')
+
+    await useDictationStore().rest(false)
+    await flushPromises()
+    expect(bars()).toContain('dictation-eq--live')
   })
 
   it('shows model download and reports a native failure', async () => {

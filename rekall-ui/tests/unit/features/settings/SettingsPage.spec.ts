@@ -9,6 +9,7 @@ import { readVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { usePreferencesStore } from '@/features/settings/store/preferences.store'
 import { useProjectTasksStore } from '@/features/project/store/projectTasks.store'
 import { mountWithHeaderChrome } from '../../support/mountWithHeaderChrome'
+import { installVoice } from '../voice/support'
 
 vi.mock('@/composables/useConsoleLiveUpdates', () => ({ useConsoleLiveUpdates: () => undefined }))
 vi.mock('@/components/console/ConsoleHeader.vue', () => ({ default: { template: '<div />' } }))
@@ -110,11 +111,7 @@ describe('the Settings screen', () => {
   })
 
   it('shows only Apple dictation language settings when the Mac supports dictation', async () => {
-    window.rekallDesktop = {
-      pickFolder: async () => null,
-      startVoice: async () => {},
-      stopVoice: async () => {}
-    }
+    installVoice()
     const page = await mountAt('/settings/voice')
 
     expect(page.get('[data-testid="settings-node-voice"]').attributes('aria-current')).toBe('page')

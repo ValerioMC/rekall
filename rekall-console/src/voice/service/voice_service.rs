@@ -17,6 +17,10 @@ impl VoiceService {
         self.transcriber.start(language, events);
     }
 
+    pub fn rest(&self, resting: bool) {
+        self.transcriber.rest(resting);
+    }
+
     pub fn stop(&self) {
         self.transcriber.stop();
     }

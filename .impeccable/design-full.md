@@ -273,7 +273,7 @@ The launch dialog sets provider, model and effort for one entry. Use a labelled 
 
 ### Header Microphone
 
-The microphone expands to say what dictation is doing and where the words go, `into` a name. With a focused field the name is the field's and the header previews the words still being recognised. When dictation writes to a destination of its own, such as Talk, the header shows that name and no preview, because the destination draws the words itself. The three bars are one component, shared with the Talk panel.
+The microphone expands to say what dictation is doing and where the words go, `into` a name. With a focused field the name is the field's and the header previews the words still being recognised. When dictation writes to a destination of its own, such as Talk, the header shows that name and no preview, because the destination draws the words itself. The three bars are one component, shared with the Talk panel. While the microphone rests they stand still at 35% opacity and the clock goes on: dictation is on, and nothing is being heard.
 
 ### Plan Tube and Step Seal
 The plan tube is a glossy gold fill in a sunk trough, green when complete, with a sheen while a session works. The step seal is a ring that stays open on a claimed step and closes on hover, ripples and pops once on acceptance, and shows a comet and ticks while running. Only a person marks a step done.

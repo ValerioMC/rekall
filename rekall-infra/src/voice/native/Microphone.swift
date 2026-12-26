@@ -5,12 +5,14 @@ import Foundation
 @MainActor
 final class Microphone {
     private let engine = AVAudioEngine()
+    private let sound: SoundMonitor
     private let continuation: AudioInputs.Buffers.Continuation
     private var tapInstalled = false
     private var configurationObserver: (any NSObjectProtocol)?
     let buffers: AudioInputs.Buffers
 
-    init() {
+    init(sound: SoundMonitor) {
+        self.sound = sound
         (buffers, continuation) = AudioInputs.Buffers.makeStream(bufferingPolicy: .bufferingOldest(64))
     }
 
@@ -37,7 +39,7 @@ final class Microphone {
             throw VoiceError.microphoneUnavailable
         }
 
-        try input.installAudioTap(onBus: 0, bufferSize: 2_048, format: nil, tapProvider: Self.tap(continuation))
+        try input.installAudioTap(onBus: 0, bufferSize: 2_048, format: nil, tapProvider: Self.tap(sound, continuation))
         tapInstalled = true
         configurationObserver = Self.watchConfiguration(of: engine, continuation: continuation)
         engine.prepare()
@@ -55,12 +57,15 @@ final class Microphone {
             tapInstalled = false
         }
         continuation.finish()
+        sound.finish()
     }
 
-    nonisolated private static func tap(
+    nonisolated static func tap(
+        _ sound: SoundMonitor,
         _ continuation: AudioInputs.Buffers.Continuation
     ) -> @Sendable (AVReadOnlyAudioPCMBuffer, AVAudioTime) -> Void {
         { buffer, _ in
+            guard sound.listens(to: buffer) else { return }
             if case .dropped = continuation.yield(buffer) {
                 continuation.finish(throwing: VoiceError.inputOverrun)
             }

@@ -8,6 +8,7 @@ use super::native_locale::native_locale;
 unsafe extern "C" {
     fn rekall_voice_available() -> bool;
     fn rekall_voice_start(locale: *const c_char, context: *mut c_void, notify: NativeNotify);
+    fn rekall_voice_rest(resting: bool);
     fn rekall_voice_stop(finalize: bool);
 }
 
@@ -20,6 +21,10 @@ impl VoiceTranscriber for AppleVoiceTranscriber {
 
     fn start(&self, language: VoiceLanguage, events: VoiceEvents) {
         unsafe { rekall_voice_start(native_locale(language).as_ptr(), lend_listener(events), receive_event) }
+    }
+
+    fn rest(&self, resting: bool) {
+        unsafe { rekall_voice_rest(resting) }
     }
 
     fn stop(&self) {
@@ -44,6 +49,8 @@ fn decode_event(kind: u8, text: impl FnOnce() -> String) -> VoiceEvent {
         3 => VoiceEvent::Final(text()),
         4 => VoiceEvent::Finished,
         5 => VoiceEvent::Failed(text()),
+        6 => VoiceEvent::Speaking,
+        7 => VoiceEvent::Quiet,
         _ => VoiceEvent::Failed("Apple dictation returned an unknown event.".into()),
     }
 }

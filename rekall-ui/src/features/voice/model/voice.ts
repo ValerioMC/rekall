@@ -5,10 +5,12 @@ export const VOICE_LANGUAGES = [
 
 export type VoiceLanguage = (typeof VOICE_LANGUAGES)[number]['value']
 
-export type VoiceLevel = 'still' | 'starting' | 'live' | 'warn' | 'settling'
+export type VoiceLevel = 'still' | 'starting' | 'live' | 'resting' | 'warn' | 'settling'
+
+export const QUIET_ARRIVES_AFTER_MS = 250
 
 export type VoiceEvent =
-  | { kind: 'downloading' | 'listening' | 'finished' }
+  | { kind: 'downloading' | 'listening' | 'speaking' | 'quiet' | 'finished' }
   | { kind: 'provisional' | 'final' | 'failed'; text: string }
 
 export interface DictationDestination {
@@ -18,5 +20,6 @@ export interface DictationDestination {
 
 export interface VoiceHost {
   startVoice?(language: VoiceLanguage, onEvent: (event: VoiceEvent) => void): Promise<void>
+  restVoice?(resting: boolean): Promise<void>
   stopVoice?(): Promise<void>
 }

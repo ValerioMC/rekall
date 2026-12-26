@@ -9,4 +9,6 @@ pub enum VoiceEvent {
     Final(String),
     Finished,
     Failed(String),
+    Speaking,
+    Quiet,
 }

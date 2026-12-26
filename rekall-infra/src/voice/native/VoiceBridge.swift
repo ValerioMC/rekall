@@ -42,3 +42,12 @@ func rekallVoiceStop(finalize: Bool) {
         }
     }
 }
+
+@_cdecl("rekall_voice_rest")
+func rekallVoiceRest(resting: Bool) {
+    DispatchQueue.main.async {
+        if #available(macOS 27, *) {
+            activeRun?.rest(resting)
+        }
+    }
+}

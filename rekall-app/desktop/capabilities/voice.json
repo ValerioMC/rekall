@@ -6,5 +6,5 @@
   "local": false,
   "windows": ["main"],
   "remote": { "urls": ["http://127.0.0.1:*", "http://localhost:*"] },
-  "permissions": ["allow-start-voice", "allow-stop-voice"]
+  "permissions": ["allow-start-voice", "allow-rest-voice", "allow-stop-voice"]
 }

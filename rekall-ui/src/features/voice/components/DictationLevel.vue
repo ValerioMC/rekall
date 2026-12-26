@@ -59,6 +59,10 @@ defineProps<{ level: VoiceLevel }>()
   animation-delay: 360ms;
 }
 
+.dictation-eq--resting .dictation-eq-bar {
+  opacity: 0.35;
+}
+
 .dictation-eq--warn .dictation-eq-bar {
   animation: none;
   background: var(--color-warn);

@@ -24,6 +24,11 @@ pub fn start_voice(
 }
 
 #[tauri::command]
+pub fn rest_voice(resting: bool, service: State<'_, VoiceService>) {
+    service.rest(resting);
+}
+
+#[tauri::command]
 pub fn stop_voice(service: State<'_, VoiceService>) {
     service.stop();
 }

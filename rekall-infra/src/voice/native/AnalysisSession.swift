@@ -6,15 +6,18 @@ import Speech
 final class AnalysisSession {
     private let transcriber: SpeechTranscriber
     private let analyzer: SpeechAnalyzer
+    private let sound: SoundMonitor
     private var microphone: Microphone?
 
-    init(transcriber: SpeechTranscriber) {
+    init(transcriber: SpeechTranscriber, sound: SoundMonitor) {
         self.transcriber = transcriber
+        self.sound = sound
         analyzer = SpeechAnalyzer(modules: [transcriber])
     }
 
     func run(
         onStarted: @MainActor () -> Void,
+        onSound: @escaping @MainActor (SoundGate.Change) -> Void,
         onResult: @escaping @MainActor (SpeechTranscriber.Result) -> Void
     ) async throws {
         do {
@@ -24,7 +27,7 @@ final class AnalysisSession {
             try await analyzer.prepareToAnalyze(in: format)
             try Task.checkCancellation()
 
-            let microphone = Microphone()
+            let microphone = Microphone(sound: sound)
             self.microphone = microphone
             try microphone.start()
             onStarted()
@@ -32,6 +35,8 @@ final class AnalysisSession {
                 AudioInputs(buffers: microphone.buffers, format: format),
                 using: analyzer,
                 transcriber: transcriber,
+                changes: sound.changes,
+                onSound: onSound,
                 onResult: onResult
             )
             stop()
@@ -51,6 +56,8 @@ final class AnalysisSession {
         _ inputs: AudioInputs,
         using analyzer: SpeechAnalyzer,
         transcriber: SpeechTranscriber,
+        changes: AsyncStream<SoundGate.Change>,
+        onSound: @escaping @MainActor (SoundGate.Change) -> Void,
         onResult: @escaping @MainActor (SpeechTranscriber.Result) -> Void
     ) async throws {
         try await withThrowingTaskGroup(of: Void.self) { group in
@@ -60,6 +67,11 @@ final class AnalysisSession {
             group.addTask {
                 for try await result in transcriber.results {
                     await onResult(result)
+                }
+            }
+            group.addTask {
+                for await change in changes {
+                    await onSound(change)
                 }
             }
             do {

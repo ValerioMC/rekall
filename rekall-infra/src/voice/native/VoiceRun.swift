@@ -5,6 +5,7 @@ import Speech
 @MainActor
 final class VoiceRun {
     private let events: RustCallback<DictationEvent>
+    private let sound = SoundMonitor()
     private var transcript = Transcript()
     private var analysis: AnalysisSession?
     private var task: Task<Void, Never>?
@@ -22,7 +23,7 @@ final class VoiceRun {
                 events.send(.finished)
             } catch {
                 onEnd()
-                if Task.isCancelled {
+                if Task.isCancelled || error is CancellationError {
                     events.send(.finished)
                 } else {
                     events.send(.failed, error.localizedDescription)
@@ -38,6 +39,10 @@ final class VoiceRun {
         analysis?.stop()
     }
 
+    func rest(_ resting: Bool) {
+        sound.rest(resting)
+    }
+
     private func analyze(locale: String) async throws {
         try Task.checkCancellation()
         let transcriber = try await SpeechAssets.makeTranscriber(for: locale)
@@ -48,10 +53,11 @@ final class VoiceRun {
         try Task.checkCancellation()
         try await Microphone.requestAccess()
         try Task.checkCancellation()
-        let session = AnalysisSession(transcriber: transcriber)
+        let session = AnalysisSession(transcriber: transcriber, sound: sound)
         analysis = session
         try await session.run(
             onStarted: { self.beginListening() },
+            onSound: { self.tell($0) },
             onResult: { self.receive($0) }
         )
     }
@@ -59,6 +65,14 @@ final class VoiceRun {
     private func beginListening() {
         listening = true
         if !events.send(.listening) { stop(finalize: false) }
+    }
+
+    private func tell(_ change: SoundGate.Change) {
+        let event = switch change {
+        case .speaking: DictationEvent.speaking
+        case .quiet: DictationEvent.quiet
+        }
+        if !events.send(event) { stop(finalize: false) }
     }
 
     private func receive(_ result: SpeechTranscriber.Result) {

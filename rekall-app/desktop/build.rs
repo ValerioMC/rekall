@@ -13,6 +13,7 @@ fn main() {
             "install_update",
             "answer_leave",
             "start_voice",
+            "rest_voice",
             "stop_voice",
             "speech_voices",
             "speak",
