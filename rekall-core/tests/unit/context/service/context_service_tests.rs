@@ -20,7 +20,7 @@ async fn project_field(name: &str, knowledge_proposals: bool, auto_approve_steps
     monitor.clone().into_active_model().insert(db).await.unwrap();
     let service = ContextService::new(Ctx::new(database.conn.clone(), EventBus::new()));
 
-    let record = service.load(Some(AnchorEntity::Task), "VG-12").await.unwrap();
+    let record = service.load(Some(AnchorEntity::Task), "VG-12", SessionPurpose::Everything).await.unwrap();
 
     record.references[0].fields.iter().find(|(field, _)| field == name).map(|(_, value)| value.clone())
 }
@@ -104,14 +104,14 @@ async fn task_context_renders_waiting_and_approved_mockup_blocks() {
     let rev = Id::random();
 
     reviews.mark_waiting(task.id, rev).await.unwrap();
-    let waiting_record = service.load(Some(AnchorEntity::Task), "VG-12").await.unwrap();
+    let waiting_record = service.load(Some(AnchorEntity::Task), "VG-12", SessionPurpose::Everything).await.unwrap();
     let waiting_md = ContextRenderer.render(&DeveloperProfileView::default(), &[waiting_record]);
     assert!(waiting_md.contains(&format!("<mockup state=\"waiting\" revision=\"{rev}\">")), "{waiting_md}");
     assert!(waiting_md.contains("Publish or republish"), "{waiting_md}");
     assert!(waiting_md.contains("do not claim"), "{waiting_md}");
 
     reviews.mark_approved(task.id, rev, "/tmp/rekall/approved".into()).await.unwrap();
-    let approved_record = service.load(Some(AnchorEntity::Task), "VG-12").await.unwrap();
+    let approved_record = service.load(Some(AnchorEntity::Task), "VG-12", SessionPurpose::Everything).await.unwrap();
     let approved_md = ContextRenderer.render(&DeveloperProfileView::default(), &[approved_record]);
     assert!(approved_md.contains(&format!("<mockup state=\"approved\" revision=\"{rev}\" approved-path=\"/tmp/rekall/approved\">")), "{approved_md}");
     assert!(approved_md.contains("/tmp/rekall/approved"), "{approved_md}");
@@ -119,6 +119,36 @@ async fn task_context_renders_waiting_and_approved_mockup_blocks() {
 
 #[tokio::test]
 async fn a_tasks_context_carries_its_projects_principles_exactly_once() {
+    let database = a_project_with_one_principle().await;
+    let db = &database.conn;
+
+    let records = [load_record(db, AnchorEntity::Task, "VG-1").await, load_record(db, AnchorEntity::Project, "vega").await];
+    let rendered = ContextRenderer.render(&DeveloperProfileView::default(), &records);
+
+    assert_eq!(rendered.matches("<principles count=\"1\">").count(), 1, "{rendered}");
+    assert_eq!(rendered.matches("After its source.").count(), 1, "{rendered}");
+}
+
+#[tokio::test]
+async fn a_session_that_writes_no_code_only_counts_the_principles_however_the_task_is_anchored() {
+    let database = a_project_with_one_principle().await;
+    let service = ContextService::new(Ctx::new(database.conn.clone(), EventBus::new()));
+    let purpose = SessionPurpose::NoCode;
+
+    let alone = [service.load(Some(AnchorEntity::Task), "VG-1", purpose).await.unwrap()];
+    let beside_its_project = [
+        service.load(Some(AnchorEntity::Project), "vega", purpose).await.unwrap(),
+        service.load_task("vega", "VG-1", purpose).await.unwrap(),
+    ];
+
+    for records in [&alone[..], &beside_its_project[..]] {
+        let rendered = ContextRenderer.render(&DeveloperProfileView::default(), records);
+        assert_eq!(rendered.matches("<principles count=\"1\" loaded=\"false\">").count(), 1, "{rendered}");
+        assert!(!rendered.contains("After its source."), "{rendered}");
+    }
+}
+
+async fn a_project_with_one_principle() -> rekall_store::Database {
     let database = rekall_store::open_temporary().await.unwrap();
     let db = &database.conn;
     let vega = a_project(db, |_| {}).await;
@@ -130,12 +160,7 @@ async fn a_tasks_context_carries_its_projects_principles_exactly_once() {
         created_at: now, updated_at: now,
     };
     own.into_active_model().insert(db).await.unwrap();
-
-    let records = [load_record(db, AnchorEntity::Task, "VG-1").await, load_record(db, AnchorEntity::Project, "vega").await];
-    let rendered = ContextRenderer.render(&DeveloperProfileView::default(), &records);
-
-    assert_eq!(rendered.matches("<principles count=\"1\">").count(), 1, "{rendered}");
-    assert_eq!(rendered.matches("After its source.").count(), 1, "{rendered}");
+    database
 }
 
 async fn a_project(db: &DatabaseConnection, configure: impl FnOnce(&mut project::Model)) -> project::Model {
@@ -182,7 +207,7 @@ async fn a_visit(db: &DatabaseConnection, step: &task_step::Model, ordinal: i32,
 }
 
 async fn load_record(db: &DatabaseConnection, entity: AnchorEntity, value: &str) -> ContextRecord {
-    ContextService::new(Ctx::new(db.clone(), EventBus::new())).load(Some(entity), value).await.unwrap()
+    ContextService::new(Ctx::new(db.clone(), EventBus::new())).load(Some(entity), value, SessionPurpose::Everything).await.unwrap()
 }
 
 fn assert_fields(record: &ContextRecord, expected: &[(&str, &str)]) {

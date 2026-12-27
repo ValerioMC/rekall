@@ -8,7 +8,7 @@ use rekall_store::{company, project};
 use crate::component::ProjectComponentView;
 use crate::connection::ConnectionView;
 use crate::context::rule::record_fields::project_fields;
-use crate::context::ContextRecord;
+use crate::context::{CarriedPrinciples, ContextRecord, SessionPurpose};
 use crate::Tx;
 
 use super::ContextService;
@@ -26,7 +26,13 @@ impl ContextService {
         })
     }
 
-    pub(super) async fn render_single_project(&self, tx: &Tx, found: Vec<project::Model>, value: &str) -> Result<ContextRecord> {
+    pub(super) async fn render_single_project(
+        &self,
+        tx: &Tx,
+        found: Vec<project::Model>,
+        value: &str,
+        purpose: SessionPurpose,
+    ) -> Result<ContextRecord> {
         if found.is_empty() {
             return Err(RekallError::unknown_anchor(format!("No project matches '{value}'")));
         }
@@ -38,10 +44,10 @@ impl ContextService {
             }
             return Err(RekallError::ambiguous(value, candidates));
         }
-        self.render_project(tx, &found[0]).await
+        self.render_project(tx, &found[0], purpose).await
     }
 
-    pub(super) async fn render_project(&self, tx: &Tx, project: &project::Model) -> Result<ContextRecord> {
+    pub(super) async fn render_project(&self, tx: &Tx, project: &project::Model, purpose: SessionPurpose) -> Result<ContextRecord> {
         let company = company_of(tx, project).await?;
         let tasks = repo::task::list_of_project(tx.db(), project.id).await?;
         let components = repo::project_component::list_of_project(tx.db(), project.id).await?;
@@ -57,7 +63,7 @@ impl ContextService {
             related: tasks.iter().map(|t| format!("task:{}", t.code)).collect(),
             components: components.iter().map(ProjectComponentView::of).collect(),
             connections: connections.iter().map(|(binding, connection)| ConnectionView::of(binding, connection)).collect(),
-            principles,
+            principles: CarriedPrinciples::to(purpose, principles),
             blueprint: project.blueprint_markdown.clone(),
             sections: sections.into_iter().map(|section| section.title).collect(),
             description: project.description.clone(),
@@ -66,8 +72,8 @@ impl ContextService {
     }
 
     /// A project reached from one of its tasks: in full, but with no list of the tasks around it.
-    pub(super) async fn referenced_project(&self, tx: &Tx, project: &project::Model) -> Result<ContextRecord> {
-        let full = Box::pin(self.render_project(tx, project)).await?;
+    pub(super) async fn referenced_project(&self, tx: &Tx, project: &project::Model, purpose: SessionPurpose) -> Result<ContextRecord> {
+        let full = Box::pin(self.render_project(tx, project, purpose)).await?;
         Ok(ContextRecord { related: Vec::new(), steps: Vec::new(), commits: Vec::new(), wrapup: None, ..full })
     }
 

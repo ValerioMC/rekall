@@ -76,7 +76,7 @@ fn an_empty_library_and_an_empty_set_say_so() {
 fn a_principle_is_read_whole_by_its_title_ignoring_case() {
     let shelves = [rust_set(vec![principle("How to log", "With fields.")])];
 
-    let said = whole(&shelves, " how TO log ");
+    let said = titled(&shelves, " how TO log ");
 
     assert!(matches!(said, Ok(text) if text == "# How to log\nRust, topic Errors\n\nWith fields."));
 }
@@ -85,7 +85,7 @@ fn a_principle_is_read_whole_by_its_title_ignoring_case() {
 fn an_unknown_title_is_refused_with_the_titles_there_are() {
     let shelves = [rust_set(vec![principle("How to log", "With fields.")])];
 
-    let said = whole(&shelves, "How to test");
+    let said = titled(&shelves, "How to test");
 
     assert!(matches!(said, Err(ToolError::Failure(message)) if message.contains("How to log")));
 }
@@ -104,4 +104,48 @@ fn general_is_called_by_its_name_alone() {
     let origin = PrincipleOrigin::Set { id: Id::random(), name: "General".into(), language: None, general: true, adopted: true };
 
     assert_eq!(group_shelf(PrincipleGroupView { origin, principles: Vec::new() }).heading, "General: taken whole");
+}
+
+fn wanted(arguments: serde_json::Value) -> Result<Wanted, ToolError> {
+    let args = Arguments::of(Some(&arguments));
+    wanted_of(&args, &scope_of(&args)?)
+}
+
+#[test]
+fn whole_asks_for_every_text_and_a_title_narrows_it_to_one() {
+    assert!(matches!(wanted(json!({ "language": "Rust" })), Ok(Wanted::Titles)));
+    assert!(matches!(wanted(json!({ "language": "Rust", "whole": true })), Ok(Wanted::EveryText)));
+    assert!(matches!(wanted(json!({ "anchors": "project:vega", "whole": "true" })), Ok(Wanted::EveryText)));
+    assert!(matches!(wanted(json!({ "language": "Rust", "whole": true, "title": "How to log" })), Ok(Wanted::Titled(_))));
+}
+
+#[test]
+fn whole_and_title_are_refused_with_neither_a_language_nor_anchors() {
+    for (arguments, expected) in [
+        (json!({ "whole": true }), "Pass `language` or `anchors` with `whole`."),
+        (json!({ "title": "How to log" }), "Pass `language` or `anchors` with `title`."),
+    ] {
+        assert!(matches!(wanted(arguments), Err(ToolError::Failure(message)) if message == expected));
+    }
+}
+
+#[test]
+fn every_principle_of_every_source_is_read_whole() {
+    let shelves = [
+        rust_set(vec![principle("How to log", "With fields."), principle("How to name", "Well.")]),
+        group_shelf(PrincipleGroupView { origin: PrincipleOrigin::Project, principles: vec![principle("How to divide", "By domain.")] }),
+    ];
+
+    let said = every_text(&shelves);
+
+    assert_eq!(
+        said,
+        "# How to log\nRust, topic Errors\n\nWith fields.\n\n# How to name\nRust, topic Errors\n\nWell.\n\n\
+         # How to divide\nThe project's own, topic Errors\n\nBy domain."
+    );
+}
+
+#[test]
+fn reading_whole_a_set_that_holds_nothing_says_so() {
+    assert!(every_text(&[rust_set(Vec::new())]).contains("No principles yet."));
 }

@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use rekall_kernel::{jstr, Id, Result};
 use rekall_store::DocumentContextMode;
 
-use crate::context::{ContextRenderer, ContextService, SessionPictures};
+use crate::context::{ContextRenderer, ContextService, SessionPictures, SessionPurpose};
 use crate::component::ComponentReferences;
 use crate::{in_read, Ctx};
 
@@ -26,7 +26,7 @@ impl ContextSizeService {
     pub async fn measure(&self, task_id: Id) -> Result<ContextSize> {
         in_read!(&self.ctx, |tx| {
             let renderer = ContextRenderer;
-            let records = self.context.for_task_in(&tx, task_id).await?;
+            let records = self.context.for_task_in(&tx, task_id, SessionPurpose::Work).await?;
             let developer = self.context.developer_in(&tx).await?;
             let rendered = renderer.render(&developer, &records);
             let pictures = self.pictures.block_for(&rendered);

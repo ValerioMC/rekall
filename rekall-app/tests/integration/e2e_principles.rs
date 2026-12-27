@@ -316,3 +316,25 @@ async fn general_comes_first_in_a_context_and_cannot_be_taken_away() {
     assert_eq!((renamed.status, deleted.status, framework.status), (409, 409, 400));
     assert_contains!(from_a_session, "General holds no frameworks");
 }
+
+#[tokio::test]
+async fn a_session_that_writes_no_code_is_told_how_many_principles_there_are() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let vega = app.a_project(&acme, "vega", "ACTIVE").await;
+    app.a_task(&vega, "ingest").await;
+    let own = json!({ "anchors": "project:vega", "topic": "Other", "title": "How to name a channel", "body": "By its source." });
+    app.call_tool("rekall_principle", own).await;
+
+    let talk = app.call_tool("rekall_context", json!({ "anchors": "task:VE-1", "mode": "discuss" })).await;
+    assert_contains!(talk, "<principles count=\"1\" loaded=\"false\">", "rekall_read_principles");
+    assert_lacks!(talk, "By its source.");
+
+    for arguments in [json!({ "anchors": "task:VE-1", "mode": "plan" }), json!({ "anchors": "task:VE-1", "mode": "work" }), json!({ "anchors": "task:VE-1" })] {
+        assert_contains!(app.call_tool("rekall_context", arguments).await, "<principles count=\"1\">", "By its source.");
+    }
+
+    let read = app.call_tool("rekall_read_principles", json!({ "anchors": "project:vega", "whole": true })).await;
+    assert_contains!(read, "# How to name a channel", "By its source.");
+    assert_contains!(app.call_tool("rekall_read_principles", json!({ "whole": true })).await, "Pass `language` or `anchors` with `whole`.");
+}

@@ -10,7 +10,7 @@ use std::path::Path;
 
 use rekall_kernel::RekallError;
 use rekall_core::diagram::{DiagramFreshness, DiagramService, DiagramTarget, GeneratedDiagram, LinkDriftKind};
-use rekall_core::context::{AnchorEntity, ContextRenderer};
+use rekall_core::context::{AnchorEntity, ContextRenderer, SessionPurpose};
 use rekall_core::ProjectRef;
 use sea_orm::ConnectionTrait;
 use serde_json::json;
@@ -196,7 +196,7 @@ async fn a_diagram_anchor_loads_its_drift_and_document_by_id_or_by_prefix() {
     fs::write(folder.path().join("src/broker.rs"), broker(2, "let token = issue();")).unwrap();
 
     for value in [id.to_string(), id.to_string()[..8].to_uppercase()] {
-        let record = world.services.context.load(Some(AnchorEntity::Diagram), &value).await.unwrap();
+        let record = world.services.context.load(Some(AnchorEntity::Diagram), &value, SessionPurpose::Everything).await.unwrap();
         assert_eq!((record.kind.as_str(), record.anchor.clone()), ("Diagram", format!("diagram:{id}")));
         assert_eq!(record.related, vec!["project:vega"]);
         let developer = world.services.context.developer().await.unwrap();
@@ -215,9 +215,9 @@ async fn a_diagram_anchor_that_is_too_short_unknown_or_ambiguous_is_refused() {
     world.services.diagrams.write_generated(generated()).await.unwrap();
     let context = &world.services.context;
 
-    assert!(matches!(context.load(Some(AnchorEntity::Diagram), "abc").await, Err(RekallError::UnknownAnchor(_))));
-    assert!(matches!(context.load(Some(AnchorEntity::Diagram), "ffffffff").await, Err(RekallError::UnknownAnchor(_))));
+    assert!(matches!(context.load(Some(AnchorEntity::Diagram), "abc", SessionPurpose::Everything).await, Err(RekallError::UnknownAnchor(_))));
+    assert!(matches!(context.load(Some(AnchorEntity::Diagram), "ffffffff", SessionPurpose::Everything).await, Err(RekallError::UnknownAnchor(_))));
     world.services.diagrams.write_generated(generated()).await.unwrap();
     world.database.conn.execute_unprepared("UPDATE diagram SET id = '00000000' || substr(id, 9)").await.unwrap();
-    assert!(matches!(context.load(Some(AnchorEntity::Diagram), "00000000").await, Err(RekallError::AmbiguousAnchor { .. })));
+    assert!(matches!(context.load(Some(AnchorEntity::Diagram), "00000000", SessionPurpose::Everything).await, Err(RekallError::AmbiguousAnchor { .. })));
 }

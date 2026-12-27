@@ -39,6 +39,9 @@ planning or noting.
 | `rewrite` | `rewriting.md` |
 | `step:` with `start` or `done` | `stepping.md` |
 
+Every `rekall_context` call carries `mode`, whatever the mode file says about that call: the word that
+picked the mode, or `work` when none did.
+
 When the terms pick a mode, read its file with Read before doing anything else, and follow only that.
 The files are in `~/.claude/rk/`; if one is not there, read it from `.claude/rk/` in the working
 directory. `wrapping-up.md` is the one place the wrapup rules live: the other modes and the sections
@@ -46,7 +49,7 @@ below point to it.
 
 ## Loading
 
-Call `rekall_context` with `anchors` set to exactly the arguments above, unchanged.
+Call `rekall_context` with `anchors` set to exactly the arguments above, unchanged, and `mode` set to `work`.
 
 - Do not call any other tool first. The anchors are already qualified, there is nothing to look up.
 - The entities are `company`, `project` and `task`; `note:` and `diagram:` load on request. If one was wrong, say which and stop.
@@ -79,7 +82,9 @@ Call `rekall_context` with `anchors` set to exactly the arguments above, unchang
   Follow every one in what you plan, build or change. They run from general to specific: those
   that hold in any language (`general="true"`), a `language`, its `framework`s, then the project's own
   (`own="true"`), and where two disagree the more specific wins. Where one contradicts the task, a step
-  or the repository's instructions, say so and ask.
+  or the repository's instructions, say so and ask. A block marked `loaded="false"` only counts them,
+  because the session writes no code: before planning or changing code after all, read the ones the work
+  needs with `rekall_read_principles` (`anchors` or `language`, with `whole`).
 - A `<sections>` block lists the project's pages by title; their text is not loaded. When the work
   touches what one names, read it with `rekall_read_sections` and follow it: a `Contributing` page is
   how this project takes a change, so filing an issue, naming a branch or opening a pull request goes

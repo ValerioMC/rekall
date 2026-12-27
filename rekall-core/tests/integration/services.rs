@@ -17,6 +17,7 @@ use rekall_core::step::{NewStep, Staging, StepEdit};
 use rekall_core::timeentry::IDLE_AFTER;
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 use rekall_core::ProjectRef;
+use rekall_core::context::SessionPurpose;
 use support::{commit, git, init_with_identity, world, world_at};
 
 // ------------------------------------------------------------------------------ step snapshot
@@ -1337,7 +1338,7 @@ async fn the_context_of_a_task_carries_the_warning_on_its_wrapup() {
     let (world, repo, task) = stale_world("It lives in `a/b.rs`.").await;
     commit_file(repo.path(), "a/b.rs", "one");
 
-    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id, SessionPurpose::Everything).await.unwrap());
 
     assert!(rendered.contains("freshness=\"possibly stale: a/b.rs changed in 1 commit since it was written\""), "{rendered}");
 }
@@ -1360,7 +1361,7 @@ async fn a_step_sent_back_hands_the_next_session_its_earlier_pass_and_the_feedba
     assert_eq!(sent_back.passes[0].detail_markdown.as_deref(), Some("Sum by month"));
 
     steps.edit(step.id, StepEdit { body_markdown: Some("Group by week instead"), ..StepEdit::default() }).await.unwrap();
-    let record = world.services.context.load_task("vega", "report-builder").await.unwrap();
+    let record = world.services.context.load_task("vega", "report-builder", SessionPurpose::Everything).await.unwrap();
     let rendered = world.services.renderer.render_steps(&record.steps, &record.step_connections, None, &mut ComponentReferences::new(None));
 
     assert!(rendered.contains("Previously you have executed this:"), "{rendered}");
@@ -1443,7 +1444,7 @@ async fn review_decision_shows_task_feedback_and_refuses_undo_once_the_session_s
 
     let open = reloaded(&world, task.id).await;
     assert_eq!(open.review_state, TaskStepState::Open);
-    let context = world.services.context.load_task("vega", "report-builder").await.unwrap();
+    let context = world.services.context.load_task("vega", "report-builder", SessionPurpose::Everything).await.unwrap();
     assert_eq!(context.review_feedback.as_deref(), Some("Include the export result"));
     let undo = ClaimDecision::Undo {
         revision: open.updated_at,
@@ -1508,12 +1509,12 @@ async fn a_component_named_in_a_task_text_is_expanded_in_the_context_but_not_in_
     let step = world.step(&task, "Check the tokens", 0, TaskStepState::Open).await;
     world.services.steps.edit(step.id, StepEdit { body_markdown: Some("Again [[Auth Service]]"), ..StepEdit::default() }).await.unwrap();
 
-    let records = world.services.context.for_task(task.id).await.unwrap();
+    let records = world.services.context.for_task(task.id, SessionPurpose::Everything).await.unwrap();
     let rendered = world.services.renderer.render(&Default::default(), &records);
 
     assert!(rendered.contains("Call **Auth Service** (component, folder `services/auth`):\n\nIssues tokens.\n\n## Purpose\nChecks them too. and [[Billing]] (component not found in this project)."), "{rendered}");
     assert!(rendered.contains("Again **Auth Service** (component, folder `services/auth`)\n"), "{rendered}");
-    let stored = world.services.context.for_task(task.id).await.unwrap();
+    let stored = world.services.context.for_task(task.id, SessionPurpose::Everything).await.unwrap();
     assert_eq!(stored[1].description.as_deref(), Some("Call [[auth service]] and [[Billing]]."));
     let size = world.services.context_size.measure(task.id).await.unwrap();
     let description = size.parts.iter().find(|part| part.label == "Description").unwrap();
@@ -1531,7 +1532,7 @@ async fn the_saved_developer_profile_reaches_the_context_and_its_measured_size()
     let size = world.services.context_size.measure(task.id).await.unwrap();
 
     let developer = world.services.context.developer().await.unwrap();
-    let rendered = world.services.renderer.render(&developer, &world.services.context.for_task(task.id).await.unwrap());
+    let rendered = world.services.renderer.render(&developer, &world.services.context.for_task(task.id, SessionPurpose::Everything).await.unwrap());
     assert!(rendered.starts_with("# Context\n\n<developer>\n"), "{rendered}");
     let part = size.parts.iter().find(|part| part.label == "Developer profile").unwrap();
     assert_eq!(part.characters, world.services.renderer.render_developer(&developer).chars().count());
@@ -1555,7 +1556,7 @@ async fn a_task_named_in_a_task_text_is_loaded_once_as_background_without_its_ch
     let step = world.step(&task, "Wire the button", 0, TaskStepState::Open).await;
     world.services.steps.edit(step.id, StepEdit { body_markdown: Some("Like [[task:export]]"), ..StepEdit::default() }).await.unwrap();
 
-    let records = world.services.context.for_task(task.id).await.unwrap();
+    let records = world.services.context.for_task(task.id, SessionPurpose::Everything).await.unwrap();
     let rendered = world.services.renderer.render(&Default::default(), &records);
 
     assert!(rendered.contains("Reuse **Title of export** (task `task:EXPORT`) and [[task:missing]] (task not found in this project)."), "{rendered}");
@@ -1587,13 +1588,13 @@ async fn a_task_of_an_epic_inherits_its_description_and_notes_and_the_epic_lists
     row.epic_id = ActiveValue::Set(Some(epic.id));
     row.update(world.db()).await.unwrap();
 
-    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id, SessionPurpose::Everything).await.unwrap());
     assert!(rendered.contains("- `epic`: belongs to the epic `task:CHECKOUT` below"), "{rendered}");
     assert!(rendered.contains("### Epic: Title of checkout"), "{rendered}");
     assert!(rendered.contains("Every payment goes through one ledger."), "{rendered}");
     assert!(rendered.contains("The ledger rules."), "{rendered}");
 
-    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(epic.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(epic.id, SessionPurpose::Everything).await.unwrap());
     assert!(rendered.contains("## Epic: Title of checkout"), "{rendered}");
     assert!(rendered.contains("1 task belongs to it (0 done)"), "{rendered}");
     assert!(rendered.contains("  - `task:PAY`"), "{rendered}");
@@ -1607,7 +1608,7 @@ async fn a_task_context_lists_the_tasks_it_waits_for_and_where_each_stands() {
     let export = world.task(&project, "export").await;
     rekall_store::task_dependency::Model::new(export.id, report.id, Instant::now()).into_active_model().insert(world.db()).await.unwrap();
 
-    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(export.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(export.id, SessionPurpose::Everything).await.unwrap());
 
     assert!(rendered.contains("- `depends-on`: `task:REPORT` (not accepted)."), "{rendered}");
     assert!(rendered.contains("The run queue starts this task only once all are accepted."), "{rendered}");
@@ -1757,10 +1758,10 @@ async fn a_task_is_named_by_its_code_in_any_case_and_a_project_beside_it_must_be
     world.services.task_authoring.create(&ProjectRef::bare("vega"), &brief("Report builder", None), &plan(vec![])).await.unwrap();
 
     let context = &world.services.context;
-    let found = context.load(Some(rekall_core::context::AnchorEntity::Task), "ve-1").await.unwrap();
-    let with_project = context.load_task("VEGA", "VE-1").await.unwrap();
-    let wrong_project = context.load_task("beacon", "VE-1").await.unwrap_err();
-    let unknown = context.load(Some(rekall_core::context::AnchorEntity::Task), "VE-9").await.unwrap_err();
+    let found = context.load(Some(rekall_core::context::AnchorEntity::Task), "ve-1", SessionPurpose::Everything).await.unwrap();
+    let with_project = context.load_task("VEGA", "VE-1", SessionPurpose::Everything).await.unwrap();
+    let wrong_project = context.load_task("beacon", "VE-1", SessionPurpose::Everything).await.unwrap_err();
+    let unknown = context.load(Some(rekall_core::context::AnchorEntity::Task), "VE-9", SessionPurpose::Everything).await.unwrap_err();
 
     assert_eq!((found.anchor.as_str(), with_project.anchor.as_str()), ("task:VE-1", "task:VE-1"));
     assert!(wrong_project.to_string().contains("No task 'VE-1' on project 'beacon'"), "{wrong_project}");
@@ -1779,8 +1780,8 @@ async fn an_anchor_written_with_a_project_and_a_label_before_codes_existed_still
     row.label = ActiveValue::Set("report-builder".into());
     row.update(world.db()).await.unwrap();
 
-    let by_label = world.services.context.load_task("vega", "report-builder").await.unwrap();
-    let without_project = world.services.context.load(Some(rekall_core::context::AnchorEntity::Task), "report-builder").await.unwrap_err();
+    let by_label = world.services.context.load_task("vega", "report-builder", SessionPurpose::Everything).await.unwrap();
+    let without_project = world.services.context.load(Some(rekall_core::context::AnchorEntity::Task), "report-builder", SessionPurpose::Everything).await.unwrap_err();
 
     assert_eq!(by_label.anchor, task.anchor());
     assert!(without_project.to_string().contains("No task 'report-builder'"), "{without_project}");
@@ -2064,7 +2065,7 @@ async fn a_deviation_is_kept_apart_from_the_notes_rewritten_for_the_same_step_an
     assert_eq!((first.replaced, first.deviations_on_task, first.step_title.as_str()), (false, 1, "Wire the service"));
     assert_eq!((second.replaced, second.deviations_on_task), (true, 1));
     assert!(rekall_store::repository::document::documents_of_task(world.db(), task.id).await.unwrap().is_empty());
-    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id).await.unwrap());
+    let rendered = world.services.renderer.render(&Default::default(), &world.services.context.for_task(task.id, SessionPurpose::Everything).await.unwrap());
     assert!(rendered.contains("<deviation step=\"2\" title=\"Wire the service\">\nBuilt it in core, one method.\n</deviation>"), "{rendered}");
     assert!(!rendered.contains("Planned a new layer"), "{rendered}");
 }

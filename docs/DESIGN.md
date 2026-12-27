@@ -973,7 +973,9 @@ one of them. A person writes, files, moves, deletes and chooses principles throu
 A session, when asked, adds or rewrites one principle at a time (`rekall_principle`): under General, a
 language, a framework inside it or one project, and filed under a topic that exists, creating a language
 or framework that is missing. It deletes nothing, creates no topic and changes no project's choice, and an open console hears its write like any
-other. `rekall_read_principles` gives it the topics with their hints and the principles there are.
+other. `rekall_read_principles` gives it the topics with their hints and the principles there are:
+their titles, one text by `title`, or with `whole` the text of every principle of a language, a
+framework or a project. A context gives a session their text only when it plans or writes code (§5).
 
 The rules the services hold:
 
@@ -1127,8 +1129,19 @@ pull request reaches every task.
 
 A project's principles arrive the other way round, whole, as a `<principles>` block before its
 blueprint, and a task's context carries them once, with its project's record. They are rules that
-hold for every piece of code, so a session cannot be left to decide which one to read, and none is
-ever cut: a principle is at most as long as a context shows a text whole. `ProjectPrincipleService`
+hold for every piece of code, so a session that plans or writes code cannot be left to decide which
+one to read, and none is ever cut: a principle is at most as long as a context shows a text whole.
+
+Only a session that writes no code goes without them. `rekall_context` takes `mode`, the `/rk` word
+the session was opened with or `work` for a run without one, and `SessionPurpose` turns it into one
+of three cases. `plan`, `replan`, `revise` and `merge` load everything. `work`, `start` and `done`
+are a work session, which loads everything too. Every other word of the command's mode table writes
+no code. No word, or one that is not there, loads everything, so a caller that says nothing loses
+nothing. For a session that writes no code the block is `<principles loaded="false">`: how many there
+are, that none is loaded, and that the ones a change needs are read with `rekall_read_principles`
+before planning or making it. The project's record carries them as `CarriedPrinciples`, whole or
+counted, set where that record is built, so `task:X` and `project:y task:X` give the same block. The
+console measures a task's context as a work session receives it. `ProjectPrincipleService`
 groups them by where they come from, general before specific: General, then each language by name followed
 by its frameworks by name, then the project's own. A set the project takes whole gives every principle but
 the ones it leaves out, any other the ones it picked, and a set that gives none is not there. Inside a

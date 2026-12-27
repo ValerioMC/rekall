@@ -4,12 +4,11 @@ use crate::decision::DecisionView;
 use crate::deviation::DeviationView;
 use crate::feedback::FeedbackView;
 use crate::preview::MockupReviewView;
-use crate::principle::PrincipleGroupView;
 use crate::step::TaskStepView;
 use crate::task::TaskReferenceView;
 use crate::wrapup::{Freshness, WrapupView};
 
-use crate::context::{ContextCommitView, ContextDiagramView, ContextSkillView, DocumentView, StepConnectionView};
+use crate::context::{CarriedPrinciples, ContextCommitView, ContextDiagramView, ContextSkillView, DocumentView, StepConnectionView};
 
 /// One record of a loaded context, materialised so it renders with no database behind it.
 ///
@@ -45,8 +44,7 @@ pub struct ContextRecord {
     pub task_lookup: Vec<TaskReferenceView>,
     /// What the project reaches outside Rekall; never a credential.
     pub connections: Vec<ConnectionView>,
-    /// How code is written in the project, whole, by where each rule comes from.
-    pub principles: Vec<PrincipleGroupView>,
+    pub principles: CarriedPrinciples,
     pub blueprint: Option<String>,
     /// The titles of the project's sections, in the console's order; their bodies stay out.
     pub sections: Vec<String>,

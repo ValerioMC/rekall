@@ -23,6 +23,13 @@ enum Scope {
     Project(ProjectRef),
 }
 
+#[derive(Debug, PartialEq)]
+enum Wanted {
+    Titles,
+    Titled(String),
+    EveryText,
+}
+
 /// The principles of one source, in topic order, under the heading that says which.
 struct Shelf {
     heading: String,
@@ -70,18 +77,20 @@ impl McpTool for PrincipleReadTool {
             .optional_string("framework", "One framework of that language, by name; only beside `language`.")
             .optional_string("anchors", "`project:vega`, for the principles that apply to that project. Not with `language`.")
             .optional_string("title", "One principle there, to read whole; only beside `language` or `anchors`.")
+            .optional_boolean("whole", "`true` returns the text of every principle there; only beside `language` or `anchors`.")
             .build()
     }
 
     async fn execute(&self, arguments: Option<&Value>) -> Result<String, ToolError> {
         let args = Arguments::of(arguments);
         let scope = scope_of(&args)?;
+        let wanted = wanted_of(&args, &scope)?;
         let shelves = self.shelves(&scope).await?;
-        match args.optional_string("title") {
-            Some(_) if scope == Scope::Library => Err(ToolError::Failure("Pass `language` or `anchors` with `title`.".into())),
-            Some(title) => whole(&shelves, &title),
-            None if scope == Scope::Library => self.library_listing(&shelves).await,
-            None => Ok(listing(&shelves)),
+        match wanted {
+            Wanted::Titled(title) => titled(&shelves, &title),
+            Wanted::EveryText => Ok(every_text(&shelves)),
+            Wanted::Titles if scope == Scope::Library => self.library_listing(&shelves).await,
+            Wanted::Titles => Ok(listing(&shelves)),
         }
     }
 }
@@ -94,6 +103,19 @@ fn scope_of(args: &Arguments) -> Result<Scope, ToolError> {
         (None, _) if framework.is_some() => Err(ToolError::Failure("Pass `framework` only beside `language`.".into())),
         (None, Some(anchors)) => Ok(Scope::Project(AnchoredProject::from(&Anchor::parse_all(Some(&anchors))?)?.project)),
         (None, None) => Ok(Scope::Library),
+    }
+}
+
+fn wanted_of(args: &Arguments, scope: &Scope) -> Result<Wanted, ToolError> {
+    let wanted = match args.optional_string("title") {
+        Some(title) => Wanted::Titled(title),
+        None if args.flag("whole") => Wanted::EveryText,
+        None => Wanted::Titles,
+    };
+    match wanted {
+        Wanted::Titled(_) if *scope == Scope::Library => Err(ToolError::Failure("Pass `language` or `anchors` with `title`.".into())),
+        Wanted::EveryText if *scope == Scope::Library => Err(ToolError::Failure("Pass `language` or `anchors` with `whole`.".into())),
+        wanted => Ok(wanted),
     }
 }
 
@@ -155,19 +177,31 @@ fn titles(shelf: &Shelf) -> String {
 }
 
 /// Every principle of that title: a project's own and a shared one may share it.
-fn whole(shelves: &[Shelf], title: &str) -> Result<String, ToolError> {
-    let found: Vec<String> = shelves
-        .iter()
-        .flat_map(|shelf| shelf.principles.iter().map(move |principle| (shelf, principle)))
+fn titled(shelves: &[Shelf], title: &str) -> Result<String, ToolError> {
+    let found: Vec<String> = placed(shelves)
         .filter(|(_, principle)| principle.is_titled(title))
-        .map(|(shelf, principle)| {
-            format!("# {}\n{}, topic {}\n\n{}", principle.title, shelf.heading, principle.topic, principle.body_markdown)
-        })
+        .map(|(shelf, principle)| text_of(shelf, principle))
         .collect();
     if found.is_empty() {
         return Err(ToolError::Failure(format!("No principle titled '{title}' there.\n\n{}", listing(shelves))));
     }
     Ok(found.join("\n\n"))
+}
+
+fn every_text(shelves: &[Shelf]) -> String {
+    let texts: Vec<String> = placed(shelves).map(|(shelf, principle)| text_of(shelf, principle)).collect();
+    if texts.is_empty() {
+        return listing(shelves);
+    }
+    texts.join("\n\n")
+}
+
+fn placed(shelves: &[Shelf]) -> impl Iterator<Item = (&Shelf, &PrincipleView)> {
+    shelves.iter().flat_map(|shelf| shelf.principles.iter().map(move |principle| (shelf, principle)))
+}
+
+fn text_of(shelf: &Shelf, principle: &PrincipleView) -> String {
+    format!("# {}\n{}, topic {}\n\n{}", principle.title, shelf.heading, principle.topic, principle.body_markdown)
 }
 
 #[cfg(test)]

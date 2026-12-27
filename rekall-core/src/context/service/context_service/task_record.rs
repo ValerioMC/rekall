@@ -8,7 +8,10 @@ use rekall_store::{project, task};
 use crate::component::{names_task, referenced_task_labels, ProjectComponentView};
 use crate::connection::ConnectionView;
 use crate::context::rule::record_fields::task_fields;
-use crate::context::{ContextCommitView, ContextRecord, ContextSkillScope, ContextSkillView, DocumentView, StepConnectionView};
+use crate::context::{
+    CarriedPrinciples, ContextCommitView, ContextRecord, ContextSkillScope, ContextSkillView, DocumentView, SessionPurpose,
+    StepConnectionView,
+};
 use crate::decision::DecisionView;
 use crate::dependency::TaskWaitService;
 use crate::deviation::DeviationView;
@@ -22,11 +25,11 @@ use super::ContextService;
 
 impl ContextService {
     /// The task in full, then each task its description or steps name as `[[task:label]]`.
-    pub(super) async fn render_task(&self, tx: &Tx, task: &task::Model) -> Result<ContextRecord> {
+    pub(super) async fn render_task(&self, tx: &Tx, task: &task::Model, purpose: SessionPurpose) -> Result<ContextRecord> {
         let project = load::project_of(tx.db(), task).await?;
         let siblings = repo::task::list_of_project(tx.db(), project.id).await?;
         let mut record = self.task_record(tx, task, &project, &siblings).await?;
-        record.references.insert(0, self.referenced_project(tx, &project).await?);
+        record.references.insert(0, self.referenced_project(tx, &project, purpose).await?);
         if let Some(epic) = epic_of(task, &siblings) {
             record.fields.push((
                 "epic".into(),
@@ -109,7 +112,7 @@ impl ContextService {
             connection_lookup: connections.iter().map(|(binding, connection)| ConnectionView::of(binding, connection)).collect(),
             task_lookup: siblings.iter().map(TaskReferenceView::of).collect(),
             connections: Vec::new(),
-            principles: Vec::new(),
+            principles: CarriedPrinciples::default(),
             blueprint: None,
             sections: Vec::new(),
             description: task.description.clone(),

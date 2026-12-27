@@ -5,7 +5,7 @@ use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::repository as repo;
 
 use crate::commit::GitRepositoryInspector;
-use crate::context::{AnchorEntity, ContextRecord, ContextRenderer};
+use crate::context::{AnchorEntity, ContextRecord, ContextRenderer, SessionPurpose};
 use crate::decision::DecisionService;
 use crate::diagram::{DiagramDriftService, DiagramService};
 use crate::preview::MockupReviewService;
@@ -43,17 +43,17 @@ impl ContextService {
     }
 
     /// A diagram's drift reads git and the folder, so it joins the record once the transaction is over.
-    pub async fn load(&self, entity: Option<AnchorEntity>, value: &str) -> Result<ContextRecord> {
-        let mut record = in_read!(&self.ctx, |tx| self.load_in(&tx, entity, value).await)?;
+    pub async fn load(&self, entity: Option<AnchorEntity>, value: &str, purpose: SessionPurpose) -> Result<ContextRecord> {
+        let mut record = in_read!(&self.ctx, |tx| self.load_in(&tx, entity, value, purpose).await)?;
         if let Some(diagram) = record.diagram.as_mut() {
             diagram.drift = Some(self.drift.check(diagram.id).await?);
         }
         Ok(record)
     }
 
-    pub async fn load_in(&self, tx: &Tx, entity: Option<AnchorEntity>, value: &str) -> Result<ContextRecord> {
+    pub async fn load_in(&self, tx: &Tx, entity: Option<AnchorEntity>, value: &str, purpose: SessionPurpose) -> Result<ContextRecord> {
         let Some(entity) = entity else {
-            return self.load_anywhere(tx, value).await;
+            return self.load_anywhere(tx, value, purpose).await;
         };
         match entity {
             AnchorEntity::Company => {
@@ -64,24 +64,24 @@ impl ContextService {
             }
             AnchorEntity::Project => {
                 let found = repo::project::find_by_label(tx.db(), value).await?;
-                self.render_single_project(tx, found, value).await
+                self.render_single_project(tx, found, value, purpose).await
             }
             AnchorEntity::Task => {
                 let task = load::resolve_task(tx.db(), None, value).await?;
-                self.render_task(tx, &task).await
+                self.render_task(tx, &task, purpose).await
             }
             AnchorEntity::Note => self.render_single_note(tx, value).await,
             AnchorEntity::Diagram => self.render_single_diagram(tx, value).await,
         }
     }
 
-    pub async fn load_task(&self, project_label: &str, task_label: &str) -> Result<ContextRecord> {
-        in_read!(&self.ctx, |tx| self.load_task_in(&tx, project_label, task_label).await)
+    pub async fn load_task(&self, project_label: &str, task_label: &str, purpose: SessionPurpose) -> Result<ContextRecord> {
+        in_read!(&self.ctx, |tx| self.load_task_in(&tx, project_label, task_label, purpose).await)
     }
 
-    pub async fn load_task_in(&self, tx: &Tx, project_label: &str, task_label: &str) -> Result<ContextRecord> {
+    pub async fn load_task_in(&self, tx: &Tx, project_label: &str, task_label: &str, purpose: SessionPurpose) -> Result<ContextRecord> {
         let task = load::resolve_task(tx.db(), Some(project_label), task_label).await?;
-        self.render_task(tx, &task).await
+        self.render_task(tx, &task, purpose).await
     }
 
     /// The task's decisions as a context carries them, with no blank lines around: what a person reads in the console as the session reads it.
@@ -99,26 +99,26 @@ impl ContextService {
     }
 
     /// The project and the task, as `/rk project:<label> task:<label>` loads them for this task.
-    pub async fn for_task(&self, task_id: Id) -> Result<Vec<ContextRecord>> {
-        in_read!(&self.ctx, |tx| self.for_task_in(&tx, task_id).await)
+    pub async fn for_task(&self, task_id: Id, purpose: SessionPurpose) -> Result<Vec<ContextRecord>> {
+        in_read!(&self.ctx, |tx| self.for_task_in(&tx, task_id, purpose).await)
     }
 
-    pub async fn for_task_in(&self, tx: &Tx, task_id: Id) -> Result<Vec<ContextRecord>> {
+    pub async fn for_task_in(&self, tx: &Tx, task_id: Id, purpose: SessionPurpose) -> Result<Vec<ContextRecord>> {
         let task = load::task_or_unknown(tx.db(), task_id).await?;
         let project = load::project_of(tx.db(), &task).await?;
-        Ok(vec![self.render_project(tx, &project).await?, self.render_task(tx, &task).await?])
+        Ok(vec![self.render_project(tx, &project, purpose).await?, self.render_task(tx, &task, purpose).await?])
     }
 
-    async fn load_anywhere(&self, tx: &Tx, value: &str) -> Result<ContextRecord> {
+    async fn load_anywhere(&self, tx: &Tx, value: &str, purpose: SessionPurpose) -> Result<ContextRecord> {
         let mut matches = Vec::new();
         if let Some(company) = repo::company::find_by_name(tx.db(), value).await? {
             matches.push(self.render_company(tx, &company).await?);
         }
         for project in repo::project::find_by_label(tx.db(), value).await? {
-            matches.push(self.render_project(tx, &project).await?);
+            matches.push(self.render_project(tx, &project, purpose).await?);
         }
         if let Some(task) = repo::task::find_by_code(tx.db(), value).await? {
-            matches.push(self.render_task(tx, &task).await?);
+            matches.push(self.render_task(tx, &task, purpose).await?);
         }
         if matches.is_empty() {
             return Err(RekallError::unknown_anchor(format!(
