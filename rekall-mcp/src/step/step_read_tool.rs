@@ -63,9 +63,13 @@ fn render(step: &TaskStepView, read: &UnstartedStepsView) -> String {
     let heading = format!("## Step {} ({}): {}", step.position + 1, step.state.name().to_lowercase(), step.title);
     let routes: Vec<String> = step.links.iter().filter_map(|link| render_route(link, read)).collect();
     let routes = if routes.is_empty() { String::new() } else { format!("\nRoutes: {}", routes.join("; ")) };
+    let principles = match step.principles.as_slice() {
+        [] => String::new(),
+        names => format!("\nLanguages and frameworks: {}", names.join(", ")),
+    };
     let guide = tagged_or("guide", step.guide_markdown.as_deref(), "No guide.");
     let detail = tagged_or("detail", step.body_markdown.as_deref(), "No detail.");
-    format!("{heading}{routes}\n{guide}\n{detail}")
+    format!("{heading}{routes}{principles}\n{guide}\n{detail}")
 }
 
 fn tagged_or(tag: &str, text: Option<&str>, missing: &str) -> String {

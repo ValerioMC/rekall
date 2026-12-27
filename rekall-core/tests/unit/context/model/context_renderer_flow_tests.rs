@@ -7,7 +7,7 @@ use super::*;
 use rekall_store::TaskStepState;
 use crate::context::StepConnectionView;
 use crate::step::TaskStepView;
-use crate::step::StepFlowRows;
+use crate::step::{StepFlowRows, StepSetNames};
 
 fn step(task_id: Id, title: &str, position: i32, state: TaskStepState) -> task_step::Model {
     let mut step = task_step::Model::new(task_id, title.into(), position, Instant::now());
@@ -16,7 +16,7 @@ fn step(task_id: Id, title: &str, position: i32, state: TaskStepState) -> task_s
 }
 
 fn render(steps: &[task_step::Model], flow: &StepFlowRows) -> String {
-    let views: Vec<TaskStepView> = steps.iter().map(|step| TaskStepView::of(step, flow).unwrap()).collect();
+    let views: Vec<TaskStepView> = steps.iter().map(|step| TaskStepView::of(step, flow, &StepSetNames::default()).unwrap()).collect();
     ContextRenderer.render_steps(&views, &[], None, &mut ComponentReferences::new(None))
 }
 
@@ -94,7 +94,7 @@ fn a_budget_shows_against_the_visits_on_the_current_step_and_the_others() {
 }
 
 fn render_reaching(step: &task_step::Model, connection: StepConnectionView) -> String {
-    let view = TaskStepView::of(step, &StepFlowRows::default()).unwrap();
+    let view = TaskStepView::of(step, &StepFlowRows::default(), &StepSetNames::default()).unwrap();
     ContextRenderer.render_steps(&[view], &[connection], None, &mut ComponentReferences::new(None))
 }
 

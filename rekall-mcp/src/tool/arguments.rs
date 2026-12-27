@@ -36,7 +36,20 @@ impl<'a> Arguments<'a> {
         self.node.and_then(|node| node.get(name)).filter(|value| !value.is_null())
     }
 
+    pub fn optional_names(&self, name: &str) -> Result<Option<Vec<String>>, ToolError> {
+        let names = match self.value(name) {
+            None => return Ok(None),
+            Some(Value::String(text)) => serde_json::from_str(text),
+            Some(array) => serde_json::from_value(array.clone()),
+        };
+        names.map(Some).map_err(|_| ToolError::Illegal(format!("'{name}' is a list of names, such as [\"Rust\", \"Rust/Axum\"]")))
+    }
+
     fn text(&self, name: &str) -> Option<String> {
         json_rpc_text(self.node, name)
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/tool/arguments_tests.rs"]
+mod tests;

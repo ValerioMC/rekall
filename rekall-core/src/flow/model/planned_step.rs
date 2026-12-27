@@ -13,4 +13,5 @@ pub struct PlannedStep {
     pub max_visits: Option<VisitBudget>,
     /// Whether the step opens a fresh session instead of joining the one running.
     pub starts_session: bool,
+    pub principles: Option<Vec<String>>,
 }

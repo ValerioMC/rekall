@@ -4,6 +4,7 @@ use rekall_kernel::{jstr, RekallError, Result};
 use rekall_store::task_step::{self, MAX_CHARACTERS, TITLE_MAX_CHARACTERS};
 use rekall_store::TaskStepState;
 
+use crate::principle::{names_to_choose_from, NamedSet};
 use crate::text_rule;
 
 pub(in crate::step) fn awaits_acceptance(step: &task_step::Model) -> bool {
@@ -13,6 +14,18 @@ pub(in crate::step) fn awaits_acceptance(step: &task_step::Model) -> bool {
 /// The step already carrying `title`, ignoring case and the space around it.
 pub(in crate::step) fn titled<'a>(steps: &'a [task_step::Model], title: &str) -> Option<&'a task_step::Model> {
     steps.iter().find(|step| jstr::equals_ignore_case(jstr::strip(&step.title), title))
+}
+
+pub(in crate::step) fn require_sets_named(followed: &[NamedSet], unnamed: &[&str]) -> Result<()> {
+    if followed.is_empty() || unnamed.is_empty() {
+        return Ok(());
+    }
+    Err(RekallError::illegal(format!(
+        "Name in `principles` the languages and frameworks each step's work touches, with an empty list for a step that \
+         writes no code. Missing on: '{}'. {} Nothing was written.",
+        unnamed.join("', '"),
+        names_to_choose_from(followed)
+    )))
 }
 
 pub(in crate::step) fn require_unstarted(step: &task_step::Model) -> Result<()> {

@@ -15,6 +15,8 @@ pub(crate) use model::session_of::session_of;
 pub use model::staging::Staging;
 pub use model::step_edit::StepEdit;
 pub use model::step_flow_rows::StepFlowRows;
+pub use model::step_rewrite::StepRewrite;
+pub use model::step_set_names::StepSetNames;
 pub use view::step_link_view::StepLinkView;
 pub use event::step_stream_event::StepStreamEvent;
 pub use view::step_visit_view::StepVisitView;

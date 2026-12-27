@@ -122,6 +122,7 @@ async fn delete_what_an_epic_cannot_hold(tx: &Tx, id: Id) -> Result<()> {
     repo::task_deviation::delete_of_task(tx.db(), id).await?;
     repo::task_dependency::delete_involving(tx.db(), id).await?;
     repo::task_skill::delete_of_task(tx.db(), id).await?;
+    repo::task_principle_set::delete_of_task(tx.db(), id).await?;
     repo::task_pull_request::delete_of_task(tx.db(), id).await?;
     Ok(())
 }

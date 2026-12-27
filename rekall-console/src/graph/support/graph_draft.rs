@@ -31,6 +31,7 @@ impl GraphDraft {
                 routes: routes_of(step, &positions)?,
                 max_visits: step.max_visits.map(VisitBudget::new).transpose()?,
                 starts_session: false,
+                principles: None,
             });
         }
         let plan = FlowPlan::new(planned);

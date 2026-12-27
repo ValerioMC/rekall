@@ -26,6 +26,7 @@ fn routes_name_a_step_by_its_number_or_the_end() {
                 ],
                 max_visits: None,
                 starts_session: false,
+                principles: None,
             },
             PlannedStep {
                 title: "Fix".into(),
@@ -34,6 +35,7 @@ fn routes_name_a_step_by_its_number_or_the_end() {
                 routes: vec![PlannedRoute { outcome: "fixed".into(), to: Some(0) }],
                 max_visits: Some(VisitBudget::new(3).unwrap()),
                 starts_session: false,
+                principles: None,
             },
         ]
     );
@@ -87,4 +89,14 @@ fn a_step_carries_its_guide_apart_from_its_detail() {
 
     assert_eq!(plan.steps[0].guide.as_deref(), Some("Why the suite gates the deploy"));
     assert_eq!(plan.steps[0].detail.as_deref(), Some("Run `cargo test`"));
+}
+
+#[test]
+fn a_step_keeps_apart_a_list_left_out_and_an_empty_one() {
+    let steps = json!([{ "title": "Wire", "principles": ["Rust/Axum"] }, { "title": "Note", "principles": [] }, { "title": "Docs" }]);
+
+    let plan = plan_of(Some(&steps)).unwrap();
+
+    let named: Vec<Option<Vec<String>>> = plan.steps.into_iter().map(|step| step.principles).collect();
+    assert_eq!(named, [Some(vec!["Rust/Axum".to_string()]), Some(vec![]), None]);
 }

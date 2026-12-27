@@ -37,3 +37,13 @@ fn a_task_with_nothing_left_to_do_says_so() {
 
     assert_eq!(report(&UnstartedStepsView::of("task:VG-1".into(), vec![built])), "`task:VG-1` has no draft or open step.");
 }
+
+#[test]
+fn a_step_that_names_languages_and_frameworks_lists_them_under_its_heading() {
+    let mut wire = step(0, "Wire", TaskStepState::Open, None);
+    wire.principles = vec!["Rust".into(), "Rust/Axum".into()];
+
+    let read = report(&UnstartedStepsView::of("task:VG-1".into(), vec![wire]));
+
+    assert!(read.contains("## Step 1 (open): Wire\nLanguages and frameworks: Rust, Rust/Axum\nNo guide."), "{read}");
+}

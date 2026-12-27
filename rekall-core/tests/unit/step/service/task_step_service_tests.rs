@@ -128,8 +128,8 @@ async fn a_rewrite_changes_only_the_side_it_is_given() {
     let step = NewStep { guide_markdown: Some("Why"), ..NewStep::titled("Aggregate", Some("How")) };
     world.service.propose(Some("vega"), "alpha", step, Staging::Ready).await.unwrap();
 
-    let guided = world.service.rewrite(Some("vega"), "alpha", Some("1"), None, Some("Why, again"), None).await.unwrap();
-    let detailed = world.service.rewrite(Some("vega"), "alpha", Some("1"), None, None, Some("How, again")).await.unwrap();
+    let guided = world.service.rewrite(Some("vega"), "alpha", Some("1"), StepRewrite { guide_markdown: Some("Why, again"), ..StepRewrite::default() }).await.unwrap();
+    let detailed = world.service.rewrite(Some("vega"), "alpha", Some("1"), StepRewrite { body_markdown: Some("How, again"), ..StepRewrite::default() }).await.unwrap();
 
     assert_eq!(guide_and_detail(&guided), (Some("Why, again"), Some("How")));
     assert_eq!(guide_and_detail(&detailed), (Some("Why, again"), Some("How, again")));

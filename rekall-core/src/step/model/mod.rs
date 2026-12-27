@@ -7,5 +7,7 @@ pub(crate) mod session_of;
 pub(super) mod staging;
 pub(super) mod step_edit;
 pub(super) mod step_flow_rows;
+pub(super) mod step_rewrite;
+pub(super) mod step_set_names;
 pub(super) mod visit_budget;
 pub(super) mod step_rules;

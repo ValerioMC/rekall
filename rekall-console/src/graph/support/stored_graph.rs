@@ -53,6 +53,7 @@ impl StoredGraph {
             routes,
             max_visits: step.max_visits.map(VisitBudget::new).transpose()?,
             starts_session: false,
+            principles: None,
         })
     }
 }

@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use rekall_core::step::{TaskStepService, TaskStepView};
+use rekall_core::step::{StepRewrite, TaskStepService, TaskStepView};
 use serde_json::Value;
 
 use crate::protocol::{McpTool, ToolError, ToolSchema};
@@ -42,6 +42,7 @@ impl McpTool for StepEditTool {
             .optional_string("title", "The new title, as a short imperative line. Omitted, the title stays.")
             .optional_string("guide", "The new guide for the developer in markdown, replacing the whole of the old one. Omitted, the guide stays.")
             .optional_string("detail", "The new detail for the session in markdown, replacing the whole of the old one. Omitted, the detail stays.")
+            .optional_string_array("principles", "The new list of languages and frameworks the step's work touches, replacing the whole of the old one; an empty list says it writes no code. Omitted, the list stays.")
             .build()
     }
 
@@ -52,9 +53,16 @@ impl McpTool for StepEditTool {
         let title = args.optional_string("title");
         let guide = args.optional_string("guide");
         let detail = args.optional_string("detail");
+        let principles = args.optional_names("principles")?;
+        let rewrite = StepRewrite {
+            title: title.as_deref(),
+            guide_markdown: guide.as_deref(),
+            body_markdown: detail.as_deref(),
+            principles: principles.as_deref(),
+        };
         let rewritten = self
             .steps
-            .rewrite(target.project_label.as_deref(), &target.task_code, Some(&step), title.as_deref(), guide.as_deref(), detail.as_deref())
+            .rewrite(target.project_label.as_deref(), &target.task_code, Some(&step), rewrite)
             .await
             .map_err(|e| told(e, QUALIFY_WITH_PROJECT))?;
         Ok(report(&rewritten))

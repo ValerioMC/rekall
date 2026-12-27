@@ -12,6 +12,7 @@ mod view;
 mod fixtures;
 
 pub use event::principle_stream_event::PrincipleStreamEvent;
+pub use model::named_set::NamedSet;
 pub use model::principle_draft::PrincipleDraft;
 pub use model::principle_home::PrincipleHome;
 pub use model::principle_written::PrincipleWritten;
@@ -21,6 +22,7 @@ pub use rule::file_matching::sets_holding;
 pub use rule::known_recognition::known_by_name;
 pub use rule::recognition_rules::{require_recognition, stored_lines};
 pub use rule::library_order::library_order;
+pub use rule::set_names::{followed_sets, names_to_choose_from, sets_named};
 pub use rule::title_rules::{clashing, kept, kept_description};
 pub use rule::topic_rules::in_topic_order;
 pub use service::principle_authoring_service::PrincipleAuthoringService;

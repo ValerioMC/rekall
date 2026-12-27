@@ -18,6 +18,10 @@ to `<developer>`, and a `detail` that instructs the session that works it.
      its rules into the detail of the steps it governs.
    - Read `<principles>`. Cut every step to respect the rules there, and name in a step's detail
      the ones that shape it.
+   - Name on every step, in its `principles` list, each language and framework its work touches,
+     such as `Rust` or `Rust/Axum`. A framework brings its language, and a step that writes no code
+     gives an empty list. On a project that follows any, Rekall refuses a step that leaves the list
+     out.
    - Read `<decisions>`. Build every step to a settled answer. A step that depends on an open
      (`?`) or held decision says so in its detail and its guide, and the plan names the answer it
      assumed.

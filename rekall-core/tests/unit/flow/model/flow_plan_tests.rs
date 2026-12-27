@@ -9,6 +9,7 @@ fn step(title: &str, routes: &[(&str, Option<usize>)]) -> PlannedStep {
         routes: routes.iter().map(|(outcome, to)| PlannedRoute { outcome: (*outcome).into(), to: *to }).collect(),
         max_visits: None,
         starts_session: false,
+        principles: None,
     }
 }
 

@@ -14,7 +14,7 @@ fn no_steps_argument_reads_as_an_empty_plan() {
 #[test]
 fn steps_arrive_with_their_sessions_and_routes_as_a_list_or_as_a_string_holding_one() {
     let expected = vec![
-        PlannedStep { title: "One".into(), guide: None, detail: Some("Do it".into()), routes: vec![], max_visits: None, starts_session: false },
+        PlannedStep { title: "One".into(), guide: None, detail: Some("Do it".into()), routes: vec![], max_visits: None, starts_session: false, principles: None },
         PlannedStep {
             title: "Two".into(),
             guide: None,
@@ -22,6 +22,7 @@ fn steps_arrive_with_their_sessions_and_routes_as_a_list_or_as_a_string_holding_
             routes: vec![PlannedRoute { outcome: "done".into(), to: None }],
             max_visits: None,
             starts_session: true,
+            principles: None,
         },
     ];
     let list = json!([{ "title": "One", "detail": "Do it" }, { "title": "Two", "new_session": true, "routes": [{ "outcome": "done", "to": "end" }] }]);

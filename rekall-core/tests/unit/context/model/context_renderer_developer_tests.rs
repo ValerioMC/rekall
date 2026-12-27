@@ -3,7 +3,7 @@ use rekall_store::{task_step, TaskStepState};
 
 use super::*;
 use crate::component::ComponentReferences;
-use crate::step::{StepFlowRows, TaskStepView};
+use crate::step::{StepFlowRows, StepSetNames, TaskStepView};
 
 fn backend_architect() -> DeveloperProfileView {
     DeveloperProfileView {
@@ -49,7 +49,7 @@ fn an_open_step_carries_its_detail_to_the_session_and_never_its_guide() {
     step.state = TaskStepState::Open;
     step.guide_markdown = Some("Why the totals matter to the report".into());
     step.body_markdown = Some("Sum by month in `report.rs`".into());
-    let view = TaskStepView::of(&step, &StepFlowRows::default()).unwrap();
+    let view = TaskStepView::of(&step, &StepFlowRows::default(), &StepSetNames::default()).unwrap();
 
     let rendered = ContextRenderer.render_steps(&[view], &[], None, &mut ComponentReferences::new(None));
 

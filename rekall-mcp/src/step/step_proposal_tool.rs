@@ -48,6 +48,10 @@ impl McpTool for StepProposalTool {
                 "detail",
                 "Markdown for the session that works the step: the files and layers, the contracts and refusals, the test command and how to tell it is done.",
             )
+            .optional_string_array(
+                "principles",
+                "The languages and frameworks the step's work touches, `[\"Rust\", \"Rust/Axum\"]`: a framework brings its language, and an empty list says the step writes no code. Required when the project follows any language or framework.",
+            )
             .optional_boolean(
                 "new_session",
                 "True makes this step open a fresh Claude session; left out, it joins the session the step before it runs in.",
@@ -65,13 +69,19 @@ impl McpTool for StepProposalTool {
         let title = args.required_string("title")?;
         let guide = args.optional_string("guide");
         let detail = args.optional_string("detail");
+        let principles = args.optional_names("principles")?;
         let staging = if args.flag("draft") { Staging::Draft } else { Staging::Ready };
         let proposed = self
             .steps
             .propose(
                 target.project_label.as_deref(),
                 &target.task_code,
-                NewStep { starts_session: args.flag("new_session"), guide_markdown: guide.as_deref(), ..NewStep::titled(&title, detail.as_deref()) },
+                NewStep {
+                    starts_session: args.flag("new_session"),
+                    guide_markdown: guide.as_deref(),
+                    principles: principles.as_deref(),
+                    ..NewStep::titled(&title, detail.as_deref())
+                },
                 staging,
             )
             .await

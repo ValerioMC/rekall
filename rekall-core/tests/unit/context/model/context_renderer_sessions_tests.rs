@@ -4,7 +4,7 @@ use rekall_store::task_step;
 use super::*;
 use rekall_store::{SessionProvider, TaskStepState};
 use crate::step::TaskStepView;
-use crate::step::StepFlowRows;
+use crate::step::{StepFlowRows, StepSetNames};
 
 fn step(task_id: Id, title: &str, position: i32, starts_session: bool) -> task_step::Model {
     let mut step = task_step::Model::new(task_id, title.into(), position, Instant::now());
@@ -14,7 +14,7 @@ fn step(task_id: Id, title: &str, position: i32, starts_session: bool) -> task_s
 }
 
 fn render(steps: &[task_step::Model]) -> String {
-    let views: Vec<TaskStepView> = steps.iter().map(|step| TaskStepView::of(step, &StepFlowRows::default()).unwrap()).collect();
+    let views: Vec<TaskStepView> = steps.iter().map(|step| TaskStepView::of(step, &StepFlowRows::default(), &StepSetNames::default()).unwrap()).collect();
     ContextRenderer.render_steps(&views, &[], None, &mut ComponentReferences::new(None))
 }
 

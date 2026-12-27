@@ -13,7 +13,7 @@ use rekall_store::TaskStepState;
 use rekall_core::commit::{AutoCommitStatus, StepClaim};
 use rekall_core::flow::RouteTarget;
 use rekall_core::component::ComponentReferences;
-use rekall_core::step::{NewStep, Staging, StepEdit};
+use rekall_core::step::{NewStep, Staging, StepEdit, StepRewrite};
 use rekall_core::timeentry::IDLE_AFTER;
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 use rekall_core::ProjectRef;
@@ -1624,6 +1624,7 @@ fn draft(title: &str) -> rekall_core::flow::PlannedStep {
         routes: vec![],
         max_visits: None,
         starts_session: false,
+        principles: None,
     }
 }
 
@@ -1916,7 +1917,7 @@ async fn titles_and_details(world: &support::World, task_id: Id) -> Vec<(String,
 async fn reading_the_steps_still_to_do_returns_the_draft_and_open_ones_with_their_detail_as_typed() {
     let world = world().await;
     let task = a_task_with_a_step_in_every_state(&world).await;
-    world.services.steps.rewrite(None, &task.code, Some("4"), None, None, Some("Reuse [[storage]].")).await.unwrap();
+    world.services.steps.rewrite(None, &task.code, Some("4"), StepRewrite { body_markdown: Some("Reuse [[storage]]."), ..StepRewrite::default() }).await.unwrap();
 
     let read = world.services.steps.read_unstarted(None, &task.code).await.unwrap();
 
@@ -1935,8 +1936,8 @@ async fn rewriting_a_draft_or_open_step_changes_only_what_is_given_and_announces
     let before = world.services.steps.find_by_task(task.id).await.unwrap();
     let mut published = events.subscribe();
 
-    let open = world.services.steps.rewrite(None, &task.code, Some("OPEN"), Some("Export"), None, None).await.unwrap();
-    let draft = world.services.steps.rewrite(None, &task.code, Some("5"), None, None, Some("A download.")).await.unwrap();
+    let open = world.services.steps.rewrite(None, &task.code, Some("OPEN"), StepRewrite { title: Some("Export"), ..StepRewrite::default() }).await.unwrap();
+    let draft = world.services.steps.rewrite(None, &task.code, Some("5"), StepRewrite { body_markdown: Some("A download."), ..StepRewrite::default() }).await.unwrap();
 
     assert_eq!((open.title.as_str(), open.body_markdown.as_deref(), open.state, open.position), ("Export", None, TaskStepState::Open, before[3].position));
     assert_eq!((draft.title.as_str(), draft.body_markdown.as_deref(), draft.state, draft.position), ("DRAFT", Some("A download."), TaskStepState::Draft, before[4].position));
@@ -1950,7 +1951,7 @@ async fn a_step_that_is_running_claimed_or_done_is_never_rewritten() {
     let before = titles_and_details(&world, task.id).await;
 
     for number in ["1", "2", "3"] {
-        let refused = world.services.steps.rewrite(None, &task.code, Some(number), Some("Other"), None, Some("Other")).await.unwrap_err();
+        let refused = world.services.steps.rewrite(None, &task.code, Some(number), StepRewrite { title: Some("Other"), body_markdown: Some("Other"), ..StepRewrite::default() }).await.unwrap_err();
         assert!(refused.to_string().contains("changes or deletes a draft or an open step only"), "{refused}");
     }
 
@@ -1963,10 +1964,10 @@ async fn a_step_rewrite_with_nothing_to_write_or_another_steps_title_is_refused(
     let task = a_task_with_a_step_in_every_state(&world).await;
     let before = titles_and_details(&world, task.id).await;
 
-    let empty = world.services.steps.rewrite(None, &task.code, Some("4"), None, None, None).await.unwrap_err();
-    let taken = world.services.steps.rewrite(None, &task.code, Some("4"), Some(" done "), None, None).await.unwrap_err();
+    let empty = world.services.steps.rewrite(None, &task.code, Some("4"), StepRewrite::default()).await.unwrap_err();
+    let taken = world.services.steps.rewrite(None, &task.code, Some("4"), StepRewrite { title: Some(" done "), ..StepRewrite::default() }).await.unwrap_err();
 
-    assert!(empty.to_string().contains("Give a new title, guide or detail"), "{empty}");
+    assert!(empty.to_string().contains("Give a new title, guide, detail or principles"), "{empty}");
     assert!(taken.to_string().contains("already has a step titled 'DONE'"), "{taken}");
     assert_eq!(titles_and_details(&world, task.id).await, before);
 }
@@ -1976,7 +1977,7 @@ async fn a_step_keeps_its_own_title_when_it_is_rewritten_under_another_case() {
     let world = world().await;
     let task = a_task_with_a_step_in_every_state(&world).await;
 
-    let recased = world.services.steps.rewrite(None, &task.code, Some("4"), Some("Open"), None, None).await.unwrap();
+    let recased = world.services.steps.rewrite(None, &task.code, Some("4"), StepRewrite { title: Some("Open"), ..StepRewrite::default() }).await.unwrap();
 
     assert_eq!(recased.title, "Open");
 }

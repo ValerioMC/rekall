@@ -16,7 +16,7 @@ use crate::decision::DecisionView;
 use crate::dependency::TaskWaitService;
 use crate::deviation::DeviationView;
 use crate::feedback::FeedbackView;
-use crate::step::{StepFlowRows, TaskStepView};
+use crate::step::{StepFlowRows, StepSetNames, TaskStepView};
 use crate::task::TaskReferenceView;
 use crate::wrapup::{Freshness, WrapupView};
 use crate::{load, Tx};
@@ -73,8 +73,9 @@ impl ContextService {
     async fn task_record(&self, tx: &Tx, task: &task::Model, project: &project::Model, siblings: &[task::Model]) -> Result<ContextRecord> {
         let db = tx.db();
         let flow = StepFlowRows::of_task(db, task.id).await?;
+        let named = StepSetNames::of_task(db, task.id).await?;
         let steps: Vec<TaskStepView> =
-            load::steps_of(db, task.id).await?.iter().map(|step| TaskStepView::of(step, &flow)).collect::<Result<_>>()?;
+            load::steps_of(db, task.id).await?.iter().map(|step| TaskStepView::of(step, &flow, &named)).collect::<Result<_>>()?;
 
         let children: Vec<&task::Model> = siblings.iter().filter(|sibling| sibling.epic_id == Some(task.id)).collect();
         let waits = TaskWaitService::of_task_in(tx, task.id).await?;

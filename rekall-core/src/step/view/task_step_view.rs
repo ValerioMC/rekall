@@ -4,7 +4,7 @@ use rekall_store::task_step;
 use rekall_store::{SessionProvider, TaskStepState};
 use serde::Serialize;
 
-use crate::step::{StepFlowRows, StepLinkView, StepVisitView};
+use crate::step::{StepFlowRows, StepLinkView, StepSetNames, StepVisitView};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +28,7 @@ pub struct TaskStepView {
     pub max_visits: Option<i32>,
     /// Whether the step opens a fresh session; false joins the one the step before it ran in.
     pub starts_session: bool,
+    pub principles: Vec<String>,
     /// The provider of the session this step opens; empty on a step that only joins one.
     pub session_provider: Option<SessionProvider>,
     /// The company connection the step reaches, carried over from a deployment graph.
@@ -43,7 +44,7 @@ pub struct TaskStepView {
 }
 
 impl TaskStepView {
-    pub fn of(step: &task_step::Model, flow: &StepFlowRows) -> Result<Self> {
+    pub fn of(step: &task_step::Model, flow: &StepFlowRows, named: &StepSetNames) -> Result<Self> {
         Ok(Self {
             id: step.id,
             task_id: step.task_id,
@@ -60,6 +61,7 @@ impl TaskStepView {
             flow_y: step.flow_y,
             max_visits: step.max_visits,
             starts_session: step.starts_session,
+            principles: named.of_step(step.id),
             session_provider: step.session_provider,
             connection_id: step.connection_id,
             passes: step.passes()?,

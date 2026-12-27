@@ -78,9 +78,16 @@ impl FlowProposalService {
     /// The plan's drafts, sessions, visit budgets and routes, inside a transaction the caller holds.
     /// The caller has checked the plan and publishes.
     pub async fn lay_in(&self, tx: &mut Tx, task_id: Id, plan: &FlowPlan) -> Result<ProposedFlow> {
+        let project_id = load::task_or_unknown(tx.db(), task_id).await?.project_id;
+        self.steps.require_principles_named_in(tx, project_id, &unnamed(plan)).await?;
         let mut drafts = Vec::with_capacity(plan.steps.len());
         for planned in &plan.steps {
-            let new_step = NewStep { starts_session: planned.starts_session, guide_markdown: planned.guide.as_deref(), ..NewStep::titled(&planned.title, planned.detail.as_deref()) };
+            let new_step = NewStep {
+                starts_session: planned.starts_session,
+                guide_markdown: planned.guide.as_deref(),
+                principles: planned.principles.as_deref(),
+                ..NewStep::titled(&planned.title, planned.detail.as_deref())
+            };
             let draft = self.steps.add_in(tx, task_id, new_step).await?;
             if planned.max_visits.is_some() {
                 self.placement.limit_visits_in(tx, draft.id, planned.max_visits).await?;
@@ -97,6 +104,10 @@ impl FlowProposalService {
         }
         Ok(ProposedFlow { steps: drafts.len(), routes: plan.route_count() })
     }
+}
+
+fn unnamed(plan: &FlowPlan) -> Vec<&str> {
+    plan.steps.iter().filter(|step| step.principles.is_none()).map(|step| step.title.as_str()).collect()
 }
 
 fn require_only_finished_steps(existing: &[TaskStepView]) -> Result<()> {

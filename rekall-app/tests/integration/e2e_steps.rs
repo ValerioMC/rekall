@@ -630,3 +630,29 @@ async fn the_console_reads_and_saves_the_profile_and_a_steps_guide() {
     assert_eq!(patched.body["guideMarkdown"], "Totals feed the header.");
     assert_eq!(patched.body["bodyMarkdown"], "Sum by month.");
 }
+
+#[tokio::test]
+async fn a_step_a_session_plans_names_its_languages_and_frameworks_and_is_refused_without_them() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let vega = app.a_project(&acme, "vega", "ACTIVE").await;
+    app.a_task(&vega, "report-builder").await;
+    for place in [json!({ "language": "Rust" }), json!({ "language": "Rust", "framework": "Axum" })] {
+        let mut principle = json!({ "topic": "Errors", "title": "How a failure travels", "body": "As a value." });
+        principle.as_object_mut().unwrap().extend(place.as_object().unwrap().clone());
+        app.call_tool("rekall_principle", principle).await;
+    }
+    let sets = app.get("/api/principle-sets").await.body;
+    let followed: Vec<&serde_json::Value> = sets.as_array().unwrap().iter().filter(|set| set["general"] == false).map(|set| &set["id"]).collect();
+    app.put(&format!("/api/projects/{vega}/principles/adoption"), json!({ "setIds": followed })).await;
+
+    let unnamed = app.call_tool("rekall_propose_step", json!({ "anchors": "task:VE-1", "title": "Serve the report" })).await;
+    assert_contains!(unnamed, "Missing on: 'Serve the report'", "This project follows: Rust, Rust/Axum.", "Nothing was written.");
+
+    app.call_tool("rekall_propose_step", json!({ "anchors": "task:VE-1", "title": "Serve the report", "principles": ["axum", "Rust"] })).await;
+    let read = app.call_tool("rekall_read_steps", json!({ "anchors": "task:VE-1" })).await;
+    assert_contains!(read, "## Step 1 (open): Serve the report\nLanguages and frameworks: Rust, Rust/Axum\n");
+
+    app.call_tool("rekall_edit_step", json!({ "anchors": "task:VE-1", "step": "1", "principles": [] })).await;
+    assert_lacks!(app.call_tool("rekall_read_steps", json!({ "anchors": "task:VE-1" })).await, "Languages and frameworks");
+}

@@ -7,7 +7,11 @@ use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
 use crate::preview::MockupReviewService;
 use crate::step::model::step_rules::{apply_draft, awaits_acceptance, require_unstarted, titled, validated_body, validated_guide, validated_title};
-use crate::step::{ClaimDecision, NewStep, ReviewOutcome, Staging, StepEdit, StepFlowRows, StepStreamEvent, TaskStepView, UnstartedStepsView};
+use crate::step::service::step_principle_service::StepPrincipleService;
+use crate::step::{
+    ClaimDecision, NewStep, ReviewOutcome, Staging, StepEdit, StepFlowRows, StepRewrite, StepSetNames, StepStreamEvent, TaskStepView,
+    UnstartedStepsView,
+};
 use crate::timeentry::TimeEntryService;
 use crate::{in_read, in_write, load, Ctx, Tx};
 
@@ -21,19 +25,22 @@ pub struct TaskStepService {
     ctx: Ctx,
     time_entries: TimeEntryService,
     mockup_reviews: MockupReviewService,
+    principles: StepPrincipleService,
 }
 
 impl TaskStepService {
     pub fn new(ctx: Ctx, time_entries: TimeEntryService) -> Self {
         let mockup_reviews = MockupReviewService::new(ctx.clone());
-        Self { ctx, time_entries, mockup_reviews }
+        let principles = StepPrincipleService::new(ctx.clone());
+        Self { ctx, time_entries, mockup_reviews, principles }
     }
 
     pub async fn find_all(&self) -> Result<Vec<TaskStepView>> {
         in_read!(&self.ctx, |tx| {
             let steps = repo::task_step::list_all_in_order(tx.db()).await?;
             let flow = StepFlowRows::of_every_task(tx.db()).await?;
-            steps.iter().map(|step| TaskStepView::of(step, &flow)).collect::<Result<Vec<_>>>()
+            let named = StepSetNames::of_every_task(tx.db()).await?;
+            steps.iter().map(|step| TaskStepView::of(step, &flow, &named)).collect::<Result<Vec<_>>>()
         })
     }
 
@@ -44,7 +51,8 @@ impl TaskStepService {
     pub async fn find_by_task_in(&self, tx: &mut Tx, task_id: Id) -> Result<Vec<TaskStepView>> {
         let steps = load::steps_of(tx.db(), task_id).await?;
         let flow = StepFlowRows::of_task(tx.db(), task_id).await?;
-        steps.iter().map(|step| TaskStepView::of(step, &flow)).collect()
+        let named = StepSetNames::of_task(tx.db(), task_id).await?;
+        steps.iter().map(|step| TaskStepView::of(step, &flow, &named)).collect()
     }
 
     pub async fn add(&self, task_id: Id, step: NewStep<'_>) -> Result<TaskStepView> {
@@ -75,6 +83,9 @@ impl TaskStepService {
         step.body_markdown = validated_body(new_step.body_markdown)?;
         step.validate()?;
         let saved = step.into_active_model().insert(tx.db()).await?;
+        if let Some(names) = new_step.principles {
+            self.principles.save_in(tx, &task, saved.id, names).await?;
+        }
         let view = self.view_in(tx, &saved).await?;
         self.publish_in(tx, task_id).await?;
         Ok(view)
@@ -109,6 +120,9 @@ impl TaskStepService {
                      or delete some in the console first."
                 )));
             }
+            if step.principles.is_none() {
+                self.require_principles_named_in(&tx, task.project_id, &[&wanted]).await?;
+            }
             let added = self.insert_in(&mut tx, task.id, NewStep { title: Some(&wanted), ..step }, TaskStepState::Draft).await?;
             if staging == Staging::Ready {
                 self.release_in(&tx, added.id).await?;
@@ -118,6 +132,10 @@ impl TaskStepService {
             let waiting = if staging == Staging::Draft { drafts + 1 } else { drafts };
             Ok(Proposed { step, draft_count: waiting })
         })
+    }
+
+    pub async fn require_principles_named_in(&self, tx: &Tx, project_id: Id, unnamed: &[&str]) -> Result<()> {
+        self.principles.require_named_in(tx, project_id, unnamed).await
     }
 
     /// Promotes every draft of a task to open inside a transaction the caller holds, which also
@@ -160,28 +178,29 @@ impl TaskStepService {
         project_label: Option<&str>,
         task_label: &str,
         step_ref: Option<&str>,
-        title: Option<&str>,
-        guide: Option<&str>,
-        detail: Option<&str>,
+        rewrite: StepRewrite<'_>,
     ) -> Result<TaskStepView> {
-        if title.is_none() && guide.is_none() && detail.is_none() {
-            return Err(RekallError::illegal("Give a new title, guide or detail. Nothing was changed."));
+        if rewrite.changes_nothing() {
+            return Err(RekallError::illegal("Give a new title, guide, detail or principles. Nothing was changed."));
         }
         in_write!(&self.ctx, |tx| {
             let task = load::resolve_task(tx.db(), project_label, task_label).await?;
             let before = load::resolve_step(tx.db(), task.id, step_ref).await?;
             require_unstarted(&before)?;
             let mut step = before.clone();
-            if title.is_some() {
-                step.title = self.free_title_in(&tx, &before, title).await?;
+            if rewrite.title.is_some() {
+                step.title = self.free_title_in(&tx, &before, rewrite.title).await?;
             }
-            if guide.is_some() {
-                step.guide_markdown = validated_guide(guide)?;
+            if rewrite.guide_markdown.is_some() {
+                step.guide_markdown = validated_guide(rewrite.guide_markdown)?;
             }
-            if detail.is_some() {
-                step.body_markdown = validated_body(detail)?;
+            if rewrite.body_markdown.is_some() {
+                step.body_markdown = validated_body(rewrite.body_markdown)?;
             }
             let saved = repo::update_if_changed(tx.db(), &before, step, self.ctx.now()).await?;
+            if let Some(names) = rewrite.principles {
+                self.principles.save_in(&tx, &task, saved.id, names).await?;
+            }
             let view = self.view_in(&tx, &saved).await?;
             self.publish_in(&mut tx, task.id).await?;
             Ok(view)
@@ -202,7 +221,7 @@ impl TaskStepService {
     /// A console edit. Ticking a claimed step done accepts the claim, which also stops the task's
     /// timer; ticking an open step by hand leaves it running.
     pub async fn edit(&self, id: Id, edit: StepEdit<'_>) -> Result<TaskStepView> {
-        let StepEdit { title, guide_markdown, body_markdown, done, draft } = edit;
+        let StepEdit { title, guide_markdown, body_markdown, done, draft, principles } = edit;
         in_write!(&self.ctx, |tx| {
             let before = self.require(&tx, id).await?;
             let mut step = before.clone();
@@ -224,6 +243,10 @@ impl TaskStepService {
             let task_id = step.task_id;
             let accepts_claim = before.state == TaskStepState::Claimed && step.state == TaskStepState::Done;
             repo::update_if_changed(tx.db(), &before, step, self.ctx.now()).await?;
+            if let Some(names) = principles {
+                let task = load::task_or_unknown(tx.db(), task_id).await?;
+                self.principles.save_in(&tx, &task, id, names).await?;
+            }
             if accepts_claim {
                 self.time_entries.stop_if_running_in(&mut tx, task_id).await?;
             }
@@ -493,7 +516,9 @@ impl TaskStepService {
     }
 
     pub async fn view_in(&self, tx: &Tx, step: &task_step::Model) -> Result<TaskStepView> {
-        TaskStepView::of(step, &StepFlowRows::of_task(tx.db(), step.task_id).await?)
+        let flow = StepFlowRows::of_task(tx.db(), step.task_id).await?;
+        let named = StepSetNames::of_task(tx.db(), step.task_id).await?;
+        TaskStepView::of(step, &flow, &named)
     }
 
     async fn require(&self, tx: &Tx, id: Id) -> Result<task_step::Model> {

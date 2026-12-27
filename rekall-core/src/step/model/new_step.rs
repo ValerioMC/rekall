@@ -6,10 +6,11 @@ pub struct NewStep<'a> {
     pub guide_markdown: Option<&'a str>,
     pub body_markdown: Option<&'a str>,
     pub starts_session: bool,
+    pub principles: Option<&'a [String]>,
 }
 
 impl<'a> NewStep<'a> {
     pub fn titled(title: &'a str, body_markdown: Option<&'a str>) -> Self {
-        Self { title: Some(title), guide_markdown: None, body_markdown, starts_session: false }
+        Self { title: Some(title), body_markdown, ..Self::default() }
     }
 }

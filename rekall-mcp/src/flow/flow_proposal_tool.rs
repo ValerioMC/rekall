@@ -30,6 +30,7 @@ struct StepArgument {
     max_visits: Option<i32>,
     #[serde(default)]
     new_session: bool,
+    principles: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -70,9 +71,9 @@ impl McpTool for FlowProposalTool {
             .required_object_array(
                 "steps",
                 "The flow's steps in order, the first where it begins: `[{\"title\":\"Run the tests\",\"guide\":\"markdown\",\"detail\":\"markdown\",\
-                 \"max_visits\":3,\"routes\":[{\"outcome\":\"passed\",\"to\":\"end\"},{\"outcome\":\"app-error\",\"to\":3}]}]`. \
+                 \"principles\":[\"Rust/Axum\"],\"max_visits\":3,\"routes\":[{\"outcome\":\"passed\",\"to\":\"end\"},{\"outcome\":\"app-error\",\"to\":3}]}]`. \
                  `to` is a step's one-based number in the task's whole checklist (in this list when nothing stays before it), or `end`; `max_visits` (1 to 99) and `new_session` (true opens a fresh session) are optional. \
-                 `guide` is for the developer reviewing in the console, `detail` for the session that works the step, as in `rekall_propose_step`.",
+                 `guide` is for the developer reviewing in the console, `detail` for the session that works the step, and `principles` the languages and frameworks its work touches, all as in `rekall_propose_step`.",
             )
             .optional_boolean(
                 "draft",
@@ -123,7 +124,7 @@ fn planned_step(step: StepArgument) -> Result<PlannedStep, ToolError> {
         .map(|route| Ok(PlannedRoute { to: target_index(&step.title, &route.to)?, outcome: route.outcome }))
         .collect::<Result<Vec<_>, ToolError>>()?;
     let max_visits = step.max_visits.map(VisitBudget::new).transpose().map_err(|e| told(e, ""))?;
-    Ok(PlannedStep { title: step.title, guide: step.guide, detail: step.detail, routes, max_visits, starts_session: step.new_session })
+    Ok(PlannedStep { title: step.title, guide: step.guide, detail: step.detail, routes, max_visits, starts_session: step.new_session, principles: step.principles })
 }
 
 /// The zero-based step a route's `to` names, or `None` for the end of the flow.
