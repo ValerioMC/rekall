@@ -3,7 +3,8 @@ use std::collections::HashSet;
 use rekall_kernel::{jstr, Id, Result};
 use rekall_store::DocumentContextMode;
 
-use crate::context::{ContextRenderer, ContextService, SessionPictures, SessionPurpose};
+use crate::context::rule::principle_pieces::principle_pieces;
+use crate::context::{CarriedPrinciples, ContextRenderer, ContextService, SessionPictures, SessionPurpose};
 use crate::component::ComponentReferences;
 use crate::{in_read, Ctx};
 
@@ -42,7 +43,7 @@ impl ContextSizeService {
             add_part(&mut parts, "Developer profile", &renderer.render_developer(&developer), false);
             add_part(&mut parts, "Components", &renderer.render_components(&project.components), false);
             add_part(&mut parts, "Connections", &renderer.render_connections(&project.connections), false);
-            add_part(&mut parts, "Principles", &renderer.render_principles(&project.principles), false);
+            parts.extend(principles_part(renderer, &project.principles));
             add_part(&mut parts, "Description", &renderer.render_description(task.description.as_deref(), &mut references), false);
             add_part(&mut parts, "Review feedback", &renderer.render_review_feedback(task.review_feedback.as_deref()), false);
             add_part(&mut parts, "Mockup review", &renderer.render_mockup(task.mockup_review.as_ref()), false);
@@ -72,6 +73,7 @@ impl ContextSizeService {
                     label: "Project, blueprint and headings".into(),
                     characters: total - measured,
                     reference: false,
+                    pieces: Vec::new(),
                 });
             }
             parts.sort_by(|a, b| b.characters.cmp(&a.characters));
@@ -85,7 +87,16 @@ pub fn estimate_tokens(characters: usize) -> usize {
 }
 
 fn add_part(parts: &mut Vec<ContextSizePart>, label: &str, rendered: &str, reference: bool) {
-    if !rendered.is_empty() {
-        parts.push(ContextSizePart { label: label.to_string(), characters: jstr::len(rendered), reference });
-    }
+    parts.extend(part_of(label, rendered, reference));
+}
+
+fn part_of(label: &str, rendered: &str, reference: bool) -> Option<ContextSizePart> {
+    (!rendered.is_empty())
+        .then(|| ContextSizePart { label: label.to_string(), characters: jstr::len(rendered), reference, pieces: Vec::new() })
+}
+
+fn principles_part(renderer: ContextRenderer, principles: &CarriedPrinciples) -> Option<ContextSizePart> {
+    let part = part_of("Principles", &renderer.render_principles(principles), false)?;
+    let pieces = principle_pieces(principles, |group| jstr::len(&renderer.render_principle_group(group)));
+    Some(ContextSizePart { pieces, ..part })
 }

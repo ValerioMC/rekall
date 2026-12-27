@@ -5,7 +5,7 @@ import type { ContextSize } from '@/features/context/model/context'
 
 function sharesOf(counts: readonly number[]) {
   const size: ContextSize = {
-    parts: counts.map((characters, index) => ({ label: `Part ${index}`, characters, reference: false })),
+    parts: counts.map((characters, index) => ({ label: `Part ${index}`, characters, reference: false, pieces: [] })),
     characters: counts.reduce((total, count) => total + count, 0),
     estimatedTokens: 1000
   }
@@ -32,7 +32,7 @@ describe('context changes', () => {
   })
 
   it('keys equal labels without using their ranked positions', () => {
-    const parts = [400, 800].map((characters) => ({ label: 'Note: Same title', characters, reference: false }))
+    const parts = [400, 800].map((characters) => ({ label: 'Note: Same title', characters, reference: false, pieces: [] }))
     const initial = contextShares({ parts, characters: 1200, estimatedTokens: 343 }, 5)
     const reordered = contextShares({
       parts: [{ ...parts[0]!, characters: 900 }, parts[1]!], characters: 1700, estimatedTokens: 486

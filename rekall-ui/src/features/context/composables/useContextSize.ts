@@ -1,6 +1,7 @@
 import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useConsoleStore } from '@/stores/console.store'
+import { subscribeToFrame } from '@/common/stream/consoleEventStream'
 import { fetchContextSize } from '@/features/context/api/context.api'
 import type { ContextSize } from '@/features/context/model/context'
 import type { TaskId } from '@/model/branded'
@@ -19,14 +20,17 @@ export function useContextSize(taskId: () => TaskId): { size: Ref<ContextSize | 
   const failed = ref(false)
   let timer: ReturnType<typeof setTimeout> | null = null
   let sequence = 0
+  const announced = ref(0)
+  const unsubscribe = subscribeToFrame('task-created', () => { announced.value += 1 })
 
   const signature = computed(() =>
     [
       taskId(),
+      announced.value,
       selectedTask.value?.updatedAt,
       selectedWrapup.value?.updatedAt,
       ...taskDocuments.value.map((document) => `${document.id}:${document.updatedAt}:${document.contextMode}`),
-      ...selectedTaskSteps.value.map((step) => `${step.id}:${step.updatedAt}:${step.state}`)
+      ...selectedTaskSteps.value.map((step) => `${step.id}:${step.updatedAt}:${step.state}:${step.principles.join(',')}`)
     ].join('|')
   )
 
@@ -59,6 +63,7 @@ export function useContextSize(taskId: () => TaskId): { size: Ref<ContextSize | 
   })
 
   onUnmounted(() => {
+    unsubscribe()
     sequence += 1
     if (timer) clearTimeout(timer)
   })

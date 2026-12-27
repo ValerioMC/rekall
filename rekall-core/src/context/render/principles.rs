@@ -22,6 +22,10 @@ impl ContextRenderer {
             CarriedPrinciples::Counted(count) => counted(*count),
         }
     }
+
+    pub fn render_principle_group(&self, group: &PrincipleGroupView) -> String {
+        elements([group])
+    }
 }
 
 fn whole(groups: &[PrincipleGroupView]) -> String {

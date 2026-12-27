@@ -12,9 +12,9 @@ const measured: ContextSize = {
   characters: 43_400,
   estimatedTokens: 12_400,
   parts: [
-    { label: 'Note: kmaster14.md', characters: 35_000, reference: false },
-    { label: 'Wrapup', characters: 7_000, reference: false },
-    { label: 'Note: onboarding.md', characters: 400, reference: true }
+    { label: 'Note: kmaster14.md', characters: 35_000, reference: false, pieces: [] },
+    { label: 'Wrapup', characters: 7_000, reference: false, pieces: [] },
+    { label: 'Note: onboarding.md', characters: 400, reference: true, pieces: [] }
   ]
 }
 

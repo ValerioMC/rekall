@@ -79,6 +79,16 @@ on the same task cues the changed figures and contributors. Loading a task and r
 failed measurement establish a quiet baseline. Reduced motion applies the measurement immediately.
 Generated so far shows session output and expands to its cumulative history in the rail.
 
+The Principles contributor always keeps its own row. `GET /api/tasks/{task_id}/context-size` gives that
+part one piece per set the project follows: its name, language and kind, the characters of its
+principles, whether it loads and why (always, named by a step with its number and how many other steps
+name it, named by the task, auto-commit off, or not named). The row draws what loads as a bar, General,
+one piece per language with its loaded frameworks counted in and the project's own, with everything that
+does not load as one hollow piece. Two lines under it give the piece under the pointer or the keyboard,
+else what loads out of everything, and a disclosure lists every set. The console measures again when a
+step names another set and on the `task-created` frame, which a set loaded on a task with no steps
+publishes.
+
 **A task's chat is one thread.** The console reads a task's conversation as one list built from
 Rekall's own records (steps started, claimed, accepted and sent back, decisions, deviations, wrapup
 versions, commits), the sessions the console has listed, and the words of the one chat session it

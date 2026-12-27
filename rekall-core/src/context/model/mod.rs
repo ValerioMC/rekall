@@ -1,6 +1,11 @@
 pub(super) mod anchor_entity;
 pub(super) mod carried_principles;
+pub(super) mod named_by;
 pub(super) mod named_principles;
+pub(super) mod naming_step;
+pub(super) mod piece_kind;
+pub(super) mod piece_reason;
+pub(super) mod principle_piece;
 pub(super) mod principle_choice;
 pub(super) mod context_record;
 pub(super) mod context_renderer;

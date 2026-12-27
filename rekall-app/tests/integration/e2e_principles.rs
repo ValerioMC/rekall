@@ -356,6 +356,12 @@ async fn a_set_says_what_it_is_recognised_by_through_its_routes() {
     assert_contains!(refused.text, "src/[");
 }
 
+async fn principle_pieces(app: &App, task_id: &str) -> Vec<Value> {
+    let size = app.get(&format!("/api/tasks/{task_id}/context-size")).await.body;
+    let part = size["parts"].as_array().unwrap().iter().find(|part| part["label"] == "Principles").unwrap();
+    part["pieces"].as_array().unwrap().clone()
+}
+
 #[tokio::test]
 async fn a_coding_session_reads_the_named_principles_and_loads_the_others() {
     let app = app().await;
@@ -365,7 +371,7 @@ async fn a_coding_session_reads_the_named_principles_and_loads_the_others() {
     let folder = repo.path().to_string_lossy();
     let committing = json!({ "label": "vega", "title": "Vega", "status": "ACTIVE", "companyId": acme, "repoFolder": folder, "autoCommit": true });
     app.put(&format!("/api/projects/{vega}"), committing).await;
-    app.a_task(&vega, "report-builder").await;
+    let task_id = app.a_task(&vega, "report-builder").await;
     for (language, framework, body) in [("Rust", "Axum", "Keep handlers thin."), ("TypeScript", "Vue", "Declare the props.")] {
         let principle = json!({ "language": language, "framework": framework, "topic": "Errors", "title": "A rule", "body": body });
         app.call_tool("rekall_principle", principle).await;
@@ -379,6 +385,11 @@ async fn a_coding_session_reads_the_named_principles_and_loads_the_others() {
     let before = app.call_tool("rekall_context", asked.clone()).await;
     assert_contains!(before, "Keep handlers thin.", "<not-loaded>", "- TypeScript/Vue: 1 principle");
     assert_lacks!(before, "Declare the props.");
+    let step_named = json!({ "kind": "NAMED_BY_STEP", "number": 1, "title": "Serve it", "otherSteps": 0 });
+    let pieces = principle_pieces(&app, &task_id).await;
+    let measured: Vec<(&Value, &Value, &Value)> = pieces.iter().map(|piece| (&piece["name"], &piece["loads"], &piece["reason"])).collect();
+    assert_eq!(measured[0], (&json!("Axum"), &json!(true), &step_named), "{pieces:?}");
+    assert_eq!(measured[1], (&json!("Vue"), &json!(false), &json!({ "kind": "NOT_NAMED" })), "{pieces:?}");
 
     let running = app.call_tool("rekall_step", json!({ "anchors": "task:VE-1", "step": "1", "state": "running" })).await;
     assert_contains!(running, "This step names these languages and frameworks: Rust/Axum.");

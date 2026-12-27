@@ -99,7 +99,7 @@ function checklistStep(id: string, state: TaskStep['state']): TaskStep {
     flowX: null,
     flowY: null,
     maxVisits: null,
-    startsSession: false,
+    startsSession: false, principles: [],
     sessionProvider: null,
     connectionId: null,
     passes: [],

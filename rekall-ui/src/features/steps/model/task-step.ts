@@ -71,6 +71,7 @@ export interface TaskStep {
   readonly maxVisits: number | null
   /** Whether the step opens a fresh Claude session; false joins the one the step before it runs in. */
   readonly startsSession: boolean
+  readonly principles: readonly string[]
   /** The provider the session this step opens runs on; null on a step that only joins one, and on a plan no session has worked. */
   readonly sessionProvider: SessionProvider | null
   /** The company connection the step reaches, carried over from a deployment graph. */

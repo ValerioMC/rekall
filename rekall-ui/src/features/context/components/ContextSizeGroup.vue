@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
+import PrincipleSetList from '@/features/context/components/PrincipleSetList.vue'
+import PrinciplesBar from '@/features/context/components/PrinciplesBar.vue'
 import TaskGeneratedOutput from '@/features/tokens/components/TaskGeneratedOutput.vue'
 import { useContextMotion } from '@/features/context/composables/useContextMotion'
 import { useContextSize } from '@/features/context/composables/useContextSize'
 import { contextShares } from '@/features/context/lib/context-shares'
+import { principleBreakdown } from '@/features/context/lib/principle-breakdown'
 import { compactCount } from '@/features/context/model/context'
 import type { Task } from '@/features/catalog/model/catalog'
 
@@ -18,6 +21,10 @@ const SEGMENT_TONES = [
 const group = useTemplateRef<HTMLElement>('group')
 const { size, failed } = useContextSize(() => props.task.id)
 const shares = computed(() => (size.value ? contextShares(size.value, MAX_ROWS) : []))
+const principles = computed(() => {
+  const part = size.value?.parts.find((candidate) => candidate.pieces.length > 0)
+  return part ? principleBreakdown(part) : null
+})
 const heaviestNote = computed(
   () => size.value?.parts.find((part) => part.label.startsWith('Note: ') && !part.reference) ?? null
 )
@@ -74,7 +81,11 @@ function segmentWidth(percent: number, index: number): string {
             <span v-if="share.reference" class="text-micro text-accent">reference</span>
           </span>
           <span class="justify-self-end whitespace-nowrap font-mono tabular-nums" data-context-value>≈ {{ compactCount(share.tokens) }}</span>
-          <span class="col-span-2 h-0.5 overflow-hidden rounded-key bg-canvas" aria-hidden="true">
+          <div v-if="share.part?.pieces.length && principles" class="col-span-2 grid min-w-0 gap-1">
+            <PrinciplesBar :pieces="principles.bar" :summary="principles.summary" />
+            <PrincipleSetList :rows="principles.rows" />
+          </div>
+          <span v-else class="col-span-2 h-0.5 overflow-hidden rounded-key bg-canvas" aria-hidden="true">
             <span
               class="context-fill block size-full origin-left"
               :style="{ transform: `scaleX(${share.percent / 100})` }"

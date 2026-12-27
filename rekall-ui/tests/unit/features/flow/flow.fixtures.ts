@@ -27,7 +27,7 @@ export function flowStep(
     flowX: null,
     flowY: null,
     maxVisits: null,
-    startsSession: false,
+    startsSession: false, principles: [],
     sessionProvider: null,
     connectionId: null,
     passes: [],

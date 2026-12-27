@@ -5,18 +5,28 @@ import { useConsoleStore } from '@/stores/console.store'
 import ContextSizeGroup from '@/features/context/components/ContextSizeGroup.vue'
 import type { ContextSize } from '@/features/context/model/context'
 import type { Task } from '@/features/catalog/model/catalog'
+import type { TaskStep } from '@/features/steps/model/task-step'
 import type { TaskId } from '@/model/branded'
+import { narrowedPieces, piece, principlesPart } from './principle-pieces.fixtures'
 
 const fetchContextSize = vi.fn<(taskId: TaskId) => Promise<ContextSize>>()
 vi.mock('@/features/context/api/context.api', () => ({ fetchContextSize: (taskId: TaskId) => fetchContextSize(taskId) }))
+
+const frames = new Map<string, () => void>()
+vi.mock('@/common/stream/consoleEventStream', () => ({
+  subscribeToFrame: (frame: string, listener: () => void) => {
+    frames.set(frame, listener)
+    return () => frames.delete(frame)
+  }
+}))
 
 const measured: ContextSize = {
   characters: 43_400,
   estimatedTokens: 12_400,
   parts: [
-    { label: 'Note: kmaster14.md', characters: 35_000, reference: false },
-    { label: 'Wrapup', characters: 7_000, reference: false },
-    { label: 'Note: onboarding.md', characters: 400, reference: true }
+    { label: 'Note: kmaster14.md', characters: 35_000, reference: false, pieces: [] },
+    { label: 'Wrapup', characters: 7_000, reference: false, pieces: [] },
+    { label: 'Note: onboarding.md', characters: 400, reference: true, pieces: [] }
   ]
 }
 
@@ -24,7 +34,7 @@ const task = { id: 't1' as TaskId, projectId: 'p1', updatedAt: '2026-12-01T10:00
 const noteAdded: ContextSize = {
   characters: 45_850,
   estimatedTokens: 13_100,
-  parts: [...measured.parts, { label: 'Note: Motion notes', characters: 2450, reference: false }]
+  parts: [...measured.parts, { label: 'Note: Motion notes', characters: 2450, reference: false, pieces: [] }]
 }
 const descriptionChanged: ContextSize = {
   ...noteAdded,
@@ -234,5 +244,127 @@ describe('the context group of the properties bar', () => {
     expect(wrapper.findAll('[data-context-fill]')).toHaveLength(4)
     expect(play).not.toHaveBeenCalled()
     wrapper.unmount()
+  })
+})
+
+const narrowed: ContextSize = {
+  characters: 26_600,
+  estimatedTokens: 7600,
+  parts: [principlesPart(narrowedPieces, 19_600), { label: 'Wrapup', characters: 7000, reference: false, pieces: [] }]
+}
+
+async function mountNarrowed() {
+  fetchContextSize.mockResolvedValue(narrowed)
+  const wrapper = mount(ContextSizeGroup, { props: { task } })
+  await settle()
+  return wrapper
+}
+
+describe('the Principles row of the context group', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    setActivePinia(createPinia())
+    fetchContextSize.mockReset()
+    const store = useConsoleStore()
+    store.tasks = [task]
+    store.selectedTaskId = task.id
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('draws one piece by language and one hollow piece for what does not load, each spoken whole', async () => {
+    const wrapper = await mountNarrowed()
+
+    const pieces = wrapper.findAll('[data-testid="principle-piece"]')
+    expect(pieces.map((shown) => shown.attributes('aria-label'))).toEqual([
+      'General, 1k tokens, always loads',
+      'Rust, 2.5k tokens, with Axum · named by step 3 +2',
+      'Project’s own, 2k tokens, always loads',
+      '2 sets not loaded, 1.5k tokens, Tauri, TypeScript'
+    ])
+    wrapper.unmount()
+  })
+
+  it('has no hollow piece when everything loads', async () => {
+    fetchContextSize.mockResolvedValue({ ...narrowed, parts: [principlesPart([piece()], 3500)] })
+    const wrapper = mount(ContextSizeGroup, { props: { task } })
+    await settle()
+
+    expect(wrapper.findAll('[data-testid="principle-piece"]').map((shown) => shown.attributes('aria-label'))).toEqual([
+      'General, 1k tokens, always loads'
+    ])
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['pointerenter', 'pointerleave'],
+    ['focus', 'blur']
+  ])('shows a piece on %s and the totals again on %s', async (enter, leave) => {
+    const wrapper = await mountNarrowed()
+    const shown = () => wrapper.findAll('[data-testid="principle-readout"]').filter((readout) => readout.attributes('data-shown') === 'true')
+    expect(shown().map((readout) => readout.text())).toEqual(['5.6k of 7.1k tokens load4 of 6 sets'])
+
+    const rust = wrapper.findAll('[data-testid="principle-piece"]')[1]!
+    await rust.trigger(enter)
+    expect(shown().map((readout) => readout.text())).toEqual(['Rust2.5k tokenswith Axum · named by step 3 +2'])
+
+    await rust.trigger(leave)
+    expect(shown().map((readout) => readout.text())).toEqual(['5.6k of 7.1k tokens load4 of 6 sets'])
+    wrapper.unmount()
+  })
+
+  it('opens a list of every set, closed at first', async () => {
+    const wrapper = await mountNarrowed()
+    const list = wrapper.get('[data-testid="principle-sets"]')
+
+    expect(list.attributes('open')).toBeUndefined()
+    expect(list.get('summary').text()).toBe('All 6 sets')
+    expect(list.get('ul').attributes('tabindex')).toBe('0')
+    const rows = list.findAll('[data-testid="principle-set"]')
+    expect(rows).toHaveLength(6)
+    expect(rows[2]!.text()).toContain('step 3')
+    expect(rows[2]!.attributes('title')).toBe('Serve the route')
+    expect(rows[3]!.text()).toContain('not named, does not load')
+    wrapper.unmount()
+  })
+
+  it('keeps its own row when lighter than everything that is folded into Others', async () => {
+    const parts = [1, 2, 3, 4, 5].map((index) => ({ label: `Part ${index}`, characters: 9000 * index, reference: false, pieces: [] }))
+    fetchContextSize.mockResolvedValue({ ...narrowed, parts: [...parts, principlesPart([piece()], 100)] })
+    const wrapper = mount(ContextSizeGroup, { props: { task } })
+    await settle()
+
+    const rows = wrapper.findAll('[data-testid="context-size-parts"] > li').map((row) => row.text())
+    expect(rows).toHaveLength(5)
+    expect(rows.some((row) => row.startsWith('Principles'))).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('measures again when a step names another set', async () => {
+    const store = useConsoleStore()
+    const step = { id: 's1', taskId: task.id, updatedAt: '2026-12-01T10:00:00Z', state: 'OPEN', principles: [] } as unknown as TaskStep
+    store.steps = [step]
+    const wrapper = await mountNarrowed()
+    fetchContextSize.mockClear()
+
+    store.steps = [{ ...step, principles: ['Rust'] }]
+    await settle()
+
+    expect(fetchContextSize).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('measures again when a set is loaded on a task with no steps, and stops listening once gone', async () => {
+    const wrapper = await mountNarrowed()
+    fetchContextSize.mockClear()
+
+    frames.get('task-created')!()
+    await settle()
+
+    expect(fetchContextSize).toHaveBeenCalledOnce()
+    wrapper.unmount()
+    expect(frames.has('task-created')).toBe(false)
   })
 })

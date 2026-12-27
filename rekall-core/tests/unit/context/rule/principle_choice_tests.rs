@@ -4,7 +4,7 @@ use rekall_kernel::{Id, Instant};
 use rekall_store::{principle_set, task_step, TaskStepState};
 
 use super::*;
-use crate::context::{CarriedPrinciples, ContextRenderer};
+use crate::context::{CarriedPrinciples, ContextRenderer, NamedBy};
 use crate::principle::{PrincipleGroupView, PrincipleOrigin, PrincipleView};
 
 fn checklist(steps: &[(TaskStepState, bool)]) -> Vec<task_step::Model> {
@@ -79,7 +79,7 @@ impl Library {
 
     fn names(&self, named: &[&str]) -> NamedPrinciples {
         let named: HashSet<Id> = named.iter().map(|name| self.id(name)).collect();
-        NamedPrinciples { named, sets: self.sets.clone() }
+        NamedPrinciples { named, sets: self.sets.clone(), by: NamedBy::Task }
     }
 }
 

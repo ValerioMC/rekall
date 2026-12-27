@@ -12,7 +12,7 @@ use crate::context::rule::principle_choice::{narrows, steps_counting};
 use crate::context::rule::record_fields::task_fields;
 use crate::context::{
     choose_principles, CarriedPrinciples, ContextCommitView, ContextRecord, ContextSkillScope, ContextSkillView, DocumentView,
-    NamedPrinciples, SessionPurpose, StepConnectionView,
+    NamedBy, NamedPrinciples, NamingStep, SessionPurpose, StepConnectionView,
 };
 use crate::decision::DecisionView;
 use crate::dependency::TaskWaitService;
@@ -200,11 +200,23 @@ async fn named_principles(tx: &Tx, task_id: Id, views: &[TaskStepView]) -> Resul
     let checklist: Vec<&TaskStepView> = views.iter().filter(|step| !step.state.draft()).collect();
     let names = StepSetNames::of_task(tx.db(), task_id).await?;
     let steps = load::steps_of(tx.db(), task_id).await?;
-    let named = match steps_counting(&steps, is_flow(&checklist)) {
-        Some(step_ids) => step_ids.into_iter().flat_map(|step_id| names.named_for(Some(step_id))).collect(),
-        None => names.named_for(None),
+    let (named, by) = match steps_counting(&steps, is_flow(&checklist)) {
+        Some(step_ids) => {
+            let naming = naming_steps(&checklist, &step_ids, &names);
+            (naming.iter().flat_map(|step| step.named.iter().copied()).collect(), NamedBy::Steps(naming))
+        }
+        None => (names.named_for(None), NamedBy::Task),
     };
-    Ok(NamedPrinciples { named, sets: names.sets().to_vec() })
+    Ok(NamedPrinciples { named, sets: names.sets().to_vec(), by })
+}
+
+fn naming_steps(checklist: &[&TaskStepView], counting: &[Id], names: &StepSetNames) -> Vec<NamingStep> {
+    checklist
+        .iter()
+        .zip(1..)
+        .filter(|(step, _)| counting.contains(&step.id))
+        .map(|(step, number)| NamingStep { number, title: step.title.clone(), named: names.named_for(Some(step.id)) })
+        .collect()
 }
 
 /// The other tasks of the project the record's description and checklist name, once each, in the

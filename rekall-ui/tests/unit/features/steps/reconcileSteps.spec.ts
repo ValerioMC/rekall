@@ -28,7 +28,7 @@ function step(id: string, taskId: TaskId, state: TaskStep['state'], position = 0
     flowX: null,
     flowY: null,
     maxVisits: null,
-    startsSession: false,
+    startsSession: false, principles: [],
     sessionProvider: null,
     connectionId: null,
     passes: [],

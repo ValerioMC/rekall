@@ -161,6 +161,7 @@ export const TaskStepSchema = z.object({
   flowY: z.number().int().nullable(),
   maxVisits: z.number().int().nullable(),
   startsSession: z.boolean(),
+  principles: z.array(z.string()).default([]),
   sessionProvider: z.enum(SESSION_PROVIDERS).nullable(),
   connectionId: z.string().uuid().transform(asConnectionId).nullable(),
   passes: z.array(z.object({ detailMarkdown: z.string().nullable(), sentBackAt: z.string() })),
