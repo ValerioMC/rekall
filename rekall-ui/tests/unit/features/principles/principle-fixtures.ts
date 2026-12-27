@@ -51,7 +51,7 @@ export function set(overrides: Partial<PrincipleSet> = {}): PrincipleSet {
     parentId: null,
     name: 'Rust',
     description: 'Any project written in Rust',
-    general: false,
+    general: false, filePatterns: [], packageNames: [],
     principles: [],
     usedBy: [],
     ...overrides
@@ -62,7 +62,7 @@ export const general = set({
   id: GENERAL_ID,
   name: 'General',
   description: 'Principles for any application, whatever its language.',
-  general: true,
+  general: true, filePatterns: [], packageNames: [],
   principles: [
     principle({
       id: MISTAKE_ID,

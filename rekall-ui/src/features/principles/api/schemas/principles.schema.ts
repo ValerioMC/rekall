@@ -33,6 +33,8 @@ export const PrincipleSetSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   general: z.boolean(),
+  filePatterns: z.array(z.string()),
+  packageNames: z.array(z.string()),
   principles: z.array(LibraryPrincipleSchema),
   usedBy: z.array(PrincipleUseSchema)
 })

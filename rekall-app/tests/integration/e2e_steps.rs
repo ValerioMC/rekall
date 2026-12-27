@@ -655,4 +655,18 @@ async fn a_step_a_session_plans_names_its_languages_and_frameworks_and_is_refuse
 
     app.call_tool("rekall_edit_step", json!({ "anchors": "task:VE-1", "step": "1", "principles": [] })).await;
     assert_lacks!(app.call_tool("rekall_read_steps", json!({ "anchors": "task:VE-1" })).await, "Languages and frameworks");
+
+    let listed = app.get("/api/steps").await.body;
+    let step = format!("/api/steps/{}", listed[0]["id"].as_str().unwrap());
+    let edited = app.patch(&step, json!({ "principles": ["Rust/Axum"] })).await;
+    let unknown = app.patch(&step, json!({ "principles": ["Cobol"] })).await;
+    app.call_tool("rekall_step", json!({ "anchors": "task:VE-1", "step": "1", "state": "running" })).await;
+    let running = app.patch(&step, json!({ "principles": [] })).await;
+    let titled = app.patch(&step, json!({ "title": "Serve every report" })).await;
+
+    assert_eq!(edited.body["principles"], json!(["Rust/Axum"]), "{}", edited.text);
+    assert_eq!(unknown.status, 400, "{}", unknown.text);
+    assert_eq!(running.status, 409, "{}", running.text);
+    assert_contains!(running.text, "its languages and frameworks are fixed");
+    assert_eq!(titled.body["principles"], json!(["Rust/Axum"]), "{}", titled.text);
 }

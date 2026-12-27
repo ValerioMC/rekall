@@ -193,7 +193,7 @@ describe('RecordDialog project principles', () => {
     const libraryStore = usePrincipleLibraryStore()
     libraryStore.load = vi.fn().mockResolvedValue(undefined)
     libraryStore.sets = [
-      { id: 's1' as PrincipleSetId, parentId: null, name: 'Rust', description: null, general: false, principles: [], usedBy: [] }
+      { id: 's1' as PrincipleSetId, parentId: null, name: 'Rust', description: null, general: false, filePatterns: [], packageNames: [], principles: [], usedBy: [] }
     ]
     const replace = vi.fn().mockResolvedValue(undefined)
     useProjectPrinciplesStore().replaceAdoption = replace

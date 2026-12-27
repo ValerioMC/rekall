@@ -6,7 +6,7 @@ use rekall_store::task;
 use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 
 use crate::preview::MockupReviewService;
-use crate::step::model::step_rules::{apply_draft, awaits_acceptance, require_unstarted, titled, validated_body, validated_guide, validated_title};
+use crate::step::model::step_rules::{apply_draft, awaits_acceptance, require_names_changeable, require_unstarted, titled, validated_body, validated_guide, validated_title};
 use crate::step::service::step_principle_service::StepPrincipleService;
 use crate::step::{
     ClaimDecision, NewStep, ReviewOutcome, Staging, StepEdit, StepFlowRows, StepRewrite, StepSetNames, StepStreamEvent, TaskStepView,
@@ -224,6 +224,9 @@ impl TaskStepService {
         let StepEdit { title, guide_markdown, body_markdown, done, draft, principles } = edit;
         in_write!(&self.ctx, |tx| {
             let before = self.require(&tx, id).await?;
+            if principles.is_some() {
+                require_names_changeable(&before)?;
+            }
             let mut step = before.clone();
             if title.is_some() {
                 step.title = validated_title(title)?;

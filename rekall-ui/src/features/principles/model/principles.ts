@@ -6,6 +6,7 @@ export const PRINCIPLE_TITLE_MAX = 200
 export const PRINCIPLE_BODY_MAX = 20_000
 export const PRINCIPLE_TOPIC_NAME_MAX = 80
 export const PRINCIPLE_TOPIC_HINT_MAX = 200
+export const PRINCIPLE_RECOGNITION_MAX = 2_000
 
 /** A project that uses a shared set or principle, either by adopting the whole set or by picking from it. */
 export interface PrincipleUse {
@@ -40,6 +41,8 @@ export interface PrincipleSet {
   readonly name: string
   readonly description: string | null
   readonly general: boolean
+  readonly filePatterns: readonly string[]
+  readonly packageNames: readonly string[]
   readonly principles: readonly LibraryPrinciple[]
   readonly usedBy: readonly PrincipleUse[]
 }
@@ -97,6 +100,8 @@ export interface PrincipleSetInput {
   readonly name?: string
   readonly description?: string
   readonly parentId?: PrincipleSetId
+  readonly filePatterns?: readonly string[]
+  readonly packageNames?: readonly string[]
 }
 
 export interface PrincipleTopicInput {

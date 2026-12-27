@@ -11,6 +11,7 @@ export interface TaskStepPatch {
   bodyMarkdown?: string
   done?: boolean
   draft?: boolean
+  principles?: readonly string[]
 }
 
 export async function decideStepClaim(id: TaskStepId, decision: ClaimDecision): Promise<TaskStep> {

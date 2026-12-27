@@ -1031,7 +1031,10 @@ the repository and its text when there is one, and answers which it belongs to:
 `Rust/Axum`, and compared whole and ignoring case with the sets the project follows. A framework
 written alone stands when only one set has that name, `General` is accepted and not kept because it
 always loads, and any other name is refused with the names to choose from. The list is saved with the
-step: an edit that gives one replaces it, one that does not keeps it.
+step: an edit that gives one replaces it, one that does not keeps it. In the console an open or draft
+step edits it beside its skills (`PATCH /api/steps/{id}` with `principles`); a running, claimed or done
+step shows it and refuses the edit (`409`). The files and packages a set is recognised by are edited in
+the dialog that names it, where a pattern the server cannot read is shown beside the field.
 
 On a project that follows a language or a framework, a step a session adds (`rekall_propose_step`,
 `rekall_propose_flow`, `rekall_replan`, `rekall_create_task`, drafts included) has to carry the list,

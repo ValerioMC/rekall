@@ -43,7 +43,7 @@ const step = (id: string, position: number, state: TaskStepState): TaskStep =>
   ({
     id: id as TaskStepId, taskId: TASK, title: `Step ${id}`, bodyMarkdown: null, state, done: state === 'DONE',
     claimedAt: state === 'CLAIMED' ? '2026-10-01T09:00:00Z' : null, doneAt: null, runningAt: null, position,
-    startsSession: false, connectionId: null, passes: [], links: [], visits: []
+    startsSession: false, principles: [], connectionId: null, passes: [], links: [], visits: []
   }) as unknown as TaskStep
 
 let pinia: Pinia

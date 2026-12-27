@@ -66,6 +66,17 @@ pub(in crate::step) fn require_unstarted(step: &task_step::Model) -> Result<()> 
     )))
 }
 
+pub(in crate::step) fn require_names_changeable(step: &task_step::Model) -> Result<()> {
+    if step.state.unstarted() {
+        return Ok(());
+    }
+    Err(RekallError::conflict(format!(
+        "'{}' is {}, so its languages and frameworks are fixed. Put it back to open to change them.",
+        step.title,
+        step.state.name().to_lowercase()
+    )))
+}
+
 /// Move a step between `DRAFT` and `OPEN`. Only those two states move; a step a session has
 /// started, claimed or finished is refused.
 pub(in crate::step) fn apply_draft(step: &mut task_step::Model, draft: bool) -> Result<()> {

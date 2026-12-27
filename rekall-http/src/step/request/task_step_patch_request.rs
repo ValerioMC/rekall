@@ -8,4 +8,5 @@ pub struct TaskStepPatchRequest {
     pub body_markdown: Option<String>,
     pub done: Option<bool>,
     pub draft: Option<bool>,
+    pub principles: Option<Vec<String>>,
 }
