@@ -210,8 +210,11 @@ describe('the project page', () => {
     await page.setProps({ tab: 'settings' })
     await settle()
     expect(workspace.find('[data-testid="project-description"]').exists()).toBe(true)
+    const replace = vi.spyOn(routerUnderTest!, 'replace')
     await page.get('[data-testid="settings-rail-repository"]').trigger('click')
-    await flushPromises()
+    expect(replace).toHaveBeenCalledWith(`/projects/${PROJECT}/settings/repository`)
+    await page.setProps({ view: 'repository' })
+    await settle()
     expect(workspace.find('[data-testid="project-repo-folder"]').exists()).toBe(true)
 
     await page.setProps({ tab: 'blueprint' })

@@ -44,3 +44,13 @@ export function saveLaunchChoice(key: string, value: string): boolean {
   announceSave()
   return true
 }
+
+export function forgetLaunchChoice(key: string): boolean {
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    return false
+  }
+  announceSave()
+  return true
+}

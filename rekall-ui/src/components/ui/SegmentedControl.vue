@@ -3,8 +3,14 @@ export type SegmentOption<Value extends string> = Readonly<{ value: Value; label
 
 /** A short choice between a few named states, one always on, as keys in a well. `sm` sits beside small buttons. */
 const props = withDefaults(
-  defineProps<{ options: readonly SegmentOption<Value>[]; label: string; size?: 'sm' | 'md'; disabled?: boolean }>(),
-  { size: 'md', disabled: false }
+  defineProps<{
+    options: readonly SegmentOption<Value>[]
+    label: string
+    size?: 'sm' | 'md'
+    disabled?: boolean
+    firstApart?: boolean
+  }>(),
+  { size: 'md', disabled: false, firstApart: false }
 )
 
 const selected = defineModel<Value>({ required: true })
@@ -24,11 +30,11 @@ function faceOf(value: Value): string {
     :aria-label="label"
   >
     <button
-      v-for="option in options"
+      v-for="(option, index) in options"
       :key="option.value"
       type="button"
       class="focus-ring flat-control-feedback inline-flex h-full items-center gap-1.5 rounded-key px-3 text-small disabled:cursor-not-allowed"
-      :class="faceOf(option.value)"
+      :class="[faceOf(option.value), { 'set-apart': firstApart && index === 0 }]"
       :disabled="disabled"
       :aria-pressed="selected === option.value"
       :data-testid="`segment-${option.value}`"
@@ -45,3 +51,20 @@ function faceOf(value: Value): string {
     </button>
   </div>
 </template>
+
+<style scoped>
+.set-apart {
+  position: relative;
+  margin-right: 0.375rem;
+}
+
+.set-apart::after {
+  content: '';
+  position: absolute;
+  top: 0.3125rem;
+  bottom: 0.3125rem;
+  right: -0.25rem;
+  width: 1px;
+  background: var(--color-border-strong);
+}
+</style>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import AppSelect from '@/components/ui/AppSelect.vue'
+import AppSelect, { type SelectOption } from '@/components/ui/AppSelect.vue'
 import DictationLevel from '@/features/voice/components/DictationLevel.vue'
 import type { SpeakerVoice, VoiceQuality } from '@/features/voice/model/speech'
 
@@ -13,14 +13,18 @@ const props = defineProps<{
   isPlaying: boolean
   failure: string
   disabled: boolean
+  defaultLabel?: string
 }>()
 const emit = defineEmits<{ toggleSample: [] }>()
 const voiceId = defineModel<string>({ required: true })
 
-const options = computed(() =>
+const listed = computed(() =>
   (props.voices ?? []).map(({ id, name, quality }) => ({ value: id, label: name, group: QUALITY_LABEL[quality] }))
 )
-const quality = computed(() => options.value.find(({ value }) => value === voiceId.value)?.group)
+const options = computed<readonly SelectOption[]>(() =>
+  props.defaultLabel && listed.value.length ? [{ value: 'default', label: props.defaultLabel }, ...listed.value] : listed.value
+)
+const quality = computed(() => listed.value.find(({ value }) => value === voiceId.value)?.group)
 const hasNoVoice = computed(() => props.voices?.length === 0)
 
 function showSavedVoice(event: Event): void {

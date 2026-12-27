@@ -5,7 +5,7 @@ export function useVoiceChoice<Value>(read: () => Value, save: (value: Value) =>
   const { announce, announceFailure } = useSettingFeedback()
 
   return computed({
-    get: read,
+    get: () => read(),
     set: (value) => {
       if (save(value)) announce('Saved')
       else announceFailure('Could not save your choice')

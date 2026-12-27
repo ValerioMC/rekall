@@ -7,7 +7,7 @@ import { useToastStore } from '@/stores/toast.store'
 
 const toasts = useToastStore()
 const canSpeak = nativeSpeech() !== null
-const isOn = computed(isReadAloudOn)
+const isOn = computed(() => isReadAloudOn())
 const label = computed(() => (isOn.value ? 'Answers are read aloud. Click to silence them' : 'Answers are not read aloud. Click to hear them'))
 
 function toggle(): void {

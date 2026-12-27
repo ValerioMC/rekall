@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  forgetVoiceChoice,
   isAutoSendOn,
   isReadAloudOn,
+  ownVoiceChoice,
   readSendingPause,
   readSpeakerId,
   readSpeechSpeed,
@@ -13,6 +15,7 @@ import {
   saveSpeechSpeed,
   saveVoiceLanguage
 } from '@/features/voice/lib/voice-storage'
+import type { ProjectId } from '@/model/branded'
 import { installStorage } from '../../support/memoryStorage'
 
 const CHOICES = [
@@ -68,5 +71,72 @@ describe('the choices of Talk and dictation', () => {
 
     expect([...stored.values()]).toEqual(['off', 'off'])
     expect(isAutoSendOn() || isReadAloudOn()).toBe(false)
+  })
+})
+
+describe('the choices a project keeps for itself', () => {
+  const PROJECT = 'p-1' as ProjectId
+  let stored: Map<string, string>
+
+  beforeEach(() => {
+    stored = installStorage()
+  })
+
+  it('stores a choice under the key of the project and leaves the application value alone', () => {
+    saveVoiceLanguage('it-IT', PROJECT)
+    saveSpeakerId('it-IT', 'alice', PROJECT)
+
+    expect(stored).toEqual(
+      new Map([
+        ['rekall.voice.language.project.p-1', 'it-IT'],
+        ['rekall.voice.speaker.it-IT.project.p-1', 'alice']
+      ])
+    )
+    expect(readVoiceLanguage()).toBe('en-US')
+    expect(readVoiceLanguage(PROJECT)).toBe('it-IT')
+  })
+
+  it('takes each setting it does not set from the application', () => {
+    saveSendingPause('3')
+    saveSpeechSpeed('1.5', PROJECT)
+
+    expect(readSendingPause(PROJECT)).toBe('3')
+    expect(readSpeechSpeed(PROJECT)).toBe('1.5')
+  })
+
+  it('lets a switch turned off in the project win over one turned on in the application', () => {
+    saveAutoSend(true)
+    saveReadAloud(true)
+    saveAutoSend(false, PROJECT)
+    saveReadAloud(false, PROJECT)
+
+    expect(isAutoSendOn(PROJECT) || isReadAloudOn(PROJECT)).toBe(false)
+  })
+
+  it('follows the application again once its own choice is forgotten', () => {
+    saveVoiceLanguage('it-IT', PROJECT)
+
+    expect(forgetVoiceChoice('language', PROJECT)).toBe(true)
+
+    expect(ownVoiceChoice('language', PROJECT)).toBeUndefined()
+    expect(readVoiceLanguage(PROJECT)).toBe('en-US')
+  })
+
+  it('counts a stored value that is not one of the choices as not set', () => {
+    saveSendingPause('4')
+    stored.set('rekall.voice.pause.project.p-1', '3.7')
+
+    expect(ownVoiceChoice('pause', PROJECT)).toBeUndefined()
+    expect(readSendingPause(PROJECT)).toBe('4')
+  })
+
+  it('says when the browser refuses to forget a choice', () => {
+    installStorage({
+      removeItem: () => {
+        throw new Error('refused')
+      }
+    })
+
+    expect(forgetVoiceChoice('language', PROJECT)).toBe(false)
   })
 })

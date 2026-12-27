@@ -5,6 +5,7 @@ import { focusedDictationField, writeIntoField, writeIntoFocusedField, type Dict
 import { reasonOf } from '@/features/voice/lib/failure-reason'
 import { readVoiceLanguage, saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { QUIET_ARRIVES_AFTER_MS, VOICE_LANGUAGES, type DictationDestination, type VoiceEvent } from '@/features/voice/model/voice'
+import type { ProjectId } from '@/model/branded'
 
 type DictationPhase = 'idle' | 'starting' | 'downloading' | 'listening' | 'finishing' | 'error'
 
@@ -17,7 +18,7 @@ interface DictationRun {
 }
 
 export const useDictationStore = defineStore('dictation', () => {
-  const language = computed(readVoiceLanguage)
+  const language = computed(() => readVoiceLanguage())
   const phase = ref<DictationPhase>('idle')
   const failure = ref('')
   const provisional = ref('')
@@ -134,9 +135,9 @@ export const useDictationStore = defineStore('dictation', () => {
     if (current.value === run) end(reasonOf(cause))
   }
 
-  function selectLanguage(value: string): boolean {
+  function selectLanguage(value: string, projectId: ProjectId | null = null): boolean {
     const selected = VOICE_LANGUAGES.find((language) => language.value === value)
-    return !isOn.value && selected !== undefined && saveVoiceLanguage(selected.value)
+    return !isOn.value && selected !== undefined && saveVoiceLanguage(selected.value, projectId)
   }
 
   function dismiss(): void {

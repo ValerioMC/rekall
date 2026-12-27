@@ -239,7 +239,7 @@ watch([graphs, tab], () => {
               @setup="settingUpGraph = true"
             />
             <ProjectConnectionsPage v-else-if="tab === 'connections'" key="connections" :project="project" />
-            <ProjectSettingsPage v-else key="settings" :project="project" @deleted="leaveDeletedProject" />
+            <ProjectSettingsPage v-else key="settings" :project="project" :segment="view" @deleted="leaveDeletedProject" />
           </Transition>
         </div>
       </div>

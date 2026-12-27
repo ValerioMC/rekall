@@ -2,10 +2,10 @@ import { computed, onMounted, onUnmounted, readonly, ref, shallowRef, watch, typ
 import { nativeSpeech } from '@/features/voice/api/speech.api'
 import { useVoiceChoice } from '@/features/voice/composables/useVoiceChoice'
 import { reasonOf } from '@/features/voice/lib/failure-reason'
-import { readSpeakerId, saveSpeakerId } from '@/features/voice/lib/voice-storage'
+import { readSpeakerId, readVoiceLanguage, saveSpeakerId } from '@/features/voice/lib/voice-storage'
 import type { SpeakerVoice } from '@/features/voice/model/speech'
 import type { VoiceLanguage } from '@/features/voice/model/voice'
-import { useDictationStore } from '@/features/voice/store/dictation.store'
+import type { ProjectId } from '@/model/branded'
 
 interface VoiceList {
   readonly language: VoiceLanguage
@@ -16,43 +16,48 @@ export interface SpeakerVoices {
   readonly language: ComputedRef<VoiceLanguage>
   readonly voices: ComputedRef<readonly SpeakerVoice[] | null>
   readonly voiceId: WritableComputedRef<string>
+  readonly applicationVoice: ComputedRef<SpeakerVoice | undefined>
   readonly failure: Readonly<Ref<string>>
 }
 
-export function useSpeakerVoices(): SpeakerVoices {
-  const dictation = useDictationStore()
+export function useSpeakerVoices(projectId: () => ProjectId | null = () => null): SpeakerVoices {
   const list = shallowRef<VoiceList | null>(null)
   const failure = ref('')
-  const language = computed(() => list.value?.language ?? dictation.language)
+  const spoken = computed(() => readVoiceLanguage(projectId()))
+  const language = computed(() => list.value?.language ?? spoken.value)
   const voices = computed(() => list.value?.voices ?? null)
-  const voiceId = useVoiceChoice(shownVoiceId, (id) => saveSpeakerId(language.value, id))
+  const applicationVoice = computed(() => installed(readSpeakerId(language.value)) ?? voices.value?.[0])
+  const voiceId = useVoiceChoice(shownVoiceId, (id) => saveSpeakerId(language.value, id, projectId()))
+
+  function installed(voiceId: string | null): SpeakerVoice | undefined {
+    return voices.value?.find(({ id }) => id === voiceId)
+  }
 
   function shownVoiceId(): string {
-    const saved = readSpeakerId(language.value)
-    const shown = voices.value?.find(({ id }) => id === saved) ?? voices.value?.[0]
+    const shown = installed(readSpeakerId(language.value, projectId())) ?? applicationVoice.value
     return shown?.id ?? ''
   }
 
   async function read(): Promise<void> {
     const speech = nativeSpeech()
     if (!speech) return
-    const asked = dictation.language
+    const asked = spoken.value
     try {
       show({ language: asked, voices: await speech.speechVoices(asked) })
     } catch (cause) {
-      if (asked === dictation.language) failure.value = reasonOf(cause)
+      if (asked === spoken.value) failure.value = reasonOf(cause)
     }
   }
 
   function show(found: VoiceList): void {
-    if (found.language !== dictation.language) return
+    if (found.language !== spoken.value) return
     list.value = found
     failure.value = ''
   }
 
-  watch(() => dictation.language, read, { immediate: true })
+  watch(spoken, read, { immediate: true })
   onMounted(() => window.addEventListener('focus', read))
   onUnmounted(() => window.removeEventListener('focus', read))
 
-  return { language, voices, voiceId, failure: readonly(failure) }
+  return { language, voices, voiceId, applicationVoice, failure: readonly(failure) }
 }
