@@ -4,8 +4,10 @@ import { fillOf, fullAt, type PauseFill } from '@/features/talk/lib/pause-fill'
 import { turnOf, type Heard, type Turn, type TurnPhase } from '@/features/talk/lib/turn'
 import { isAutoSendOn, readSendingPause } from '@/features/voice/lib/voice-storage'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
+import type { ProjectId } from '@/model/branded'
 
 export interface AutoSendSources {
+  readonly projectId: () => ProjectId
   readonly microphone: () => MicrophoneState
   readonly heard: () => Heard
   readonly dottedWords: () => string
@@ -44,8 +46,8 @@ export function useAutoSend(talk: AutoSendSources): AutoSend {
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const scene = computed<Scene>(() => ({
-    isOn: isAutoSendOn() && talk.microphone() !== 'none',
-    pauseMs: Number(readSendingPause()) * 1000,
+    isOn: isAutoSendOn(talk.projectId()) && talk.microphone() !== 'none',
+    pauseMs: Number(readSendingPause(talk.projectId())) * 1000,
     isListening: keepsListening(talk.microphone()),
     isPointing: talk.isPointing(),
     isFree: talk.takesMessages() && !dictation.isResting && !isSending.value,

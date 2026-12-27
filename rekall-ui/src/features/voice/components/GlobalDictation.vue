@@ -4,7 +4,8 @@ import AppButton from '@/components/ui/AppButton.vue'
 import { useModalGate } from '@/composables/useModalGate'
 import { useFocusedFieldName } from '@/features/voice/composables/useFocusedFieldName'
 import DictationLevel from '@/features/voice/components/DictationLevel.vue'
-import { ownVoiceChoice, readVoiceLanguage } from '@/features/voice/lib/voice-storage'
+import { voiceSourceOf } from '@/features/voice/lib/voice-source'
+import { readVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { LANGUAGE_CODE, LANGUAGE_OWN_NAME, type VoiceLevel } from '@/features/voice/model/voice'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
 import type { ProjectId } from '@/model/branded'
@@ -35,11 +36,9 @@ const elapsed = computed(() => {
 
 const restLanguage = computed(() => readVoiceLanguage(props.projectId))
 const languageCode = computed(() => LANGUAGE_CODE[dictation.runLanguage ?? restLanguage.value])
-const startTitle = computed(() => {
-  const isSetHere = props.projectId !== null && ownVoiceChoice('language', props.projectId) !== undefined
-  const source = isSetHere ? `set in ${props.projectName ?? 'this project'}` : 'the default'
-  return `Start dictation · ${LANGUAGE_OWN_NAME[restLanguage.value]}, ${source}`
-})
+const startTitle = computed(
+  () => `Start dictation · ${LANGUAGE_OWN_NAME[restLanguage.value]}, ${voiceSourceOf('language', props.projectId, props.projectName)}`
+)
 const targetName = computed(() => dictation.destinationName ?? fieldName.value)
 const headerProvisional = computed(() => (dictation.destinationName ? '' : dictation.provisional))
 const noField = computed(() => dictation.phase === 'listening' && !targetName.value)

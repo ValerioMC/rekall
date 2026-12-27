@@ -14,11 +14,12 @@ import { isReadAloudOn, readSpeakerId, readSpeechSpeed, readVoiceLanguage } from
 import type { Reading } from '@/features/voice/model/speech'
 import type { VoiceLanguage } from '@/features/voice/model/voice'
 import { useReaderStore } from '@/features/voice/store/reader.store'
-import type { TerminalId } from '@/model/branded'
+import type { ProjectId, TerminalId } from '@/model/branded'
 
 const READER = 'talk'
 
 export interface SpokenAnswerSources {
+  readonly projectId: () => ProjectId
   readonly session: () => TerminalId
   readonly isReplayed: () => boolean
   readonly isWorking: () => boolean
@@ -56,18 +57,18 @@ export function useSpokenAnswers(talk: SpokenAnswerSources): SpokenAnswers {
   const personHasFloor = ref(false)
   let current: SpokenLine | null = null
 
-  const aloudIn = computed(() => (canSpeak && isReadAloudOn() ? readVoiceLanguage() : null))
+  const aloudIn = computed(() => (canSpeak && isReadAloudOn(talk.projectId()) ? spokenLanguage() : null))
   const followed = computed(() => (aloudIn.value !== null && replayed.value === talk.session() ? replayed.value : null))
   const isReading = computed(() => reader.reading?.reader === READER)
   const answers = computed<readonly ReadableAnswer[]>(() => {
     if (followed.value === null) return []
     return answersInTurns(talk.entries())
       .filter(({ key, turn }) => !passedOver.value.has(key) && turn !== givenUpTurn.value)
-      .map((answer) => readableAnswer(answer, !answer.complete && talk.isWorking(), readVoiceLanguage()))
+      .map((answer) => readableAnswer(answer, !answer.complete && talk.isWorking(), spokenLanguage()))
   })
   const scene = computed<Scene>(() => {
     const requestId = followed.value === null ? null : talk.requestId()
-    const request = requestId === null ? [] : [requestLine(requestId, readVoiceLanguage())]
+    const request = requestId === null ? [] : [requestLine(requestId, spokenLanguage())]
     const lines = [...request, ...answers.value.flatMap((answer) => answer.lines)]
     return {
       next: lines.find(({ id }) => !linesSaid.value.has(id)) ?? null,
@@ -83,13 +84,18 @@ export function useSpokenAnswers(talk: SpokenAnswerSources): SpokenAnswers {
     if (next !== null && !isSpeaking && mayStart) say(next)
   }
 
+  function spokenLanguage(): VoiceLanguage {
+    return readVoiceLanguage(talk.projectId())
+  }
+
   function say(line: SpokenLine): void {
-    const language = readVoiceLanguage()
+    const language = spokenLanguage()
+    const voiceId = readSpeakerId(language, talk.projectId()) ?? undefined
     current = line
     void reader.read({
       reader: READER,
       id: line.id,
-      utterance: { text: line.text, language, voiceId: readSpeakerId(language) ?? undefined, speed: readSpeechSpeed() }
+      utterance: { text: line.text, language, voiceId, speed: readSpeechSpeed(talk.projectId()) }
     })
   }
 
@@ -119,7 +125,7 @@ export function useSpokenAnswers(talk: SpokenAnswerSources): SpokenAnswers {
     passOverAnswers()
     givenUpTurn.value = null
     personHasFloor.value = false
-    if (requestId !== null) markSaid(requestLine(requestId, readVoiceLanguage()).id)
+    if (requestId !== null) markSaid(requestLine(requestId, spokenLanguage()).id)
   }
 
   function giveUpTurn(): void {

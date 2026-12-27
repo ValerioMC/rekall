@@ -4,6 +4,7 @@ import type { TalkSubject } from '@/features/talk/model/talk'
 import { useTalkStore } from '@/features/talk/store/talk.store'
 import { nativeVoice } from '@/features/voice/api/voice.api'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
+import type { ProjectId } from '@/model/branded'
 
 const DESTINATION = 'Talk'
 
@@ -26,7 +27,7 @@ export interface TalkMicrophone {
  * Dictation into the draft of `subject`, on from the moment the talk opens until it closes. Another
  * run is stopped first, and listening starts once it has written its last words.
  */
-export function useTalkMicrophone(subject: TalkSubject): TalkMicrophone {
+export function useTalkMicrophone(subject: TalkSubject, projectId: () => ProjectId): TalkMicrophone {
   const dictation = useDictationStore()
   const talk = useTalkStore()
   const place = useCurrentPlace()
@@ -41,7 +42,7 @@ export function useTalkMicrophone(subject: TalkSubject): TalkMicrophone {
   })
 
   function begin(): void {
-    void dictation.start(null, { name: DESTINATION, write: (words) => talk.hear(place.value, words, subject) })
+    void dictation.start(projectId(), { name: DESTINATION, write: (words) => talk.hear(place.value, words, subject) })
   }
 
   function listen(): void {

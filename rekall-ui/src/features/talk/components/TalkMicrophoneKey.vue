@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import TalkGlyph from '@/features/talk/components/TalkGlyph.vue'
 import type { MicrophoneState } from '@/features/talk/composables/useTalkMicrophone'
 import DictationLevel from '@/features/voice/components/DictationLevel.vue'
-import type { VoiceLevel } from '@/features/voice/model/voice'
+import { LANGUAGE_CODE, type VoiceLevel } from '@/features/voice/model/voice'
+import { useDictationStore } from '@/features/voice/store/dictation.store'
 
 interface RunningKey {
   readonly label: string
@@ -14,6 +15,9 @@ interface RunningKey {
 const props = defineProps<{ microphone: MicrophoneState }>()
 
 const emit = defineEmits<{ listen: []; mute: [] }>()
+
+const dictation = useDictationStore()
+const languageCode = computed(() => (dictation.runLanguage ? LANGUAGE_CODE[dictation.runLanguage] : null))
 
 const STOP = 'Stop listening'
 
@@ -42,6 +46,7 @@ const running = computed(() => (props.microphone === 'none' || props.microphone 
   >
     <DictationLevel v-if="running.level" :level="running.level" />
     <TalkGlyph v-else name="microphone" />{{ running.label }}
+    <span v-if="languageCode" class="mic-code" data-testid="talk-language">{{ languageCode }}</span>
   </button>
   <button
     v-else-if="microphone === 'off'"
@@ -58,6 +63,17 @@ const running = computed(() => (props.microphone === 'none' || props.microphone 
 <style scoped>
 .mic-key {
   min-width: 5.875rem;
+}
+
+.mic-code {
+  padding: 0.1875rem 0.3125rem;
+  border-radius: var(--radius-key);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-session) 55%, transparent);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
 }
 
 .talk-live {

@@ -1,15 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { motionIsReduced } from '@/common/config/motion'
+import { useProjectTitle } from '@/composables/useProjectTitle'
 import TalkSpeaker from '@/features/talk/components/TalkSpeaker.vue'
 import { placeTitle } from '@/features/talk/lib/place-title'
 import type { TurnPhase } from '@/features/talk/lib/turn'
 import type { TalkPlace } from '@/features/talk/model/talk'
+import { isSetOnProject, talkSettingsPathOf } from '@/features/voice/lib/voice-source'
 import { readSendingPause } from '@/features/voice/lib/voice-storage'
+import type { ProjectId } from '@/model/branded'
 
 type NextStep = 'none' | 'reading' | 'approval' | 'held' | 'leaving' | 'rule'
 
-const props = defineProps<{ place: TalkPlace; phase: TurnPhase | null; reading: boolean; asksApproval: boolean; ended: boolean }>()
+const props = defineProps<{
+  projectId: ProjectId
+  place: TalkPlace
+  phase: TurnPhase | null
+  reading: boolean
+  asksApproval: boolean
+  ended: boolean
+}>()
 
 const emit = defineEmits<{ wait: [] }>()
 
@@ -20,7 +30,15 @@ const next = computed<NextStep>(() => {
   if (props.phase === 'held') return 'held'
   return props.phase === 'pausing' || props.phase === 'settling' ? 'leaving' : 'rule'
 })
-const leaving = computed(() => (props.phase === 'pausing' && motionIsReduced() ? `Sends in ${readSendingPause()} s` : 'About to send'))
+const projectName = useProjectTitle(() => props.projectId)
+const pause = computed(() => readSendingPause(props.projectId))
+const leaving = computed(() => (props.phase === 'pausing' && motionIsReduced() ? `Sends in ${pause.value} s` : 'About to send'))
+const rulePath = computed(() => talkSettingsPathOf(['pause'], props.projectId))
+const ruleTitle = computed(() =>
+  isSetOnProject('pause', props.projectId)
+    ? `Pause set in ${projectName.value ?? 'this project'}. Click to change it there`
+    : 'Default pause. Click to change it in Settings'
+)
 </script>
 
 <template>
@@ -37,7 +55,7 @@ const leaving = computed(() => (props.phase === 'pausing' && motionIsReduced() ?
         <span class="text-text">{{ leaving }}</span>
         <button type="button" class="talk-wait key-quiet focus-ring" title="Keep it until you speak again or press Send" data-testid="talk-wait" @click="emit('wait')">Wait</button>
       </template>
-      <RouterLink v-else-if="next === 'rule'" class="talk-rule focus-ring" to="/settings/talk" title="Change it in Settings" data-testid="talk-rule">Sends {{ readSendingPause() }} s after you stop</RouterLink>
+      <RouterLink v-else-if="next === 'rule'" class="talk-rule focus-ring" :to="rulePath" :title="ruleTitle" data-testid="talk-rule">Sends {{ pause }} s after you stop</RouterLink>
       <template v-else-if="next === 'held'">Waiting for you</template>
       <template v-else-if="next === 'approval'">Answer the request first</template>
     </span>

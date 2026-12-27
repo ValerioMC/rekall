@@ -6,6 +6,7 @@ import type { SpokenPlace } from '@/features/talk/lib/spoken-lines'
 import type { TalkEntry } from '@/features/talk/lib/talk-entries'
 import { MarkdownStub } from '../chat/support'
 import { installStorage } from '../../support/memoryStorage'
+import type { ProjectId } from '@/model/branded'
 
 const HEADING = { kind: 'task', title: 'Improve the wrapup', about: 'RV-340', owner: 'RV-340', project: null } as const
 const VIEW = { top: 100, bottom: 500, height: 400 }
@@ -51,7 +52,7 @@ describe('the conversation of a talk', () => {
   async function show(entries: readonly TalkEntry[], spoken: SpokenPlace | null = null): Promise<HTMLElement> {
     conversation = mount(TalkConversation, {
       attachTo: document.body,
-      props: { heading: HEADING, entries, provider: 'CLAUDE', status: 'working', stopping: false, spoken },
+      props: { heading: HEADING, projectId: 'p-1' as ProjectId, entries, provider: 'CLAUDE', status: 'working', stopping: false, spoken },
       global: { stubs: { AppMarkdownEditor: MarkdownStub, RouterLink: true } }
     })
     const element = conversation.get<HTMLElement>('[data-testid=talk-conversation]').element

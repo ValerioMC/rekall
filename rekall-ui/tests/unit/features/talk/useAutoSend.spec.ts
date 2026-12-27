@@ -8,6 +8,9 @@ import { saveAutoSend, saveSendingPause } from '@/features/voice/lib/voice-stora
 import { useDictationStore } from '@/features/voice/store/dictation.store'
 import { installStorage } from '../../support/memoryStorage'
 import { installVoice } from '../voice/support'
+import type { ProjectId } from '@/model/branded'
+
+const PROJECT = 'p-1' as ProjectId
 
 describe('sending by itself after the pause', () => {
   let voice: ReturnType<typeof installVoice>
@@ -49,6 +52,7 @@ describe('sending by itself after the pause', () => {
     return scope.run(() => {
       const { heard } = useHeard(() => dictation.provisional)
       return useAutoSend({
+        projectId: () => PROJECT,
         microphone: () => microphone.value,
         heard: () => heard.value,
         dottedWords: () => dictation.provisional,
@@ -129,6 +133,32 @@ describe('sending by itself after the pause', () => {
 
     await settle('Add a summary.')
     expect(send).toHaveBeenCalledOnce()
+  })
+
+  it('waits the pause its project sets in place of the application one', async () => {
+    saveSendingPause('5')
+    saveSendingPause('1', PROJECT)
+    open()
+
+    await say('add a summary')
+    await settle('Add a summary.')
+    await stop()
+    await wait(750)
+
+    expect(send).toHaveBeenCalledOnce()
+  })
+
+  it('sends nothing by itself in a project that turns it off', async () => {
+    saveAutoSend(false, PROJECT)
+    const turn = open()
+
+    await say('add a summary')
+    await settle('Add a summary.')
+    await stop()
+    await wait(10_000)
+
+    expect(turn.phase.value).toBeNull()
+    expect(send).not.toHaveBeenCalled()
   })
 
   it('holds a message that could not be sent, and never tries again by itself', async () => {

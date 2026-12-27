@@ -62,7 +62,7 @@ const { sendError, answerError, answeredDecision, stopRequested, pending, answer
   () => undefined
 )
 
-const { state: microphone, provisional, problem: microphoneProblem, listen, mute } = useTalkMicrophone(props.subject)
+const { state: microphone, provisional, problem: microphoneProblem, listen, mute } = useTalkMicrophone(props.subject, () => props.session.projectId)
 const { isPointing, target: pointedAt, start: startPointing, stop: stopPointing } = usePointing(() => sheet.value)
 const { refusal, isOpening, start } = useStartTalk(() => props.subject)
 
@@ -71,6 +71,7 @@ const takesMessages = computed(() => (status.value === 'idle' || status.value ==
 const hasSettledWords = computed(() => talk.canSend || typed.value.trim() !== '')
 const { heard, hasFinished } = useHeard(() => provisional.value)
 const { phase, fill, hold, sendNow } = useAutoSend({
+  projectId: () => props.session.projectId,
   microphone: () => microphone.value,
   heard: () => heard.value,
   dottedWords: () => provisional.value,
@@ -83,6 +84,7 @@ const waitsForLastWords = computed(() => phase.value !== null && provisional.val
 const canSend = computed(() => takesMessages.value && (hasSettledWords.value || waitsForLastWords.value))
 
 const { aloudIn, isReading, spoken, heardAnswers, problem: readingProblem, cutIn } = useSpokenAnswers({
+  projectId: () => props.session.projectId,
   session: () => props.session.id,
   isReplayed: () => chat.isReplayed(props.session.id),
   isWorking: () => timeline.value.turn !== 'idle',
@@ -189,7 +191,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onTurnShortcut, { 
               <span class="truncate">{{ heading.owner }}</span>
             </span>
             <span class="flex shrink-0">
-              <TalkVoiceKey class="talk-corner" />
+              <TalkVoiceKey class="talk-corner" :project-id="session.projectId" />
               <button type="button" class="talk-corner focus-ring" title="Fold" aria-label="Fold the talk" data-testid="talk-fold" @click="fold($event.detail === 0)">
                 <TalkGlyph name="fold" class="!size-3.5" />
               </button>
@@ -199,7 +201,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onTurnShortcut, { 
             </span>
           </header>
 
-          <TalkConversation :heading="heading" :entries="entries" :provider="session.provider" :status="status" :stopping="stopRequested" :spoken="spoken" @stop="stopAnswer">
+          <TalkConversation :heading="heading" :project-id="session.projectId" :entries="entries" :provider="session.provider" :status="status" :stopping="stopRequested" :spoken="spoken" @stop="stopAnswer">
             <ThreadApproval
               v-if="pending"
               :key="pending.requestId"
@@ -220,6 +222,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onTurnShortcut, { 
 
           <TalkControls
             v-model="typed"
+            :project-id="session.projectId"
             :place="place"
             :microphone="microphone"
             :microphone-problem="microphoneProblem"

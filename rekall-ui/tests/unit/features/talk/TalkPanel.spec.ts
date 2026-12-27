@@ -19,6 +19,7 @@ import { page } from '../knowledge/knowledge-fixtures'
 import { installStorage } from '../../support/memoryStorage'
 import { installSpeech, installVoice } from '../voice/support'
 import { ON_KNOWLEDGE, ON_TASK, PROJECT, projectSession, talkProject, talkTask } from './support'
+import type { Project } from '@/features/catalog/model/catalog'
 
 const chatApi = vi.hoisted(() => ({ sendMessage: vi.fn(), interrupt: vi.fn(), answerPermission: vi.fn() }))
 const closeTerminal = vi.hoisted(() => vi.fn())
@@ -181,6 +182,18 @@ describe('the Talk panel', () => {
 
     expect(voice.startVoice).toHaveBeenCalledTimes(2)
     expect(dictation.destinationName).toBe('Talk')
+  })
+
+  it('listens in the language of the project of its session, and names it on the key', async () => {
+    const voice = installVoice()
+    saveVoiceLanguage('it-IT', PROJECT)
+
+    const wrapper = await openPanel()
+    voice.emit({ kind: 'listening' })
+    await flushPromises()
+
+    expect(voice.startVoice).toHaveBeenCalledWith('it-IT', expect.any(Function))
+    expect(wrapper.get('[data-testid=talk-language]').text()).toBe('IT')
   })
 
   it('keeps listening while folded, and closing stops the microphone but not the session', async () => {
@@ -488,6 +501,21 @@ describe('the Talk panel', () => {
       expect(signal().find('[data-testid=thread-live-dot]').exists()).toBe(true)
     })
 
+    it('leads to the project’s own settings for what the project sets', async () => {
+      saveSendingPause('3', PROJECT)
+      const wrapper = await listen()
+      const rule = () => wrapper.get('[data-testid=talk-rule]')
+
+      expect(rule().text()).toBe('Sends 3 s after you stop')
+      expect(rule().attributes('href')).toBe(`/projects/${PROJECT}/settings/talk`)
+      expect(rule().attributes('title')).toContain('Pause set in')
+
+      saveAutoSend(false, PROJECT)
+      saveReadAloud(false, PROJECT)
+      await wait(0)
+      expect(wrapper.get('[data-testid=talk-intro-setup]').attributes('href')).toBe(`/projects/${PROJECT}/settings/talk`)
+    })
+
     it('introduces the pause, and the settings when both options are off', async () => {
       const wrapper = await listen()
       const introduction = () => wrapper.get('[data-testid=talk-intro]').text()
@@ -590,14 +618,14 @@ describe('the Talk panel', () => {
       expect(wrapper.get('[data-testid=talk-cut-in]').text()).toContain('Cut in')
       expect(wrapper.get('[data-testid=talk-cut-in]').classes()).toContain('key-slate')
       expect(wrapper.find('[data-testid=talk-send]').exists()).toBe(false)
-      expect([microphone(wrapper).text(), microphone(wrapper).attributes('aria-pressed')]).toEqual(['Paused', 'true'])
+      expect([microphone(wrapper).text(), microphone(wrapper).attributes('aria-pressed')]).toEqual(['Paused EN', 'true'])
       expect(microphone(wrapper).classes().includes('mic-key')).toBe(width)
 
       await hearSentence()
       await hearSentence()
       await wait(300)
       expect(isReading(wrapper)).toBe(false)
-      expect(microphone(wrapper).text()).toBe('Listening')
+      expect(microphone(wrapper).text()).toBe('Listening EN')
       expect(line(wrapper)).toBe('Sends 2 s after you stop')
     })
 
@@ -613,7 +641,7 @@ describe('the Talk panel', () => {
 
       expect(speech.silence).toHaveBeenCalledOnce()
       expect(isReading(wrapper)).toBe(false)
-      expect(microphone(wrapper).text()).toBe('Listening')
+      expect(microphone(wrapper).text()).toBe('Listening EN')
       expect(spoken()).toEqual(['It runs.'])
       expect(chatApi.sendMessage).not.toHaveBeenCalled()
     })
@@ -737,7 +765,7 @@ describe('the Talk panel', () => {
       await wait(300)
 
       expect(line(wrapper)).toBe('Answer the request first')
-      expect(microphone(wrapper).text()).toBe('Listening')
+      expect(microphone(wrapper).text()).toBe('Listening EN')
       expect(wrapper.get<HTMLButtonElement>('[data-testid=talk-send]').element.disabled).toBe(true)
     })
 
@@ -765,7 +793,7 @@ describe('the Talk panel', () => {
       speech.emit({ kind: 'failed', text: 'macOS stopped the voice.' })
       await wait(300)
       expect(wrapper.get('[data-testid=talk-reading-problem]').text()).toBe('Not read aloud. macOS stopped the voice.')
-      expect(microphone(wrapper).text()).toBe('Listening')
+      expect(microphone(wrapper).text()).toBe('Listening EN')
 
       await told({ type: 'userMessage', text: 'Go on.' })
       await answer('It is done.', 'n')
@@ -775,17 +803,31 @@ describe('the Talk panel', () => {
     it('has a key for the option, the same that Settings changes', async () => {
       const wrapper = await listen()
       const key = wrapper.get('[data-testid=talk-voice]')
-      expect([key.attributes('aria-pressed'), key.attributes('title')]).toEqual(['true', 'Answers are read aloud. Click to silence them'])
+      expect([key.attributes('aria-pressed'), key.attributes('title')]).toEqual(['true', 'Answers are read aloud, the default. Click to silence them'])
       await answer('It runs. It is done.')
 
       await key.trigger('click')
       expect(isReadAloudOn()).toBe(false)
       expect(isReading(wrapper)).toBe(false)
-      expect([key.attributes('aria-pressed'), key.attributes('title')]).toEqual(['false', 'Answers are not read aloud. Click to hear them'])
+      expect([key.attributes('aria-pressed'), key.attributes('title')]).toEqual(['false', 'Answers are not read aloud, the default. Click to hear them'])
 
       saveReadAloud(true)
       await wait(0)
       expect(key.attributes('aria-pressed')).toBe('true')
+    })
+
+    it('writes to the project when the project has its own, and leaves the application value alone', async () => {
+      saveReadAloud(true, PROJECT)
+      useConsoleStore().projects = [{ id: PROJECT, title: 'CFA Pure' } as Project]
+      const wrapper = await listen()
+      const key = wrapper.get('[data-testid=talk-voice]')
+      expect(key.attributes('title')).toBe('Answers are read aloud, set in CFA Pure. Click to silence them here')
+
+      await key.trigger('click')
+
+      expect(isReadAloudOn(PROJECT)).toBe(false)
+      expect(isReadAloudOn()).toBe(true)
+      expect(key.attributes('title')).toBe('Answers are not read aloud, set in CFA Pure. Click to hear them here')
     })
 
     it('says when the choice cannot be saved, and goes on reading', async () => {
@@ -812,7 +854,7 @@ describe('the Talk panel', () => {
       await answer('It runs.')
 
       expect(wrapper.find('[data-testid=talk-voice]').exists()).toBe(false)
-      expect(wrapper.get('[data-testid=talk-microphone]').text()).toBe('Listening')
+      expect(wrapper.get('[data-testid=talk-microphone]').text()).toBe('Listening EN')
       expect(isReading(wrapper)).toBe(false)
     })
 

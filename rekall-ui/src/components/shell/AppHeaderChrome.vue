@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import HeaderNavigation from '@/components/shell/HeaderNavigation.vue'
 import HeaderSessionProvider from '@/components/shell/HeaderSessionProvider.vue'
 import { nativeVoice } from '@/features/voice/api/voice.api'
@@ -7,15 +6,14 @@ import GlobalDictation from '@/features/voice/components/GlobalDictation.vue'
 import WindowsWindowControls from '@/components/console/WindowsWindowControls.vue'
 import { desktopPlatform, isDesktopApp } from '@/common/native/desktop'
 import { useProjectInView } from '@/composables/useProjectInView'
-import { useConsoleStore } from '@/stores/console.store'
+import { useProjectTitle } from '@/composables/useProjectTitle'
 
 const isDesktop = isDesktopApp()
 const platform = desktopPlatform()
 const drawsWindowButtons = platform === 'windows'
 const clearsTrafficLights = platform === 'macos'
-const store = useConsoleStore()
 const projectInView = useProjectInView()
-const nameInView = computed(() => store.projects.find((project) => project.id === projectInView.value)?.title ?? null)
+const nameInView = useProjectTitle(() => projectInView.value)
 </script>
 
 <template>

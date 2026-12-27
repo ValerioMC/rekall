@@ -11,10 +11,12 @@ import type { TalkHeading } from '@/features/talk/composables/useTalkHeading'
 import type { SpokenPlace } from '@/features/talk/lib/spoken-lines'
 import type { TalkEntry } from '@/features/talk/lib/talk-entries'
 import ThreadLiveDot from '@/features/thread/components/ThreadLiveDot.vue'
+import type { ProjectId } from '@/model/branded'
 
 /** What was sent and what came back. Tool work is one line that says the session is working. */
 const props = defineProps<{
   heading: TalkHeading
+  projectId: ProjectId
   entries: readonly TalkEntry[]
   provider: SessionProvider
   status: ChatStatus
@@ -52,7 +54,7 @@ onMounted(jumpToLatest)
     data-testid="talk-conversation"
     @scroll="onScroll"
   >
-    <TalkIntro v-if="entries.length === 0" :heading="heading" />
+    <TalkIntro v-if="entries.length === 0" :heading="heading" :project-id="projectId" />
     <template v-for="entry in entries" :key="entry.key">
       <TalkSaid v-if="entry.kind === 'said'" :class="!presentAtOpening.has(entry.key) && 'talk-lift'" :passages="entry.passages" />
       <ChatMessage v-else-if="entry.kind === 'typed'" role="user" :text="entry.text" complete />

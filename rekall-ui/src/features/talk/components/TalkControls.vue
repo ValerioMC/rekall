@@ -10,9 +10,11 @@ import type { MicrophoneState } from '@/features/talk/composables/useTalkMicroph
 import type { PauseFill } from '@/features/talk/lib/pause-fill'
 import type { TurnPhase } from '@/features/talk/lib/turn'
 import type { TalkPlace } from '@/features/talk/model/talk'
+import type { ProjectId } from '@/model/branded'
 
 /** The foot of the panel: what went wrong, the screen the next words are filed under, the field and the keys. */
 defineProps<{
+  projectId: ProjectId
   place: TalkPlace
   microphone: MicrophoneState
   microphoneProblem: string | null
@@ -57,7 +59,7 @@ function onEnter(event: KeyboardEvent): void {
     <TalkProblem v-if="readingProblem" data-testid="talk-reading-problem">Not read aloud. {{ readingProblem }}</TalkProblem>
     <p v-if="microphone === 'downloading'" class="thread-arrive text-small text-text" role="status">Downloading Apple’s speech model. This happens once.</p>
 
-    <TalkLine :place="place" :phase="phase" :reading="reading" :asks-approval="asksApproval" :ended="ended" @wait="emit('wait')" />
+    <TalkLine :project-id="projectId" :place="place" :phase="phase" :reading="reading" :asks-approval="asksApproval" :ended="ended" @wait="emit('wait')" />
     <textarea
       v-model="typed"
       class="field block min-h-8 w-full resize-none rounded-control px-2.5 py-1.25 leading-[1.4] text-text"

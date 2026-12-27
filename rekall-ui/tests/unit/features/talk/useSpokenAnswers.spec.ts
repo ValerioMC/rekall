@@ -9,6 +9,9 @@ import { useReaderStore } from '@/features/voice/store/reader.store'
 import type { TerminalId } from '@/model/branded'
 import { installStorage } from '../../support/memoryStorage'
 import { installSpeech, installVoice } from '../voice/support'
+import type { ProjectId } from '@/model/branded'
+
+const PROJECT = 'p-1' as ProjectId
 
 const CHAT = 'chat-1' as TerminalId
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
@@ -53,6 +56,7 @@ describe('the answers read aloud', () => {
   function open(): SpokenAnswers {
     return scope.run(() =>
       useSpokenAnswers({
+        projectId: () => PROJECT,
         session: () => session.value,
         isReplayed: () => isReplayed.value,
         isWorking: () => isWorking.value,
@@ -101,6 +105,29 @@ describe('the answers read aloud', () => {
     expect(isReading.value).toBe(false)
     await wait(60_000)
     expect(spokenSoFar()).toEqual(['Fatto.', 'Vuoi altro?'])
+  })
+
+  it('are read with the language, the voice and the speed the project sets', async () => {
+    saveSpeakerId('it-IT', 'alice')
+    saveVoiceLanguage('it-IT', PROJECT)
+    saveSpeakerId('it-IT', 'federica', PROJECT)
+    saveSpeechSpeed('1.5', PROJECT)
+    const { aloudIn } = open()
+
+    await answer('a', 'Fatto.')
+
+    expect(aloudIn.value).toBe('it-IT')
+    expect(speech.speak.mock.lastCall?.[0]).toEqual({ text: 'Fatto.', language: 'it-IT', voiceId: 'federica', speed: '1.5' })
+  })
+
+  it('are not read in a project that turns reading off', async () => {
+    saveReadAloud(false, PROJECT)
+    const { aloudIn } = open()
+
+    await answer('a', 'It runs.')
+
+    expect(aloudIn.value).toBeNull()
+    expect(spokenSoFar()).toEqual([])
   })
 
   it('begin while the answer is still arriving', async () => {
