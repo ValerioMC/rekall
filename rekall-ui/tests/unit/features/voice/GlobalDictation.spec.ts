@@ -8,6 +8,7 @@ import GlobalDictation from '@/features/voice/components/GlobalDictation.vue'
 import { saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
 import type { VoiceEvent } from '@/features/voice/model/voice'
+import type { ProjectId } from '@/model/branded'
 
 function field(label: string): HTMLInputElement {
   const input = document.createElement('input')
@@ -25,7 +26,7 @@ describe('GlobalDictation', () => {
     setActivePinia(createPinia())
     saveVoiceLanguage('it-IT')
     voice = installVoice()
-    wrapper = mount(GlobalDictation, { attachTo: document.body })
+    wrapper = mount(GlobalDictation, { attachTo: document.body, props: { projectId: null, projectName: null } })
   })
 
   afterEach(async () => {
@@ -45,6 +46,54 @@ describe('GlobalDictation', () => {
     await wrapper.get('[data-testid="dictation-start"]').trigger('click')
     await emit({ kind: 'listening' })
   }
+
+  describe('the language of the project on screen', () => {
+    const PROJECT = 'p-1' as ProjectId
+
+    async function showProject(): Promise<void> {
+      await wrapper.setProps({ projectId: PROJECT, projectName: 'CFA Pure' })
+    }
+
+    function key() {
+      return wrapper.get('[data-testid="dictation-start"]')
+    }
+
+    beforeEach(() => void saveVoiceLanguage('en-US'))
+
+    it('names the application value on a screen of no project', () => {
+      expect(key().text()).toBe('EN')
+      expect(key().attributes('title')).toBe('Start dictation · English, the default')
+    })
+
+    it('names it too on a project that sets none', async () => {
+      await showProject()
+
+      expect(key().attributes('title')).toBe('Start dictation · English, the default')
+    })
+
+    it('starts in the language the project sets, and says where it comes from', async () => {
+      saveVoiceLanguage('it-IT', PROJECT)
+      await showProject()
+      expect(key().text()).toBe('IT')
+      expect(key().attributes('title')).toBe('Start dictation · Italiano, set in CFA Pure')
+
+      await turnOn()
+
+      expect(voice.startVoice).toHaveBeenCalledWith('it-IT', expect.any(Function))
+    })
+
+    it('keeps the language of the run until Stop, then names the one on screen', async () => {
+      saveVoiceLanguage('it-IT', PROJECT)
+      await showProject()
+      await turnOn()
+
+      await wrapper.setProps({ projectId: null, projectName: null })
+      expect(wrapper.get('[data-testid="dictation-bar"] [data-testid="dictation-language"]').text()).toBe('IT')
+      await emit({ kind: 'finished' })
+
+      expect(key().text()).toBe('EN')
+    })
+  })
 
   it('replaces its provisional preview and inserts the final text only once', async () => {
     const title = field('Title')
@@ -96,7 +145,7 @@ describe('GlobalDictation', () => {
 
     beforeEach(async () => {
       write.mockClear()
-      await useDictationStore().start({ name: 'Talk', write })
+      await useDictationStore().start(null, { name: 'Talk', write })
       await emit({ kind: 'listening' })
     })
 

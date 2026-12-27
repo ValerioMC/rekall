@@ -1,15 +1,21 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import HeaderNavigation from '@/components/shell/HeaderNavigation.vue'
 import HeaderSessionProvider from '@/components/shell/HeaderSessionProvider.vue'
 import { nativeVoice } from '@/features/voice/api/voice.api'
 import GlobalDictation from '@/features/voice/components/GlobalDictation.vue'
 import WindowsWindowControls from '@/components/console/WindowsWindowControls.vue'
 import { desktopPlatform, isDesktopApp } from '@/common/native/desktop'
+import { useProjectInView } from '@/composables/useProjectInView'
+import { useConsoleStore } from '@/stores/console.store'
 
 const isDesktop = isDesktopApp()
 const platform = desktopPlatform()
 const drawsWindowButtons = platform === 'windows'
 const clearsTrafficLights = platform === 'macos'
+const store = useConsoleStore()
+const projectInView = useProjectInView()
+const nameInView = computed(() => store.projects.find((project) => project.id === projectInView.value)?.title ?? null)
 </script>
 
 <template>
@@ -30,7 +36,7 @@ const clearsTrafficLights = platform === 'macos'
 
       <div class="header-right col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-2">
         <div class="flex min-w-0 items-center gap-2" data-testid="header-session">
-          <GlobalDictation v-if="nativeVoice()" />
+          <GlobalDictation v-if="nativeVoice()" :project-id="projectInView" :project-name="nameInView" />
           <HeaderSessionProvider />
           <div
             id="app-header-status"

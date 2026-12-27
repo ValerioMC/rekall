@@ -4,12 +4,13 @@ import { nativeVoice } from '@/features/voice/api/voice.api'
 import { focusedDictationField, writeIntoField, writeIntoFocusedField, type DictationField } from '@/features/voice/lib/dictation-field'
 import { reasonOf } from '@/features/voice/lib/failure-reason'
 import { readVoiceLanguage, saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
-import { QUIET_ARRIVES_AFTER_MS, VOICE_LANGUAGES, type DictationDestination, type VoiceEvent } from '@/features/voice/model/voice'
+import { QUIET_ARRIVES_AFTER_MS, VOICE_LANGUAGES, type DictationDestination, type VoiceEvent, type VoiceLanguage } from '@/features/voice/model/voice'
 import type { ProjectId } from '@/model/branded'
 
 type DictationPhase = 'idle' | 'starting' | 'downloading' | 'listening' | 'finishing' | 'error'
 
 interface DictationRun {
+  language: VoiceLanguage
   ready: Promise<void>
   rest: (resting: boolean) => Promise<void>
   stop: () => Promise<void>
@@ -18,7 +19,6 @@ interface DictationRun {
 }
 
 export const useDictationStore = defineStore('dictation', () => {
-  const language = computed(() => readVoiceLanguage())
   const phase = ref<DictationPhase>('idle')
   const failure = ref('')
   const provisional = ref('')
@@ -29,6 +29,7 @@ export const useDictationStore = defineStore('dictation', () => {
   let elapsedTimer: ReturnType<typeof setInterval> | undefined
   const current = shallowRef<DictationRun | null>(null)
   const isOn = computed(() => current.value !== null)
+  const runLanguage = computed(() => current.value?.language ?? null)
   const destinationName = computed(() => current.value?.destination?.name ?? null)
 
   function end(problem = ''): void {
@@ -84,10 +85,11 @@ export const useDictationStore = defineStore('dictation', () => {
     }
   }
 
-  async function start(destination?: DictationDestination): Promise<void> {
+  async function start(projectId: ProjectId | null = null, destination?: DictationDestination): Promise<void> {
     const voice = nativeVoice()
     if (!voice || isOn.value) return
     const run: DictationRun = {
+      language: readVoiceLanguage(projectId),
       ready: Promise.resolve(),
       rest: voice.restVoice,
       stop: voice.stopVoice,
@@ -99,7 +101,7 @@ export const useDictationStore = defineStore('dictation', () => {
     phase.value = 'starting'
     failure.value = ''
     try {
-      run.ready = voice.startVoice(language.value, (event) => receive(run, event))
+      run.ready = voice.startVoice(run.language, (event) => receive(run, event))
       await run.ready
     } catch (cause) {
       fail(run, cause)
@@ -145,7 +147,7 @@ export const useDictationStore = defineStore('dictation', () => {
   }
 
   return {
-    language,
+    runLanguage,
     phase,
     failure,
     provisional,

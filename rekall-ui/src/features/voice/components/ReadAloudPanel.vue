@@ -9,11 +9,9 @@ import VoiceField from '@/features/voice/components/VoiceField.vue'
 import { useSpeakerVoices } from '@/features/voice/composables/useSpeakerVoices'
 import { useVoiceChoice } from '@/features/voice/composables/useVoiceChoice'
 import { useVoiceSample } from '@/features/voice/composables/useVoiceSample'
-import { isReadAloudOn, readSpeechSpeed, saveReadAloud, saveSpeechSpeed } from '@/features/voice/lib/voice-storage'
+import { isReadAloudOn, readSpeechSpeed, readVoiceLanguage, saveReadAloud, saveSpeechSpeed } from '@/features/voice/lib/voice-storage'
 import { SPEECH_SPEEDS } from '@/features/voice/model/speech'
-import { useDictationStore } from '@/features/voice/store/dictation.store'
 
-const dictation = useDictationStore()
 const readAloud = useVoiceChoice(isReadAloudOn, saveReadAloud)
 const speed = useVoiceChoice(readSpeechSpeed, saveSpeechSpeed)
 const { language, voices, voiceId, failure: listFailure } = useSpeakerVoices()
@@ -29,7 +27,7 @@ function toggleSample(): void {
   else play({ language: language.value, voiceId: voiceId.value || undefined, speed: speed.value })
 }
 
-watch([readAloud, voiceId, speed, () => dictation.language], stop)
+watch([readAloud, voiceId, speed, () => readVoiceLanguage()], stop)
 </script>
 
 <template>

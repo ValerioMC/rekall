@@ -41,7 +41,7 @@ export function useTalkMicrophone(subject: TalkSubject): TalkMicrophone {
   })
 
   function begin(): void {
-    void dictation.start({ name: DESTINATION, write: (words) => talk.hear(place.value, words, subject) })
+    void dictation.start(null, { name: DESTINATION, write: (words) => talk.hear(place.value, words, subject) })
   }
 
   function listen(): void {

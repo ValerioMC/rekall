@@ -7,6 +7,8 @@ export type VoiceLanguage = (typeof VOICE_LANGUAGES)[number]['value']
 
 export const LANGUAGE_OWN_NAME: Readonly<Record<VoiceLanguage, string>> = { 'it-IT': 'Italiano', 'en-US': 'English' }
 
+export const LANGUAGE_CODE: Readonly<Record<VoiceLanguage, string>> = { 'it-IT': 'IT', 'en-US': 'EN' }
+
 export const LANGUAGE_NAME: Readonly<Record<VoiceLanguage, string>> = { 'it-IT': 'Italian', 'en-US': 'English' }
 
 export type VoiceLevel = 'still' | 'starting' | 'live' | 'resting' | 'warn' | 'settling'

@@ -4,13 +4,14 @@ import AppSelect from '@/components/ui/AppSelect.vue'
 import FormPanel from '@/components/ui/FormPanel.vue'
 import FormRow from '@/components/ui/FormRow.vue'
 import { useVoiceChoice } from '@/features/voice/composables/useVoiceChoice'
+import { readVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { VOICE_LANGUAGES } from '@/features/voice/model/voice'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
 
 const props = defineProps<{ canDictate: boolean }>()
 
 const dictation = useDictationStore()
-const language = useVoiceChoice<string>(() => dictation.language, dictation.selectLanguage)
+const language = useVoiceChoice<string>(() => readVoiceLanguage(), dictation.selectLanguage)
 const hint = computed(() =>
   props.canDictate
     ? 'What you speak, in Talk and in dictation. It is recognised on this Mac: a new language may download its Apple speech model first.'

@@ -4,8 +4,10 @@ import AppButton from '@/components/ui/AppButton.vue'
 import { useModalGate } from '@/composables/useModalGate'
 import { useFocusedFieldName } from '@/features/voice/composables/useFocusedFieldName'
 import DictationLevel from '@/features/voice/components/DictationLevel.vue'
-import { VOICE_LANGUAGES, type VoiceLevel } from '@/features/voice/model/voice'
+import { ownVoiceChoice, readVoiceLanguage } from '@/features/voice/lib/voice-storage'
+import { LANGUAGE_CODE, LANGUAGE_OWN_NAME, type VoiceLevel } from '@/features/voice/model/voice'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
+import type { ProjectId } from '@/model/branded'
 
 /**
  * The header's one microphone. One persistent capsule morphs smoothly between the idle 36px key
@@ -13,6 +15,8 @@ import { useDictationStore } from '@/features/voice/store/dictation.store'
  * dialog is open it lifts above the dimming at the same place, tracking the header's width in rem
  * so compact folds stay in sync.
  */
+const props = defineProps<{ projectId: ProjectId | null; projectName: string | null }>()
+
 const dictation = useDictationStore()
 const fieldName = useFocusedFieldName()
 const { isModalOpen } = useModalGate()
@@ -29,7 +33,13 @@ const elapsed = computed(() => {
   return `${Math.floor(dictation.elapsedSeconds / 60)}:${String(seconds).padStart(2, '0')}`
 })
 
-const languageLabel = computed(() => VOICE_LANGUAGES.find(({ value }) => value === dictation.language)?.label)
+const restLanguage = computed(() => readVoiceLanguage(props.projectId))
+const languageCode = computed(() => LANGUAGE_CODE[dictation.runLanguage ?? restLanguage.value])
+const startTitle = computed(() => {
+  const isSetHere = props.projectId !== null && ownVoiceChoice('language', props.projectId) !== undefined
+  const source = isSetHere ? `set in ${props.projectName ?? 'this project'}` : 'the default'
+  return `Start dictation · ${LANGUAGE_OWN_NAME[restLanguage.value]}, ${source}`
+})
 const targetName = computed(() => dictation.destinationName ?? fieldName.value)
 const headerProvisional = computed(() => (dictation.destinationName ? '' : dictation.provisional))
 const noField = computed(() => dictation.phase === 'listening' && !targetName.value)
@@ -139,11 +149,11 @@ onUnmounted(() => {
             type="button"
             class="dictation-mic-trigger focus-ring relative inline-flex shrink-0 items-center justify-center"
             :aria-label="dictation.isOn ? 'Microphone active' : 'Start dictation'"
-            :title="dictation.isOn ? undefined : `Start dictation · ${languageLabel}`"
+            :title="dictation.isOn ? undefined : startTitle"
             :tabindex="dictation.isOn ? -1 : 0"
             :aria-hidden="dictation.isOn ? 'true' : undefined"
             :data-testid="!dictation.isOn ? 'dictation-start' : undefined"
-            @click="!dictation.isOn && dictation.start()"
+            @click="!dictation.isOn && dictation.start(projectId)"
           >
             <span
               class="dictation-pulse-ring pointer-events-none absolute inset-0 rounded-full"
@@ -157,6 +167,7 @@ onUnmounted(() => {
               <rect x="5.5" y="1.75" width="5" height="8" rx="2.5" />
               <path d="M3.25 7.5a4.75 4.75 0 0 0 9.5 0M8 12.25v2M5.75 14.25h4.5" />
             </svg>
+            <span v-if="!dictation.isOn" class="dictation-rest-code" data-testid="dictation-language">{{ languageCode }}</span>
           </button>
 
           <div class="dictation-expand" :aria-hidden="!dictation.isOn">
@@ -167,6 +178,7 @@ onUnmounted(() => {
                 <div class="dictation-phases">
                   <div class="dictation-phase" :class="{ 'is-shown': Boolean(pendingLabel) }">
                     <div class="dictation-phase-inner">
+                      <span v-if="pendingLabel" class="dictation-run-code" data-testid="dictation-language">{{ languageCode }}</span>
                       <span v-if="pendingLabel" class="text-small whitespace-nowrap text-session-strong" role="status">
                         {{ pendingLabel }}
                       </span>
@@ -177,6 +189,7 @@ onUnmounted(() => {
                     <div class="dictation-phase-inner">
                       <template v-if="isListening">
                         <span class="font-mono text-small text-text tabular-nums" data-testid="dictation-timer">{{ elapsed }}</span>
+                        <span class="dictation-run-code" data-testid="dictation-language">{{ languageCode }}</span>
                         <span
                           v-if="targetName"
                           class="dictation-target inline-flex max-w-36 items-center gap-1 text-small text-session-strong"
@@ -319,8 +332,24 @@ onUnmounted(() => {
   color: var(--color-warn);
 }
 
+.dictation-rest-code,
+.dictation-run-code {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.dictation-run-code {
+  padding: 0.1875rem 0.3125rem;
+  border-radius: var(--radius-key);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-session) 55%, transparent);
+}
+
 .dictation-mic-trigger {
-  width: 2.125rem;
+  gap: 0.375rem;
+  width: 3.375rem;
   height: 2.125rem;
   border-radius: var(--radius-card);
   background: transparent;

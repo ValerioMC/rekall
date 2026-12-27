@@ -12,6 +12,8 @@ import AppHeaderChrome from '@/components/shell/AppHeaderChrome.vue'
 vi.mock('@/features/vulnerability/api/vulnerabilities.api')
 
 describe('the header drag region', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
   afterEach(() => {
     delete window.rekallDesktop
   })

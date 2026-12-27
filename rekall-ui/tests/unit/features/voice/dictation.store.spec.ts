@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
+import { saveVoiceLanguage } from '@/features/voice/lib/voice-storage'
 import { useDictationStore } from '@/features/voice/store/dictation.store'
+import type { ProjectId } from '@/model/branded'
 import { installStorage } from '../../support/memoryStorage'
 import { installVoice } from './support'
 
@@ -57,6 +59,18 @@ describe('the dictation store', () => {
     expect(voice.restVoice.mock.calls).toEqual([[true], [false]])
     expect([dictation.isResting, dictation.phase]).toEqual([false, 'listening'])
     expect(voice.stopVoice).not.toHaveBeenCalled()
+  })
+
+  it('starts in the language of the project it is given, and keeps it for the run', async () => {
+    const project = 'p-1' as ProjectId
+    saveVoiceLanguage('it-IT', project)
+    const dictation = useDictationStore()
+
+    await dictation.start(project)
+    saveVoiceLanguage('en-US', project)
+
+    expect(voice.startVoice).toHaveBeenCalledWith('it-IT', expect.any(Function))
+    expect(dictation.runLanguage).toBe('it-IT')
   })
 
   it('rests only while a run is on', async () => {

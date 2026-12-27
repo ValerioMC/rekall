@@ -33,7 +33,7 @@ describe('sending by itself after the pause', () => {
       return true
     })
     scope = effectScope()
-    await useDictationStore().start({ name: 'Talk', write: (words) => (draft.value = `${draft.value} ${words}`.trim()) })
+    await useDictationStore().start(null, { name: 'Talk', write: (words) => (draft.value = `${draft.value} ${words}`.trim()) })
     voice.emit({ kind: 'listening' })
   })
 
