@@ -14,7 +14,7 @@ const task = computed(() => props.row.task)
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col items-start gap-3 border-b border-border px-4 py-3" data-testid="rail-identity">
+  <div class="flex min-w-0 flex-col items-start gap-3 border-b border-border py-3 pl-4 pr-1.5" data-testid="rail-identity">
     <dl class="grid w-full grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3.5 gap-y-2 text-small text-text">
       <dt class="text-text-subtle">Status</dt>
       <dd class="flex min-w-0"><TaskStatusMenu :row="row" class="shrink-0" /></dd>

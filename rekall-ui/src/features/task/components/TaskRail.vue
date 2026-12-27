@@ -113,7 +113,7 @@ function toggle(): void {
       </button>
     </div>
 
-    <div v-else class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-16">
+    <div v-else class="rail-body page-scroll min-h-0 flex-1 overflow-x-hidden pb-16">
       <TaskRailIdentity :row="row" />
       <TaskRailGroup label="Context" glyph="context">
         <ContextSizeGroup :task="task" />
@@ -137,3 +137,12 @@ function toggle(): void {
     </div>
   </aside>
 </template>
+
+<style scoped>
+@supports not selector(::-webkit-scrollbar) {
+  .rail-body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+}
+</style>
