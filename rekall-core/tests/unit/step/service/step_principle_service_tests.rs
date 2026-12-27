@@ -1,69 +1,14 @@
-use rekall_kernel::{Id, Instant, RekallError};
+use rekall_kernel::RekallError;
 use rekall_store::repository as repo;
-use rekall_store::{company, principle_set, project, project_principle_set, task, task_principle_set, ProjectStatus};
-use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
+use rekall_store::{principle_set, task, task_principle_set};
+use sea_orm::EntityTrait;
 
-use crate::flow::{FlowPlan, FlowProposalService, PlannedRoute, PlannedStep, StepLinkService, StepPlacementService};
-use crate::principle::{PrincipleAuthoringService, PrincipleDraft, PrincipleHome};
-use crate::step::{NewStep, Staging, StepEdit, StepRewrite, TaskStepService};
-use crate::task::{TaskAuthoringService, TaskBrief};
-use crate::timeentry::TimeEntryService;
-use crate::{Ctx, EventBus, ProjectRef};
+use crate::flow::{FlowPlan, PlannedRoute, PlannedStep};
+use crate::step::{NewStep, Staging, StepEdit, StepRewrite};
+use crate::task::TaskBrief;
+use crate::ProjectRef;
 
-struct World {
-    database: rekall_store::Database,
-    steps: TaskStepService,
-    flows: FlowProposalService,
-    tasks: TaskAuthoringService,
-    task_id: Id,
-}
-
-async fn world_following(homes: &[(&str, Option<&str>)]) -> World {
-    let database = rekall_store::open_temporary().await.unwrap();
-    let ctx = Ctx::new(database.conn.clone(), EventBus::new());
-    let (project_id, task_id) = a_task(&database.conn).await;
-    let authoring = PrincipleAuthoringService::new(ctx.clone());
-    for (language, framework) in homes {
-        let home = PrincipleHome::Set { language: language.to_string(), framework: framework.map(str::to_string), description: Some("How it is written.".into()) };
-        let draft = PrincipleDraft { home, topic: "Errors".into(), title: "A rule".into(), body_markdown: "Do it.".into(), replace: false };
-        authoring.write(draft).await.unwrap();
-    }
-    for set in repo::principle_set::list_oldest_first(&database.conn).await.unwrap().into_iter().filter(|set| !set.general) {
-        project_principle_set::Model { project_id, set_id: set.id }.into_active_model().insert(&database.conn).await.unwrap();
-    }
-    let steps = TaskStepService::new(ctx.clone(), TimeEntryService::new(ctx.clone()));
-    let links = StepLinkService::new(ctx.clone(), steps.clone());
-    let flows = FlowProposalService::new(ctx.clone(), steps.clone(), links, StepPlacementService::new(ctx.clone(), steps.clone()));
-    let tasks = TaskAuthoringService::new(ctx, steps.clone(), flows.clone());
-    World { database, steps, flows, tasks, task_id }
-}
-
-async fn a_task(db: &sea_orm::DatabaseConnection) -> (Id, Id) {
-    let now = Instant::now();
-    let company = company::Model { id: Id::random(), name: "Acme".into(), description: None, created_at: now, updated_at: now };
-    company.clone().into_active_model().insert(db).await.unwrap();
-    let project = project::Model {
-        id: Id::random(), label: "vega".into(), title: "Vega".into(), status: ProjectStatus::Active, icon: "folder".into(),
-        description: None, blueprint_markdown: None, repo_folder: None, auto_commit: false, main_branch: None, pull_request_flow: false, knowledge_proposals: false, review_session_writes: false, auto_approve_steps: false, live_preview: false, task_key: "VG".into(), company_id: company.id,
-        created_at: now, updated_at: now,
-    };
-    project.clone().into_active_model().insert(db).await.unwrap();
-    let task = task::Model::new("alpha".into(), "Alpha".into(), project.id, now);
-    task.clone().into_active_model().insert(db).await.unwrap();
-    (project.id, task.id)
-}
-
-async fn rust_world() -> World {
-    world_following(&[("Rust", None), ("Rust", Some("Axum"))]).await
-}
-
-fn named(names: &[&str]) -> Vec<String> {
-    names.iter().map(|name| name.to_string()).collect()
-}
-
-fn step<'a>(title: &'a str, principles: Option<&'a [String]>) -> NewStep<'a> {
-    NewStep { principles, ..NewStep::titled(title, None) }
-}
+use crate::step::principle_world::{named, rust_world, step, world_following, World};
 
 fn planned(title: &str, principles: Option<&[&str]>) -> PlannedStep {
     PlannedStep { title: title.into(), guide: None, detail: None, routes: vec![], max_visits: None, starts_session: false, principles: principles.map(named) }

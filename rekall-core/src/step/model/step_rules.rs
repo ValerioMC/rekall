@@ -28,6 +28,32 @@ pub(in crate::step) fn require_sets_named(followed: &[NamedSet], unnamed: &[&str
     )))
 }
 
+pub(in crate::step) fn require_still_to_work(step: &task_step::Model) -> Result<()> {
+    if !step.state.complete() {
+        return Ok(());
+    }
+    Err(RekallError::conflict(format!(
+        "'{}' is {}. Principles are loaded for a step still to work. Nothing was changed.",
+        step.title,
+        step.state.name().to_lowercase()
+    )))
+}
+
+pub(in crate::step) fn step_to_load_for(steps: &[task_step::Model]) -> Result<Option<task_step::Model>> {
+    let checklist: Vec<&task_step::Model> = steps.iter().filter(|step| !step.state.draft()).collect();
+    if checklist.is_empty() {
+        return Ok(None);
+    }
+    let running = checklist.iter().find(|step| step.state.running());
+    let next = running.or_else(|| checklist.iter().find(|step| step.state == TaskStepState::Open));
+    let Some(step) = next else {
+        return Err(RekallError::conflict(
+            "Every step of this task is claimed or done, so there is none to load principles for. Nothing was changed.",
+        ));
+    };
+    Ok(Some((*step).clone()))
+}
+
 pub(in crate::step) fn require_unstarted(step: &task_step::Model) -> Result<()> {
     if step.state.unstarted() {
         return Ok(());

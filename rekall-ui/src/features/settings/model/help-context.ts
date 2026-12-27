@@ -9,6 +9,7 @@ export type HelpToolName =
   | 'rekall_component'
   | 'rekall_read_components'
   | 'rekall_read_principles'
+  | 'rekall_load_principles'
   | 'rekall_principle'
   | 'rekall_create_task'
   | 'rekall_join_epic'
@@ -104,6 +105,7 @@ export const HELP_TOOLS: Readonly<Record<HelpToolName, HelpTool>> = {
   rekall_component: { name: 'rekall_component', access: 'write', effect: 'Records a folder of a project as a component: a summary and a structured description of its responsibilities, boundaries and external interfaces; one with that name or folder is rewritten. A project may keep it for your review.' },
   rekall_read_components: { name: 'rekall_read_components', access: 'read', effect: 'Lists a project’s components with their summaries, or reads one whole.' },
   rekall_read_principles: { name: 'rekall_read_principles', access: 'read', effect: 'Lists the topics and every language with its frameworks and principles, or what applies to one project, or reads one principle whole.' },
+  rekall_load_principles: { name: 'rekall_load_principles', access: 'write', effect: 'Names a language or a framework on the step being worked, or on a task with no steps, and gives the session its principles. It removes no name.' },
   rekall_principle: { name: 'rekall_principle', access: 'write', effect: 'Adds a principle under a language, a framework or a project, filed under a topic, or rewrites one by its title. A language or framework it creates applies to no project until you choose it.' },
   rekall_create_task: { name: 'rekall_create_task', access: 'write', effect: 'Creates a task or an epic in a project, with its description and up to 20 steps, as a checklist or a flow.' },
   rekall_join_epic: { name: 'rekall_join_epic', access: 'write', effect: 'Files a task under an epic of its project, or moves it to another one.' },
@@ -210,7 +212,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     group: 'around',
     label: 'Principles',
     summary:
-      'Rules on how code must be written. Every session of a project receives the full text of every principle it uses, with no reference needed.',
+      'Rules on how code must be written. A session that plans or writes code receives the principles its project uses in full, with no reference needed. A coding session on an auto-commit project receives only those of the work, and loads others as it goes.',
     commandsHeading: 'Commands',
     commands: [
       {
@@ -219,7 +221,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
         calls: ['rekall_read_principles', 'rekall_principle']
       }
     ],
-    directTools: ['rekall_read_principles', 'rekall_principle'],
+    directTools: ['rekall_read_principles', 'rekall_load_principles', 'rekall_principle'],
     examples: [
       {
         title: 'Extract and split a project’s principles',

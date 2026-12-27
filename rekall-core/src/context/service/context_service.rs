@@ -5,7 +5,7 @@ use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::repository as repo;
 
 use crate::commit::GitRepositoryInspector;
-use crate::context::{AnchorEntity, ContextRecord, ContextRenderer, SessionPurpose};
+use crate::context::{choose_principles, AnchorEntity, ContextRecord, ContextRenderer, SessionPurpose};
 use crate::decision::DecisionService;
 use crate::diagram::{DiagramDriftService, DiagramService};
 use crate::preview::MockupReviewService;
@@ -106,7 +106,9 @@ impl ContextService {
     pub async fn for_task_in(&self, tx: &Tx, task_id: Id, purpose: SessionPurpose) -> Result<Vec<ContextRecord>> {
         let task = load::task_or_unknown(tx.db(), task_id).await?;
         let project = load::project_of(tx.db(), &task).await?;
-        Ok(vec![self.render_project(tx, &project, purpose).await?, self.render_task(tx, &task, purpose).await?])
+        let mut records = vec![self.render_project(tx, &project, purpose).await?, self.render_task(tx, &task, purpose).await?];
+        choose_principles(&mut records);
+        Ok(records)
     }
 
     async fn load_anywhere(&self, tx: &Tx, value: &str, purpose: SessionPurpose) -> Result<ContextRecord> {

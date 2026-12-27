@@ -28,7 +28,15 @@ impl StepSetNames {
     }
 
     pub fn of_step(&self, step_id: Id) -> Vec<String> {
-        let named: HashSet<Id> = self.rows.iter().filter(|row| row.step_id == Some(step_id)).map(|row| row.set_id).collect();
+        let named = self.named_for(Some(step_id));
         self.sets.iter().filter(|set| named.contains(&set.id)).map(|set| NamedSet::among(set, &self.sets).label()).collect()
+    }
+
+    pub fn named_for(&self, step_id: Option<Id>) -> HashSet<Id> {
+        self.rows.iter().filter(|row| row.step_id == step_id).map(|row| row.set_id).collect()
+    }
+
+    pub fn sets(&self) -> &[principle_set::Model] {
+        &self.sets
     }
 }

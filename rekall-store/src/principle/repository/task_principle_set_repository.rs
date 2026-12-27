@@ -16,6 +16,10 @@ pub async fn replace(db: &impl ConnectionTrait, task_id: Id, step_id: Option<Id>
         None => Column::StepId.is_null(),
     };
     Entity::delete_many().filter(Column::TaskId.eq(task_id)).filter(scope).exec(db).await?;
+    add(db, rows).await
+}
+
+pub async fn add(db: &impl ConnectionTrait, rows: Vec<Model>) -> Result<(), RekallError> {
     for row in rows {
         Entity::insert(row.into_active_model()).exec(db).await?;
     }

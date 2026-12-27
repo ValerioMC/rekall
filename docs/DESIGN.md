@@ -35,7 +35,7 @@ loaded in one call, including its notes.
 | # | Decision | Rationale |
 |---|---|---|
 | D1 | Real tables with real foreign keys, each leading an index | A note can never point at a deleted task. SQLite indexes no foreign-key column on its own, so every one leads an index (the `schema_indexes` test of `rekall-store` fails otherwise) and deleting a parent does not scan its children. A visit, route, snapshot or check result that names a step and its task references the pair `(task_id, id)` of the step, so the two cannot disagree (migration `079-step-owned-task-keys`; `token_usage` keeps a single-column key because `SET NULL` on a pair would clear its task). On an app whose only job is to be a reliable memory, silent dangling references are the failure mode that matters. |
-| D2 | Claude reads everything and writes a few narrow things | `rekall-mcp` depends on `rekall-core` and never on `rekall-http` or `rekall-console`, so no controller and none of the console's catalog services are on its classpath, and every read runs in a read-only transaction. The exceptions are `rekall_wrapup`, which replaces one task's wrapup; `rekall_step`, which moves a step from `open` to `running` to `claimed`, follows a flow's route on a claim, and cannot reach `done`; `rekall_record_commit`, which logs a commit against a task; `rekall_propose_step`, which can only add one step, a draft when asked; `rekall_propose_flow`, which can only lay steps and the routes between them onto an empty task or after claimed or done steps, as drafts when asked; `rekall_replan` and `rekall_delete_step`, which can only delete draft and open steps of a task, the first inside the transaction that lays their replacement; `rekall_edit_step`, which can only rewrite the title, the detail or the named languages and frameworks of one draft or open step; `rekall_create_task`, which can only add a `TODO` task or epic whose steps, a checklist or a flow, start open; `rekall_join_epic`, which can only file one task under an epic of its project; `rekall_description`, which can only replace the description of one task, whole, opening no revision and keeping no copy of the old text; `rekall_note`, which can only add a new note to one task; `rekall_feedback`, which can only answer open entries (waiting or in a pass) of one task's thread by their seq; `rekall_project_section`, which can only add a section to a project or rewrite the body of one that already has that title, and `rekall_component`, which can only add or rewrite one component, both of them only as a waiting change on a project that reviews what sessions write; `rekall_diagram`, which writes a validated diagram or replaces one on the same project; `rekall_walkthrough_answer`, which can only add a session's answer to a question asked about one step of a stored walkthrough; `rekall_inventory`, which can only replace one project's dependency list; `rekall_assess_vulnerability`, which can only write a verdict on one exposure the project already has; `rekall_propose_knowledge`, which can only record changes to a project's knowledge base that wait for a person and mark its tasks read; `rekall_principle`, which can only add one principle under General, a language, one of its frameworks or a project, filed under an existing topic, or rewrite one found by its title, creating a missing language or framework, and can create no topic, delete no principle and change no project's choice (`rekall_read_principles`, beside it, writes nothing); and `rekall_preview`, which prepares, publishes or stops a static mockup for one task. |
+| D2 | Claude reads everything and writes a few narrow things | `rekall-mcp` depends on `rekall-core` and never on `rekall-http` or `rekall-console`, so no controller and none of the console's catalog services are on its classpath, and every read runs in a read-only transaction. The exceptions are `rekall_wrapup`, which replaces one task's wrapup; `rekall_step`, which moves a step from `open` to `running` to `claimed`, follows a flow's route on a claim, and cannot reach `done`; `rekall_record_commit`, which logs a commit against a task; `rekall_propose_step`, which can only add one step, a draft when asked; `rekall_propose_flow`, which can only lay steps and the routes between them onto an empty task or after claimed or done steps, as drafts when asked; `rekall_replan` and `rekall_delete_step`, which can only delete draft and open steps of a task, the first inside the transaction that lays their replacement; `rekall_edit_step`, which can only rewrite the title, the detail or the named languages and frameworks of one draft or open step; `rekall_create_task`, which can only add a `TODO` task or epic whose steps, a checklist or a flow, start open; `rekall_join_epic`, which can only file one task under an epic of its project; `rekall_description`, which can only replace the description of one task, whole, opening no revision and keeping no copy of the old text; `rekall_note`, which can only add a new note to one task; `rekall_feedback`, which can only answer open entries (waiting or in a pass) of one task's thread by their seq; `rekall_project_section`, which can only add a section to a project or rewrite the body of one that already has that title, and `rekall_component`, which can only add or rewrite one component, both of them only as a waiting change on a project that reviews what sessions write; `rekall_diagram`, which writes a validated diagram or replaces one on the same project; `rekall_walkthrough_answer`, which can only add a session's answer to a question asked about one step of a stored walkthrough; `rekall_inventory`, which can only replace one project's dependency list; `rekall_assess_vulnerability`, which can only write a verdict on one exposure the project already has; `rekall_propose_knowledge`, which can only record changes to a project's knowledge base that wait for a person and mark its tasks read; `rekall_principle`, which can only add one principle under General, a language, one of its frameworks or a project, filed under an existing topic, or rewrite one found by its title, creating a missing language or framework, and can create no topic, delete no principle and change no project's choice (`rekall_read_principles`, beside it, writes nothing); `rekall_load_principles`, which can only add the names of languages and frameworks the project follows to one step that is still to work, or to a task with no steps, removing none; and `rekall_preview`, which prepares, publishes or stops a static mockup for one task. |
 | D3 | Markdown content lives in the database | One backup target, reachable through MCP, searchable. |
 | D4 | One entry point, and it is a slash command | A session begins with `/rk task:VG-12`, not with a question. Reaching a record through a natural-language query costs several turns and a few thousand tokens before any work starts, and it is the part that fails when the model guesses the wrong entity. An explicit anchor removes both. |
 | D5 | The model is fixed at compile time | There is no runtime meta-model and no DDL engine. Company, project, task and document are fixed SeaORM entities; adding a new kind of record is a model and a migration, not a screen. The status, state and kind columns of `project`, `task`, `task_step`, `run_queue`, `run_queue_item`, `external_connection` and `task_feedback` carry a `CHECK` of the stored names of their enum (migration `078-enum-and-scope-checks`): a new variant of one of those enums needs a migration that rebuilds its table. |
@@ -61,7 +61,7 @@ rekall/
   rekall-core/       the services the MCP tools may use and every port, one folder per domain: context assembly, the step and review lines, flows, wrapups, notes, time entries, token usage, vulnerabilities
   rekall-console/    the services only the console calls, one folder per domain: commands in, views out, no HTTP types
   rekall-http/       Axum REST routes for the UI, one folder per domain: controllers, request and response shapes and routes; `shared` holds the error body, request extractors and response helpers
-  rekall-mcp/        MCP server: nine tools read, twenty-five write; a folder per domain holds its tools
+  rekall-mcp/        MCP server: nine tools read, twenty-six write; a folder per domain holds its tools
   rekall-infra/      the implementations of core's ports, a folder per capability: the in-app terminal (`pty`), the chat session (`chat`) and the `session` host that routes between the two, the run queue's worker, the usage meter, the transcript reader, the Claude folder editor (`resources`), the Claude Code installer, the shell that runs a step's checks (`check`), the git worktrees of a task (`worktree`), the credential sessions (`connection`), the database registry (`bootstrap`), backups and restores, the restart handle, the release feed and the macOS update installer (`version`), the credential file and the OS credential store it replaced (`secret`), the connection probes, the pictures beside the database (`picture`), the Jira search, the task manager's REST calls and the runner that creates a new task's issue in it (`tracker`), the GitHub Advisory Database client; it serves no route
   rekall-app/        rekall-server: builds the infrastructure and injects it, mounts the HTTP and MCP routers, the local-access guard, serves the built frontend, embedded at compile time
   rekall-app/desktop the Tauri desktop app over the same server, in-process
@@ -287,7 +287,7 @@ dash means the crate has no such domain:
 | `note` | `task` | `task` | nothing | nothing | nothing |
 | `picture` | nothing | nothing | nothing | nothing | - |
 | `preview` | `step`, `task` | `task` | nothing | nothing | nothing |
-| `principle` | `catalog`, `step`, `task` | nothing | `catalog` | nothing | nothing |
+| `principle` | `catalog`, `step`, `task` | nothing | `catalog` | nothing | `step`, `task` |
 | `profile` | nothing | nothing | - | nothing | - |
 | `queue` | `task` | `antigravity`, `catalog`, `claude`, `codex`, `dependency`, `task` | `claude` | nothing | - |
 | `quick` | - | - | `catalog`, `claude`, `terminal` | `catalog`, `claude` | - |
@@ -976,7 +976,8 @@ language, a framework inside it or one project, and filed under a topic that exi
 or framework that is missing. It deletes nothing, creates no topic and changes no project's choice, and an open console hears its write like any
 other. `rekall_read_principles` gives it the topics with their hints and the principles there are:
 their titles, one text by `title`, or with `whole` the text of every principle of a language, a
-framework or a project. A context gives a session their text only when it plans or writes code (§5).
+framework or a project. A context gives a session their text only when it plans or writes code, and a
+session working a task of an auto-commit project only those of the work (§5).
 
 The rules the services hold:
 
@@ -1027,6 +1028,13 @@ On a project that follows a language or a framework, a step a session adds (`rek
 empty for a step that writes no code. Otherwise core refuses the whole call, naming the steps without
 it, and writes nothing. A step a person adds, a graph laid on a task and an edit of a step ask for
 nothing.
+
+**Loading what was not named.** `rekall_load_principles` adds names to one step, or to a task with no
+steps, and answers with those principles whole, the language of a framework included unless the step
+already brings it. Without `step` it takes the running step, else the first open one. It never removes
+a name, refuses an unknown one with the names to choose from, and refuses a claimed or done step. The
+write is `PrincipleLoadService` in the `step` domain; `TaskPrincipleService` opens its transaction and,
+where no step holds the names, announces the task, because `step` cannot use `task` without a loop.
 
 | Route | Does |
 |---|---|
@@ -1164,7 +1172,21 @@ blueprint, and a task's context carries them once, with its project's record. Th
 hold for every piece of code, so a session that plans or writes code cannot be left to decide which
 one to read, and none is ever cut: a principle is at most as long as a context shows a text whole.
 
-Only a session that writes no code goes without them. `rekall_context` takes `mode`, the `/rk` word
+A session working a task of an auto-commit project is the exception: it gets the text of General, of
+the project's own principles, of the sets named for its work and of the languages of the named
+frameworks, and every other set by name. The claim of such work can be checked against the files it
+changed, which is why only it is narrowed. Which names count depends on the task: on a checklist, those
+on the steps of the session that holds the first step still to work; on a flow, those on every step not
+finished, because a route can lead to any of them; with no steps, those on the task. `task:X` and
+`project:y task:X` give the same choice, and `choose_principles` makes it from what the records hold.
+`<principles>` then says how many arrive out of how many and ends with a `<not-loaded>` list: one line
+for each other set with its name, how many principles it holds and the files or packages it is
+recognised by, after a sentence that says to load a set with `rekall_load_principles` before the first
+change in its files, and to read the work first when nothing is named. `rekall_step`, moving a step that
+opens a session to `running`, repeats that step's names; a session that goes on past its own steps
+loads them.
+
+A session that writes no code goes without any. `rekall_context` takes `mode`, the `/rk` word
 the session was opened with or `work` for a run without one, and `SessionPurpose` turns it into one
 of three cases. `plan`, `replan`, `revise` and `merge` load everything. `work`, `start` and `done`
 are a work session, which loads everything too. Every other word of the command's mode table writes
@@ -1173,7 +1195,7 @@ nothing. For a session that writes no code the block is `<principles loaded="fal
 are, that none is loaded, and that the ones a change needs are read with `rekall_read_principles`
 before planning or making it. The project's record carries them as `CarriedPrinciples`, whole or
 counted, set where that record is built, so `task:X` and `project:y task:X` give the same block. The
-console measures a task's context as a work session receives it. `ProjectPrincipleService`
+console measures a task's context as a work session receives it, the narrowing included. `ProjectPrincipleService`
 groups them by where they come from, general before specific: General, then each language by name followed
 by its frameworks by name, then the project's own. A set the project takes whole gives every principle but
 the ones it leaves out, any other the ones it picked, and a set that gives none is not there. Inside a

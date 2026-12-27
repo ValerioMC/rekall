@@ -1,5 +1,7 @@
 pub(super) mod claim_decision;
 pub(super) mod flow_place;
+pub(super) mod loaded_principles;
+pub(super) mod named_addition;
 pub(super) mod new_step;
 pub(super) mod proposed;
 pub(super) mod removed;

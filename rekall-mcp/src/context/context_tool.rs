@@ -1,6 +1,8 @@
 use async_trait::async_trait;
 use rekall_kernel::RekallError;
-use rekall_core::context::{AnchorEntity, ContextRecord, ContextRenderer, ContextService, SessionPictures, SessionPurpose};
+use rekall_core::context::{
+    choose_principles, AnchorEntity, ContextRecord, ContextRenderer, ContextService, SessionPictures, SessionPurpose,
+};
 use serde_json::Value;
 
 use crate::tool::{Anchor, Arguments};
@@ -65,7 +67,8 @@ impl McpTool for ContextTool {
         let anchors = Anchor::parse_all(Some(&raw))?;
         let purpose = SessionPurpose::of_mode(arguments.optional_string("mode").as_deref());
         match self.load(&anchors, purpose).await {
-            Ok(records) => {
+            Ok(mut records) => {
+                choose_principles(&mut records);
                 let developer = self.context.developer().await.map_err(ToolError::from)?;
                 Ok(self.pictures.appended_to(ContextRenderer.render(&developer, &records)))
             }

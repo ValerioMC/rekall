@@ -103,7 +103,7 @@ describe('the Help section', () => {
     expect(help.get('[data-testid="help-guidance"]').text()).toContain('cannot delete a principle')
     expect(help.get('[data-testid="help-guidance"]').text()).toContain('press Export to see what the file will hold, then Download')
     expect(help.get('[data-testid="help-guidance"]').text()).toContain('An import only adds to what the project follows')
-    expect(help.findAll('[data-testid="help-tool"] code').map((code) => code.text())).toEqual(['rekall_read_principles', 'rekall_principle'])
+    expect(help.findAll('[data-testid="help-tool"] code').map((code) => code.text())).toEqual(['rekall_read_principles', 'rekall_load_principles', 'rekall_principle'])
     expect(help.text()).toContain('discuss principle idea:')
     expect(help.get('[data-testid="help-guidance"]').text()).toContain('General comes first and holds the rules that are true in any language')
     expect(help.get('[data-testid="help-guidance"]').text()).toContain('press Save principle')

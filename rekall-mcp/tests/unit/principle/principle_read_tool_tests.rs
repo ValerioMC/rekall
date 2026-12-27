@@ -1,3 +1,4 @@
+use rekall_core::principle::{PrincipleGroupView, PrincipleOrigin, PrincipleView, SharedPrincipleSetView};
 use rekall_kernel::{Id, Instant};
 use serde_json::json;
 

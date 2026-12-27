@@ -1,11 +1,12 @@
 use async_trait::async_trait;
 use rekall_core::principle::{
-    PrincipleGroupView, PrincipleLibraryService, PrincipleOrigin, PrincipleTopicView, PrincipleView, SharedPrincipleSetView,
+    PrincipleLibraryService, PrincipleTopicView,
 };
 use rekall_core::ProjectRef;
 use rekall_kernel::jstr;
 use serde_json::Value;
 
+use crate::principle::shelf::{group_shelf, placed, set_shelf, text_of, Shelf};
 use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
 use crate::tool::{told, Anchor, AnchoredProject, Arguments};
@@ -28,13 +29,6 @@ enum Wanted {
     Titles,
     Titled(String),
     EveryText,
-}
-
-/// The principles of one source, in topic order, under the heading that says which.
-struct Shelf {
-    heading: String,
-    description: Option<String>,
-    principles: Vec<PrincipleView>,
 }
 
 impl PrincipleReadTool {
@@ -119,29 +113,6 @@ fn wanted_of(args: &Arguments, scope: &Scope) -> Result<Wanted, ToolError> {
     }
 }
 
-fn set_shelf(set: SharedPrincipleSetView) -> Shelf {
-    let heading = source_name(&set.name, set.language.as_deref());
-    Shelf { heading, description: set.description, principles: set.principles }
-}
-
-fn group_shelf(group: PrincipleGroupView) -> Shelf {
-    let heading = match group.origin {
-        PrincipleOrigin::Set { name, language, adopted, .. } => {
-            let taken = if adopted { "taken whole" } else { "chosen one by one" };
-            format!("{}: {taken}", source_name(&name, language.as_deref()))
-        }
-        PrincipleOrigin::Project => "The project's own".to_string(),
-    };
-    Shelf { heading, description: None, principles: group.principles }
-}
-
-fn source_name(name: &str, language: Option<&str>) -> String {
-    match language {
-        Some(language) => format!("{name}, a framework of {language}"),
-        None => name.to_string(),
-    }
-}
-
 fn topic_listing(topics: &[PrincipleTopicView]) -> String {
     let lines = topics.iter().map(|topic| match &topic.hint {
         Some(hint) => format!("\n- {}: {hint}", topic.name),
@@ -194,14 +165,6 @@ fn every_text(shelves: &[Shelf]) -> String {
         return listing(shelves);
     }
     texts.join("\n\n")
-}
-
-fn placed(shelves: &[Shelf]) -> impl Iterator<Item = (&Shelf, &PrincipleView)> {
-    shelves.iter().flat_map(|shelf| shelf.principles.iter().map(move |principle| (shelf, principle)))
-}
-
-fn text_of(shelf: &Shelf, principle: &PrincipleView) -> String {
-    format!("# {}\n{}, topic {}\n\n{}", principle.title, shelf.heading, principle.topic, principle.body_markdown)
 }
 
 #[cfg(test)]

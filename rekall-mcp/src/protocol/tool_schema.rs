@@ -45,6 +45,11 @@ impl ToolSchema {
         self
     }
 
+    pub fn required_string_array(mut self, name: &str, description: &str) -> Self {
+        self.required.push(name.into());
+        self.optional_string_array(name, description)
+    }
+
     pub fn optional_string_array(mut self, name: &str, description: &str) -> Self {
         self.properties.insert(name.into(), json!({ "type": "array", "items": { "type": "string" }, "description": description }));
         self

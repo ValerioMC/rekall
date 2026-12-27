@@ -8,7 +8,9 @@ use crate::step::TaskStepView;
 use crate::task::TaskReferenceView;
 use crate::wrapup::{Freshness, WrapupView};
 
-use crate::context::{CarriedPrinciples, ContextCommitView, ContextDiagramView, ContextSkillView, DocumentView, StepConnectionView};
+use crate::context::{
+    CarriedPrinciples, ContextCommitView, ContextDiagramView, ContextSkillView, DocumentView, NamedPrinciples, StepConnectionView,
+};
 
 /// One record of a loaded context, materialised so it renders with no database behind it.
 ///
@@ -45,6 +47,7 @@ pub struct ContextRecord {
     /// What the project reaches outside Rekall; never a credential.
     pub connections: Vec<ConnectionView>,
     pub principles: CarriedPrinciples,
+    pub named_principles: Option<NamedPrinciples>,
     pub blueprint: Option<String>,
     /// The titles of the project's sections, in the console's order; their bodies stay out.
     pub sections: Vec<String>,

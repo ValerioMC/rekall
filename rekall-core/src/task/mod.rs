@@ -14,6 +14,7 @@ pub use model::epic_joined::EpicJoined;
 pub use service::epic_membership_service::EpicMembershipService;
 pub use service::task_authoring_service::TaskAuthoringService;
 pub use service::task_description_service::TaskDescriptionService;
+pub use service::task_principle_service::TaskPrincipleService;
 pub use model::task_brief::TaskBrief;
 pub use view::task_reference_view::TaskReferenceView;
 pub use event::task_created_event::TaskCreatedEvent;

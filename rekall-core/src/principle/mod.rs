@@ -22,6 +22,7 @@ pub use rule::file_matching::sets_holding;
 pub use rule::known_recognition::known_by_name;
 pub use rule::recognition_rules::{require_recognition, stored_lines};
 pub use rule::library_order::library_order;
+pub use rule::loaded_sets::with_languages;
 pub use rule::set_names::{followed_sets, names_to_choose_from, sets_named};
 pub use rule::title_rules::{clashing, kept, kept_description};
 pub use rule::topic_rules::in_topic_order;

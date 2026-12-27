@@ -3,7 +3,7 @@ use rekall_core::step::TaskStepState;
 use rekall_core::check::CheckExecutionService;
 use rekall_core::commit::{AutoCommitOutcome, AutoCommitService, StepClaim, StepSnapshotService};
 use rekall_core::flow::{FlowMove, FlowRoute, FlowService};
-use rekall_core::step::TaskStepService;
+use rekall_core::step::{TaskStepService, TaskStepView};
 use serde_json::Value;
 
 use crate::check::admit;
@@ -69,6 +69,9 @@ impl StepStateTool {
             out.push_str(&describe_route(&anchor, route));
             return Ok(out);
         }
+        if let Some(line) = all.iter().find(|step| step.id == moved.id).and_then(names_the_session_may_lack) {
+            out.push_str(&line);
+        }
         // On a flow the next step is the one a claim routes to, never the next in list order.
         if all.iter().any(|step| !step.links.is_empty()) {
             return Ok(out);
@@ -88,6 +91,14 @@ impl StepStateTool {
         }
         Ok(out)
     }
+}
+
+fn names_the_session_may_lack(step: &TaskStepView) -> Option<String> {
+    let opens_session = step.position == 0 || step.starts_session;
+    if step.state != TaskStepState::Running || !opens_session || step.principles.is_empty() {
+        return None;
+    }
+    Some(texts::STEP_NAMES_REPORT.replacen("%s", &step.principles.join(", "), 1))
 }
 
 /// What a claim means for the session. Mid-flow nobody reviews before the next step starts, so the
@@ -222,3 +233,7 @@ impl McpTool for StepStateTool {
         self.report(&target, &flow_move, &raw_state, checks_passed.as_deref(), committed.as_ref()).await
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/step/step_state_tool_tests.rs"]
+mod tests;

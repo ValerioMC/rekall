@@ -4,7 +4,7 @@
 mod support;
 
 use serde_json::{json, Value};
-use support::{app, id, App};
+use support::{a_git_repo_with_one_commit, app, id, App};
 
 async fn context(app: &App, anchors: &str) -> String {
     app.call_tool("rekall_context", json!({ "anchors": anchors })).await
@@ -354,4 +354,42 @@ async fn a_set_says_what_it_is_recognised_by_through_its_routes() {
     assert_eq!((&changed.body["filePatterns"], &changed.body["packageNames"]), (&json!(["**/routes/**"]), &json!(["axum"])), "{}", changed.text);
     assert_eq!(refused.status, 400, "{}", refused.text);
     assert_contains!(refused.text, "src/[");
+}
+
+#[tokio::test]
+async fn a_coding_session_reads_the_named_principles_and_loads_the_others() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let repo = a_git_repo_with_one_commit("seed");
+    let vega = app.a_project_in(&acme, "vega", repo.path()).await;
+    let folder = repo.path().to_string_lossy();
+    let committing = json!({ "label": "vega", "title": "Vega", "status": "ACTIVE", "companyId": acme, "repoFolder": folder, "autoCommit": true });
+    app.put(&format!("/api/projects/{vega}"), committing).await;
+    app.a_task(&vega, "report-builder").await;
+    for (language, framework, body) in [("Rust", "Axum", "Keep handlers thin."), ("TypeScript", "Vue", "Declare the props.")] {
+        let principle = json!({ "language": language, "framework": framework, "topic": "Errors", "title": "A rule", "body": body });
+        app.call_tool("rekall_principle", principle).await;
+    }
+    let sets = app.get("/api/principle-sets").await.body;
+    let followed: Vec<&Value> = sets.as_array().unwrap().iter().filter(|set| set["general"] == false).map(|set| &set["id"]).collect();
+    app.put(&format!("/api/projects/{vega}/principles/adoption"), json!({ "setIds": followed })).await;
+    app.call_tool("rekall_propose_step", json!({ "anchors": "task:VE-1", "title": "Serve it", "principles": ["Rust/Axum"] })).await;
+    let asked = json!({ "anchors": "task:VE-1", "mode": "work" });
+
+    let before = app.call_tool("rekall_context", asked.clone()).await;
+    assert_contains!(before, "Keep handlers thin.", "<not-loaded>", "- TypeScript/Vue: 1 principle");
+    assert_lacks!(before, "Declare the props.");
+
+    let running = app.call_tool("rekall_step", json!({ "anchors": "task:VE-1", "step": "1", "state": "running" })).await;
+    assert_contains!(running, "This step names these languages and frameworks: Rust/Axum.");
+
+    let loaded = app.call_tool("rekall_load_principles", json!({ "anchors": "task:VE-1", "principles": ["TypeScript/Vue"] })).await;
+    assert_contains!(loaded, "Loaded for step 1 of `task:VE-1`.", "Declare the props.");
+
+    let after = app.call_tool("rekall_context", asked).await;
+    assert_contains!(after, "Keep handlers thin.", "Declare the props.");
+    assert_lacks!(after, "<not-loaded>");
+
+    let unnarrowed = context(&app, "task:VE-1").await;
+    assert_contains!(unnarrowed, "<principles count=\"2\">");
 }

@@ -22,6 +22,9 @@ The loop, once you are working a checklist:
 1. `/rk task:RK-12 step:N start`, before you touch the code for step N.
 2. Do the work the step's detail describes, and run only the tests of what it built or changed. The
    whole suite, typecheck and lint belong to the plan's final verification step, not to every step.
+   Before the first change in a file of a set listed in `<not-loaded>`, or of one a `running` answer
+   names and your context lacks, load it with `rekall_load_principles`: a claim is refused while it is
+   missing.
    On a mockup step, or whenever `<mockup state="waiting">` is in context, follow **Mockup approval**
    in `rk.md`: publish, write no application code, claim nothing and wait for the approval message or
    `<mockup state="approved">`; never approve for the user or call the approval address.

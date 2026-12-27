@@ -1,16 +1,18 @@
 //! A task as a record: its checklist, wrapup, notes and commits, the epic it belongs to and the
 //! tasks its text names.
 
-use rekall_kernel::Result;
+use rekall_kernel::{Id, Result};
 use rekall_store::repository as repo;
 use rekall_store::{project, task};
 
 use crate::component::{names_task, referenced_task_labels, ProjectComponentView};
 use crate::connection::ConnectionView;
+use crate::context::render::flow::is_flow;
+use crate::context::rule::principle_choice::{narrows, steps_counting};
 use crate::context::rule::record_fields::task_fields;
 use crate::context::{
-    CarriedPrinciples, ContextCommitView, ContextRecord, ContextSkillScope, ContextSkillView, DocumentView, SessionPurpose,
-    StepConnectionView,
+    choose_principles, CarriedPrinciples, ContextCommitView, ContextRecord, ContextSkillScope, ContextSkillView, DocumentView,
+    NamedPrinciples, SessionPurpose, StepConnectionView,
 };
 use crate::decision::DecisionView;
 use crate::dependency::TaskWaitService;
@@ -30,6 +32,9 @@ impl ContextService {
         let siblings = repo::task::list_of_project(tx.db(), project.id).await?;
         let mut record = self.task_record(tx, task, &project, &siblings).await?;
         record.references.insert(0, self.referenced_project(tx, &project, purpose).await?);
+        if narrows(purpose, project.auto_commit) {
+            record.named_principles = Some(named_principles(tx, task.id, &record.steps).await?);
+        }
         if let Some(epic) = epic_of(task, &siblings) {
             record.fields.push((
                 "epic".into(),
@@ -40,6 +45,7 @@ impl ContextService {
         for referenced in referenced_tasks(&record, task, &siblings) {
             record.references.push(self.referenced_task(tx, referenced, &project, &siblings).await?);
         }
+        choose_principles(std::slice::from_mut(&mut record));
         Ok(record)
     }
 
@@ -114,6 +120,7 @@ impl ContextService {
             task_lookup: siblings.iter().map(TaskReferenceView::of).collect(),
             connections: Vec::new(),
             principles: CarriedPrinciples::default(),
+            named_principles: None,
             blueprint: None,
             sections: Vec::new(),
             description: task.description.clone(),
@@ -187,6 +194,17 @@ impl ContextService {
         }
         Ok(out)
     }
+}
+
+async fn named_principles(tx: &Tx, task_id: Id, views: &[TaskStepView]) -> Result<NamedPrinciples> {
+    let checklist: Vec<&TaskStepView> = views.iter().filter(|step| !step.state.draft()).collect();
+    let names = StepSetNames::of_task(tx.db(), task_id).await?;
+    let steps = load::steps_of(tx.db(), task_id).await?;
+    let named = match steps_counting(&steps, is_flow(&checklist)) {
+        Some(step_ids) => step_ids.into_iter().flat_map(|step_id| names.named_for(Some(step_id))).collect(),
+        None => names.named_for(None),
+    };
+    Ok(NamedPrinciples { named, sets: names.sets().to_vec() })
 }
 
 /// The other tasks of the project the record's description and checklist name, once each, in the

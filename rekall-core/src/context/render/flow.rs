@@ -4,7 +4,7 @@ use crate::step::{flow_entry, StepLinkView, TaskStepView};
 
 use super::text::attribute;
 
-pub(super) fn is_flow(steps: &[&TaskStepView]) -> bool {
+pub(in crate::context) fn is_flow(steps: &[&TaskStepView]) -> bool {
     steps.iter().any(|step| !step.links.is_empty())
 }
 
