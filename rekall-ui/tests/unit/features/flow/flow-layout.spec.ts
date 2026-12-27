@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { layoutFlow, NODE_HEIGHT, NODE_WIDTH, placeSteps, routeBetween } from '@/features/flow/lib/flow-layout'
+import { smoothPath } from '@/features/diagram/lib/edge-path'
 import { flowStep, releaseFlow, route } from './flow.fixtures'
 
 describe('the flow layout', () => {
@@ -216,6 +217,19 @@ describe('a route between boxes side by side', () => {
       { x: 100, y: 30 },
       { x: 300, y: 30 }
     ])
+  })
+})
+
+describe('a route into a box dragged close below', () => {
+  const above = { x: 0, y: 0, width: 100, height: 60 }
+
+  it.each([
+    ['a small gap', 80, ' 100.0,60.5L100.0,65.0'],
+    ['no gap', 60, ' 100.0,40.5L100.0,45.0']
+  ])('stops straight at the back of the arrowhead with %s', (_, top, arrival) => {
+    const below = { x: 50, y: top, width: 100, height: 60 }
+
+    expect(smoothPath(routeBetween(above, below), 15).endsWith(arrival)).toBe(true)
   })
 })
 

@@ -19,6 +19,7 @@ const MAX_RANKS_PER_COLUMN = 5
 const COLUMN_GAP = 160
 /** Boxes this close side by side are joined by a route that crosses between them. */
 const SIDE_GAP = 40
+const ARRIVAL_STRETCH = 24
 
 const START = 'flow:start'
 const END = 'flow:end'
@@ -303,7 +304,7 @@ export function routeBetween(from: Box, to: Box): Point[] {
   if (to.y >= from.y + from.height) {
     const start = { x: from.x + from.width / 2, y: from.y + from.height }
     const end = { x: to.x + to.width / 2, y: to.y }
-    const middle = (start.y + end.y) / 2
+    const middle = Math.min((start.y + end.y) / 2, end.y - ARRIVAL_STRETCH)
     return [start, { x: start.x, y: middle }, { x: end.x, y: middle }, end]
   }
   const start = { x: from.x + from.width, y: from.y + from.height / 2 }
