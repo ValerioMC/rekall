@@ -34,10 +34,3 @@ fn a_task_with_no_steps_is_named_alone() {
 fn names_every_context_holds_already_say_there_is_nothing_to_load() {
     assert_eq!(report(loaded(Some(1), &[])), texts::NOTHING_TO_LOAD);
 }
-
-#[test]
-fn a_finished_step_is_an_answer_the_session_can_act_on() {
-    let refusal = refused(RekallError::conflict("'Wire' is claimed."));
-
-    assert!(matches!(refusal, ToolError::Failure(message) if message.contains("claimed")));
-}

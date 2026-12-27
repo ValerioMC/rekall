@@ -78,7 +78,7 @@ const CORE: LayeredCrate = LayeredCrate {
         ("claude", &["catalog", "connection", "flow", "knowledge", "step", "task"]),
         ("check", &[]),
         ("codex", &[]),
-        ("commit", &["catalog", "component", "flow", "step", "task"]),
+        ("commit", &["catalog", "component", "flow", "principle", "step", "task"]),
         ("component", &["catalog", "connection", "task"]),
         ("connection", &["picture", "task", "tracker"]),
         ("context", &["catalog", "commit", "component", "connection", "decision", "dependency", "deviation", "diagram", "feedback", "note", "picture", "preview", "principle", "profile", "step", "tag", "task", "wrapup"]),

@@ -585,3 +585,84 @@ async fn choosing_a_commit_reference_that_does_not_exist_for_the_context_is_a_40
     let response = app.patch(&format!("/api/commit-references/{}", rekall_kernel::Id::random()), json!({ "inContext": true })).await;
     assert_eq!(response.status, 404);
 }
+
+async fn a_task_following_vue(app: &App, folder: &std::path::Path, auto_commit: bool) -> String {
+    let acme = app.a_company("Acme").await;
+    let project_id = app.a_project(&acme, "vega", "ACTIVE").await;
+    update_project(app, &project_id, &acme, folder.to_str().unwrap(), auto_commit).await;
+    let principle = json!({ "language": "TypeScript", "framework": "Vue", "topic": "Errors", "title": "A rule", "body": "Declare the props." });
+    app.call_tool("rekall_principle", principle).await;
+    let sets = app.get("/api/principle-sets").await.body;
+    let followed: Vec<&Value> = sets.as_array().unwrap().iter().filter(|set| set["general"] == false).map(|set| &set["id"]).collect();
+    app.put(&format!("/api/projects/{project_id}/principles/adoption"), json!({ "setIds": followed })).await;
+    app.a_task(&project_id, "report-builder").await
+}
+
+async fn move_step(app: &App, state: &str) -> String {
+    app.call_tool("rekall_step", json!({ "anchors": "task:VE-1", "step": "1", "state": state })).await
+}
+
+#[tokio::test]
+async fn a_claim_is_refused_until_the_principles_of_the_changed_files_are_loaded() {
+    let app = app().await;
+    let repo = a_git_repo_with_one_commit("seed");
+    let task_id = a_task_following_vue(&app, repo.path(), true).await;
+    app.a_step(&task_id, "Draw the report", None).await;
+    move_step(&app, "running").await;
+    std::fs::write(repo.path().join("Report.vue"), "<script setup lang=\"ts\">\nimport { ref } from 'vue'\n</script>\n").unwrap();
+
+    let refused = move_step(&app, "claimed").await;
+
+    assert_contains!(refused, "Claim refused", "- TypeScript/Vue: `Report.vue`", "rekall_load_principles", "`step`: `1`");
+    assert_eq!(app.count("SELECT COUNT(*) FROM task_step WHERE task_id = ? AND state = 'RUNNING'", vec![uuid_value(&task_id)]).await, 1);
+    assert_eq!(run_git(repo.path(), &["log", "-1", "--format=%s"]), "seed");
+
+    app.call_tool("rekall_load_principles", json!({ "anchors": "task:VE-1", "principles": ["TypeScript/Vue"] })).await;
+
+    assert_contains!(move_step(&app, "claimed").await, "is now `claimed`", "Auto-committed");
+    assert_eq!(run_git(repo.path(), &["status", "--porcelain"]), "");
+}
+
+#[tokio::test]
+async fn a_task_with_no_steps_is_refused_at_its_wrapup() {
+    let app = app().await;
+    let repo = a_git_repo_with_one_commit("seed");
+    let task_id = a_task_following_vue(&app, repo.path(), true).await;
+    std::fs::write(repo.path().join("report.ts"), "import { ref } from 'vue'\n").unwrap();
+    let wrapup = json!({ "anchors": "task:VE-1", "body": "## State\n\nDone." });
+
+    let refused = app.call_tool("rekall_wrapup", wrapup.clone()).await;
+
+    assert_contains!(refused, "Claim refused", "- TypeScript/Vue: `report.ts`");
+    assert_eq!(app.count("SELECT COUNT(*) FROM wrapup WHERE task_id = ?", vec![uuid_value(&task_id)]).await, 0);
+    assert_eq!(run_git(repo.path(), &["log", "-1", "--format=%s"]), "seed");
+
+    app.call_tool("rekall_load_principles", json!({ "anchors": "task:VE-1", "principles": ["TypeScript/Vue"] })).await;
+
+    assert_contains!(app.call_tool("rekall_wrapup", wrapup).await, "Wrapup written", "Auto-committed");
+}
+
+#[tokio::test]
+async fn a_file_changed_before_the_step_started_asks_for_no_principles() {
+    let app = app().await;
+    let repo = a_git_repo_with_one_commit("seed");
+    let task_id = a_task_following_vue(&app, repo.path(), true).await;
+    app.a_step(&task_id, "Write the notes", None).await;
+    std::fs::write(repo.path().join("Report.vue"), "<template></template>\n").unwrap();
+    move_step(&app, "running").await;
+    std::fs::write(repo.path().join("NOTES.md"), "notes").unwrap();
+
+    assert_contains!(move_step(&app, "claimed").await, "is now `claimed`", "Auto-committed");
+    assert_contains!(run_git(repo.path(), &["status", "--porcelain"]), "Report.vue");
+}
+
+#[tokio::test]
+async fn a_project_that_does_not_auto_commit_claims_without_loading_anything() {
+    let app = app().await;
+    let repo = a_git_repo_with_one_commit("seed");
+    let task_id = a_task_following_vue(&app, repo.path(), false).await;
+    app.a_step(&task_id, "Draw the report", None).await;
+    std::fs::write(repo.path().join("Report.vue"), "<template></template>\n").unwrap();
+
+    assert_contains!(move_step(&app, "claimed").await, "is now `claimed`");
+}

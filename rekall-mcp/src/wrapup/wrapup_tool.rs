@@ -1,10 +1,11 @@
 use async_trait::async_trait;
 use rekall_core::wrapup::WrapupAuthor;
-use rekall_core::{check::CheckExecutionService, commit::AutoCommitService, wrapup::WrapupService};
+use rekall_core::commit::{AutoCommitService, PrincipleClaimService};
+use rekall_core::{check::CheckExecutionService, wrapup::WrapupService};
 use serde_json::Value;
 
 use crate::check::admit;
-use crate::tool::{told, Anchor, AnchoredTask, Arguments, QUALIFY_WITH_PROJECT};
+use crate::tool::{told, told_with_conflict, Anchor, AnchoredTask, Arguments, QUALIFY_WITH_PROJECT};
 use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
 
@@ -12,14 +13,15 @@ use crate::texts;
 const WORDS_BEFORE_NUDGE: usize = 600;
 
 pub struct WrapupTool {
+    principles: PrincipleClaimService,
     checks: CheckExecutionService,
     auto_commit: AutoCommitService,
     wrapups: WrapupService,
 }
 
 impl WrapupTool {
-    pub fn new(checks: CheckExecutionService, auto_commit: AutoCommitService, wrapups: WrapupService) -> Self {
-        Self { checks, auto_commit, wrapups }
+    pub fn new(principles: PrincipleClaimService, checks: CheckExecutionService, auto_commit: AutoCommitService, wrapups: WrapupService) -> Self {
+        Self { principles, checks, auto_commit, wrapups }
     }
 }
 
@@ -65,6 +67,10 @@ impl McpTool for WrapupTool {
         let body = args.required_string("body")?;
         let commit_message = args.optional_string("commit_message");
 
+        self.principles
+            .require_loaded_for_wrapup(target.project_label.as_deref(), &target.task_code)
+            .await
+            .map_err(|e| told_with_conflict(e, QUALIFY_WITH_PROJECT))?;
         let report = self
             .checks
             .run_for_wrapup_claim(target.project_label.as_deref(), &target.task_code)

@@ -1,13 +1,12 @@
 use async_trait::async_trait;
 use rekall_core::step::LoadedPrinciples;
 use rekall_core::task::TaskPrincipleService;
-use rekall_kernel::RekallError;
 use serde_json::Value;
 
 use crate::principle::shelf::{group_shelf, placed, text_of, Shelf};
 use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
-use crate::tool::{told, Anchor, AnchoredTask, Arguments, QUALIFY_WITH_PROJECT};
+use crate::tool::{told_with_conflict, Anchor, AnchoredTask, Arguments, QUALIFY_WITH_PROJECT};
 
 /// Lets a coding session add a language or a framework to the step it works and read its principles.
 pub struct PrincipleLoadTool {
@@ -52,15 +51,8 @@ impl McpTool for PrincipleLoadTool {
             .principles
             .load(target.project_label.as_deref(), &target.task_code, step.as_deref(), &names)
             .await
-            .map_err(refused)?;
+            .map_err(|e| told_with_conflict(e, QUALIFY_WITH_PROJECT))?;
         Ok(report(loaded))
-    }
-}
-
-fn refused(error: RekallError) -> ToolError {
-    match error {
-        RekallError::Conflict(message) => ToolError::Failure(message),
-        other => told(other, QUALIFY_WITH_PROJECT),
     }
 }
 

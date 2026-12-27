@@ -16,5 +16,5 @@ pub use anchored_task::AnchoredTask;
 pub use arguments::Arguments;
 pub(crate) use entry_line::entry_line;
 pub use project_or_task::ProjectOrTask;
-pub(crate) use tool_failure::{told, QUALIFY_WITH_PROJECT};
+pub(crate) use tool_failure::{told, told_with_conflict, QUALIFY_WITH_PROJECT};
 pub(crate) use waiting_write_text::waiting_write_text;

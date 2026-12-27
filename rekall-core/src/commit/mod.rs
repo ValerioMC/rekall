@@ -7,12 +7,14 @@
 
 mod event;
 mod model;
+mod rule;
 mod service;
 mod view;
 mod git;
 
 pub use model::auto_commit_outcome::AutoCommitOutcome;
 pub use service::auto_commit_service::AutoCommitService;
+pub use service::principle_claim_service::PrincipleClaimService;
 pub use service::step_snapshot_service::StepSnapshotService;
 pub use model::auto_commit_status::AutoCommitStatus;
 pub use model::body_wrapping::BODY_WIDTH;

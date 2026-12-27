@@ -8,6 +8,7 @@ use tracing::{info, warn};
 use crate::commit::git::{display_path, GitCommitter, GitRepositoryInspector};
 use crate::commit::{PendingChange, StepClaim};
 use crate::flow::{FlowMove, FlowService};
+use crate::commit::model::own_changes::OwnChanges;
 use crate::commit::model::session_changes::SessionChanges;
 use crate::commit::{CommitMessageGenerator, Subject};
 use crate::commit::CommitReferenceService;
@@ -131,6 +132,35 @@ impl AutoCommitService {
             )));
         }
         Ok(PathBuf::from(status_folder))
+    }
+
+    pub(in crate::commit) async fn own_changes(
+        &self,
+        tx: &Tx,
+        task: &task::Model,
+        step: Option<&task_step::Model>,
+    ) -> Result<Option<OwnChanges>> {
+        let project = load::project_of(tx.db(), task).await?;
+        if !project.auto_commit {
+            return Ok(None);
+        }
+        let Ok(folder) = self.committable_folder(task.work_folder(&project)).await else {
+            return Ok(None);
+        };
+        match self.own_changes_in(tx, task, step, &folder).await {
+            Err(RekallError::IllegalArgument(reason)) => {
+                warn!(%reason, folder = %display_path(&folder), task = %task.label, "Could not read what a claim would commit");
+                Ok(None)
+            }
+            other => other.map(Some),
+        }
+    }
+
+    async fn own_changes_in(&self, tx: &Tx, task: &task::Model, step: Option<&task_step::Model>, folder: &Path) -> Result<OwnChanges> {
+        let pending = self.committer.pending_changes(folder).await?;
+        let changes = self.sort_changes(tx, task, step, folder, pending).await?.own;
+        let root = self.committer.work_tree_root(folder).await?;
+        Ok(OwnChanges { root, changes })
     }
 
     async fn commit_pending(

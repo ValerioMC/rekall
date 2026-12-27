@@ -212,7 +212,7 @@ export const HELP_CONTEXTS: readonly HelpContext[] = [
     group: 'around',
     label: 'Principles',
     summary:
-      'Rules on how code must be written. A session that plans or writes code receives the principles its project uses in full, with no reference needed. A coding session on an auto-commit project receives only those of the work, and loads others as it goes.',
+      'Rules on how code must be written. A session that plans or writes code receives the principles its project uses in full, with no reference needed. A coding session on an auto-commit project receives only those of the work, loads others as it goes, and cannot claim while a changed file belongs to one it never loaded.',
     commandsHeading: 'Commands',
     commands: [
       {

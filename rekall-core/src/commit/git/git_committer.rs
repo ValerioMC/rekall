@@ -52,7 +52,7 @@ impl GitCommitter {
     }
 
     /// Porcelain paths are relative to the repository root, which is not always the folder.
-    async fn work_tree_root(&self, folder: &Path) -> Result<PathBuf> {
+    pub(in crate::commit) async fn work_tree_root(&self, folder: &Path) -> Result<PathBuf> {
         let top = run(folder, &["rev-parse", "--show-toplevel"], None, COMMAND_TIMEOUT).await?;
         if !top.ok() || jstr::is_blank(top.output()) {
             return Err(RekallError::illegal(format!(

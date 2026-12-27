@@ -1,17 +1,18 @@
 use async_trait::async_trait;
 use rekall_core::step::TaskStepState;
 use rekall_core::check::CheckExecutionService;
-use rekall_core::commit::{AutoCommitOutcome, AutoCommitService, StepClaim, StepSnapshotService};
+use rekall_core::commit::{AutoCommitOutcome, AutoCommitService, PrincipleClaimService, StepClaim, StepSnapshotService};
 use rekall_core::flow::{FlowMove, FlowRoute, FlowService};
 use rekall_core::step::{TaskStepService, TaskStepView};
 use serde_json::Value;
 
 use crate::check::admit;
-use crate::tool::{told, Anchor, AnchoredTask, Arguments, QUALIFY_WITH_PROJECT};
+use crate::tool::{told, told_with_conflict, Anchor, AnchoredTask, Arguments, QUALIFY_WITH_PROJECT};
 use crate::protocol::{McpTool, ToolError, ToolSchema};
 use crate::texts;
 
 pub struct StepStateTool {
+    principles: PrincipleClaimService,
     checks: CheckExecutionService,
     auto_commit: AutoCommitService,
     step_snapshots: StepSnapshotService,
@@ -20,14 +21,25 @@ pub struct StepStateTool {
 }
 
 impl StepStateTool {
-    pub fn new(checks: CheckExecutionService, auto_commit: AutoCommitService, step_snapshots: StepSnapshotService, steps: TaskStepService, flow: FlowService) -> Self {
-        Self { checks, auto_commit, step_snapshots, steps, flow }
+    pub fn new(
+        principles: PrincipleClaimService,
+        checks: CheckExecutionService,
+        auto_commit: AutoCommitService,
+        step_snapshots: StepSnapshotService,
+        steps: TaskStepService,
+        flow: FlowService,
+    ) -> Self {
+        Self { principles, checks, auto_commit, step_snapshots, steps, flow }
     }
 
     async fn checks_passed_by_claim(&self, target: &AnchoredTask, step_ref: &str, requested: TaskStepState) -> Result<Option<String>, ToolError> {
         if requested != TaskStepState::Claimed {
             return Ok(None);
         }
+        self.principles
+            .require_loaded_for_step(target.project_label.as_deref(), &target.task_code, step_ref)
+            .await
+            .map_err(|e| told_with_conflict(e, QUALIFY_WITH_PROJECT))?;
         let report = self
             .checks
             .run_for_step_claim(target.project_label.as_deref(), &target.task_code, Some(step_ref))

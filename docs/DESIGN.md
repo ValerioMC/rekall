@@ -267,7 +267,7 @@ dash means the crate has no such domain:
 | `chat` | - | `claude` | `claude` | nothing | - |
 | `claude` | - | `catalog`, `connection`, `flow`, `knowledge`, `step`, `task` | nothing | `skill` | - |
 | `codex` | - | nothing | nothing | nothing | - |
-| `commit` | `component`, `step`, `task` | `catalog`, `component`, `flow`, `step`, `task` | - | nothing | nothing |
+| `commit` | `component`, `step`, `task` | `catalog`, `component`, `flow`, `principle`, `step`, `task` | - | nothing | nothing |
 | `component` | `catalog`, `knowledge` | `catalog`, `connection`, `task` | nothing | nothing | `context`, `knowledge` |
 | `connection` | `catalog`, `task` | `picture`, `task`, `tracker` | `catalog`, `commit`, `component`, `section`, `task`, `worktree` | `catalog`, `section` | - |
 | `context` | - | `catalog`, `commit`, `component`, `connection`, `decision`, `dependency`, `deviation`, `diagram`, `feedback`, `note`, `picture`, `preview`, `principle`, `profile`, `step`, `tag`, `task`, `wrapup` | - | nothing | nothing |
@@ -1035,6 +1035,18 @@ already brings it. Without `step` it takes the running step, else the first open
 a name, refuses an unknown one with the names to choose from, and refuses a claimed or done step. The
 write is `PrincipleLoadService` in the `step` domain; `TaskPrincipleService` opens its transaction and,
 where no step holds the names, announces the task, because `step` cannot use `task` without a loop.
+
+**What a claim compares.** `PrincipleClaimService` refuses a claim (`409`) while a file it would commit
+belongs to a followed language or framework that was not loaded. It applies to a step claim
+(`rekall_step`) and to the wrapup that claims a task with no steps, on an auto-commit project where git
+can commit; anywhere else the claim is as before. The files are the ones `AutoCommitService` would
+commit, so one already changed when the work started does not count. A regular file of up to 1 MB of
+text is read, never through a link; a deleted, larger or binary one is matched by its path alone, by
+`sets_holding`. Loaded are General, the project's own principles and the sets named on the steps of the
+claiming step's session, on a flow those on every released step, with no steps those on the task; a
+named framework counts for its language. The refusal lists each missing set with up to three of its
+files and the `rekall_load_principles` call that loads them. It runs before the project's checks, and
+leaves the step as it was, writes no wrapup and commits nothing.
 
 | Route | Does |
 |---|---|

@@ -7,6 +7,13 @@ pub(crate) const QUALIFY_WITH_PROJECT: &str = ". Qualify it with `project:<label
 
 /// What each write tool did around its service call: an unknown anchor, an ambiguous one and a
 /// broken rule are told to the session; anything else is an error.
+pub(crate) fn told_with_conflict(error: RekallError, ambiguous_hint: &str) -> ToolError {
+    match error {
+        RekallError::Conflict(message) => ToolError::Failure(message),
+        other => told(other, ambiguous_hint),
+    }
+}
+
 pub(crate) fn told(error: RekallError, ambiguous_hint: &str) -> ToolError {
     match error {
         RekallError::UnknownAnchor(message) | RekallError::IllegalArgument(message) => ToolError::Failure(message),
