@@ -1,10 +1,7 @@
 import type { Point } from './viewport'
 
-/**
- * An SVG path through an edge's route points, smoothed as a Catmull-Rom spline so a layered
- * route reads as one gesture rather than a polyline with kinks. It stops short of each end by
- * its inset so a marker, drawn separately, sits on the border.
- */
+const CORNER_RADIUS = 40
+
 export function smoothPath(points: readonly Point[], endInset = 0, startInset = 0): string {
   if (points.length < 2) return ''
   const shortened = endInset > 0 ? shortenEnd(points, endInset) : [...points]
@@ -12,7 +9,27 @@ export function smoothPath(points: readonly Point[], endInset = 0, startInset = 
   const [first] = route
   if (!first) return ''
   if (route.length === 2) return `M${fmt(first)}L${fmt(route[1]!)}`
-  let path = `M${fmt(first)}`
+  return runsAlongTheAxes(route) ? roundedPath(route) : splinePath(route)
+}
+
+function runsAlongTheAxes(route: readonly Point[]): boolean {
+  return route.slice(1).every((point, index) => point.x === route[index]!.x || point.y === route[index]!.y)
+}
+
+function roundedPath(route: readonly Point[]): string {
+  let path = `M${fmt(route[0]!)}`
+  for (let index = 1; index < route.length - 1; index += 1) {
+    const before = route[index - 1]!
+    const corner = route[index]!
+    const after = route[index + 1]!
+    const radius = Math.min(CORNER_RADIUS, distance(before, corner) / 2, distance(corner, after) / 2)
+    path += `L${fmt(towards(corner, before, radius))}Q${fmt(corner)} ${fmt(towards(corner, after, radius))}`
+  }
+  return `${path}L${fmt(route[route.length - 1]!)}`
+}
+
+function splinePath(route: readonly Point[]): string {
+  let path = `M${fmt(route[0]!)}`
   for (let index = 0; index < route.length - 1; index += 1) {
     const p0 = route[index - 1] ?? route[index]!
     const p1 = route[index]!
@@ -62,9 +79,15 @@ function shortenEnd(points: readonly Point[], inset: number): Point[] {
   const before = route[route.length - 2]!
   const length = distance(before, last)
   if (length <= inset) return route
-  const t = (length - inset) / length
-  route[route.length - 1] = { x: before.x + (last.x - before.x) * t, y: before.y + (last.y - before.y) * t }
+  route[route.length - 1] = towards(before, last, length - inset)
   return route
+}
+
+function towards(from: Point, to: Point, travel: number): Point {
+  const length = distance(from, to)
+  if (length === 0) return from
+  const t = travel / length
+  return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }
 }
 
 function distance(a: Point, b: Point): number {

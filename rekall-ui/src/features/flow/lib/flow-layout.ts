@@ -19,8 +19,6 @@ const MAX_RANKS_PER_COLUMN = 5
 const COLUMN_GAP = 160
 /** Boxes this close side by side are joined by a route that crosses between them. */
 const SIDE_GAP = 40
-/** How far before a turn an across route leaves its line, so the spline rounds the corner without overshooting. */
-const CORNER = 64
 
 const START = 'flow:start'
 const END = 'flow:end'
@@ -300,7 +298,7 @@ export function routeBetween(from: Box, to: Box): Point[] {
   if (clearRight || clearLeft) {
     const start = { x: clearRight ? from.x + from.width : from.x, y: from.y + from.height / 2 }
     const end = { x: clearRight ? to.x : to.x + to.width, y: to.y + to.height / 2 }
-    return acrossRoute(start, end, clearRight ? 1 : -1)
+    return acrossRoute(start, end)
   }
   if (to.y >= from.y + from.height) {
     const start = { x: from.x + from.width / 2, y: from.y + from.height }
@@ -314,20 +312,10 @@ export function routeBetween(from: Box, to: Box): Point[] {
   return [start, { x: reach, y: start.y }, { x: reach, y: end.y }, end]
 }
 
-function acrossRoute(start: Point, end: Point, direction: 1 | -1): Point[] {
-  const rise = end.y - start.y
-  if (rise === 0) return [start, end]
+function acrossRoute(start: Point, end: Point): Point[] {
+  if (end.y === start.y) return [start, end]
   const middle = (start.x + end.x) / 2
-  const turn = Math.min(CORNER, Math.abs(rise) / 2, Math.abs(end.x - start.x) / 2.5)
-  const vertical = Math.sign(rise)
-  return [
-    start,
-    { x: middle - direction * turn, y: start.y },
-    { x: middle, y: start.y + vertical * turn },
-    { x: middle, y: end.y - vertical * turn },
-    { x: middle + direction * turn, y: end.y },
-    end
-  ]
+  return [start, { x: middle, y: start.y }, { x: middle, y: end.y }, end]
 }
 
 function midpoint(points: readonly Point[]): Point {

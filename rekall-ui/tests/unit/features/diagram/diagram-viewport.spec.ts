@@ -20,11 +20,23 @@ describe('camera', () => {
 })
 
 describe('edge paths', () => {
-  it('a route smooths into one path, stops short for the arrowhead and knows its arrival angle', () => {
+  it('a route stops short for the arrowhead and knows its arrival angle', () => {
     const route = [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 0 }]
-    expect(smoothPath(route, 6)).toMatch(/^M0\.0,0\.0C.* 94\.0,0\.0$/)
+    expect(smoothPath(route, 6)).toMatch(/^M0\.0,0\.0L.*L94\.0,0\.0$/)
     expect(arrivalAngle(route)).toBe(0)
     expect(midpointAlong(route)).toEqual({ x: 50, y: 0 })
+  })
+
+  it('smooths a slanted route into one curve', () => {
+    const route = [{ x: 0, y: 0 }, { x: 20, y: 50 }, { x: 80, y: 100 }]
+    expect(smoothPath(route, 6)).toMatch(/^M0\.0,0\.0C[^LQ]*$/)
+  })
+
+  it('draws a right-angled route straight into its arrowhead', () => {
+    const route = [{ x: 0, y: 0 }, { x: 80, y: 0 }, { x: 80, y: -500 }, { x: 160, y: -500 }]
+    expect(smoothPath(route, 15)).toBe(
+      'M0.0,0.0L40.0,0.0Q80.0,0.0 80.0,-40.0L80.0,-467.5Q80.0,-500.0 112.5,-500.0L145.0,-500.0'
+    )
   })
 })
 
