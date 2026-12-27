@@ -15,7 +15,7 @@ use crate::principle::model::set_principle::SetPrinciple;
 use crate::principle::rule::principle_choice_rules::{choice_after, settled, shared_followed};
 use crate::principle::rule::principle_file_rules::read_principle_file;
 use crate::principle::rule::principle_match_rules::{
-    language_description, new_frameworks, new_languages, new_topics, set_named, set_of, state_of, topic_named,
+    language_source, new_frameworks, new_languages, new_topics, set_named, set_of, state_of, topic_named,
 };
 use crate::principle::{
     PrincipleAdoptionService, PrincipleCommand, PrincipleFile, PrincipleFileSource, PrincipleFileUse, PrincipleImportCommand, PrincipleImportEntryView,
@@ -96,8 +96,13 @@ impl PrincipleImportService {
     async fn sets_in(&self, tx: &Tx, file: &PrincipleFile, library: &LibrarySnapshot) -> Result<Vec<principle_set::Model>> {
         let mut sets = library.sets.clone();
         for language in new_languages(file, &library.sets) {
-            let description = language_description(file, language).map(str::to_string);
-            let command = PrincipleSetCommand { name: Some(language.to_string()), description, parent_id: None };
+            let source = language_source(file, language);
+            let command = PrincipleSetCommand {
+                name: Some(language.to_string()),
+                description: source.and_then(|source| source.description.clone()),
+                file_patterns: source.and_then(|source| source.file_patterns.clone()),
+                ..Default::default()
+            };
             sets.push(self.sets.create_in(tx, command).await?);
         }
         for source in &file.sources {
@@ -105,7 +110,13 @@ impl PrincipleImportService {
                 continue;
             }
             let parent_id = set_named(&sets, None, &source.language).map(|language| language.id);
-            let command = PrincipleSetCommand { name: source.framework.clone(), description: source.description.clone(), parent_id };
+            let command = PrincipleSetCommand {
+                name: source.framework.clone(),
+                description: source.description.clone(),
+                parent_id,
+                file_patterns: source.file_patterns.clone(),
+                package_names: source.package_names.clone(),
+            };
             sets.push(self.sets.create_in(tx, command).await?);
         }
         Ok(sets)

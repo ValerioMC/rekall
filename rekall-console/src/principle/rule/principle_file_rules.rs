@@ -1,4 +1,4 @@
-use rekall_core::principle::{kept, kept_description};
+use rekall_core::principle::{kept, kept_description, require_recognition, stored_lines};
 use rekall_kernel::{Id, Instant, RekallError, Result};
 use rekall_store::repository::equals_ignore_case;
 use rekall_store::{principle, principle_set, principle_topic};
@@ -75,15 +75,15 @@ fn require_sound_topics(topics: &[PrincipleFileTopic]) -> Result<()> {
 fn require_sound_places(sources: &[PrincipleFileSource]) -> Result<()> {
     for (index, source) in sources.iter().enumerate() {
         let place = place_of(source);
-        for name in std::iter::once(&source.language).chain(&source.framework) {
-            set_row(name, source.description.clone()).validate().map_err(|reason| refused(&format!("The place '{place}'"), &reason))?;
-        }
+        set_row(&source.language, None).validate().map_err(|reason| refused(&format!("The place '{place}'"), &reason))?;
         if source.framework.is_some() && equals_ignore_case(&source.language, principle_set::GENERAL_NAME) {
             return Err(RekallError::illegal(format!(
                 "The place '{place}' cannot be imported. General holds no frameworks: give '{}' another language in the file.",
                 source.language
             )));
         }
+        let row = recognised_row(source);
+        row.validate().and_then(|()| require_recognition(&row)).map_err(|reason| refused(&format!("The place '{place}'"), &reason))?;
         if sources[..index].iter().any(|other| is_same_place(other, source)) {
             return Err(RekallError::illegal(format!("The file holds {place} twice.")));
         }
@@ -143,8 +143,21 @@ fn set_row(name: &str, description: Option<String>) -> principle_set::Model {
         name: name.to_string(),
         description,
         general: false,
+        file_patterns: None,
+        package_names: None,
         created_at: Instant::EPOCH,
         updated_at: Instant::EPOCH,
+    }
+}
+
+fn recognised_row(source: &PrincipleFileSource) -> principle_set::Model {
+    let name = source.framework.as_ref().unwrap_or(&source.language);
+    principle_set::Model {
+        parent_id: source.framework.as_ref().map(|_| Id::random()),
+        general: source.framework.is_none() && equals_ignore_case(&source.language, principle_set::GENERAL_NAME),
+        file_patterns: source.file_patterns.as_deref().and_then(stored_lines),
+        package_names: source.package_names.as_deref().and_then(stored_lines),
+        ..set_row(name, source.description.clone())
     }
 }
 

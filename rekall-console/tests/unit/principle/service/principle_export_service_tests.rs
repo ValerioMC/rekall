@@ -18,7 +18,7 @@ async fn filed(fixture: &Fixture, title: &str, topic: &str) -> PrincipleCommand 
 #[tokio::test]
 async fn a_whole_set_carries_what_the_project_leaves_out_marked() {
     let fixture = Fixture::new().await;
-    let described = PrincipleSetCommand { name: Some("Rust".into()), description: Some("Any Rust code.".into()), parent_id: None };
+    let described = PrincipleSetCommand { name: Some("Rust".into()), description: Some("Any Rust code.".into()), ..Default::default() };
     let rust = fixture.sets.create(described).await.unwrap();
     fixture.shared(rust.id, "Kept").await;
     let left_out = fixture.shared(rust.id, "Left out").await;
@@ -159,4 +159,19 @@ async fn the_same_state_gives_the_same_file() {
     assert_eq!(first, second);
     assert_eq!(first.file_name, "vega-principles.json");
     assert!(!first.text.contains(&rust.id.to_string()), "{}", first.text);
+}
+
+#[tokio::test]
+async fn a_language_carries_its_patterns_and_a_framework_its_packages_too() {
+    let fixture = Fixture::new().await;
+    let rust = fixture.set("Rust").await;
+    let axum = fixture.framework(rust.id, "Axum").await;
+    let general = fixture.general().await;
+    fixture.choose(fixture.vega, &[rust.id, axum.id, general.id], &[]).await;
+
+    let file = exported(&fixture, fixture.vega).await;
+
+    let lists: Vec<_> = file.sources.iter().map(|source| (source.file_patterns.clone(), source.package_names.clone())).collect();
+    let expected = [(None, None), (Some(vec!["*.rs".to_string()]), None), (Some(Vec::new()), Some(vec!["axum".to_string()]))];
+    assert_eq!(lists, expected);
 }

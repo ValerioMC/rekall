@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use rekall_core::principle::{in_topic_order, library_order, PrincipleView};
+use rekall_core::principle::{in_topic_order, library_order, PrincipleView, Recognition};
 use rekall_core::{in_read, Ctx, Tx};
 use rekall_kernel::{Id, InternalFailure, RekallError, Result};
 use rekall_store::repository as repo;
@@ -81,10 +81,13 @@ fn source(
     left_out: &[Id],
 ) -> PrincipleFileSource {
     let language = sets.iter().find(|other| Some(other.id) == set.parent_id);
+    let recognition = Recognition::of(set);
     PrincipleFileSource {
         language: language.unwrap_or(set).name.clone(),
         framework: language.map(|_| set.name.clone()),
         description: set.description.clone(),
+        file_patterns: (!set.general).then_some(recognition.file_patterns),
+        package_names: language.map(|_| recognition.package_names),
         usage,
         principles: principles.into_iter().map(|principle| shared(principle, left_out)).collect(),
     }

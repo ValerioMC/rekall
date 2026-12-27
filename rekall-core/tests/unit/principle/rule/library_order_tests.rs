@@ -5,7 +5,7 @@ use super::*;
 fn a_set(name: &str, parent: Option<&principle_set::Model>) -> principle_set::Model {
     let now = Instant::EPOCH;
     let parent_id = parent.map(|parent| parent.id);
-    principle_set::Model { id: Id::random(), parent_id, name: name.into(), description: None, general: false, created_at: now, updated_at: now }
+    principle_set::Model { id: Id::random(), parent_id, name: name.into(), description: None, general: false, file_patterns: None, package_names: None, created_at: now, updated_at: now }
 }
 
 #[test]

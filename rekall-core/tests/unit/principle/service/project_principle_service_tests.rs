@@ -203,14 +203,14 @@ async fn a_project(db: &DatabaseConnection) -> project::Model {
 
 async fn a_set(db: &DatabaseConnection, name: &str) -> principle_set::Model {
     let now = Instant::now();
-    let set = principle_set::Model { id: Id::random(), parent_id: None, name: name.into(), description: None, general: false, created_at: now, updated_at: now };
+    let set = principle_set::Model { id: Id::random(), parent_id: None, name: name.into(), description: None, general: false, file_patterns: None, package_names: None, created_at: now, updated_at: now };
     set.clone().into_active_model().insert(db).await.unwrap();
     set
 }
 
 async fn a_framework(db: &DatabaseConnection, language: &principle_set::Model, name: &str) -> principle_set::Model {
     let now = Instant::now();
-    let set = principle_set::Model { id: Id::random(), parent_id: Some(language.id), name: name.into(), description: None, general: false, created_at: now, updated_at: now };
+    let set = principle_set::Model { id: Id::random(), parent_id: Some(language.id), name: name.into(), description: None, general: false, file_patterns: None, package_names: None, created_at: now, updated_at: now };
     set.clone().into_active_model().insert(db).await.unwrap();
     set
 }

@@ -56,11 +56,8 @@ pub(in crate::principle) fn new_frameworks<'a>(file: &'a PrincipleFile, sets: &[
     file.sources.iter().filter(|source| set_of(sets, source).is_none()).filter_map(|source| source.framework.as_deref()).collect()
 }
 
-pub(in crate::principle) fn language_description<'a>(file: &'a PrincipleFile, language: &str) -> Option<&'a str> {
-    file.sources
-        .iter()
-        .find(|source| source.framework.is_none() && equals_ignore_case(&source.language, language))
-        .and_then(|source| source.description.as_deref())
+pub(in crate::principle) fn language_source<'a>(file: &'a PrincipleFile, language: &str) -> Option<&'a PrincipleFileSource> {
+    file.sources.iter().find(|source| source.framework.is_none() && equals_ignore_case(&source.language, language))
 }
 
 #[cfg(test)]

@@ -66,6 +66,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 regex = "1"
+globset = { version = "0.4", default-features = false }
 thiserror = "2"
 pulldown-cmark = { version = "0.13", default-features = false }
 lopdf = { version = "0.39", default-features = false }

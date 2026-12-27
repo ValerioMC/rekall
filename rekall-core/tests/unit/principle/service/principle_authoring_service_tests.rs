@@ -201,3 +201,17 @@ async fn a_framework_under_general_is_refused_and_nothing_is_written() {
     assert!(matches!(&refused, Err(RekallError::IllegalArgument(message)) if message.contains("Leave out `framework`")), "{refused:?}");
     assert_eq!(world.library.sets().await.unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn a_set_a_session_creates_is_recognised_by_what_its_name_is_known_for() {
+    let world = World::new().await;
+
+    world.write(in_framework("Rust", "Axum", "Thin handlers", "Text.")).await;
+    world.write(shared("Fortran", "Name it", "Text.")).await;
+
+    let sets = rekall_store::repository::principle_set::list_oldest_first(world.db()).await.unwrap();
+    let recognised = |name: &str| sets.iter().find(|set| set.name == name).map(|set| (set.file_patterns.clone(), set.package_names.clone())).unwrap();
+    assert_eq!(recognised("Rust"), (Some("*.rs".to_string()), None));
+    assert_eq!(recognised("Axum"), (None, Some("axum".to_string())));
+    assert_eq!(recognised("Fortran"), (None, None));
+}

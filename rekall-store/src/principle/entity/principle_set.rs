@@ -8,6 +8,7 @@ use crate::constraints::Violations;
 pub const GENERAL_NAME: &str = "General";
 pub const NAME_MAX_CHARACTERS: usize = 200;
 pub const DESCRIPTION_MAX_CHARACTERS: usize = 500;
+pub const RECOGNITION_MAX_CHARACTERS: usize = 2_000;
 
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
 #[sea_orm(table_name = "principle_set")]
@@ -18,6 +19,8 @@ pub struct Model {
     pub name: String,
     pub description: Option<String>,
     pub general: bool,
+    pub file_patterns: Option<String>,
+    pub package_names: Option<String>,
     pub created_at: Instant,
     pub updated_at: Instant,
 }
@@ -36,6 +39,8 @@ impl Model {
             .not_blank("name", Some(&self.name))
             .max_length("name", Some(&self.name), NAME_MAX_CHARACTERS)
             .max_length("description", self.description.as_deref(), DESCRIPTION_MAX_CHARACTERS)
+            .max_length("filePatterns", self.file_patterns.as_deref(), RECOGNITION_MAX_CHARACTERS)
+            .max_length("packageNames", self.package_names.as_deref(), RECOGNITION_MAX_CHARACTERS)
             .finish()
     }
 }

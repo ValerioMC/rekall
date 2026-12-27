@@ -5,6 +5,8 @@ use sea_orm::{ActiveModelTrait, IntoActiveModel};
 
 use crate::principle::rule::title_rules::{clashing, kept, kept_description};
 use crate::principle::rule::topic_rules::topic_named;
+use crate::principle::rule::known_recognition::known_by_name;
+use crate::principle::rule::recognition_rules::stored_lines;
 use crate::principle::{PrincipleDraft, PrincipleHome, PrincipleStreamEvent, PrincipleWritten, PrincipleWrittenHome};
 use crate::{in_write, load, Ctx, Tx};
 
@@ -83,7 +85,7 @@ impl PrincipleAuthoringService {
             let home = PrincipleWrittenHome::Set { language: language.name, framework: None, new_language, new_framework: false };
             return Ok(Shelf { owner: Owner::Set(language.id), home });
         };
-        let (framework, new_framework) = self.found_or_created(tx, Some(language.id), framework, description).await?;
+        let (framework, new_framework) = self.found_or_created(tx, Some(&language), framework, description).await?;
         let home = PrincipleWrittenHome::Set { language: language.name, framework: Some(framework.name), new_language, new_framework };
         Ok(Shelf { owner: Owner::Set(framework.id), home })
     }
@@ -91,18 +93,29 @@ impl PrincipleAuthoringService {
     async fn found_or_created(
         &self,
         tx: &Tx,
-        parent_id: Option<Id>,
+        language: Option<&principle_set::Model>,
         name: &str,
         description: Option<&str>,
     ) -> Result<(principle_set::Model, bool)> {
+        let parent_id = language.map(|language| language.id);
         let name = kept(Some(name));
         let sets = repo::principle_set::list_oldest_first(tx.db()).await?;
         if let Some(set) = sets.into_iter().find(|set| set.parent_id == parent_id && equals_ignore_case(&set.name, &name)) {
             return Ok((set, false));
         }
         let now = self.ctx.now();
-        let description = kept_description(description);
-        let set = principle_set::Model { id: Id::random(), parent_id, name, description, general: false, created_at: now, updated_at: now };
+        let known = known_by_name(language.map(|language| language.name.as_str()), &name);
+        let set = principle_set::Model {
+            id: Id::random(),
+            parent_id,
+            name,
+            description: kept_description(description),
+            general: false,
+            file_patterns: stored_lines(&known.file_patterns),
+            package_names: stored_lines(&known.package_names),
+            created_at: now,
+            updated_at: now,
+        };
         set.validate()?;
         set.clone().into_active_model().insert(tx.db()).await?;
         Ok((set, true))

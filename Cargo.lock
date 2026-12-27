@@ -4831,6 +4831,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "futures",
+ "globset",
  "pulldown-cmark",
  "regex",
  "rekall-core",

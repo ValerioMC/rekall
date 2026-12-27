@@ -189,6 +189,7 @@ async fn a_project_downloads_what_it_follows_as_one_file() {
         "language": "Rust",
         "framework": null,
         "description": "Any Rust code.",
+        "filePatterns": ["*.rs"],
         "use": "WHOLE",
         "principles": [{ "topic": "Errors", "title": "Return errors as values", "bodyMarkdown": "Use Result.", "leftOut": false }],
     }]);
@@ -337,4 +338,20 @@ async fn a_session_that_writes_no_code_is_told_how_many_principles_there_are() {
     let read = app.call_tool("rekall_read_principles", json!({ "anchors": "project:vega", "whole": true })).await;
     assert_contains!(read, "# How to name a channel", "By its source.");
     assert_contains!(app.call_tool("rekall_read_principles", json!({ "whole": true })).await, "Pass `language` or `anchors` with `whole`.");
+}
+
+#[tokio::test]
+async fn a_set_says_what_it_is_recognised_by_through_its_routes() {
+    let app = app().await;
+    let rust = app.post("/api/principle-sets", json!({ "name": "Rust" })).await;
+    let axum = app.post("/api/principle-sets", json!({ "name": "Axum", "parentId": id(&rust) })).await;
+    let route = format!("/api/principle-sets/{}", axum.body["id"].as_str().unwrap());
+
+    let changed = app.put(&route, json!({ "filePatterns": ["**/routes/**"] })).await;
+    let refused = app.put(&route, json!({ "filePatterns": ["src/["] })).await;
+
+    assert_eq!((&rust.body["filePatterns"], &axum.body["packageNames"]), (&json!(["*.rs"]), &json!(["axum"])), "{}", axum.text);
+    assert_eq!((&changed.body["filePatterns"], &changed.body["packageNames"]), (&json!(["**/routes/**"]), &json!(["axum"])), "{}", changed.text);
+    assert_eq!(refused.status, 400, "{}", refused.text);
+    assert_contains!(refused.text, "src/[");
 }

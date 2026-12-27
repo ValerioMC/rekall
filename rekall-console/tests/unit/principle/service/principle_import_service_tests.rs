@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 
 use super::*;
 use crate::principle::fixtures::{announced, Fixture};
-use crate::principle::PrincipleChoiceCommand;
+use crate::principle::{PrincipleChoiceCommand, PrincipleImportCommand};
 
 const RETURN_ERRORS: &str = "Return errors";
 
@@ -301,4 +301,33 @@ async fn general_travels_by_its_name_into_the_general_of_another_library() {
     assert_eq!((view.principles.set_ids.clone(), applying(&view)), (vec![there.general().await.id], vec!["Handle the refusals first"]));
     assert!(there.languages().await.is_empty());
     assert_eq!(there.exporting.export(there.vega).await.unwrap().text, exported);
+}
+
+#[tokio::test]
+async fn a_new_set_takes_the_lists_of_the_file_and_without_them_what_its_name_is_known_for() {
+    let fixture = Fixture::new().await;
+    let mut given = source("Rust", "WHOLE", vec![]);
+    given["filePatterns"] = json!(["*.rs", "build.rs"]);
+    let silent = source("SQL", "WHOLE", vec![]);
+
+    imported(&fixture, fixture.vega, &file(vec![given, silent], vec![]), &[]).await;
+
+    let patterns: Vec<(String, Vec<String>)> = fixture.languages().await.into_iter().map(|set| (set.name, set.file_patterns)).collect();
+    let owned = |lines: &[&str]| lines.iter().map(|line| (*line).to_string()).collect::<Vec<_>>();
+    assert_eq!(patterns, [("Rust".to_string(), owned(&["*.rs", "build.rs"])), ("SQL".to_string(), owned(&["*.sql", "**/migration/**", "**/migrations/**"]))]);
+}
+
+#[tokio::test]
+async fn a_file_with_a_list_the_library_would_refuse_is_refused() {
+    let fixture = Fixture::new().await;
+    for (language, field, lines) in [("Rust", "filePatterns", json!(["src/["])), ("Rust", "packageNames", json!(["serde"])), ("General", "filePatterns", json!(["*.rs"]))] {
+        let mut wrong = source(language, "WHOLE", vec![]);
+        wrong[field] = lines;
+        let command = PrincipleImportCommand { file: file(vec![wrong], vec![]).to_string(), overwrite_ids: vec![] };
+
+        let refused = fixture.importing.import(fixture.vega, command).await.unwrap_err();
+
+        assert!(refused.is_illegal_argument() && refused.to_string().contains(&format!("The place '{language}' cannot be imported")), "{refused}");
+    }
+    assert!(fixture.languages().await.is_empty());
 }

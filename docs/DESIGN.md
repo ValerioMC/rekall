@@ -197,7 +197,7 @@ is found by opening one folder per crate:
 | `wrapup`, `review`, `timeentry` | the wrapup, the review line, logged time. In Review, `TaskStepService` and `TaskReviewService` accept, send back and undo against the saved revision. Undo restores the claim timestamp and removes the send-back pass or task feedback. Review decisions are console actions. |
 | `picture` | the pictures a markdown text shows, kept as files in `images/` beside the database (D11): `PicturePath` and the `PictureStore` port in `rekall-core`, the `PictureReference` rule that finds them in a markdown text, `PictureService` in `rekall-console`, which names the folder after the owner (a task, a project's blueprint, a page or a component), judges the format by the content and turns a picture into the PNG an export prints, `PictureCleanupService` beside it, which deletes the pictures no text shows (§4.7), and `FolderPictureStore` in `rekall-infra`. Called `picture` so no module shadows the `image` crate; no table behind it: its folder in `rekall-store` holds only the queries that read every text column (`picture_text`) |
 | `preview` | static mockup review for an opted-in task: `PreviewService` checks the task and project, and the `PreviewHost` port prepares, publishes and stops snapshots. `MockupReviewService` persists per-task review state (`mockup_review`, `WAITING` or `APPROVED`) so published mockups hold session claims and non-review step starts while `live_preview` is on, and `ContextService` renders `<mockup>` in task context. `LocalPreviewHost` serves snapshots on an ephemeral loopback listener, dispatches element comments to the task's active Chat or Terminal (appending each accepted comment to `comments.md`), handles browser **OK** approvals (`POST /__rekall_preview/approve`, exporting the published snapshot and `comments.md` to `approved/`, recording `APPROVED`, notifying any live session and stopping the listener), and announces changes using `preview-session`. The console reads and stops publications through REST. |
-| `principle` | a rule on how code is written (`principle`), owned by a shared set (`principle_set`) or by one project, never both, and filed under one topic (`principle_topic`); one set is General, for rules that hold in any language; any other set with no parent is a language and one with a parent is a framework of that language; a project adopts whole sets (`project_principle_set`), leaves single principles of them out (`project_principle_exclusion`) or picks single principles (`project_principle`). Stored in `rekall-store`, with a title of at most 200 characters and a text of at most 20,000, the length a context shows whole. In `rekall-core`, `ProjectPrincipleService` reads the ones that apply to a project (§5), `PrincipleLibraryService` answers `rekall_read_principles` and `PrincipleAuthoringService` writes one for `rekall_principle`; in `rekall-console`, `PrincipleSetService`, `PrincipleTopicService`, `PrincipleService` and `PrincipleAdoptionService` are what a person writes through, and alone delete or choose; `PrincipleExportService` writes what a project follows as one file, typed as `PrincipleFile`, and `PrincipleImportService` previews such a file and imports it into another project, through the services above (§4.8) |
+| `principle` | a rule on how code is written (`principle`), owned by a shared set (`principle_set`) or by one project, never both, and filed under one topic (`principle_topic`); one set is General, for rules that hold in any language; any other set with no parent is a language and one with a parent is a framework of that language; a project adopts whole sets (`project_principle_set`), leaves single principles of them out (`project_principle_exclusion`) or picks single principles (`project_principle`). Stored in `rekall-store`, with a title of at most 200 characters and a text of at most 20,000, the length a context shows whole, and on a language or a framework the file patterns and package names it is recognised by (§4.8). In `rekall-core`, `sets_holding` says which sets a file belongs to, `ProjectPrincipleService` reads the ones that apply to a project (§5), `PrincipleLibraryService` answers `rekall_read_principles` and `PrincipleAuthoringService` writes one for `rekall_principle`; in `rekall-console`, `PrincipleSetService`, `PrincipleTopicService`, `PrincipleService` and `PrincipleAdoptionService` are what a person writes through, and alone delete or choose; `PrincipleExportService` writes what a project follows as one file, typed as `PrincipleFile`, and `PrincipleImportService` previews such a file and imports it into another project, through the services above (§4.8) |
 | `profile` | the one developer profile (`developer_profile`, a single row absent until first saved): who reads what sessions write for a developer, rendered as `<developer>` at the top of every context; Settings writes it, no session can |
 | `commit`, `diagram`, `token`, `search`, `context` | logged commits and what they and the working tree changed, stored diagrams and how far the code they cite drifted since the commit they were written at (`DiagramDriftService` reads `git diff -U0` against the working tree through `GitRepositoryInspector`), token usage, search (task descriptions, steps, wrapups, notes, knowledge pages and Where to find it entries; no table of its own), context assembly and its size. `TaskChangesService` keeps up to sixteen task-scoped Changes snapshots for five minutes. The file index carries metadata from capped patches, and hunk reads parse the selected file spans from the same captured patches. |
 | `context_fill` | the last share of its context window a chat held at the end of a turn, per task and per step (`ContextFillService`, the only writer of `context_fill`; the console reads it with `GET /api/context-fill?taskId=`, which answers an empty list for a task with none) |
@@ -997,11 +997,28 @@ The rules the services hold:
 - Deleting a set or principle in use is allowed, and the library answers who uses each so the console
   can name them first.
 
+**What a language or a framework is recognised by.** Each may hold file patterns, and a framework
+package names too, one per line and at most 2,000 characters a list
+(`principle_set.file_patterns` and `package_names`, migration `121-principle-set-files`, which filled
+the sets already there by their names). A set created without them takes what its name is known for
+(`known_by_name`: `*.rs` for Rust, `axum` for Axum under Rust), in the console, in a session's write and
+in an import alike. A pattern that cannot be read, a package name on a language and either list on General
+are refused; a change keeps a list it leaves out and an empty one clears it, and a framework moved to be a
+language drops its package names. `sets_holding` takes the sets and one file, its path from the root of
+the repository and its text when there is one, and answers which it belongs to:
+
+- A language holds the files that match one of its patterns, and every file when it has none. A pattern
+  without a slash matches the file's name in any folder, one with a slash the path.
+- A framework is looked for only in the files of its language. It holds one that matches a pattern of
+  its own or whose text names one of its packages as a whole word, and every file of its language when
+  it has neither list. A file with no text is matched by its path alone.
+- General and a project's own principles are never matched, because they load for every task.
+
 | Route | Does |
 |---|---|
-| `GET /api/principle-sets` | Every set with its principles, General first, then each language by name followed by its frameworks by name, with `parentId` and `general`; `createdAt` and `updatedAt` on each principle; `usedBy` on each set and principle names the projects that use it, and whether by taking the set whole; `leftOutBy` on a principle names the projects that leave it out |
-| `POST /api/principle-sets` | Creates a language from `name` and `description`, or with `parentId` a framework of it, `201` |
-| `PUT /api/principle-sets/{id}`, `DELETE` | Changes `name` and `description`, keeping a field left out, or deletes it with its principles |
+| `GET /api/principle-sets` | Every set with its principles, General first, then each language by name followed by its frameworks by name, with `parentId`, `general`, `filePatterns` and `packageNames`; `createdAt` and `updatedAt` on each principle; `usedBy` on each set and principle names the projects that use it, and whether by taking the set whole; `leftOutBy` on a principle names the projects that leave it out |
+| `POST /api/principle-sets` | Creates a language from `name` and `description`, or with `parentId` a framework of it, with `filePatterns` and `packageNames` when given, `201` |
+| `PUT /api/principle-sets/{id}`, `DELETE` | Changes `name`, `description`, `filePatterns` and `packageNames`, keeping a field left out, or deletes it with its principles |
 | `PUT /api/principle-sets/{id}/parent` | Moves it under the language `parentId`, or makes it a language when null |
 | `GET /api/principle-topics`, `POST` | The topics in order with `id`, `name`, `hint` and `position`; a new one goes last, `201` |
 | `PUT /api/principle-topics/{id}` | Changes `name` and `hint`, keeping a field left out |
@@ -1032,7 +1049,7 @@ is `409`. The file is JSON:
 | `format`, `version` | `rekall-principles` and `1`, what a reader checks first |
 | `project` | The `label` and `title` of the project it came from |
 | `topics` | `name` and `hint` of the topics its principles use, in the library's order |
-| `sources` | One entry for General and each language or framework the project uses, in library order: `language` (`General` for that one), `framework` (null on a language), `description`, `use` and `principles` (`topic`, `title`, `bodyMarkdown`, `leftOut`) |
+| `sources` | One entry for General and each language or framework the project uses, in library order: `language` (`General` for that one), `framework` (null on a language), `description`, `filePatterns` (not on General), `packageNames` (on a framework), `use` and `principles` (`topic`, `title`, `bodyMarkdown`, `leftOut`) |
 | `own` | The project's own principles: `topic`, `title`, `bodyMarkdown` |
 
 `use` is `WHOLE` when the project takes the whole set: every principle is there, those it leaves out
@@ -1053,7 +1070,8 @@ never takes away a principle the project followed.
   `NEW`, `SAME`, or `DIFFERENT` when the text or the topic is another.
 - General in the file is General here, because both libraries have one. A framework under it is refused.
 - Missing topics go after the last one, then missing languages and frameworks are created. Those already
-  here keep their hint, description and place. New principles keep the order of the file.
+  here keep their hint, description, recognition and place. A new set takes the lists of the file, or what
+  its name is known for when the file has none. New principles keep the order of the file.
 - A `DIFFERENT` principle keeps the text and topic it has here unless its id is in `overwriteIds`. An id that
   no longer differs is ignored, because the library may have changed since the preview.
 - The project keeps the sets it takes whole and its picks, and gains those of the file. A principle the file

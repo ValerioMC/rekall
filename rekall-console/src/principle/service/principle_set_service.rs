@@ -1,4 +1,6 @@
-use rekall_core::principle::{kept, kept_description, library_order, PrincipleStreamEvent};
+use rekall_core::principle::{
+    kept, kept_description, known_by_name, library_order, require_recognition, stored_lines, PrincipleStreamEvent,
+};
 use rekall_core::{in_read, in_write, Ctx, Tx};
 use rekall_kernel::{Id, RekallError, Result};
 use rekall_store::repository::{self as repo, equals_ignore_case};
@@ -44,6 +46,7 @@ impl PrincipleSetService {
                 require_not_general(&before, "be renamed. Change its description instead, or create a language with the name you want")?;
                 require_name_free(&tx, &after, Some(id)).await?;
             }
+            require_recognition(&after)?;
             self.save_in(&mut tx, &before, after).await
         })
     }
@@ -51,7 +54,7 @@ impl PrincipleSetService {
     pub async fn move_under(&self, id: Id, parent_id: Option<Id>) -> Result<PrincipleSetView> {
         in_write!(&self.ctx, |tx| {
             let before = repo::principle_set::require(tx.db(), id).await?;
-            let after = principle_set::Model { parent_id, ..before.clone() };
+            let after = moved(&before, parent_id);
             if after.parent_id != before.parent_id {
                 require_not_general(&before, "be moved: it comes before every language. Move single principles out of it instead")?;
                 if let Some(parent_id) = parent_id {
@@ -77,20 +80,26 @@ impl PrincipleSetService {
 
     pub(in crate::principle) async fn create_in(&self, tx: &Tx, command: PrincipleSetCommand) -> Result<principle_set::Model> {
         let now = self.ctx.now();
+        let language = match command.parent_id {
+            Some(parent_id) => Some(require_language(tx, parent_id).await?),
+            None => None,
+        };
+        let name = kept(command.name.as_deref());
+        let known = known_by_name(language.as_ref().map(|language| language.name.as_str()), &name);
         let set = principle_set::Model {
             id: Id::random(),
             parent_id: command.parent_id,
-            name: kept(command.name.as_deref()),
+            name,
             description: kept_description(command.description.as_deref()),
             general: false,
+            file_patterns: stored_lines(command.file_patterns.as_deref().unwrap_or(&known.file_patterns)),
+            package_names: stored_lines(command.package_names.as_deref().unwrap_or(&known.package_names)),
             created_at: now,
             updated_at: now,
         };
-        if let Some(parent_id) = set.parent_id {
-            require_language(tx, parent_id).await?;
-        }
         require_name_free(tx, &set, None).await?;
         set.validate()?;
+        require_recognition(&set)?;
         set.clone().into_active_model().insert(tx.db()).await?;
         Ok(set)
     }
@@ -113,7 +122,18 @@ fn edited(before: &principle_set::Model, command: &PrincipleSetCommand) -> princ
     if let Some(description) = command.description.as_deref() {
         after.description = kept_description(Some(description));
     }
+    if let Some(patterns) = &command.file_patterns {
+        after.file_patterns = stored_lines(patterns);
+    }
+    if let Some(packages) = &command.package_names {
+        after.package_names = stored_lines(packages);
+    }
     after
+}
+
+fn moved(before: &principle_set::Model, parent_id: Option<Id>) -> principle_set::Model {
+    let package_names = parent_id.and(before.package_names.clone());
+    principle_set::Model { parent_id, package_names, ..before.clone() }
 }
 
 fn require_not_general(set: &principle_set::Model, refusal: &str) -> Result<()> {
@@ -123,7 +143,7 @@ fn require_not_general(set: &principle_set::Model, refusal: &str) -> Result<()> 
     Ok(())
 }
 
-async fn require_language(tx: &Tx, id: Id) -> Result<()> {
+async fn require_language(tx: &Tx, id: Id) -> Result<principle_set::Model> {
     let language = repo::principle_set::require(tx.db(), id).await?;
     if language.general {
         return Err(RekallError::illegal("General holds no frameworks: its principles hold in any language. Choose the language the framework belongs to."));
@@ -131,7 +151,7 @@ async fn require_language(tx: &Tx, id: Id) -> Result<()> {
     if language.parent_id.is_some() {
         return Err(RekallError::illegal(format!("'{}' is a framework: a framework belongs to a language.", language.name)));
     }
-    Ok(())
+    Ok(language)
 }
 
 async fn require_can_become_framework(tx: &Tx, set: &principle_set::Model, parent_id: Id) -> Result<()> {

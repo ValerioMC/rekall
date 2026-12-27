@@ -8,7 +8,7 @@ fn topic(name: &str) -> principle_topic::Model {
 }
 
 fn set(name: &str, parent_id: Option<Id>) -> principle_set::Model {
-    principle_set::Model { id: Id::random(), parent_id, name: name.into(), description: None, general: false, created_at: Instant::EPOCH, updated_at: Instant::EPOCH }
+    principle_set::Model { id: Id::random(), parent_id, name: name.into(), description: None, general: false, file_patterns: None, package_names: None, created_at: Instant::EPOCH, updated_at: Instant::EPOCH }
 }
 
 fn held(topic_id: Id, body: &str) -> principle::Model {
@@ -29,6 +29,8 @@ fn source(language: &str, framework: Option<&str>) -> PrincipleFileSource {
         language: language.into(),
         framework: framework.map(str::to_string),
         description: Some(format!("About {}.", framework.unwrap_or(language))),
+        file_patterns: None,
+        package_names: None,
         usage: PrincipleFileUse::Whole,
         principles: vec![],
     }
@@ -84,9 +86,9 @@ fn what_the_library_lacks_is_named_once() {
 }
 
 #[test]
-fn a_language_takes_its_description_from_its_own_entry() {
+fn a_language_takes_what_it_carries_from_its_own_entry() {
     let file = file(vec![source("SQL", Some("SQLite")), source("sql", None), source("Rust", Some("Axum"))], &[]);
 
-    assert_eq!(language_description(&file, "SQL"), Some("About sql."));
-    assert_eq!(language_description(&file, "Rust"), None);
+    assert_eq!(language_source(&file, "SQL").and_then(|found| found.description.as_deref()), Some("About sql."));
+    assert_eq!(language_source(&file, "Rust"), None);
 }

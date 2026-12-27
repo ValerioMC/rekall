@@ -274,3 +274,71 @@ async fn a_second_general_is_refused_by_name() {
         assert!(matches!(&refused, RekallError::Conflict(message) if message.contains("choose another name")), "{refused}");
     }
 }
+
+fn lines(lines: &[&str]) -> Option<Vec<String>> {
+    Some(lines.iter().map(|line| (*line).to_string()).collect())
+}
+
+#[tokio::test]
+async fn a_new_set_takes_what_its_name_is_known_for_unless_the_lists_are_given() {
+    let fixture = Fixture::new().await;
+
+    let rust = fixture.set("Rust").await;
+    let axum = fixture.framework(rust.id, "Axum").await;
+    let unknown = fixture.set("Fortran").await;
+    let given = PrincipleSetCommand { file_patterns: lines(&[" *.py3 ", ""]), ..set_command("Python") };
+    let python = fixture.sets.create(given).await.unwrap();
+    let cleared = fixture.sets.create(PrincipleSetCommand { file_patterns: lines(&[]), ..set_command("Go") }).await.unwrap();
+
+    assert_eq!((rust.file_patterns, rust.package_names.len()), (vec!["*.rs".to_string()], 0));
+    assert_eq!((axum.file_patterns.len(), axum.package_names), (0, vec!["axum".to_string()]));
+    assert_eq!((unknown.file_patterns.len(), unknown.package_names.len()), (0, 0));
+    assert_eq!((python.file_patterns, cleared.file_patterns.len()), (vec!["*.py3".to_string()], 0));
+}
+
+#[tokio::test]
+async fn a_change_keeps_a_list_left_out_and_an_empty_one_clears_it() {
+    let fixture = Fixture::new().await;
+    let rust = fixture.set("Rust").await;
+    let axum = fixture.framework(rust.id, "Axum").await;
+
+    let kept = fixture.sets.update(axum.id, PrincipleSetCommand { file_patterns: lines(&["**/routes/**"]), ..Default::default() }).await.unwrap();
+    let cleared = fixture.sets.update(axum.id, PrincipleSetCommand { package_names: lines(&[]), ..Default::default() }).await.unwrap();
+
+    assert_eq!((kept.file_patterns, kept.package_names), (vec!["**/routes/**".to_string()], vec!["axum".to_string()]));
+    assert_eq!((cleared.file_patterns, cleared.package_names.len()), (vec!["**/routes/**".to_string()], 0));
+}
+
+#[tokio::test]
+async fn an_unreadable_pattern_packages_on_a_language_and_lists_on_general_are_refused() {
+    let fixture = Fixture::new().await;
+    let rust = fixture.set("Rust").await;
+    let general = fixture.general().await;
+
+    let unreadable = PrincipleSetCommand { file_patterns: lines(&["src/["]), ..Default::default() };
+    let packaged = PrincipleSetCommand { package_names: lines(&["serde"]), ..Default::default() };
+    let patterned = PrincipleSetCommand { file_patterns: lines(&["*.rs"]), ..Default::default() };
+    let refusals = [
+        fixture.sets.update(rust.id, unreadable).await.unwrap_err(),
+        fixture.sets.update(rust.id, packaged.clone()).await.unwrap_err(),
+        fixture.sets.update(general.id, patterned).await.unwrap_err(),
+        fixture.sets.create(PrincipleSetCommand { package_names: packaged.package_names, ..set_command("Java") }).await.unwrap_err(),
+    ];
+
+    for refused in &refusals {
+        assert!(refused.is_illegal_argument(), "{refused}");
+    }
+    assert!(refusals[0].to_string().contains("'src/['"), "{}", refusals[0]);
+    assert_eq!(fixture.languages().await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_framework_that_becomes_a_language_drops_its_package_names() {
+    let fixture = Fixture::new().await;
+    let rust = fixture.set("Rust").await;
+    let axum = fixture.framework(rust.id, "Axum").await;
+
+    let moved = fixture.sets.move_under(axum.id, None).await.unwrap();
+
+    assert_eq!((moved.parent_id, moved.package_names.len()), (None, 0));
+}

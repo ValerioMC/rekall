@@ -16,7 +16,7 @@ use crate::principle::{
 use crate::{Ctx, EventBus, ProjectRef, PublishedEvent};
 
 pub(crate) struct World {
-    _database: rekall_store::Database,
+    database: rekall_store::Database,
     bus: EventBus,
     pub authoring: PrincipleAuthoringService,
     pub library: PrincipleLibraryService,
@@ -35,7 +35,7 @@ impl World {
             library: PrincipleLibraryService::new(ctx.clone(), ProjectPrincipleService::new(ctx)),
             vega,
             bus,
-            _database: database,
+            database,
         }
     }
 
@@ -45,6 +45,10 @@ impl World {
 
     pub async fn languages(&self) -> Vec<SharedPrincipleSetView> {
         self.library.sets().await.unwrap().into_iter().filter(|set| set.name != principle_set::GENERAL_NAME).collect()
+    }
+
+    pub fn db(&self) -> &sea_orm::DatabaseConnection {
+        &self.database.conn
     }
 
     pub fn events(&self) -> Receiver<PublishedEvent> {
