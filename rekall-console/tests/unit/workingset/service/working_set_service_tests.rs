@@ -125,3 +125,13 @@ async fn a_place_in_a_project_is_remembered_for_the_task_list_too() {
 
     assert_eq!(world.service.view().await.unwrap().places, [place]);
 }
+
+#[tokio::test]
+async fn a_stored_place_whose_task_moved_to_another_project_reads_as_the_task_list() {
+    let world = world().await;
+    repo::working_set_place::remember(&world._database.conn, world.vega.id, Some(world.atlas_task.id)).await.unwrap();
+
+    let places = world.service.view().await.unwrap().places;
+
+    assert_eq!(places, [PlaceView { project_id: world.vega.id, task_id: None }]);
+}

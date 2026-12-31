@@ -2,14 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import * as api from '@/features/workingset/api/working-set.api'
 import { useWorkingSetStore } from '@/features/workingset/store/workingSet.store'
+import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
 import type { ProjectId, TaskId } from '@/model/branded'
+import { task } from './fixtures'
 
 vi.mock('@/features/workingset/api/working-set.api')
 
 const T1 = 't1' as TaskId
 const T2 = 't2' as TaskId
 const VEGA = 'vega' as ProjectId
+const ATLAS = 'atlas' as ProjectId
 
 describe('the working set store', () => {
   beforeEach(() => {
@@ -84,5 +87,23 @@ describe('the working set store', () => {
 
     expect(store.placeOf(VEGA).taskId).toBeNull()
     expect(useToastStore().toasts).toHaveLength(1)
+  })
+
+  it('updates the project of an open task and lands its former project when the task moves', async () => {
+    const catalog = useConsoleStore()
+    catalog.tasks = [task('t1', 'vega'), task('t2', 'vega')]
+    vi.mocked(api.fetchWorkingSet).mockResolvedValue({
+      tasks: [{ taskId: T1, projectId: VEGA }, { taskId: T2, projectId: VEGA }],
+      places: [{ projectId: VEGA, taskId: T1 }]
+    })
+    const store = useWorkingSetStore()
+    await store.load()
+
+    catalog.tasks = [task('t1', 'atlas'), task('t2', 'vega')]
+    await Promise.resolve()
+
+    expect(store.isOpenIn(ATLAS, T1)).toBe(true)
+    expect(store.isOpenIn(VEGA, T1)).toBe(false)
+    expect(store.placeOf(VEGA)).toEqual({ projectId: VEGA, taskId: T2 })
   })
 })

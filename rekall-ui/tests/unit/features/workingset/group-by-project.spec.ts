@@ -24,4 +24,14 @@ describe('grouping the open tasks by company and project', () => {
   it('is empty when nothing is open', () => {
     expect(groupByProject([], COMPANIES, PROJECTS, TASKS)).toEqual([])
   })
+
+  it('places an open task under the project it currently belongs to after a move', () => {
+    const movedTasks = [task('t1', 'atlas'), task('t2', 'vega')]
+    const groups = groupByProject([open('t1', 'vega'), open('t2', 'vega')], COMPANIES, PROJECTS, movedTasks)
+
+    expect(groups[0]?.projects.map((entry) => [entry.project.id, entry.tasks.map((item) => item.id)])).toEqual([
+      ['atlas', ['t1']],
+      ['vega', ['t2']]
+    ])
+  })
 })

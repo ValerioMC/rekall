@@ -59,3 +59,28 @@ async fn a_place_is_remembered_per_project_and_a_task_of_another_project_is_400(
     assert!(list.get("taskId").is_null());
     assert_eq!(app.get("/api/working-set").await.get("places").as_array().unwrap().len(), 2);
 }
+
+#[tokio::test]
+async fn moving_an_open_task_to_another_project_moves_its_tab_and_lands_its_former_project() {
+    let app = app().await;
+    let acme = app.a_company("Acme").await;
+    let vega = app.a_project(&acme, "vega", "ACTIVE").await;
+    let atlas = app.a_project(&acme, "atlas", "ACTIVE").await;
+    let alpha = app.a_task(&vega, "alpha").await;
+    let beta = app.a_task(&vega, "beta").await;
+
+    app.put(&format!("/api/working-set/tasks/{alpha}"), json!({})).await;
+    app.put(&format!("/api/working-set/tasks/{beta}"), json!({})).await;
+    app.put(&format!("/api/working-set/places/{vega}"), json!({ "taskId": alpha })).await;
+
+    let moved = app
+        .put(&format!("/api/tasks/{alpha}"), json!({ "title": "alpha", "status": "TODO", "projectId": atlas }))
+        .await;
+    assert_eq!(moved.status, 200, "{}", moved.text);
+
+    let view = app.get("/api/working-set").await;
+    assert_eq!(view.get("tasks")[0]["projectId"], atlas.as_str());
+    assert_eq!(view.get("tasks")[1]["projectId"], vega.as_str());
+    assert_eq!(view.get("places")[0]["projectId"], vega.as_str());
+    assert_eq!(view.get("places")[0]["taskId"], beta.as_str());
+}

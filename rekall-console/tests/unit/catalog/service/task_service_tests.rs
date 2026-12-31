@@ -344,3 +344,25 @@ async fn a_task_edited_in_place_keeps_its_code() {
 
     assert_eq!((edited.code.as_str(), edited.title.as_str()), ("AP-1", "Renamed"));
 }
+
+#[tokio::test]
+async fn moving_a_remembered_open_task_lands_its_former_project_on_the_remaining_open_task() {
+    let world = world().await;
+    let first = world.service.create(command("first", world.project_id, TaskKind::Task, None)).await.unwrap();
+    let second = world.service.create(command("second", world.project_id, TaskKind::Task, None)).await.unwrap();
+    world.service.working_set.open(first.id).await.unwrap();
+    world.service.working_set.open(second.id).await.unwrap();
+    world.service.working_set.remember_place(world.project_id, Some(first.id)).await.unwrap();
+
+    world.service.update(first.id, command("first", world.other_project_id, TaskKind::Task, None)).await.unwrap();
+
+    let working_set = world.service.working_set.view().await.unwrap();
+    assert_eq!(
+        working_set.tasks,
+        [
+            crate::workingset::OpenTaskView { task_id: first.id, project_id: world.other_project_id },
+            crate::workingset::OpenTaskView { task_id: second.id, project_id: world.project_id },
+        ]
+    );
+    assert_eq!(working_set.places, [crate::workingset::PlaceView { project_id: world.project_id, task_id: Some(second.id) }]);
+}

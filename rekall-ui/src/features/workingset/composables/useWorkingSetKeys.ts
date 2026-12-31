@@ -36,7 +36,7 @@ export function useWorkingSetKeys(): void {
   function flip(): void {
     const previous = workingSet.previousPlace
     if (!previous) return
-    const stillOpen = previous.taskId === null || workingSet.isOpen(previous.taskId)
+    const stillOpen = previous.taskId === null || workingSet.isOpenIn(previous.projectId, previous.taskId)
     const place: OpenPlace = stillOpen ? previous : { projectId: previous.projectId, taskId: null }
     visit(place)
   }

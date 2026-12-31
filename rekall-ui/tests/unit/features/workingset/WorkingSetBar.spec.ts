@@ -326,6 +326,36 @@ describe('the working-set bar', () => {
 
       expect(bar.find('[data-testid="working-set-task-terminal"]').exists()).toBe(false)
     })
+
+    it('keeps a moved task as a tab in its new project with full-screen terminal access', async () => {
+      const catalog = useConsoleStore()
+      vi.mocked(api.fetchWorkingSet).mockResolvedValue({
+        tasks: [{ taskId: T1, projectId: VEGA }, { taskId: T2, projectId: VEGA }],
+        places: [{ projectId: VEGA, taskId: T1 }]
+      })
+      await useWorkingSetStore().load()
+      liveTerminalOn(T1)
+      catalog.tasks = [task('t1', 'atlas'), task('t2', 'vega'), task('t3', 'atlas')]
+      await flushPromises()
+
+      const { bar, router } = await barAt('/task/t1/description')
+
+      expect(bar.get('[data-testid="working-set-tasks"]').attributes('aria-label')).toBe('Atlas tasks')
+      expect(markedTasks(bar)).toEqual(['true'])
+
+      await bar.get('[data-testid="working-set-task-terminal"]').trigger('click')
+      await flushPromises()
+
+      expect(router.currentRoute.value.name).toBe('console')
+      expect(catalog.selectedTaskId).toBe(T1)
+      expect(catalog.paneFocus).toBe('terminal')
+      expect(useTerminalStore().activeTerminalId).toBe('term-t1')
+
+      await bar.findAll('[data-testid="working-set-project"]')[1]?.trigger('click')
+      await flushPromises()
+
+      expect(router.currentRoute.value.fullPath).toBe('/task/t2/description')
+    })
   })
 
   describe('the chat key of a task', () => {

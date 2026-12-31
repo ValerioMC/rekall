@@ -126,7 +126,7 @@ const CONSOLE: LayeredCrate = LayeredCrate {
         ("adherence", &["deviation", "flow", "step", "task"]),
         ("antigravity", &[]),
         ("backup", &[]),
-        ("catalog", &["commit", "feedback", "note", "review", "step", "tag", "task", "timeentry", "tracker", "worktree", "wrapup"]),
+        ("catalog", &["commit", "feedback", "note", "review", "step", "tag", "task", "timeentry", "tracker", "workingset", "worktree", "wrapup"]),
         ("chat", &["claude"]),
         ("check", &[]),
         ("claude", &[]),

@@ -27,9 +27,8 @@ export function groupByProject(
 
 function projectGroupOf(project: Project, open: readonly OpenTask[], taskById: ReadonlyMap<string, Task>): ProjectGroup {
   const opened = open
-    .filter((entry) => entry.projectId === project.id)
     .map((entry) => taskById.get(entry.taskId))
-    .filter((task): task is Task => task !== undefined)
+    .filter((task): task is Task => task !== undefined && task.projectId === project.id)
   return { project, tasks: opened }
 }
 

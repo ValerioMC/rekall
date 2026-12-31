@@ -36,7 +36,7 @@ export function useWorkingSetNavigation() {
   /** The place last seen in the project, or its task list when that task is no longer open. */
   function placeToVisit(projectId: ProjectId): OpenPlace {
     const remembered = workingSet.placeOf(projectId)
-    return remembered.taskId !== null && workingSet.isOpen(remembered.taskId) ? remembered : { projectId, taskId: null }
+    return remembered.taskId !== null && workingSet.isOpenIn(projectId, remembered.taskId) ? remembered : { projectId, taskId: null }
   }
 
   function visit(place: OpenPlace): void {

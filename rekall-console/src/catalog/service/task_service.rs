@@ -14,6 +14,7 @@ use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel};
 use crate::catalog::Snapshot;
 use crate::catalog::{TaskCommand, TaskView};
 use crate::feedback::FeedbackService;
+use crate::workingset::WorkingSetService;
 
 #[derive(Clone)]
 pub struct TaskService {
@@ -21,12 +22,14 @@ pub struct TaskService {
     review: TaskReviewService,
     time_entries: TimeEntryService,
     feedback: FeedbackService,
+    working_set: WorkingSetService,
 }
 
 impl TaskService {
     pub fn new(ctx: Ctx, review: TaskReviewService, time_entries: TimeEntryService) -> Self {
         let feedback = FeedbackService::new(ctx.clone());
-        Self { ctx, review, time_entries, feedback }
+        let working_set = WorkingSetService::new(ctx.clone());
+        Self { ctx, review, time_entries, feedback, working_set }
     }
 
     pub async fn list(&self, project_id: Option<Id>) -> Result<Vec<TaskView>> {
@@ -108,6 +111,9 @@ impl TaskService {
             number_again_when_moved(&tx, &before, &mut task, &project).await?;
             require_epic_kept_whole(&tx, &before, &task).await?;
             require_epic_stepless(&tx, &task).await?;
+            if before.project_id != task.project_id {
+                self.working_set.leave_project_in(&tx, before.project_id, before.id).await?;
+            }
             let task = repo::update_if_changed(tx.db(), &before, task, self.ctx.now()).await?;
             if before.description != task.description {
                 self.feedback.track_description_in(&mut tx, &task, before.description.as_deref(), task.description.as_deref()).await?;

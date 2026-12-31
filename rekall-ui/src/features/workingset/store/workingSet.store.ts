@@ -1,7 +1,8 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { closeTask, fetchWorkingSet, openTask, rememberPlace } from '@/features/workingset/api/working-set.api'
 import { groupByProject } from '@/features/workingset/lib/group-by-project'
+import { relocateMovedTasks } from '@/features/workingset/lib/relocate-moved-tasks'
 import type { OpenPlace, OpenTask } from '@/features/workingset/model/working-set'
 import { useConsoleStore } from '@/stores/console.store'
 import { useToastStore } from '@/stores/toast.store'
@@ -26,19 +27,50 @@ export const useWorkingSetStore = defineStore('workingSet', () => {
     return openTasks.value.some((entry) => entry.taskId === taskId)
   }
 
+  function isOpenIn(projectId: ProjectId, taskId: TaskId): boolean {
+    const actualProjectId = catalog.tasks.find((candidate) => candidate.id === taskId)?.projectId
+    return openTasks.value.some(
+      (entry) => entry.taskId === taskId && (actualProjectId ?? entry.projectId) === projectId
+    )
+  }
+
   function placeOf(projectId: ProjectId): OpenPlace {
     return places.value.find((place) => place.projectId === projectId) ?? { projectId, taskId: null }
+  }
+
+  function syncMovedTasks(): void {
+    const relocated = relocateMovedTasks(
+      {
+        openTasks: openTasks.value,
+        places: places.value,
+        currentPlace: currentPlace.value,
+        previousPlace: previousPlace.value
+      },
+      catalog.tasks
+    )
+    if (!relocated) return
+    openTasks.value = relocated.openTasks
+    places.value = relocated.places
+    currentPlace.value = relocated.currentPlace
+    previousPlace.value = relocated.previousPlace
   }
 
   async function load(): Promise<void> {
     const read = await fetchWorkingSet()
     openTasks.value = read.tasks
     places.value = read.places
+    syncMovedTasks()
     isLoaded.value = true
   }
 
   async function open(taskId: TaskId, projectId: ProjectId): Promise<void> {
-    if (isOpen(taskId)) return
+    const existing = openTasks.value.find((entry) => entry.taskId === taskId)
+    if (existing) {
+      if (existing.projectId !== projectId) {
+        openTasks.value = openTasks.value.map((entry) => (entry.taskId === taskId ? { taskId, projectId } : entry))
+      }
+      return
+    }
     await undoneWhenRefused(async () => {
       openTasks.value = [...openTasks.value, { taskId, projectId }]
       await openTask(taskId)
@@ -88,5 +120,22 @@ export const useWorkingSetStore = defineStore('workingSet', () => {
     }
   }
 
-  return { openTasks, places, isLoaded, previousPlace, groups, isOpen, placeOf, load, open, close, remember, noteVisit }
+  watch(() => catalog.tasks, syncMovedTasks)
+
+  return {
+    openTasks,
+    places,
+    isLoaded,
+    currentPlace,
+    previousPlace,
+    groups,
+    isOpen,
+    isOpenIn,
+    placeOf,
+    load,
+    open,
+    close,
+    remember,
+    noteVisit
+  }
 })

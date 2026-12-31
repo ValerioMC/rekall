@@ -3,6 +3,7 @@ import { useRoute } from 'vue-router'
 import { projectTabOf } from '@/features/project/model/project-page'
 import { useWorkingSetStore } from '@/features/workingset/store/workingSet.store'
 import { useConsoleStore } from '@/stores/console.store'
+import type { ProjectId } from '@/model/branded'
 
 /**
  * Fills the working set from what the person does: a task page opens that task, and a task page or
@@ -36,5 +37,14 @@ export function useWorkingSetFollowsRoute(): void {
     void workingSet.remember({ projectId: project.id, taskId: null })
   }
 
-  watch(() => [route.name, route.params.id, route.params.tab, catalog.isLoading, workingSet.isLoaded] as const, follow, { immediate: true })
+  function viewedTaskProjectId(): ProjectId | null {
+    if (route.name !== 'task') return null
+    return catalog.tasks.find((candidate) => candidate.id === String(route.params.id))?.projectId ?? null
+  }
+
+  watch(
+    () => [route.name, route.params.id, route.params.tab, viewedTaskProjectId(), catalog.isLoading, workingSet.isLoaded] as const,
+    follow,
+    { immediate: true }
+  )
 }

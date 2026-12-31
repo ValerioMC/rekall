@@ -272,7 +272,7 @@ dash means the crate has no such domain:
 | `adherence` | - | - | `deviation`, `flow`, `step`, `task` | nothing | - |
 | `antigravity` | - | nothing | nothing | nothing | - |
 | `backup` | - | nothing | nothing | nothing | - |
-| `catalog` | `task` | - | `commit`, `feedback`, `note`, `review`, `step`, `tag`, `task`, `timeentry`, `tracker`, `worktree`, `wrapup` | `step` | - |
+| `catalog` | `task` | - | `commit`, `feedback`, `note`, `review`, `step`, `tag`, `task`, `timeentry`, `tracker`, `workingset`, `worktree`, `wrapup` | `step` | - |
 | `check` | `catalog`, `step`, `task` | nothing | nothing | nothing | nothing |
 | `chat` | - | `claude` | `claude` | nothing | - |
 | `claude` | - | `catalog`, `connection`, `flow`, `knowledge`, `step`, `task` | nothing | `skill` | - |
@@ -756,7 +756,7 @@ Project ──< VulnerabilityExposure >── SecurityAdvisory
 | `vulnerability_exposure` | through its project | `project_id`, `advisory_id`, `ecosystem`, `package_name` and `package_version` unique together (one exposure per package version an advisory reaches), `verdict` (`AFFECTED`, `NOT_AFFECTED`, null until judged), `reasoning`, `conclusion` (why the project is or is not affected, in plain words; null on verdicts given before it), `assessed_at`, `assessed_commit` (the project's `HEAD` at the verdict), `fix_task_id` (set null when the task goes); deleted with its project or advisory |
 | `scan_scope` | one row | `include_high`, `include_malware`; absent until first changed, which reads as both off |
 | `working_set_task` | `task_id` | `position` (from zero, kept without gaps; the tasks a person keeps open, in the order they were opened). Deleted with its task |
-| `working_set_place` | `project_id` | `task_id`, the task last seen in the project, or empty for its task list; set to empty when that task is deleted. Deleted with its project |
+| `working_set_place` | `project_id` | `task_id`, the task last seen in the project, or empty for its task list; set to empty when that task is deleted, and moved to the next open task of the project (or empty) when that task is closed or moved to another project. Deleted with its project |
 | `telemetry_setting` | one row | `enabled`, `host` (the Langfuse address), `public_key`, `log_content` (whether prompt and command text travel with the traces); absent until first saved, which reads as off. The secret key is in the credential store under `langfuse-secret-key`, never in the row |
 | `developer_profile` | one row | `role` (up to 200 characters), `familiar_with`, `learning` (rendered as `explain-more`), `preferences` (each up to 2,000); trimmed on save, too long is a 400; absent until first saved, which renders no `<developer>` block |
 | `token_usage` | through its task | `session_id`, `task_id`, `step_id`, the four token counts, `spent_on` |

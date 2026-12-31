@@ -56,17 +56,38 @@ impl WorkingSetService {
             Ok::<_, RekallError>(PlaceView { project_id, task_id })
         })
     }
+
+    pub async fn leave_project_in(&self, tx: &Tx, project_id: Id, task_id: Id) -> Result<()> {
+        if remembered_task_of(tx, project_id).await? != Some(task_id) {
+            return Ok(());
+        }
+        let before = open_ids_of_project(tx, project_id).await?;
+        let landing = landing_after_closing(&before, task_id);
+        repo::working_set_place::remember(tx.db(), project_id, landing).await?;
+        Ok(())
+    }
 }
 
 async fn view_of(tx: &Tx) -> Result<WorkingSetView> {
     let opened = repo::working_set_task::list(tx.db()).await?;
-    let ids = opened.iter().map(|open| open.task_id).collect();
+    let stored_places = repo::working_set_place::list(tx.db()).await?;
+    let ids = opened
+        .iter()
+        .map(|open| open.task_id)
+        .chain(stored_places.iter().filter_map(|place| place.task_id))
+        .collect();
     let project_of: HashMap<Id, Id> = repo::task::find_by_ids(tx.db(), ids).await?.into_iter().map(|task| (task.id, task.project_id)).collect();
     let tasks = opened
         .iter()
         .filter_map(|open| project_of.get(&open.task_id).map(|project_id| OpenTaskView { task_id: open.task_id, project_id: *project_id }))
         .collect();
-    let places = repo::working_set_place::list(tx.db()).await?.into_iter().map(|place| PlaceView { project_id: place.project_id, task_id: place.task_id }).collect();
+    let places = stored_places
+        .into_iter()
+        .map(|place| PlaceView {
+            project_id: place.project_id,
+            task_id: place.task_id.filter(|task_id| project_of.get(task_id) == Some(&place.project_id)),
+        })
+        .collect();
     Ok(WorkingSetView { tasks, places })
 }
 

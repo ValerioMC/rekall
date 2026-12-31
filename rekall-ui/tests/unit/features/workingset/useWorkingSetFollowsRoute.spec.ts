@@ -13,7 +13,9 @@ import { project, task } from './fixtures'
 vi.mock('@/features/workingset/api/working-set.api')
 
 const T1 = 't1' as TaskId
+const T2 = 't2' as TaskId
 const VEGA = 'vega' as ProjectId
+const ATLAS = 'atlas' as ProjectId
 
 const Page = { render: () => null }
 const Follower = defineComponent({
@@ -96,5 +98,23 @@ describe('the working set follows the route', () => {
     await mountedAt('/task/unknown/description')
 
     expect(api.openTask).not.toHaveBeenCalled()
+  })
+
+  it('remembers the new project without overwriting the previous place when the viewed task moves', async () => {
+    const catalog = useConsoleStore()
+    catalog.projects = [project('vega', 'Vega', 'c1'), project('atlas', 'Atlas', 'c1')]
+    catalog.tasks = [task('t1', 'vega'), task('t2', 'vega')]
+    const workingSet = useWorkingSetStore()
+    await workingSet.load()
+    const router = await mountedAt('/task/t2/description')
+    await router.push('/task/t1/description')
+    await flushPromises()
+    vi.mocked(api.rememberPlace).mockResolvedValue({ projectId: ATLAS, taskId: T1 })
+
+    catalog.tasks = [task('t1', 'atlas'), task('t2', 'vega')]
+    await flushPromises()
+
+    expect(api.rememberPlace).toHaveBeenLastCalledWith(ATLAS, T1)
+    expect(workingSet.previousPlace).toEqual({ projectId: VEGA, taskId: T2 })
   })
 })
